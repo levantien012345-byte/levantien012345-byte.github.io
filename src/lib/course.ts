@@ -1,7 +1,31 @@
-import { HSK_LESSONS, HSK_LEVELS } from "./hsk";
+import indexJson from "@/data/course-index.json";
 import { isTopicComplete, type Progress } from "./learn";
+import { UNLOCK_ALL } from "./unlock";
 
-export const COURSE_LEVELS = HSK_LEVELS;
+export type IndexLesson = {
+  id: string;
+  index: number;
+  code: string;
+  title: string;
+  icon: string;
+  ready: boolean;
+  words: number;
+  parts: number;
+};
+
+export type IndexLevel = { level: number; hsk: string; title: string; lessons: IndexLesson[] };
+
+const index = indexJson as { levels: IndexLevel[] };
+
+export const COURSE_LEVELS = index.levels;
+
+export function lessonMeta(id: string) {
+  for (const level of index.levels) {
+    const lesson = level.lessons.find((item) => item.id === id);
+    if (lesson) return lesson;
+  }
+  return null;
+}
 
 export const TOPIC_ICONS: Record<string, string> = {
   "chao-hoi": "👋",
@@ -38,21 +62,23 @@ export type NodeVisual = "done" | "current" | "locked" | "premium" | "xu";
 
 export function courseNodes(): MapNode[] {
   const nodes: MapNode[] = [];
-  for (const level of HSK_LEVELS) {
-    for (const lesson of HSK_LESSONS.filter((item) => item.level === level.level)) {
+  for (const level of index.levels) {
+    for (const lesson of level.lessons) {
       nodes.push({
-        level: lesson.level,
+        level: level.level,
         levelTitle: level.title,
         indexInLevel: lesson.index,
-        code: `L${lesson.level}-${lesson.index}`,
+        code: lesson.code,
         icon: lesson.icon,
         order: nodes.length,
         topic: {
           slug: lesson.id,
           title: lesson.title,
-          free: lesson.level === 1,
-          level: lesson.level,
-          words: lesson.words.map((word) => ({ id: word.id })),
+          free: level.level === 1,
+          level: level.level,
+          words: lesson.ready
+            ? Array.from({ length: lesson.words }, (_, i) => ({ id: `${lesson.id}-w${i + 1}` }))
+            : [],
         },
       });
     }
@@ -65,6 +91,7 @@ export function nodesInLevel(level: number) {
 }
 
 export function visualState(node: MapNode, nodes: MapNode[], progress: Progress, premium: boolean): NodeVisual {
+  if (UNLOCK_ALL) return isTopicComplete(progress, node.topic) ? "done" : "current";
   const sameLevel = nodes.filter((item) => item.level === node.level);
   const previous = sameLevel.find((item) => item.indexInLevel === node.indexInLevel - 1);
   const previousDone = !previous || isTopicComplete(progress, previous.topic);

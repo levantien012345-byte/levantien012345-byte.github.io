@@ -2,7 +2,9 @@
 
 Ứng dụng web cho người Việt mới học tiếng Trung phổ thông. Mở bằng Safari trên iPhone, rồi Thêm vào Màn hình chính.
 
-Nội dung viết riêng: 8 cấp theo HSK (cấp 7 là HSK 7, cấp 8 là HSK 8–9). Mỗi cấp có 20 bài theo chủ đề, 120 từ của bậc đó, câu ví dụ, ngữ pháp và bài khóa. Câu viết riêng cho ứng dụng, không chép sách.
+Bảy cấp. Cấp 1 có bài mở đầu về pinyin, thanh và nét, rồi 24 bài, 150 từ. Cấp 2 có 24 bài, 300 từ. Cấp 3 đến 7 đã có đủ 24 tên bài đã duyệt, nội dung từ vựng sẽ viết tiếp. Nghĩa tiếng Việt, câu, bài khóa và quiz viết riêng. Hán tự và pinyin đối chiếu danh sách MIT ghi trong `DATA.md`.
+
+Bản xem thử đặt `NEXT_PUBLIC_UNLOCK_ALL=true` khi build để mở mọi cấp. Bản cửa hàng bỏ biến này. Logic trả xu và gói vẫn nằm trong mã.
 
 ## Chạy trên máy
 

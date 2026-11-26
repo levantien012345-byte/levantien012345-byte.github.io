@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useQueryParam } from "@/lib/query";
 import { useState, useSyncExternalStore } from "react";
 import { nodesInLevel, visualState } from "@/lib/course";
+import { UNLOCK_ALL } from "@/lib/unlock";
 import { allTopics, getTopic } from "@/lib/content";
 import { isTopicUnlocked } from "@/lib/learn";
 import { browserStore } from "@/lib/purchase";
@@ -298,7 +299,7 @@ export function RoomScreen() {
   const [slug, setSlug] = useState(allTopics[0]?.slug ?? "");
   const [error, setError] = useState("");
   const level3 = nodesInLevel(3);
-  const level3Open = level3.length > 0 && level3.every((node) => visualState(node, level3, progress, premium) === "done");
+  const level3Open = UNLOCK_ALL || (level3.length > 0 && level3.every((node) => visualState(node, level3, progress, premium) === "done"));
   if (!level3Open) {
     return (
       <div>

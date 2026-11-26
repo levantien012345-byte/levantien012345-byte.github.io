@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { courseNodes, visualState } from "./course";
 import { level2Cost, level3Cost, maxFreeXu } from "./economy";
-import { HSK_LESSONS, LEVEL1_SENTENCES, lessonsInLevel, wordCount } from "./hsk";
+import { LEVEL1_SENTENCES, WORD_COUNTS } from "../data/course-stats";
 import { allTopics, dailyTopics, practiceCharacters, workTopics } from "./content";
 import {
   buildQuiz,
@@ -134,31 +134,25 @@ test("daily characters are available without the package", () => {
 
 test("the lesson map opens in order and keeps paid levels behind a package", () => {
   const nodes = courseNodes().filter((node) => node.level === 1);
-  assert.ok(nodes.length >= 20);
-  assert.equal(nodes[0].code, "L1-1");
+  assert.equal(nodes[0].topic.title, "Tổng quan về tiếng Trung");
+  assert.equal(nodes[1].code, "L1-1");
+  assert.equal(nodes[1].topic.title, "Giới thiệu bản thân");
   assert.equal(visualState(nodes[0], nodes, emptyProgress(), false), "current");
   assert.equal(visualState(nodes[1], nodes, emptyProgress(), false), "locked");
   const level3 = courseNodes().find((node) => node.level === 3);
   assert.ok(level3);
   assert.equal(visualState(level3, courseNodes(), emptyProgress(), false), "premium");
+  const level6 = courseNodes().filter((node) => node.level === 6);
+  assert.equal(level6.length, 24);
+  assert.equal(level6[0].topic.title, "Sửa chữa");
+  assert.equal(level6[23].topic.title, "Quản lý tài sản");
+  assert.equal(courseNodes().some((node) => node.level === 8), false);
+  assert.equal(WORD_COUNTS[1], 150);
+  assert.equal(WORD_COUNTS[2], 300);
   const cost = level2Cost(LEVEL1_SENTENCES);
   const cap = maxFreeXu(LEVEL1_SENTENCES);
   assert.ok(cost <= cap);
   assert.ok(level3Cost(LEVEL1_SENTENCES) > cap);
-  for (const level of [3, 4, 5, 6, 7, 8]) {
-    const rows = lessonsInLevel(level);
-    assert.ok(rows.length >= 20, `level ${level} lessons`);
-    assert.equal(rows.some((lesson) => lesson.partial), false);
-    assert.ok(wordCount(level) >= 100, `level ${level} words`);
-    for (const lesson of rows) {
-      assert.ok(lesson.words.length >= 6, lesson.id);
-      assert.ok(lesson.sentences.length >= 4, lesson.id);
-      assert.ok(lesson.grammar.explain.length > 8, lesson.id);
-      assert.ok(!lesson.reading.hanzi.includes("准备中"), lesson.id);
-    }
-  }
-  assert.equal(HSK_LESSONS.filter((lesson) => lesson.partial).length, 0);
-  assert.ok(courseNodes().filter((node) => node.level === 3).length >= 20);
   const first = awardSentence(emptyProgress(), "l1-01-s1", 80);
   assert.equal(first.coin, 1);
   assert.equal(first.state.xu, 1);

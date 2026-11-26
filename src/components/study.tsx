@@ -6,7 +6,8 @@ import { useQueryParam } from "@/lib/query";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { TOPIC_ICONS } from "@/lib/course";
 import { allTopics, dailyTopics, getTopic, workTopics } from "@/lib/content";
-import { findLesson } from "@/lib/hsk";
+import { useLesson } from "@/lib/level-store";
+import { UNLOCK_ALL } from "@/lib/unlock";
 import { buildQuiz, isTopicUnlocked, knownInTopic, type QuizQuestion } from "@/lib/learn";
 import type { Topic, Word } from "@/lib/types";
 import { Mascot } from "./mascot";
@@ -330,11 +331,13 @@ export function FlashRoute() {
 
 export function QuizRoute() {
   const slug = useQueryParam("bai") ?? "";
-  const lesson = slug ? findLesson(slug) : null;
+  const view = useLesson(slug || null);
+  const lesson = view.status === "ready" ? view.lesson : null;
   const { finishQuiz, premium, progress } = useLearning();
-  if (!slug) return <p className="px-4 pt-16 text-center font-bold">Đang mở quiz...</p>;
+  if (!slug || view.status === "loading") return <p className="px-4 pt-16 text-center font-bold">Đang mở quiz...</p>;
+  if (view.status === "unready") return <EmptyState title="Bài này chưa có nội dung" body="Chủ đề đã được duyệt. Quiz sẽ có khi bài được viết." />;
   if (lesson) {
-    const open = lesson.level === 1 || premium || (lesson.level === 2 && progress.level2Unlocked);
+    const open = UNLOCK_ALL || lesson.level === 1 || premium || (lesson.level === 2 && progress.level2Unlocked);
     if (!open) {
       return (
         <div>
@@ -343,8 +346,8 @@ export function QuizRoute() {
         </div>
       );
     }
-    const words: Word[] = lesson.words.map((word) => {
-      const sample = lesson.sentences.find((line) => line.hanzi.includes(word.hanzi)) ?? lesson.sentences[0];
+    const words: Word[] = lesson.parts.flatMap((part) => part.words).map((word) => {
+      const sample = lesson.parts.flatMap((part) => part.sentences).find((line) => line.hanzi.includes(word.hanzi));
       return {
         id: word.id,
         hanzi: word.hanzi,

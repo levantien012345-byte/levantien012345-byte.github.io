@@ -7,6 +7,7 @@ const libDir = join(root, "src/lib");
 const text = [
   ...readdirSync(contentDir).filter((file) => file.endsWith(".ts")).map((file) => readFileSync(join(contentDir, file), "utf8")),
   ...readdirSync(libDir).filter((file) => file.startsWith("hsk") && file.endsWith(".ts")).map((file) => readFileSync(join(libDir, file), "utf8")),
+  ...readdirSync(join(root, "public/course")).filter((file) => file.endsWith(".json")).map((file) => readFileSync(join(root, "public/course", file), "utf8")),
 ].join("\n");
 const chars = [...new Set(text.match(/[\u3400-\u9fff]/gu) ?? [])].sort();
 const outDir = join(root, "public");

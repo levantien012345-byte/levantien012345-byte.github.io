@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { level2Cost, level3Cost, SHARE_REWARDS_ENABLED } from "@/lib/economy";
-import { LEVEL1_SENTENCES } from "@/lib/hsk";
+import { LEVEL1_SENTENCES } from "@/data/course-stats";
 import { ScreenHeader, useLearning } from "@/components/providers";
 
 export default function Page() {

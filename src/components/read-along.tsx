@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { findLesson, type Sentence, type Vocab } from "@/lib/hsk";
+import { useLesson, type CourseWord, type CourseLine } from "@/lib/level-store";
 import { PASS_SCORE } from "@/lib/economy";
 import { createPronunciationScorer, type CharMark } from "@/lib/pronunciation";
 import { useQueryParam } from "@/lib/query";
@@ -14,12 +14,19 @@ type Item = { kind: "word" | "sentence"; id: string; hanzi: string; pinyin: stri
 export function ReadAlong() {
   const id = useQueryParam("id");
   const part = useQueryParam("phan");
-  const lesson = id ? findLesson(id) : null;
+  const view = useLesson(id);
+  const lesson = view.status === "ready" ? view.lesson : null;
   const { progress, passSentence, passWord, finishQuiz } = useLearning();
+  const partIndex = Math.max(0, (Number(part) || 1) - 1);
+  const sentences = lesson?.parts.flatMap((item) => item.sentences) ?? [];
   const queue = useMemo(() => {
     if (!lesson) return [];
-    return buildQueue(part === "cau" ? [] : lesson.words, lesson.sentences);
-  }, [lesson, part]);
+    const all = lesson.parts.flatMap((item) => item.sentences);
+    const chosen = lesson.parts[partIndex] ?? lesson.parts[0];
+    if (!chosen) return [];
+    if (part === "cau") return buildQueue([], chosen.sentences.length ? chosen.sentences : all);
+    return buildQueue(chosen.words, chosen.sentences);
+  }, [lesson, part, partIndex]);
   const [order, setOrder] = useState<number[]>([]);
   const [cursor, setCursor] = useState(0);
   const [marks, setMarks] = useState<CharMark[] | null>(null);
@@ -30,10 +37,11 @@ export function ReadAlong() {
   const ready = order.length ? order : queue.map((_, index) => index);
   const item = queue[ready[cursor] ?? 0];
 
-  if (id === null) return <p className="px-4 pt-16 text-center font-bold">Đang mở bài...</p>;
+  if (id === null || view.status === "loading") return <p className="px-4 pt-16 text-center font-bold">Đang mở bài...</p>;
+  if (view.status === "unready") return <EmptyState title="Bài này chưa có nội dung" body="Chủ đề đã được duyệt. Bản này chưa có thẻ đọc." />;
   if (!lesson || !item) return <EmptyState title="Không có thẻ" body="Bài này chưa có câu để đọc." />;
 
-  const passedCount = lesson.sentences.filter((sentence) => (progress.passed[sentence.id] ?? 0) >= PASS_SCORE).length;
+  const passedCount = sentences.filter((sentence) => (progress.passed[sentence.id] ?? 0) >= PASS_SCORE).length;
 
   async function grade() {
     setBusy(true);
@@ -82,7 +90,7 @@ export function ReadAlong() {
   function maybeFinish(nextScore: number) {
     if (!lesson || item.kind !== "sentence") return;
     const after = { ...progress.passed, [item.id]: Math.max(progress.passed[item.id] ?? 0, nextScore) };
-    const all = lesson.sentences.every((sentence) => (after[sentence.id] ?? 0) >= PASS_SCORE);
+    const all = sentences.every((sentence) => (after[sentence.id] ?? 0) >= PASS_SCORE);
     if (all) finishQuiz(lesson.id, 100);
   }
 
@@ -98,7 +106,7 @@ export function ReadAlong() {
 
   return (
     <div className="min-h-dvh bg-[#fff6ea]">
-      <ScreenHeader title={`${passedCount}/${lesson.sentences.length} câu`} back={`/bai/hoc/?id=${lesson.id}`} />
+      <ScreenHeader title={`${passedCount}/${sentences.length} câu`} back={`/bai/hoc/?id=${lesson.id}`} />
       <div className="px-4">
         <div className="h-2 overflow-hidden rounded-full bg-[#f3e0d0]">
           <div className="h-full bg-cinnabar" style={{ width: `${((cursor + 1) / ready.length) * 100}%` }} />
@@ -129,7 +137,7 @@ export function ReadAlong() {
   );
 }
 
-function buildQueue(words: Vocab[], sentences: Sentence[]): Item[] {
+function buildQueue(words: CourseWord[], sentences: CourseLine[]): Item[] {
   return [
     ...words.map((word) => ({ kind: "word" as const, id: word.id, hanzi: word.hanzi, pinyin: word.pinyin, meaning: word.meaning, pos: word.pos })),
     ...sentences.map((sentence) => ({ kind: "sentence" as const, id: sentence.id, hanzi: sentence.hanzi, pinyin: sentence.pinyin, meaning: sentence.meaning })),

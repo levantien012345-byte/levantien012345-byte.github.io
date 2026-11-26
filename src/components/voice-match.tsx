@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { nodesInLevel, visualState } from "@/lib/course";
+import { UNLOCK_ALL } from "@/lib/unlock";
 import { createVoiceBackend, type VoiceSession } from "@/lib/voice-room";
 import { ScreenHeader, useLearning } from "./providers";
 
@@ -14,7 +15,7 @@ function secondsLeft(session: VoiceSession) {
 export function VoiceMatch() {
   const { progress, premium } = useLearning();
   const level3 = nodesInLevel(3);
-  const open = level3.length > 0 && level3.every((node) => visualState(node, level3, progress, premium) === "done");
+  const open = UNLOCK_ALL || (level3.length > 0 && level3.every((node) => visualState(node, level3, progress, premium) === "done"));
   const [phase, setPhase] = useState<"idle" | "matching" | "live">("idle");
   const [session, setSession] = useState<VoiceSession | null>(null);
   const [left, setLeft] = useState(0);

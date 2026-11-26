@@ -10,7 +10,7 @@ import {
   type MapNode,
   type NodeVisual,
 } from "@/lib/course";
-import { DAILY_GOAL_MINUTES, studyMinutesToday, wordsLearned } from "@/lib/learn";
+import { DAILY_GOAL_MINUTES, studyMinutesToday } from "@/lib/learn";
 import { Mascot } from "./mascot";
 import { useLearning } from "./providers";
 
@@ -21,7 +21,6 @@ export function HomeScreen() {
   const [mapLevel, setMapLevel] = useState(1);
   const nodes = useMemo(() => nodesInLevel(mapLevel), [mapLevel]);
   const minutes = Math.min(DAILY_GOAL_MINUTES, studyMinutesToday(progress, today));
-  const learned = wordsLearned(progress);
   const [notice, setNotice] = useState("");
   const sale = useSaleClock(!premium);
   const placed = useMemo(() => placeNodes(nodes), [nodes]);
@@ -35,7 +34,7 @@ export function HomeScreen() {
     <div className="relative" style={{ background: "linear-gradient(180deg, #c9eef2 0%, #e7f7ef 28%, #fff6ea 58%, #fff3e4 100%)" }}>
       <LanternGarden />
       <header className="pointer-events-none sticky top-0 z-20 flex items-start justify-between px-3 pt-[max(0.55rem,env(safe-area-inset-top))]">
-        <button type="button" className="pointer-events-auto grid h-12 w-12 place-items-center rounded-full bg-white text-sm font-extrabold text-cinnabar shadow-md ring-4 ring-white/70" onClick={() => setMapLevel((levelNo) => (levelNo % 8) + 1)} aria-label="Đổi cấp">
+        <button type="button" className="pointer-events-auto grid h-12 w-12 place-items-center rounded-full bg-white text-sm font-extrabold text-cinnabar shadow-md ring-4 ring-white/70" onClick={() => setMapLevel((levelNo) => (levelNo % 7) + 1)} aria-label="Đổi cấp">
           L{mapLevel}
         </button>
         <div className="pointer-events-auto grid h-11 w-11 place-items-center rounded-full bg-[#f6c453] text-xs font-extrabold text-ink shadow-md ring-4 ring-[#ffe7a3]" title={level.name}>
@@ -103,7 +102,7 @@ export function HomeScreen() {
       <div className="fixed z-20 flex items-center gap-2 rounded-full bg-white/95 px-3 py-2 shadow-lg" style={{ left: "calc(max(0px, 100vw - 480px) / 2 + 12px)", right: "calc(max(0px, 100vw - 480px) / 2 + 12px)", bottom: "calc(4.55rem + env(safe-area-inset-bottom))" }}>
         <span className="text-lg" aria-hidden>⏱️</span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-extrabold">{minutes}/{DAILY_GOAL_MINUTES} phút · {learned} từ</p>
+          <p className="text-sm font-extrabold">{minutes}/30 phút</p>
           <div className="mt-1 h-2 overflow-hidden rounded-full bg-[#f3e0d0]">
             <div className="h-full rounded-full bg-gold" style={{ width: `${(minutes / DAILY_GOAL_MINUTES) * 100}%` }} />
           </div>
@@ -203,13 +202,13 @@ type Placed = { node: MapNode; x: number; y: number; labelSide: "left" | "right"
 function placeNodes(nodes: MapNode[]): Placed[] {
   let y = 78;
   let lastLevel = 0;
-  return nodes.map((node) => {
+  return nodes.map((node, index) => {
     if (node.level !== lastLevel) {
       y += node.level === 1 ? 16 : 34;
       lastLevel = node.level;
     }
-    const left = node.order % 2 === 0;
-    const spot: Placed = { node, x: left ? 108 : 252, y, labelSide: left ? "right" : "left", header: node.indexInLevel === 1 };
+    const left = node.indexInLevel % 2 === 0;
+    const spot: Placed = { node, x: left ? 108 : 252, y, labelSide: left ? "right" : "left", header: index === 0 };
     y += 124;
     return spot;
   });

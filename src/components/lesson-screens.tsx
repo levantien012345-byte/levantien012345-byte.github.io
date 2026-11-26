@@ -2,8 +2,9 @@
 
 import { Check, Lock } from "lucide-react";
 import Link from "next/link";
-import { findLesson } from "@/lib/hsk";
+import { useLesson, type CourseLesson } from "@/lib/level-store";
 import { useQueryParam } from "@/lib/query";
+import { UNLOCK_ALL } from "@/lib/unlock";
 import { topicProgress } from "@/lib/course";
 import { studyMinutesToday, wordsLearned } from "@/lib/learn";
 import { Mascot } from "./mascot";
@@ -11,15 +12,30 @@ import { Paywall } from "./paywall";
 import { EmptyState, ScreenHeader, useLearning } from "./providers";
 import { Button } from "./ui/button";
 
+function useGate(id: string | null) {
+  const view = useLesson(id);
+  if (id === null || view.status === "loading") return { lesson: null, node: <p className="px-4 pt-16 text-center font-bold">Đang mở bài...</p> };
+  if (view.status === "unready") return { lesson: null, node: <EmptyState title="Bài này chưa có nội dung" body="Chủ đề đã được duyệt. Bản này chưa viết từ vựng cho bài này." /> };
+  if (view.status !== "ready") return { lesson: null, node: <EmptyState title="Không thấy bài" body="Quay lại bản đồ và chọn bài khác." /> };
+  return { lesson: view.lesson, node: null };
+}
+
+function flat(lesson: CourseLesson) {
+  return {
+    words: lesson.parts.flatMap((part) => part.words),
+    sentences: lesson.parts.flatMap((part) => part.sentences),
+  };
+}
+
 export function LessonIntro() {
   const id = useQueryParam("id");
-  if (id === null) return <p className="px-4 pt-16 text-center font-bold">Đang mở bài...</p>;
-  const lesson = findLesson(id);
-  if (!lesson) return <EmptyState title="Không thấy bài" body="Quay lại bản đồ và chọn bài khác." />;
+  const { lesson, node } = useGate(id);
+  if (!lesson) return node;
   const topic = lesson;
-  const code = `L${lesson.level}-${lesson.index}`;
-  const estimate = { minutesLabel: `${8 + lesson.sentences.length}-${12 + lesson.sentences.length} phút`, xp: 12 + lesson.sentences.length * 2 };
-  const words = topic.words.slice(0, 6).map((word) => word.hanzi).join(", ");
+  const pack = flat(lesson);
+  const code = lesson.index === 0 ? "Mở đầu" : `L${lesson.level}-${lesson.index}`;
+  const estimate = { minutesLabel: `${8 + pack.sentences.length}-${12 + pack.sentences.length} phút`, xp: 12 + pack.sentences.length * 2 };
+  const words = pack.words.slice(0, 6).map((word) => word.hanzi).join(", ");
   return (
     <div className="min-h-dvh bg-[linear-gradient(180deg,#ffe1c7,#fff6ea_46%)]">
       <ScreenHeader title={code} back="/" />
@@ -60,22 +76,34 @@ export function LessonIntro() {
 
 export function LessonDetail() {
   const slug = useQueryParam("id");
-  const lesson = slug ? findLesson(slug) : null;
+  const { lesson, node } = useGate(slug);
   const { progress, premium, today } = useLearning();
-  if (slug === null) return <p className="px-4 pt-16 text-center font-bold">Đang mở bài...</p>;
-  if (!lesson) return <EmptyState title="Không thấy bài" body="Quay lại bản đồ nhé." />;
+  if (!lesson || !slug) return node;
   const topic = lesson;
-  const code = `L${lesson.level}-${lesson.index}`;
-  const estimate = { minutesLabel: `${8 + lesson.sentences.length}-${12 + lesson.sentences.length} phút`, xp: 12 + lesson.sentences.length * 2 };
-  const unlocked = lesson.level === 1 || premium || (lesson.level === 2 && progress.level2Unlocked);
-  const vocab = Math.round(topicProgress(progress, topic) * 100);
+  const pack = flat(lesson);
+  const code = lesson.index === 0 ? "Mở đầu" : `L${lesson.level}-${lesson.index}`;
+  const estimate = { minutesLabel: `${8 + pack.sentences.length}-${12 + pack.sentences.length} phút`, xp: 12 + pack.sentences.length * 2 };
+  const unlocked = UNLOCK_ALL || lesson.level === 1 || premium || (lesson.level === 2 && progress.level2Unlocked);
+  const vocab = Math.round(topicProgress(progress, pack) * 100);
   const grammarDone = Boolean(progress.lessons[`grammar:${slug}`]);
   const readingDone = Boolean(progress.lessons[`reading:${slug}`]) || progress.dialogues.includes(slug);
   const quizScore = progress.lessons[slug]?.score ?? 0;
-  const spoken = topic.words.filter((word) => (progress.speakingBest[word.id] ?? 0) >= 60).length;
-  const speakPct = Math.round((spoken / Math.max(1, topic.words.length)) * 100);
+  const spoken = pack.words.filter((word) => (progress.speakingBest[word.id] ?? 0) >= 60).length;
+  const speakPct = Math.round((spoken / Math.max(1, pack.words.length)) * 100);
+  const partRows = lesson.parts.map((part, index) => ({
+    title: lesson.parts.length > 1 ? `Phần ${index + 1}` : "Từ vựng",
+    icon: "文",
+    subtitle: part.words.slice(0, 6).map((word) => word.hanzi).join(", "),
+    href: `/doc/?id=${slug}&phan=${index + 1}`,
+    percent: vocab,
+    done: vocab >= 80,
+    locked: false,
+    plus: false,
+    trial: false,
+    tone: "bg-[#ffe8c2]",
+  }));
   const rows = [
-    { title: "Từ vựng", icon: "文", subtitle: topic.words.slice(0, 6).map((word) => word.hanzi).join(", "), href: `/doc/?id=${slug}`, percent: vocab, done: vocab >= 80, locked: false, plus: false, trial: false, tone: "bg-[#ffe8c2]" },
+    ...partRows,
     { title: "Ngữ pháp", icon: "语", subtitle: topic.grammar.title, href: `/ngu-phap/?id=${slug}`, percent: grammarDone ? 100 : 0, done: grammarDone, locked: false, plus: false, trial: !unlocked, tone: "bg-[#efe4ff]" },
     { title: "Bài khóa", icon: "读", subtitle: topic.reading.title, href: `/bai-khoa/?id=${slug}`, percent: readingDone ? 100 : 0, done: readingDone, locked: !unlocked, plus: lesson.level > 1, trial: false, tone: "bg-[#d9f3ea]" },
     { title: "Bài kiểm tra", icon: "试", subtitle: "Củng cố từ vừa học", href: `/quiz/?bai=${slug}`, percent: quizScore, done: quizScore >= 60, locked: !unlocked, plus: lesson.level > 1, trial: false, tone: "bg-[#dce8ff]" },
@@ -134,14 +162,12 @@ export function LessonDetail() {
 
 export function GrammarScreen() {
   const slug = useQueryParam("id");
-  const lesson = slug ? findLesson(slug) : null;
-  const node = lesson;
+  const { lesson, node } = useGate(slug);
   const extra = lesson;
   const { finishQuiz, progress, premium } = useLearning();
-  if (slug === null) return <p className="px-4 pt-16 text-center font-bold">Đang mở bài...</p>;
-  if (!node || !extra) return <EmptyState title="Chưa có ngữ pháp" body="Bài này chưa có điểm ngữ pháp." />;
+  if (!lesson || !extra || !slug) return node;
   const done = Boolean(progress.lessons[`grammar:${slug}`]);
-  const trial = lesson.level > 1 && !premium && !(lesson.level === 2 && progress.level2Unlocked);
+  const trial = !UNLOCK_ALL && lesson.level > 1 && !premium && !(lesson.level === 2 && progress.level2Unlocked);
   return (
     <div>
       <ScreenHeader title="Ngữ pháp" back={`/bai/hoc/?id=${slug}`} />
@@ -169,12 +195,11 @@ export function GrammarScreen() {
 
 export function ReadingScreen() {
   const slug = useQueryParam("id");
-  const lesson = slug ? findLesson(slug) : null;
+  const { lesson, node } = useGate(slug);
   const extra = lesson;
   const { premium, finishQuiz, progress } = useLearning();
-  if (slug === null) return <p className="px-4 pt-16 text-center font-bold">Đang mở bài...</p>;
-  if (!lesson || !extra) return <EmptyState title="Chưa có bài khóa" body="Quay lại danh sách mục." />;
-  const open = lesson.level === 1 || premium || (lesson.level === 2 && progress.level2Unlocked);
+  if (!lesson || !extra || !slug) return node;
+  const open = UNLOCK_ALL || lesson.level === 1 || premium || (lesson.level === 2 && progress.level2Unlocked);
   if (!open) {
     return (
       <div>

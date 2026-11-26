@@ -2,18 +2,14 @@
 
 import { QuizSession } from "@/components/study";
 import { useLearning } from "@/components/providers";
-import { courseNodes, visualState } from "@/lib/course";
-import { findLesson } from "@/lib/hsk";
+import { useLevel } from "@/lib/level-store";
 import type { Word } from "@/lib/types";
 
 export default function Page() {
-  const { progress, premium, today, finishQuiz } = useLearning();
-  const nodes = courseNodes();
-  const open = nodes.filter((node) => {
-    const state = visualState(node, nodes, progress, premium);
-    return state === "done" || state === "current";
-  });
-  const pool = (open.length ? open : nodes.slice(0, 1)).flatMap((node) => findLesson(node.topic.slug)?.words ?? []);
+  const { today, finishQuiz } = useLearning();
+  const level1 = useLevel(1);
+  if (level1.status !== "ready") return <p className="px-4 pt-16 text-center font-bold">Đang mở ôn tập...</p>;
+  const pool = level1.lessons.flatMap((lesson) => lesson.parts.flatMap((part) => part.words));
   const words: Word[] = uniqueWords(pool).slice(0, 8).map((word) => ({
     id: word.id,
     hanzi: word.hanzi,
