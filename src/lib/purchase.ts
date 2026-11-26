@@ -1,0 +1,142 @@
+export const PRODUCT_ID = "goi-day-du" as const;
+export type ProductId = typeof PRODUCT_ID;
+
+export const PRODUCT = {
+  id: PRODUCT_ID,
+  title: "Gói học đầy đủ",
+  priceLabel: "149.000đ",
+  priceNote: "Mua một lần · dùng trên máy này",
+  summary: "Mở mọi bài Giao tiếp đi làm, từ họp và email tới xưởng, ca kíp, lương và báo sự cố.",
+  bullets: [
+    "7 bài còn lại: họp, email, an toàn, máy móc, ca làm, lương, báo sự cố",
+    "Hội thoại văn phòng và công xưởng",
+    "Luyện viết và luyện nói những chữ trong bài khóa",
+    "Mở trên điện thoại này, không cần tài khoản",
+  ],
+} as const;
+
+export type PurchaseSource = "none" | "mock" | "app-store" | "gateway";
+
+export type Entitlement = {
+  premium: boolean;
+  productId: ProductId | null;
+  purchasedAt: string | null;
+  source: PurchaseSource;
+};
+
+export type PurchaseResult = {
+  ok: boolean;
+  entitlement: Entitlement;
+  message: string;
+};
+
+export const EMPTY_ENTITLEMENT: Entitlement = {
+  premium: false,
+  productId: null,
+  purchasedAt: null,
+  source: "none",
+};
+
+export type KeyValueStore = {
+  get(key: string): string | null;
+  set(key: string, value: string): void;
+  remove(key: string): void;
+};
+
+export const ENTITLEMENT_KEY = "tieulong.entitlement.v1";
+
+/**
+ * Seam for a real payment later.
+ * The screens only call this interface. Swap the factory when App Store
+ * in-app purchase or a payment gateway is ready, and keep Entitlement stable.
+ */
+export interface PurchaseProvider {
+  readonly id: "mock" | "app-store" | "gateway";
+  getEntitlement(): Promise<Entitlement>;
+  purchase(productId: ProductId): Promise<PurchaseResult>;
+  restore(): Promise<Entitlement>;
+}
+
+export class MockPurchaseProvider implements PurchaseProvider {
+  readonly id = "mock" as const;
+
+  constructor(private readonly store: KeyValueStore) {}
+
+  async getEntitlement() {
+    return readEntitlement(this.store);
+  }
+
+  async purchase(productId: ProductId): Promise<PurchaseResult> {
+    if (productId !== PRODUCT_ID) {
+      return { ok: false, entitlement: await this.getEntitlement(), message: "Không có gói này." };
+    }
+    const entitlement: Entitlement = {
+      premium: true,
+      productId,
+      purchasedAt: new Date().toISOString(),
+      source: "mock",
+    };
+    this.store.set(ENTITLEMENT_KEY, JSON.stringify(entitlement));
+    return {
+      ok: true,
+      entitlement,
+      message: "Đã mở khóa trên máy này. Bản thử không trừ tiền.",
+    };
+  }
+
+  async restore() {
+    return readEntitlement(this.store);
+  }
+
+  /** Only the mock provider can clear a purchase. Real stores do this on their side. */
+  async revoke() {
+    this.store.remove(ENTITLEMENT_KEY);
+    return EMPTY_ENTITLEMENT;
+  }
+}
+
+export function createPurchaseProvider(store: KeyValueStore): PurchaseProvider {
+  const kind = process.env.NEXT_PUBLIC_PURCHASE_PROVIDER ?? "mock";
+  if (kind === "mock") return new MockPurchaseProvider(store);
+  throw new Error(
+    `Nhà cung cấp thanh toán "${kind}" chưa được gắn. Thêm adapter trong src/lib/purchase.ts.`,
+  );
+}
+
+export function createMemoryStore(seed: Record<string, string> = {}): KeyValueStore {
+  const data = { ...seed };
+  return {
+    get: (key) => (key in data ? data[key] : null),
+    set: (key, value) => {
+      data[key] = value;
+    },
+    remove: (key) => {
+      delete data[key];
+    },
+  };
+}
+
+export function readEntitlement(store: KeyValueStore): Entitlement {
+  const raw = store.get(ENTITLEMENT_KEY);
+  if (!raw) return EMPTY_ENTITLEMENT;
+  try {
+    const parsed = JSON.parse(raw) as Partial<Entitlement>;
+    if (parsed.premium !== true || parsed.productId !== PRODUCT_ID) return EMPTY_ENTITLEMENT;
+    return {
+      premium: true,
+      productId: PRODUCT_ID,
+      purchasedAt: typeof parsed.purchasedAt === "string" ? parsed.purchasedAt : null,
+      source: parsed.source === "app-store" || parsed.source === "gateway" ? parsed.source : "mock",
+    };
+  } catch {
+    return EMPTY_ENTITLEMENT;
+  }
+}
+
+export function browserStore(): KeyValueStore {
+  return {
+    get: (key) => window.localStorage.getItem(key),
+    set: (key, value) => window.localStorage.setItem(key, value),
+    remove: (key) => window.localStorage.removeItem(key),
+  };
+}

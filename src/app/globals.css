@@ -1,0 +1,138 @@
+@import "tailwindcss";
+@import "@fontsource/be-vietnam-pro/400.css";
+@import "@fontsource/be-vietnam-pro/500.css";
+@import "@fontsource/be-vietnam-pro/600.css";
+@import "@fontsource/be-vietnam-pro/700.css";
+@import "@fontsource/be-vietnam-pro/800.css";
+@import "@fontsource/noto-sans/latin-400.css";
+@import "@fontsource/noto-sans/latin-ext-400.css";
+@import "@fontsource/noto-sans/latin-600.css";
+@import "@fontsource/noto-sans/latin-ext-600.css";
+
+@font-face {
+  font-family: "Noto Sans SC Subset";
+  src: url("/fonts/noto-sans-sc-subset.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@theme inline {
+  --font-sans: "Be Vietnam Pro", "Noto Sans", "PingFang SC", "Noto Sans SC Subset", sans-serif;
+  --color-paper: #fff3e4;
+  --color-ink: #2a1b14;
+  --color-soft: #6f5648;
+  --color-cinnabar: #e23d2b;
+  --color-cinnabar-deep: #b82416;
+  --color-jade: #0f8f72;
+  --color-jade-deep: #0b6b56;
+  --color-gold: #f0b429;
+  --color-gold-deep: #c98412;
+  --color-cream: #fffbf5;
+  --color-line: #f0d8c4;
+}
+
+html {
+  background: #f3d2b8;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  background:
+    radial-gradient(900px 380px at 50% -10%, #ffd7c2, transparent 55%),
+    #f3d2b8;
+  -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+a,
+input {
+  touch-action: manipulation;
+}
+
+input,
+textarea,
+select {
+  font-size: 16px;
+}
+
+.hanzi {
+  font-family: "PingFang SC", "Noto Sans SC Subset", "Noto Sans SC", "Source Han Sans SC", sans-serif;
+  font-weight: 500;
+}
+
+.app-root {
+  min-height: 100dvh;
+}
+
+.app-frame {
+  width: min(100%, 480px);
+  min-height: 100dvh;
+  margin: 0 auto;
+  background:
+    radial-gradient(420px 220px at 100% -40px, rgb(240 180 41 / 28%), transparent 60%),
+    radial-gradient(360px 200px at -10% 0, rgb(226 61 43 / 12%), transparent 55%),
+    var(--color-paper);
+  box-shadow: 0 0 0 1px rgb(42 27 20 / 6%);
+}
+
+.card {
+  border: 1px solid rgb(42 27 20 / 6%);
+  border-radius: 24px;
+  background: var(--color-cream);
+  box-shadow: 0 10px 28px rgb(120 50 20 / 7%);
+}
+
+.flip {
+  perspective: 1200px;
+}
+
+.flip-inner {
+  position: relative;
+  min-height: 320px;
+  transform-style: preserve-3d;
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.flip-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.face-back {
+  transform: rotateY(180deg);
+}
+
+.hanzi-pad svg {
+  width: 100%;
+  height: auto;
+  touch-action: none;
+}
+
+.toast-pop {
+  animation: toast-pop 1.4s ease forwards;
+}
+
+@keyframes toast-pop {
+  0% { transform: translateY(8px); opacity: 0; }
+  12% { transform: translateY(0); opacity: 1; }
+  75% { opacity: 1; }
+  100% { transform: translateY(-10px); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flip-inner,
+  .toast-pop {
+    animation: none;
+    transition: none;
+  }
+}

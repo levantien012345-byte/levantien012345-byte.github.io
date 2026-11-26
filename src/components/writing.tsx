@@ -1,0 +1,175 @@
+"use client";
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { charByCode, isCharUnlocked, practiceCharacters, type PracticeChar } from "@/lib/content";
+import { loadHanziChar } from "@/lib/hanzi";
+import { Paywall } from "./paywall";
+import { ScreenHeader, useLearning } from "./providers";
+import { SpeakButton } from "./speak-box";
+import { Button } from "./ui/button";
+
+export function WritingHub({ topicSlug }: { topicSlug?: string }) {
+  const { progress, premium } = useLearning();
+  const chars = practiceCharacters().filter((item) => !topicSlug || item.topicSlug === topicSlug);
+  const topics = [...new Map(practiceCharacters().map((item) => [item.topicSlug, item.topicTitle])).entries()];
+  const back = !topicSlug ? "/" : chars[0]?.group === "work" ? `/di-lam/?bai=${topicSlug}` : `/chu-de/?bai=${topicSlug}`;
+  return (
+    <div>
+      <ScreenHeader title={topicSlug ? chars[0]?.topicTitle ?? "Luyện viết" : "Luyện viết"} back={back} />
+      <div className="px-4">
+        <p className="text-sm leading-6 text-soft">Xem nét chữ chạy trước, rồi tô theo. Viết sai nét sẽ được gợi ý.</p>
+        <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+          <Link href="/viet/" className={`shrink-0 rounded-full px-3 py-2 text-sm font-extrabold ${topicSlug ? "bg-white" : "bg-ink text-white"}`}>Tất cả</Link>
+          {topics.map(([slug, title]) => (
+            <Link key={slug} href={`/viet/?bai=${slug}`} className={`shrink-0 rounded-full px-3 py-2 text-sm font-extrabold ${slug === topicSlug ? "bg-ink text-white" : "bg-white"}`}>
+              {title}
+            </Link>
+          ))}
+        </div>
+        <div className="mt-3 space-y-4">
+          {[...new Map(chars.map((item) => [item.topicTitle, item.topicSlug])).entries()].map(([title]) => (
+            <section key={title}>
+              <h2 className="mb-2 text-sm font-extrabold">{title}</h2>
+              <ul className="grid grid-cols-3 gap-2">
+                {chars.filter((item) => item.topicTitle === title).map((item) => {
+                  const unlocked = isCharUnlocked(item, premium);
+                  const clears = progress.chars[item.char]?.clears ?? 0;
+                  return (
+                    <li key={item.code}>
+                      <Link href={unlocked ? `/viet/luyen/?c=${item.code}` : "/mua-goi/"} className="card flex flex-col items-center px-2 py-3">
+                        <span className="hanzi text-4xl">{item.char}</span>
+                        <span className="mt-1 text-xs font-bold text-jade">{item.pinyin}</span>
+                        <span className="text-[11px] font-semibold text-soft">{unlocked ? (clears ? `Đã viết ${clears}` : "Chưa viết") : "Khóa"}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function WritingHubFromQuery() {
+  const bai = useSearchParams().get("bai") ?? undefined;
+  return <WritingHub topicSlug={bai} />;
+}
+
+export function WritingFromQuery() {
+  const code = useSearchParams().get("c");
+  if (!code) return <WritingHub />;
+  return <WritingPractice code={code} />;
+}
+
+export function WritingPractice({ code }: { code: string }) {
+  const item = charByCode(code);
+  const { premium, recordChar } = useLearning();
+  if (!item) return <ScreenHeader title="Luyện viết" back="/viet/" />;
+  if (!isCharUnlocked(item, premium)) {
+    return (
+      <div>
+        <ScreenHeader title={item.char} back="/viet/" />
+        <Paywall topicTitle={item.topicTitle} blurb={`Chữ ${item.char} nằm trong bài khóa.`} />
+      </div>
+    );
+  }
+  return <HanziPad item={item} onClear={(misses) => recordChar(item.char, misses)} />;
+}
+
+function HanziPad({ item, onClear }: { item: PracticeChar; onClear: (misses: number) => void }) {
+  const host = useRef<HTMLDivElement>(null);
+  const writerRef = useRef<{ animateCharacter: () => void; quiz: (options?: object) => void; cancelQuiz: () => void } | null>(null);
+  const [status, setStatus] = useState("Xem nét chạy, rồi tô lại.");
+  const [misses, setMisses] = useState(0);
+  const [error, setError] = useState("");
+  const chars = practiceCharacters();
+  const index = chars.findIndex((entry) => entry.code === item.code);
+  const previous = index > 0 ? chars[index - 1] : null;
+  const next = index >= 0 && index < chars.length - 1 ? chars[index + 1] : null;
+
+  useEffect(() => {
+    const target = host.current;
+    if (!target) return;
+    let cancelled = false;
+    setError("");
+    setMisses(0);
+    setStatus("Đang tải nét chữ...");
+    void (async () => {
+      try {
+        const data = await loadHanziChar(item.char);
+        const hanziModule = await import("hanzi-writer");
+        const HanziWriter = hanziModule.default;
+        if (cancelled || !target || !HanziWriter) return;
+        target.innerHTML = "";
+        const writer = HanziWriter.create(target, item.char, {
+          width: 300,
+          height: 300,
+          padding: 16,
+          showOutline: true,
+          showCharacter: false,
+          strokeAnimationSpeed: 0.9,
+          delayBetweenStrokes: 280,
+          strokeColor: "#2A1B14",
+          outlineColor: "#F0D0C4",
+          highlightColor: "#E23D2B",
+          drawingColor: "#0F8F72",
+          radicalColor: "#C98412",
+          charDataLoader: (_char, onLoad) => onLoad(data),
+        });
+        writerRef.current = writer;
+        setStatus(target.querySelector("svg") ? "Xem nét trước, rồi bấm Tập tô." : "Chưa vẽ được nét.");
+      } catch (error) {
+        console.error(error);
+        if (!cancelled) setError(error instanceof Error ? error.message : "Chưa tải được nét chữ này.");
+      }
+    })();
+    return () => {
+      cancelled = true;
+      writerRef.current = null;
+      target.innerHTML = "";
+    };
+  }, [item.char]);
+
+  return (
+    <div>
+      <ScreenHeader title={item.topicTitle} back={`/viet/?bai=${item.topicSlug}`} />
+      <div className="px-4 text-center">
+        <p className="text-sm font-bold text-soft">Trong từ {item.sample} · {item.meaning}</p>
+        <p className="hanzi mt-1 text-5xl">{item.char}</p>
+        <p className="font-extrabold text-jade">{item.pinyin}</p>
+        <div ref={host} className="hanzi-pad card mx-auto mt-3 aspect-square w-full max-w-[320px] overflow-hidden" />
+        <p className="mt-2 text-sm font-semibold text-soft">{error || status}{misses ? ` · sai ${misses} nét` : ""}</p>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <Button variant="outline" onClick={() => { writerRef.current?.cancelQuiz(); void writerRef.current?.animateCharacter(); setStatus("Đang xem thứ tự nét."); }}>
+            Xem nét
+          </Button>
+          <Button variant="jade" onClick={() => {
+            setMisses(0);
+            setStatus("Tô theo nét mờ. Sai sẽ có gợi ý.");
+            writerRef.current?.quiz({
+              showHintAfterMisses: 2,
+              onMistake: () => setMisses((count) => count + 1),
+              onCorrectStroke: () => setStatus("Đúng nét."),
+              onComplete: (summary: { totalMistakes: number }) => {
+                setStatus(summary.totalMistakes === 0 ? "Hoàn hảo!" : "Viết xong rồi.");
+                onClear(summary.totalMistakes);
+              },
+            });
+          }}>
+            Tập tô
+          </Button>
+        </div>
+        <div className="mt-3 flex justify-center"><SpeakButton text={item.char} label="Nghe chữ" /></div>
+        <div className="mt-4 flex justify-between text-sm font-extrabold">
+          {previous ? <Link href={`/viet/luyen/?c=${previous.code}`}>← {previous.char}</Link> : <span />}
+          {next ? <Link href={`/viet/luyen/?c=${next.code}`}>{next.char} →</Link> : <span />}
+        </div>
+      </div>
+    </div>
+  );
+}

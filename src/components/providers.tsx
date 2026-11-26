@@ -1,0 +1,300 @@
+"use client";
+
+import { House, Mic, PenLine, UserRound } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { allTopics } from "@/lib/content";
+import {
+  completeDaily,
+  completeDialogue,
+  completeQuiz,
+  dailyLesson,
+  dateKey,
+  emptyProgress,
+  greeting,
+  levelFor,
+  markWord,
+  recordChar,
+  recordSpeak,
+  type Progress,
+} from "@/lib/learn";
+import {
+  browserStore,
+  createPurchaseProvider,
+  EMPTY_ENTITLEMENT,
+  MockPurchaseProvider,
+  PRODUCT_ID,
+  readEntitlement,
+  type Entitlement,
+  type PurchaseProvider,
+} from "@/lib/purchase";
+import { playChime, primeAudio, stopSpeaking } from "@/lib/speech";
+import { Mascot } from "./mascot";
+
+const PROGRESS_KEY = "tieulong.progress.v1";
+
+type Award = { state: Progress; gained: number };
+
+type LearningContextValue = {
+  progress: Progress;
+  premium: boolean;
+  entitlement: Entitlement;
+  today: string;
+  greetingText: string;
+  level: ReturnType<typeof levelFor>;
+  lesson: ReturnType<typeof dailyLesson>;
+  mockProvider: boolean;
+  setName: (name: string) => void;
+  dismissWelcome: () => void;
+  setMuted: (muted: boolean) => void;
+  markWord: (wordId: string, known: boolean) => number;
+  finishQuiz: (slug: string, score: number) => number;
+  finishDaily: (score: number) => number;
+  finishDialogue: (slug: string) => number;
+  recordChar: (char: string, misses: number) => number;
+  recordSpeak: (itemId: string, score: number) => number;
+  buy: () => Promise<string>;
+  restore: () => Promise<string>;
+  revokeMock: () => Promise<void>;
+  resetProgress: () => void;
+};
+
+const LearningContext = createContext<LearningContextValue | null>(null);
+
+export function useLearning() {
+  const value = useContext(LearningContext);
+  if (!value) throw new Error("useLearning phải nằm trong Providers");
+  return value;
+}
+
+const serverProgress = emptyProgress();
+let progressCache: { raw: string | null; value: Progress } = { raw: null, value: serverProgress };
+
+function parseProgress(raw: string): Progress {
+  const base = emptyProgress();
+  try {
+    const parsed = JSON.parse(raw) as Partial<Progress>;
+    return {
+      ...base,
+      ...parsed,
+      name: parsed.name?.trim() || base.name,
+      grants: parsed.grants ?? {},
+      words: parsed.words ?? {},
+      chars: parsed.chars ?? {},
+      speakingBest: parsed.speakingBest ?? {},
+      lessons: parsed.lessons ?? {},
+      activeDates: parsed.activeDates ?? [],
+      dailies: parsed.dailies ?? [],
+      dialogues: parsed.dialogues ?? [],
+    };
+  } catch {
+    return base;
+  }
+}
+
+function subscribeProgress(onChange: () => void) {
+  window.addEventListener("tieulong-progress", onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener("tieulong-progress", onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
+function readProgressSnapshot() {
+  const raw = localStorage.getItem(PROGRESS_KEY);
+  if (progressCache.raw === raw) return progressCache.value;
+  const value = raw ? parseProgress(raw) : emptyProgress();
+  progressCache = { raw, value };
+  return value;
+}
+
+function commitProgress(next: Progress) {
+  const raw = JSON.stringify(next);
+  localStorage.setItem(PROGRESS_KEY, raw);
+  progressCache = { raw, value: next };
+  window.dispatchEvent(new Event("tieulong-progress"));
+}
+
+let entitlementCache: { raw: string | null; value: Entitlement } = { raw: null, value: EMPTY_ENTITLEMENT };
+
+function subscribeEntitlement(onChange: () => void) {
+  window.addEventListener("tieulong-entitlement", onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener("tieulong-entitlement", onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
+function readEntitlementSnapshot() {
+  const raw = localStorage.getItem("tieulong.entitlement.v1");
+  if (entitlementCache.raw === raw) return entitlementCache.value;
+  const value = readEntitlement(browserStore());
+  entitlementCache = { raw, value };
+  return value;
+}
+
+function notifyEntitlement() {
+  entitlementCache = { raw: null, value: EMPTY_ENTITLEMENT };
+  window.dispatchEvent(new Event("tieulong-entitlement"));
+}
+
+export function Providers({ children }: { children: ReactNode }) {
+  const progress = useSyncExternalStore(subscribeProgress, readProgressSnapshot, () => serverProgress);
+  const entitlement = useSyncExternalStore(subscribeEntitlement, readEntitlementSnapshot, () => EMPTY_ENTITLEMENT);
+  const [toast, setToast] = useState<string | null>(null);
+  const providerRef = useRef<PurchaseProvider | null>(null);
+  const pathname = usePathname();
+  const today = dateKey();
+
+  useEffect(() => {
+    stopSpeaking();
+  }, [pathname]);
+
+  useEffect(() => {
+    const prime = () => primeAudio();
+    window.addEventListener("pointerdown", prime, { once: true });
+    return () => window.removeEventListener("pointerdown", prime);
+  }, []);
+
+  function apply(result: Award) {
+    commitProgress(result.state);
+    if (result.gained > 0) {
+      setToast(`+${result.gained} XP`);
+      playChime("xp", result.state.muted);
+      window.setTimeout(() => setToast(null), 1400);
+    }
+    return result.gained;
+  }
+
+  const value = useMemo<LearningContextValue>(() => {
+    const lesson = dailyLesson(allTopics, today);
+    return {
+      progress,
+      premium: entitlement.premium,
+      entitlement,
+      today,
+      greetingText: greeting(progress.name),
+      level: levelFor(progress.xp),
+      lesson,
+      mockProvider: true,
+      setName: (name) => commitProgress({ ...readProgressSnapshot(), name: name.trim() || "Tiến" }),
+      dismissWelcome: () => commitProgress({ ...readProgressSnapshot(), welcomed: true }),
+      setMuted: (muted) => commitProgress({ ...readProgressSnapshot(), muted }),
+      markWord: (wordId, known) => apply(markWord(progress, today, wordId, known)),
+      finishQuiz: (slug, score) => apply(completeQuiz(progress, today, slug, score)),
+      finishDaily: (score) => apply(completeDaily(progress, today, score)),
+      finishDialogue: (slug) => apply(completeDialogue(progress, today, slug)),
+      recordChar: (char, misses) => apply(recordChar(progress, today, char, misses)),
+      recordSpeak: (itemId, score) => apply(recordSpeak(progress, today, itemId, score)),
+      buy: async () => {
+        const provider = providerRef.current ?? createPurchaseProvider(browserStore());
+        providerRef.current = provider;
+        const result = await provider.purchase(PRODUCT_ID);
+        notifyEntitlement();
+        return result.message;
+      },
+      restore: async () => {
+        const provider = providerRef.current ?? createPurchaseProvider(browserStore());
+        providerRef.current = provider;
+        const next = await provider.restore();
+        notifyEntitlement();
+        return next.premium ? "Gói học vẫn còn trên máy này." : "Chưa thấy gói nào trên máy này.";
+      },
+      revokeMock: async () => {
+        const provider = providerRef.current;
+        if (provider instanceof MockPurchaseProvider) {
+          await provider.revoke();
+          notifyEntitlement();
+        }
+      },
+      resetProgress: () => commitProgress({ ...emptyProgress(), name: progress.name, muted: progress.muted, welcomed: true }),
+    };
+  }, [entitlement, progress, today]);
+
+  return (
+    <LearningContext.Provider value={value}>
+      <div className="app-root" onPointerDown={() => primeAudio()}>
+        <div className="app-frame">
+          <div className={showTabs(pathname) ? "pb-[calc(5.7rem+env(safe-area-inset-bottom))]" : "pb-[calc(1.25rem+env(safe-area-inset-bottom))]"}>
+            {children}
+          </div>
+          {showTabs(pathname) ? <TabBar pathname={pathname} /> : null}
+          {toast ? (
+            <div className="toast-pop pointer-events-none fixed bottom-28 left-1/2 z-40 -translate-x-1/2 rounded-full bg-ink px-4 py-2 text-sm font-extrabold text-gold">
+              {toast}
+            </div>
+          ) : null}
+        </div>
+      </div>
+      <PwaRegister />
+    </LearningContext.Provider>
+  );
+}
+
+function showTabs(pathname: string) {
+  const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
+  return ["/", "/viet/", "/noi/", "/toi/", "/chu-de/", "/di-lam/", "/mua-goi/"].includes(path);
+}
+
+const TABS = [
+  { href: "/", label: "Học", icon: House },
+  { href: "/viet/", label: "Viết", icon: PenLine },
+  { href: "/noi/", label: "Nói", icon: Mic },
+  { href: "/toi/", label: "Tôi", icon: UserRound },
+];
+
+function TabBar({ pathname }: { pathname: string }) {
+  const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
+  return (
+    <nav className="fixed bottom-0 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 border-t border-line bg-cream/95 backdrop-blur" aria-label="Mục chính">
+      <ul className="grid grid-cols-4 px-2 pt-1 pb-[max(0.35rem,env(safe-area-inset-bottom))]">
+        {TABS.map((tab) => {
+          const active = tab.href === "/" ? path === "/" : path.startsWith(tab.href);
+          const Icon = tab.icon;
+          return (
+            <li key={tab.href}>
+              <Link href={tab.href} className={`flex flex-col items-center gap-0.5 rounded-2xl py-1.5 text-xs font-bold ${active ? "text-cinnabar" : "text-soft"}`}>
+                <span className={`grid h-8 w-12 place-items-center rounded-full ${active ? "bg-[#ffe1d6]" : ""}`}>
+                  <Icon className="h-5 w-5" />
+                </span>
+                {tab.label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
+function PwaRegister() {
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
+    void navigator.serviceWorker.register("/sw.js");
+  }, []);
+  return null;
+}
+
+export function ScreenHeader({ title, back }: { title: string; back: string }) {
+  return (
+    <header className="sticky top-0 z-20 flex items-center gap-2 bg-paper/90 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur">
+      <Link href={back} className="grid h-11 w-11 place-items-center rounded-full bg-white shadow-sm" aria-label="Quay lại">
+        <span className="text-xl leading-none">←</span>
+      </Link>
+      <h1 className="min-w-0 flex-1 truncate text-lg font-extrabold">{title}</h1>
+    </header>
+  );
+}
+
+export function EmptyState({ title, body }: { title: string; body: string }) {
+  return (
+    <div className="card mx-4 mt-6 px-5 py-8 text-center">
+      <Mascot mood="think" className="mx-auto h-20 w-20" />
+      <h2 className="mt-2 text-lg font-extrabold">{title}</h2>
+      <p className="mt-1 text-sm leading-6 text-soft">{body}</p>
+    </div>
+  );
+}
