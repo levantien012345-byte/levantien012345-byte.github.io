@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { courseNodes, visualState } from "./course";
-import { lessonExtra } from "./content/extras";
+import { level2Cost, level3Cost, maxFreeXu } from "./economy";
+import { LEVEL1_SENTENCES } from "./hsk";
 import { allTopics, dailyTopics, practiceCharacters, workTopics } from "./content";
 import {
   buildQuiz,
   completeDaily,
   dailyLesson,
   dateKey,
+  awardSentence,
   emptyProgress,
   grant,
   isTopicUnlocked,
@@ -130,23 +132,30 @@ test("daily characters are available without the package", () => {
   assert.ok(fromDaily.every((item) => item.unlockedByFree));
 });
 
-test("the lesson map opens in order and keeps paid lessons behind the package", () => {
-  const nodes = courseNodes();
-  assert.equal(nodes.length, 18);
+test("the lesson map opens in order and keeps paid levels behind a package", () => {
+  const nodes = courseNodes().filter((node) => node.level === 1);
+  assert.ok(nodes.length >= 20);
   assert.equal(nodes[0].code, "L1-1");
-  assert.equal(nodes[0].topic.slug, "chao-hoi");
   assert.equal(visualState(nodes[0], nodes, emptyProgress(), false), "current");
   assert.equal(visualState(nodes[1], nodes, emptyProgress(), false), "locked");
-  const meeting = nodes.find((node) => node.topic.slug === "hop");
-  assert.ok(meeting);
-  const progress = emptyProgress();
-  for (const node of nodes) {
-    if (node.order >= meeting.order) break;
-    progress.lessons[node.topic.slug] = { score: 80 };
-  }
-  assert.equal(visualState(meeting, nodes, progress, false), "premium");
-  assert.equal(visualState(meeting, nodes, progress, true), "current");
-  for (const node of nodes) assert.ok(lessonExtra(node.topic.slug), node.topic.slug);
+  const level3 = courseNodes().find((node) => node.level === 3);
+  assert.ok(level3);
+  assert.equal(visualState(level3, courseNodes(), emptyProgress(), false), "premium");
+  const cost = level2Cost(LEVEL1_SENTENCES);
+  const cap = maxFreeXu(LEVEL1_SENTENCES);
+  assert.ok(cost <= cap);
+  assert.ok(level3Cost(LEVEL1_SENTENCES) > cap);
+  assert.ok(courseNodes().filter((node) => node.level === 3).length >= 20);
+  const first = awardSentence(emptyProgress(), "l1-01-s1", 80);
+  assert.equal(first.coin, 1);
+  assert.equal(first.state.xu, 1);
+  const replay = awardSentence(first.state, "l1-01-s1", 90);
+  assert.equal(replay.coin, 0.5);
+  assert.equal(replay.state.xu, 1);
+  const replayAgain = awardSentence(replay.state, "l1-01-s1", 90);
+  assert.equal(replayAgain.state.xu, 2);
+  const miss = awardSentence(emptyProgress(), "l1-01-s2", 20);
+  assert.equal(miss.coin, 0);
 });
 
 test("completing today twice does not pay twice", () => {

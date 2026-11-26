@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useQueryParam } from "@/lib/query";
 import { useEffect, useRef, useState } from "react";
 import { charByCode, isCharUnlocked, practiceCharacters, type PracticeChar } from "@/lib/content";
 import { loadHanziChar } from "@/lib/hanzi";
@@ -56,12 +56,12 @@ export function WritingHub({ topicSlug }: { topicSlug?: string }) {
 }
 
 export function WritingHubFromQuery() {
-  const bai = useSearchParams().get("bai") ?? undefined;
+  const bai = useQueryParam("bai") ?? undefined;
   return <WritingHub topicSlug={bai} />;
 }
 
 export function WritingFromQuery() {
-  const code = useSearchParams().get("c");
+  const code = useQueryParam("c");
   if (!code) return <WritingHub />;
   return <WritingPractice code={code} />;
 }

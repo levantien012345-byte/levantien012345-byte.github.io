@@ -2,34 +2,37 @@
 
 import { Check, Lock } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { lessonExtra } from "@/lib/content/extras";
-import { TOPIC_ICONS, findNode, lessonEstimate, topicProgress } from "@/lib/course";
-import { isTopicUnlocked } from "@/lib/learn";
+import { findLesson } from "@/lib/hsk";
+import { useQueryParam } from "@/lib/query";
+import { topicProgress } from "@/lib/course";
+import { studyMinutesToday, wordsLearned } from "@/lib/learn";
 import { Mascot } from "./mascot";
 import { Paywall } from "./paywall";
 import { EmptyState, ScreenHeader, useLearning } from "./providers";
 import { Button } from "./ui/button";
 
 export function LessonIntro() {
-  const node = findNode(useSearchParams().get("id") ?? "");
-  if (!node) return <EmptyState title="Không thấy bài" body="Quay lại bản đồ và chọn bài khác." />;
-  const { topic, code } = node;
-  const estimate = lessonEstimate(topic);
+  const id = useQueryParam("id");
+  if (id === null) return <p className="px-4 pt-16 text-center font-bold">Đang mở bài...</p>;
+  const lesson = findLesson(id);
+  if (!lesson) return <EmptyState title="Không thấy bài" body="Quay lại bản đồ và chọn bài khác." />;
+  const topic = lesson;
+  const code = `L${lesson.level}-${lesson.index}`;
+  const estimate = { minutesLabel: `${8 + lesson.sentences.length}-${12 + lesson.sentences.length} phút`, xp: 12 + lesson.sentences.length * 2 };
   const words = topic.words.slice(0, 6).map((word) => word.hanzi).join(", ");
   return (
-    <div className="min-h-dvh" style={{ background: `linear-gradient(180deg, ${topic.accent}33, #fff6ea 46%)` }}>
+    <div className="min-h-dvh bg-[linear-gradient(180deg,#ffe1c7,#fff6ea_46%)]">
       <ScreenHeader title={code} back="/" />
       <div className="px-4">
         <div className="flex flex-col items-center py-4">
-          <span className="grid h-28 w-28 place-items-center rounded-[32px] bg-white text-5xl shadow-lg" style={{ boxShadow: `0 16px 40px ${topic.accent}44` }}>
-            {TOPIC_ICONS[topic.slug] ?? "汉"}
+          <span className="grid h-28 w-28 place-items-center rounded-[32px] bg-white text-5xl shadow-lg">
+            {lesson.icon}
           </span>
           <Mascot className="mt-3 h-14 w-14" />
         </div>
         <div className="card flex items-center gap-3 p-4">
-          <span className="grid h-12 w-12 place-items-center rounded-2xl text-2xl" style={{ background: `${topic.accent}22` }}>
-            {TOPIC_ICONS[topic.slug] ?? "汉"}
+          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#ffe8c2] text-2xl">
+            {lesson.icon}
           </span>
           <span className="min-w-0">
             <span className="block font-extrabold">{code} {topic.title}</span>
@@ -48,7 +51,7 @@ export function LessonIntro() {
           Bài khác
         </Link>
         <Button asChild className="h-12 flex-1 bg-[#f0b429] text-ink shadow-none">
-          <Link href={`/bai/hoc/?id=${topic.slug}`}>Bắt đầu</Link>
+          <Link href={`/bai/hoc/?id=${lesson.id}`}>Bắt đầu</Link>
         </Button>
       </div>
     </div>
@@ -56,14 +59,15 @@ export function LessonIntro() {
 }
 
 export function LessonDetail() {
-  const slug = useSearchParams().get("id") ?? "";
-  const node = findNode(slug);
-  const { progress, premium } = useLearning();
-  if (!node) return <EmptyState title="Không thấy bài" body="Quay lại bản đồ nhé." />;
-  const extra = lessonExtra(slug);
-  const { topic, code } = node;
-  const estimate = lessonEstimate(topic);
-  const unlocked = isTopicUnlocked(topic, premium);
+  const slug = useQueryParam("id");
+  const lesson = slug ? findLesson(slug) : null;
+  const { progress, premium, today } = useLearning();
+  if (slug === null) return <p className="px-4 pt-16 text-center font-bold">Đang mở bài...</p>;
+  if (!lesson) return <EmptyState title="Không thấy bài" body="Quay lại bản đồ nhé." />;
+  const topic = lesson;
+  const code = `L${lesson.level}-${lesson.index}`;
+  const estimate = { minutesLabel: `${8 + lesson.sentences.length}-${12 + lesson.sentences.length} phút`, xp: 12 + lesson.sentences.length * 2 };
+  const unlocked = lesson.level === 1 || premium || (lesson.level === 2 && progress.level2Unlocked);
   const vocab = Math.round(topicProgress(progress, topic) * 100);
   const grammarDone = Boolean(progress.lessons[`grammar:${slug}`]);
   const readingDone = Boolean(progress.lessons[`reading:${slug}`]) || progress.dialogues.includes(slug);
@@ -71,21 +75,21 @@ export function LessonDetail() {
   const spoken = topic.words.filter((word) => (progress.speakingBest[word.id] ?? 0) >= 60).length;
   const speakPct = Math.round((spoken / Math.max(1, topic.words.length)) * 100);
   const rows = [
-    { title: "Từ vựng", icon: "文", subtitle: topic.words.slice(0, 6).map((word) => word.hanzi).join(", "), href: `/the/?bai=${slug}`, percent: vocab, done: vocab >= 80, locked: false, plus: false, trial: false, tone: "bg-[#ffe8c2]" },
-    { title: "Ngữ pháp", icon: "语", subtitle: extra?.grammar.pattern ?? topic.blurb, href: `/ngu-phap/?id=${slug}`, percent: grammarDone ? 100 : 0, done: grammarDone, locked: false, plus: false, trial: !unlocked, tone: "bg-[#efe4ff]" },
-    { title: "Bài khóa", icon: "读", subtitle: extra?.reading.title ?? "Đoạn hội thoại của bài", href: `/bai-khoa/?id=${slug}`, percent: readingDone ? 100 : 0, done: readingDone, locked: !unlocked, plus: !topic.free, trial: false, tone: "bg-[#d9f3ea]" },
-    { title: "Bài kiểm tra", icon: "试", subtitle: "Củng cố từ vừa học", href: `/quiz/?bai=${slug}`, percent: quizScore, done: quizScore >= 60, locked: !unlocked, plus: !topic.free, trial: false, tone: "bg-[#dce8ff]" },
-    { title: "Luyện nói", icon: "说", subtitle: "Nghe mẫu và nói lại", href: `/noi/luyen/?bai=${slug}&tu=bai`, percent: speakPct, done: speakPct >= 60, locked: !unlocked, plus: !topic.free, trial: false, tone: "bg-[#ffe1d6]" },
+    { title: "Từ vựng", icon: "文", subtitle: topic.words.slice(0, 6).map((word) => word.hanzi).join(", "), href: `/doc/?id=${slug}`, percent: vocab, done: vocab >= 80, locked: false, plus: false, trial: false, tone: "bg-[#ffe8c2]" },
+    { title: "Ngữ pháp", icon: "语", subtitle: topic.grammar.title, href: `/ngu-phap/?id=${slug}`, percent: grammarDone ? 100 : 0, done: grammarDone, locked: false, plus: false, trial: !unlocked, tone: "bg-[#efe4ff]" },
+    { title: "Bài khóa", icon: "读", subtitle: topic.reading.title, href: `/bai-khoa/?id=${slug}`, percent: readingDone ? 100 : 0, done: readingDone, locked: !unlocked, plus: lesson.level > 1, trial: false, tone: "bg-[#d9f3ea]" },
+    { title: "Bài kiểm tra", icon: "试", subtitle: "Củng cố từ vừa học", href: `/doc/?id=${slug}&phan=cau`, percent: quizScore, done: quizScore >= 60, locked: !unlocked, plus: lesson.level > 1, trial: false, tone: "bg-[#dce8ff]" },
+    { title: "Luyện nói", icon: "说", subtitle: "Nghe mẫu và nói lại", href: `/doc/?id=${slug}&phan=cau`, percent: speakPct, done: speakPct >= 60, locked: !unlocked, plus: lesson.level > 1, trial: false, tone: "bg-[#ffe1d6]" },
   ];
   return (
     <div className="min-h-dvh bg-[#f4f7ff]">
       <ScreenHeader title={code} back={`/bai/?id=${slug}`} />
       <div className="px-4 pb-24">
         <div className="flex items-center gap-3 py-2">
-          <span className="grid h-16 w-16 place-items-center rounded-2xl bg-white text-3xl shadow-sm">{TOPIC_ICONS[slug] ?? "汉"}</span>
+          <span className="grid h-16 w-16 place-items-center rounded-2xl bg-white text-3xl shadow-sm">{lesson.icon}</span>
           <div>
             <h2 className="text-lg font-extrabold">{code} {topic.title}</h2>
-            <p className="mt-1 text-xs font-bold text-soft">⏱ {estimate.minutesLabel} · ⚡ {estimate.xp} XP</p>
+            <p className="mt-1 text-xs font-bold text-soft">⏱ {estimate.minutesLabel} · {wordsLearned(progress)} từ · {studyMinutesToday(progress, today)} phút hôm nay</p>
           </div>
         </div>
         <ul className="mt-2 space-y-2">
@@ -129,18 +133,20 @@ export function LessonDetail() {
 }
 
 export function GrammarScreen() {
-  const slug = useSearchParams().get("id") ?? "";
-  const node = findNode(slug);
-  const extra = lessonExtra(slug);
+  const slug = useQueryParam("id");
+  const lesson = slug ? findLesson(slug) : null;
+  const node = lesson;
+  const extra = lesson;
   const { finishQuiz, progress, premium } = useLearning();
+  if (slug === null) return <p className="px-4 pt-16 text-center font-bold">Đang mở bài...</p>;
   if (!node || !extra) return <EmptyState title="Chưa có ngữ pháp" body="Bài này chưa có điểm ngữ pháp." />;
   const done = Boolean(progress.lessons[`grammar:${slug}`]);
-  const trial = !isTopicUnlocked(node.topic, premium);
+  const trial = lesson.level > 1 && !premium && !(lesson.level === 2 && progress.level2Unlocked);
   return (
     <div>
       <ScreenHeader title="Ngữ pháp" back={`/bai/hoc/?id=${slug}`} />
       <div className="px-4">
-        <p className="text-sm font-bold text-[#c98412]">{node.code}{trial ? " · Học thử" : ""}</p>
+        <p className="text-sm font-bold text-[#c98412]">L{lesson.level}-{lesson.index}{trial ? " · Học thử" : ""}</p>
         <h2 className="mt-1 text-2xl font-extrabold">{extra.grammar.title}</h2>
         <p className="hanzi mt-3 rounded-2xl bg-white px-4 py-3 text-xl">{extra.grammar.pattern}</p>
         <p className="mt-3 text-sm leading-6">{extra.grammar.explain}</p>
@@ -162,16 +168,18 @@ export function GrammarScreen() {
 }
 
 export function ReadingScreen() {
-  const slug = useSearchParams().get("id") ?? "";
-  const node = findNode(slug);
-  const extra = lessonExtra(slug);
+  const slug = useQueryParam("id");
+  const lesson = slug ? findLesson(slug) : null;
+  const extra = lesson;
   const { premium, finishQuiz, progress } = useLearning();
-  if (!node || !extra) return <EmptyState title="Chưa có bài khóa" body="Quay lại danh sách mục." />;
-  if (!isTopicUnlocked(node.topic, premium)) {
+  if (slug === null) return <p className="px-4 pt-16 text-center font-bold">Đang mở bài...</p>;
+  if (!lesson || !extra) return <EmptyState title="Chưa có bài khóa" body="Quay lại danh sách mục." />;
+  const open = lesson.level === 1 || premium || (lesson.level === 2 && progress.level2Unlocked);
+  if (!open) {
     return (
       <div>
         <ScreenHeader title="Bài khóa" back={`/bai/hoc/?id=${slug}`} />
-        <Paywall topicTitle={node.topic.title} blurb={node.topic.blurb} />
+        <Paywall topicTitle={lesson.title} blurb={lesson.reading.title} />
       </div>
     );
   }

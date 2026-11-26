@@ -2,7 +2,7 @@
 
 import { Lock } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useQueryParam } from "@/lib/query";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { TOPIC_ICONS } from "@/lib/course";
 import { allTopics, dailyTopics, getTopic, workTopics } from "@/lib/content";
@@ -322,12 +322,13 @@ export function topicPath(topic: Pick<Topic, "group" | "slug">) {
 }
 
 export function FlashRoute() {
-  const slug = useSearchParams().get("bai") ?? "";
+  const slug = useQueryParam("bai");
+  if (!slug) return <p className="px-4 pt-16 text-center font-bold">Đang mở thẻ...</p>;
   return <TopicGate slug={slug}>{(topic) => <FlashcardSession topic={topic} />}</TopicGate>;
 }
 
 export function QuizRoute() {
-  const slug = useSearchParams().get("bai") ?? "";
+  const slug = useQueryParam("bai") ?? "";
   const { finishQuiz } = useLearning();
   return (
     <TopicGate slug={slug}>
@@ -345,7 +346,7 @@ export function QuizRoute() {
 }
 
 export function TopicBrowse({ group }: { group: "daily" | "work" }) {
-  const bai = useSearchParams().get("bai");
+  const bai = useQueryParam("bai");
   if (bai) return <TopicScreen slug={bai} />;
   const topics = group === "work" ? workTopics : dailyTopics;
   return (

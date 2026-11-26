@@ -1,0 +1,153 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { findLesson, type Sentence, type Vocab } from "@/lib/hsk";
+import { PASS_SCORE } from "@/lib/economy";
+import { createPronunciationScorer, type CharMark } from "@/lib/pronunciation";
+import { useQueryParam } from "@/lib/query";
+import { speakChinese, startRecording } from "@/lib/speech";
+import { EmptyState, ScreenHeader, useLearning } from "./providers";
+
+type Item = { kind: "word" | "sentence"; id: string; hanzi: string; pinyin: string; meaning: string; pos?: string };
+
+export function ReadAlong() {
+  const id = useQueryParam("id");
+  const part = useQueryParam("phan");
+  const lesson = id ? findLesson(id) : null;
+  const { progress, passSentence, passWord, finishQuiz } = useLearning();
+  const queue = useMemo(() => {
+    if (!lesson) return [];
+    return buildQueue(part === "cau" ? [] : lesson.words, lesson.sentences);
+  }, [lesson, part]);
+  const [order, setOrder] = useState<number[]>([]);
+  const [cursor, setCursor] = useState(0);
+  const [marks, setMarks] = useState<CharMark[] | null>(null);
+  const [score, setScore] = useState<number | null>(null);
+  const [note, setNote] = useState("");
+  const [coin, setCoin] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const ready = order.length ? order : queue.map((_, index) => index);
+  const item = queue[ready[cursor] ?? 0];
+
+  if (id === null) return <p className="px-4 pt-16 text-center font-bold">Đang mở bài...</p>;
+  if (!lesson || !item) return <EmptyState title="Không có thẻ" body="Bài này chưa có câu để đọc." />;
+
+  const passedCount = lesson.sentences.filter((sentence) => (progress.passed[sentence.id] ?? 0) >= PASS_SCORE).length;
+
+  async function grade() {
+    setBusy(true);
+    setNote("");
+    const scorer = createPronunciationScorer();
+    try {
+      if (scorer.available()) {
+        const result = await scorer.score(item.hanzi);
+        show(result.score, result.marks, result.engine === "webkit" ? "Máy nghe được: " + result.transcript : "");
+      } else {
+        const recording = await startRecording();
+        await new Promise((resolve) => setTimeout(resolve, 2500));
+        await recording.stop();
+        setMarks(null);
+        setScore(null);
+        setNote("Safari trên iPhone không chấm được từng chữ. Cần Azure Pronunciation Assessment (khóa AZURE_SPEECH_KEY + AZURE_SPEECH_REGION trên máy chủ, biến NEXT_PUBLIC_PRONUNCIATION_URL). Bạn có thể nghe lại và tự xác nhận.");
+      }
+    } catch {
+      setNote("Chưa nghe rõ. Bấm mic để nói lại, hoặc tự xác nhận bên dưới.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function show(nextScore: number, nextMarks: CharMark[], extra: string) {
+    setScore(nextScore);
+    setMarks(nextMarks);
+    const coinValue = item.kind === "sentence" ? passSentence(item.id, nextScore) : (passWord(item.id, nextScore), 0);
+    if (coinValue) setCoin(coinValue);
+    if (nextScore < PASS_SCORE) {
+      setOrder((current) => {
+        const base = current.length ? current : queue.map((_, index) => index);
+        return [...base, ready[cursor]];
+      });
+      setNote(`Dưới ${PASS_SCORE}%. Thẻ này sẽ quay lại cuối buổi. ${extra}`);
+    } else {
+      setNote(extra);
+      maybeFinish(nextScore);
+    }
+  }
+
+  function selfPass() {
+    show(70, hanMarks(item.hanzi, "good"), "Tự chấm 70%. Máy chưa nghe từng chữ, nên tạm tô xanh.");
+  }
+
+  function maybeFinish(nextScore: number) {
+    if (!lesson || item.kind !== "sentence") return;
+    const after = { ...progress.passed, [item.id]: Math.max(progress.passed[item.id] ?? 0, nextScore) };
+    const all = lesson.sentences.every((sentence) => (after[sentence.id] ?? 0) >= PASS_SCORE);
+    if (all) finishQuiz(lesson.id, 100);
+  }
+
+  function next() {
+    setMarks(null);
+    setScore(null);
+    setNote("");
+    setCoin(null);
+    setCursor((value) => (value + 1) % ready.length);
+  }
+
+  const code = item.hanzi.codePointAt(0)?.toString(16) ?? "";
+
+  return (
+    <div className="min-h-dvh bg-[#fff6ea]">
+      <ScreenHeader title={`${passedCount}/${lesson.sentences.length} câu`} back={`/bai/hoc/?id=${lesson.id}`} />
+      <div className="px-4">
+        <div className="h-2 overflow-hidden rounded-full bg-[#f3e0d0]">
+          <div className="h-full bg-cinnabar" style={{ width: `${((cursor + 1) / ready.length) * 100}%` }} />
+        </div>
+        <p className="mt-2 text-center text-xs font-bold text-soft">{item.kind === "word" ? "Thẻ từ" : "Thẻ câu"} · {cursor + 1}/{ready.length}</p>
+        <button type="button" className="card mt-3 w-full px-4 py-6 text-center" onClick={() => speakChinese(item.hanzi, progress.muted)} aria-label="Nghe lại">
+          <div className="text-5xl">{lesson.icon}</div>
+          {item.pos ? <p className="mt-3 text-xs font-extrabold text-[#c98412]">{item.pos}</p> : null}
+          <p className="hanzi mt-2 text-4xl leading-snug">
+            {colorText(item.hanzi, marks)}
+          </p>
+          <p className="mt-2 font-bold text-jade">{item.pinyin}</p>
+          <p className="mt-1 text-soft">{item.meaning}</p>
+          {score !== null ? <p className="mt-3 text-2xl font-extrabold text-cinnabar">{score}%</p> : null}
+          {coin ? <p className="mt-2 text-xl font-extrabold text-[#c98412]">+{coin} xu</p> : null}
+        </button>
+        {note ? <p className="mt-3 text-sm leading-6 text-soft">{note}</p> : null}
+        <div className="mt-4 grid grid-cols-4 gap-2">
+          <button type="button" className="rounded-2xl bg-white py-3 text-sm font-extrabold" onClick={() => speakChinese(item.hanzi, progress.muted)}>Nghe</button>
+          <button type="button" className="rounded-2xl bg-jade py-3 text-sm font-extrabold text-white" disabled={busy} onClick={() => void grade()}>{busy ? "..." : "Mic"}</button>
+          <Link href={item.kind === "word" ? `/viet/luyen/?c=${code}` : `/viet/?bai=${lesson.id}`} className="rounded-2xl bg-white py-3 text-center text-sm font-extrabold">Viết</Link>
+          <button type="button" className="rounded-2xl bg-cinnabar py-3 text-sm font-extrabold text-white" onClick={next}>Tiếp</button>
+        </div>
+        <button type="button" className="mt-3 w-full text-sm font-bold text-soft" onClick={selfPass}>Tự chấm: tạm đạt</button>
+      </div>
+      {coin ? <div className="toast-pop pointer-events-none fixed bottom-28 left-1/2 z-40 rounded-full bg-gold px-4 py-2 text-lg font-extrabold text-ink">+{coin} xu</div> : null}
+    </div>
+  );
+}
+
+function buildQueue(words: Vocab[], sentences: Sentence[]): Item[] {
+  return [
+    ...words.map((word) => ({ kind: "word" as const, id: word.id, hanzi: word.hanzi, pinyin: word.pinyin, meaning: word.meaning, pos: word.pos })),
+    ...sentences.map((sentence) => ({ kind: "sentence" as const, id: sentence.id, hanzi: sentence.hanzi, pinyin: sentence.pinyin, meaning: sentence.meaning })),
+  ];
+}
+
+function hanMarks(text: string, mark: CharMark) {
+  return [...text].filter((char) => /[\u3400-\u9fff]/.test(char)).map(() => mark);
+}
+
+function colorText(text: string, marks: CharMark[] | null) {
+  if (!marks) return text;
+  let index = 0;
+  return [...text].map((char, key) => {
+    if (!/[\u3400-\u9fff]/.test(char)) return <span key={key}>{char}</span>;
+    const mark = marks[index] ?? "unknown";
+    index += 1;
+    const color = mark === "good" ? "text-jade" : mark === "bad" ? "text-cinnabar" : "text-ink";
+    return <span key={key} className={color}>{char}</span>;
+  });
+}

@@ -1,0 +1,84 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { nodesInLevel, visualState } from "@/lib/course";
+import { createVoiceBackend, type VoiceSession } from "@/lib/voice-room";
+import { ScreenHeader, useLearning } from "./providers";
+
+const backend = createVoiceBackend();
+
+function secondsLeft(session: VoiceSession) {
+  return Math.max(0, Math.ceil((session.endsAt - Date.now()) / 1000));
+}
+
+export function VoiceMatch() {
+  const { progress, premium } = useLearning();
+  const level3 = nodesInLevel(3);
+  const open = level3.length > 0 && level3.every((node) => visualState(node, level3, progress, premium) === "done");
+  const [phase, setPhase] = useState<"idle" | "matching" | "live">("idle");
+  const [session, setSession] = useState<VoiceSession | null>(null);
+  const [left, setLeft] = useState(0);
+  const [note, setNote] = useState("");
+
+  useEffect(() => {
+    if (!session) return;
+    const id = window.setInterval(() => setLeft(secondsLeft(session)), 1000);
+    return () => window.clearInterval(id);
+  }, [session]);
+
+  async function match() {
+    if (!open) return;
+    setPhase("matching");
+    setNote("");
+    const next = await backend.match();
+    setSession(next);
+    setLeft(secondsLeft(next));
+    setPhase("live");
+  }
+
+  async function extend() {
+    if (!session) return;
+    const next = await backend.extend(session);
+    setSession(next);
+    setLeft(secondsLeft(next));
+    setNote("Thêm 15 phút với cùng một người. Bản thử không trừ 30.000đ.");
+  }
+
+  async function flower() {
+    if (!session) return;
+    setNote(await backend.sendFlower(session));
+  }
+
+  const clock = `${String(Math.floor(left / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}`;
+
+  return (
+    <div>
+      <ScreenHeader title="Ghép nhóm" back="/tro-chuyen/" />
+      <div className="px-4 pb-8">
+        <p className="text-sm text-soft">Đang online: 12 người (số minh họa). Mỗi lượt nói 15 phút.</p>
+        {open ? null : (
+          <p className="mt-3 rounded-2xl bg-[#fff4d8] px-3 py-3 text-sm leading-6">
+            Phòng mở sau khi học xong cấp 3. Cấp 3 cần gói trả phí. Âm thanh thật cần máy chủ WebRTC (LiveKit hoặc Daily). Hiện chỉ ghép giả lập trên máy này.
+          </p>
+        )}
+        {phase !== "live" ? (
+          <button type="button" className="mt-4 h-12 w-full rounded-full bg-cinnabar font-extrabold text-white disabled:opacity-50" disabled={!open || phase === "matching"} onClick={() => void match()}>
+            {phase === "matching" ? "Đang ghép..." : "Ghép ngẫu nhiên"}
+          </button>
+        ) : (
+          <div className="card mt-4 p-4 text-center">
+            <p className="text-xs font-extrabold text-soft">Đang nói với</p>
+            <p className="mt-1 text-2xl font-extrabold">{session?.partnerName}</p>
+            <p className="mt-2 text-4xl font-extrabold tabular-nums">{clock}</p>
+            <p className="mt-2 text-sm text-soft">Micro hai chiều chưa nối. Cần LIVEKIT_URL, LIVEKIT_API_KEY và LIVEKIT_API_SECRET trên máy chủ, rồi NEXT_PUBLIC_VOICE_ROOM_URL trỏ tới endpoint phát token.</p>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <button type="button" className="rounded-2xl bg-white py-3 text-sm font-extrabold" onClick={() => void extend()}>+15 phút · 30.000đ</button>
+              <button type="button" className="rounded-2xl bg-white py-3 text-sm font-extrabold" onClick={() => void flower()}>Tặng hoa · 10.000đ</button>
+            </div>
+          </div>
+        )}
+        {note ? <p className="mt-3 text-sm font-bold text-jade">{note}</p> : null}
+      </div>
+    </div>
+  );
+}

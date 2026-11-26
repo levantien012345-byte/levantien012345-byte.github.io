@@ -41,6 +41,18 @@ export type Progress = {
   dialogues: string[];
   /** Seconds of study recorded per calendar day, used for the 30-minute goal. */
   studySeconds: Record<string, number>;
+  xu: number;
+  xuEarned: number;
+  xuAds: number;
+  xuShares: number;
+  passed: Record<string, number>;
+  adsOn: string;
+  adsCount: number;
+  sharesOn: string;
+  sharesCount: number;
+  level2Unlocked: boolean;
+  avatar: string;
+  halfXu: number;
 };
 
 export function emptyProgress(): Progress {
@@ -60,6 +72,18 @@ export function emptyProgress(): Progress {
     dailies: [],
     dialogues: [],
     studySeconds: {},
+    xu: 0,
+    xuEarned: 0,
+    xuAds: 0,
+    xuShares: 0,
+    passed: {},
+    adsOn: "",
+    adsCount: 0,
+    sharesOn: "",
+    sharesCount: 0,
+    level2Unlocked: false,
+    avatar: "long",
+    halfXu: 0,
   };
 }
 
@@ -288,9 +312,9 @@ export function knownInTopic(state: Progress, topic: Topic) {
   return topic.words.filter((word) => state.words[word.id]?.known).length;
 }
 
-export function isTopicComplete(state: Progress, topic: Topic) {
+export function isTopicComplete(state: Progress, topic: { slug: string; words: { id: string }[] }) {
   if (state.lessons[topic.slug]) return true;
-  const known = knownInTopic(state, topic);
+  const known = topic.words.filter((word) => state.words[word.id]?.known).length;
   return topic.words.length > 0 && known >= topic.words.length;
 }
 
@@ -300,12 +324,45 @@ export function studyMinutesToday(state: Progress, today: string) {
   return Math.floor((state.studySeconds[today] ?? 0) / 60);
 }
 
+export function studyMinutesTotal(state: Progress) {
+  const seconds = Object.values(state.studySeconds).reduce((sum, value) => sum + value, 0);
+  return Math.floor(seconds / 60);
+}
+
+export function wordsLearned(state: Progress) {
+  return Object.entries(state.passed).filter(([id, score]) => /-w\d+$/.test(id) && score >= 40).length;
+}
+
 export function addStudySeconds(state: Progress, today: string, seconds: number) {
   const current = state.studySeconds[today] ?? 0;
   return {
     ...state,
     studySeconds: { ...state.studySeconds, [today]: current + seconds },
   };
+}
+
+export function capXu(state: Progress, maxFree: number, premium: boolean) {
+  if (premium || state.xu <= maxFree) return state;
+  return { ...state, xu: maxFree };
+}
+
+export function awardSentence(state: Progress, sentenceId: string, score: number) {
+  const previous = state.passed[sentenceId] ?? 0;
+  const passed = { ...state.passed, [sentenceId]: Math.max(previous, score) };
+  if (score < 40) return { state: { ...state, passed }, coin: 0 };
+  const already = previous >= 40;
+  if (!already) {
+    return { state: { ...state, passed, xu: state.xu + 1, xuEarned: state.xuEarned + 1 }, coin: 1 };
+  }
+  if (state.halfXu) {
+    return { state: { ...state, passed, halfXu: 0, xu: state.xu + 1, xuEarned: state.xuEarned + 1 }, coin: 0.5 };
+  }
+  return { state: { ...state, passed, halfXu: 1 }, coin: 0.5 };
+}
+
+export function awardWord(state: Progress, wordId: string, score: number) {
+  const previous = state.passed[wordId] ?? 0;
+  return { state: { ...state, passed: { ...state.passed, [wordId]: Math.max(previous, score) } }, coin: 0 };
 }
 
 export function recentDays(today: string, active: string[], count = 7) {

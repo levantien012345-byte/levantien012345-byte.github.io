@@ -1,5 +1,7 @@
-export const PRODUCT_ID = "goi-day-du" as const;
-export type ProductId = typeof PRODUCT_ID;
+import { PACKAGES, type PackageId } from "./economy";
+
+export const PRODUCT_ID = "doi" as const;
+export type ProductId = PackageId | "goi-day-du";
 
 export const PRODUCT = {
   id: PRODUCT_ID,
@@ -21,6 +23,7 @@ export type Entitlement = {
   premium: boolean;
   productId: ProductId | null;
   purchasedAt: string | null;
+  expiresAt: string | null;
   source: PurchaseSource;
 };
 
@@ -34,6 +37,7 @@ export const EMPTY_ENTITLEMENT: Entitlement = {
   premium: false,
   productId: null,
   purchasedAt: null,
+  expiresAt: null,
   source: "none",
 };
 
@@ -67,13 +71,17 @@ export class MockPurchaseProvider implements PurchaseProvider {
   }
 
   async purchase(productId: ProductId): Promise<PurchaseResult> {
-    if (productId !== PRODUCT_ID) {
+    const pack = PACKAGES.find((item) => item.id === productId) ?? (productId === "goi-day-du" ? PACKAGES[2] : null);
+    if (!pack) {
       return { ok: false, entitlement: await this.getEntitlement(), message: "Không có gói này." };
     }
+    const purchasedAt = new Date();
+    const expiresAt = pack.days ? new Date(purchasedAt.getTime() + pack.days * 86400000).toISOString() : null;
     const entitlement: Entitlement = {
       premium: true,
-      productId,
-      purchasedAt: new Date().toISOString(),
+      productId: pack.id,
+      purchasedAt: purchasedAt.toISOString(),
+      expiresAt,
       source: "mock",
     };
     this.store.set(ENTITLEMENT_KEY, JSON.stringify(entitlement));
@@ -121,11 +129,15 @@ export function readEntitlement(store: KeyValueStore): Entitlement {
   if (!raw) return EMPTY_ENTITLEMENT;
   try {
     const parsed = JSON.parse(raw) as Partial<Entitlement>;
-    if (parsed.premium !== true || parsed.productId !== PRODUCT_ID) return EMPTY_ENTITLEMENT;
+    const allowed = parsed.productId === "goi-day-du" || PACKAGES.some((item) => item.id === parsed.productId);
+    const expiresAt = typeof parsed.expiresAt === "string" ? parsed.expiresAt : null;
+    if (parsed.premium !== true || !allowed) return EMPTY_ENTITLEMENT;
+    if (expiresAt && Date.parse(expiresAt) < Date.now()) return EMPTY_ENTITLEMENT;
     return {
       premium: true,
-      productId: PRODUCT_ID,
+      productId: parsed.productId ?? null,
       purchasedAt: typeof parsed.purchasedAt === "string" ? parsed.purchasedAt : null,
+      expiresAt,
       source: parsed.source === "app-store" || parsed.source === "gateway" ? parsed.source : "mock",
     };
   } catch {

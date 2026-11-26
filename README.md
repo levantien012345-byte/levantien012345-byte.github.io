@@ -1,16 +1,8 @@
 # Tiểu Long — Học tiếng Trung
 
-Ứng dụng web cho người Việt mới học tiếng Trung phổ thông. Học trên điện thoại, thêm vào Màn hình chính từ Safari, và dùng được khi đã mở một lần.
+Ứng dụng web cho người Việt mới học tiếng Trung phổ thông. Mở bằng Safari trên iPhone, rồi Thêm vào Màn hình chính.
 
-Có ba phần:
-
-- **Từ vựng hằng ngày** — chào hỏi, số, gia đình, ăn uống, mua sắm, đi lại, thời gian, màu sắc, thời tiết. Mỗi bài có thẻ, quiz chọn nghĩa, quiz nghe, và câu ví dụ.
-- **Luyện viết chữ Hán** — xem thứ tự nét và tô theo, dùng [Hanzi Writer](https://hanziwriter.org/).
-- **Phòng luyện nói** — nghe mẫu, nói lại, hội thoại đóng vai. iPhone Safari chưa chấm phát âm tự động thì thu âm và tự so.
-
-Phần **Giao tiếp đi làm** (văn phòng và công xưởng) có hai bài miễn phí. Các bài sau nằm trong gói học. Bản này mở khóa giả lập, lưu trên máy, để sau gắn thanh toán thật.
-
-Tiến độ, chuỗi ngày và gói học nằm trong `localStorage` của trình duyệt.
+Nội dung viết riêng: 8 cấp theo HSK (cấp 7 là HSK 7, cấp 8 là HSK 8–9). Cấp 1 và cấp 2 có đủ từ và câu ví dụ. Cấp 3–8 có 20 bài khung để điền tiếp.
 
 ## Chạy trên máy
 
@@ -20,14 +12,29 @@ npm test
 npm run dev
 ```
 
-Mở [http://127.0.0.1:43123](http://127.0.0.1:43123).
+Mở http://127.0.0.1:43123
 
 ```bash
 npm run build
 ```
 
-Bản tĩnh nằm trong thư mục `out/`.
+Bản tĩnh nằm trong `out/`.
 
 ## Trên iPhone
 
-Mở bằng Safari, nhấn Chia sẻ, rồi **Thêm vào Màn hình chính**. Nếu máy không đọc tiếng Trung, vào Cài đặt → Trợ năng → Nội dung được đọc → Giọng nói và tải giọng Trung Quốc.
+Safari → Chia sẻ → Thêm vào Màn hình chính. Nếu máy không đọc tiếng Trung: Cài đặt → Trợ năng → Nội dung được đọc → Giọng nói → tải giọng Trung Quốc.
+
+## Xu và gói
+
+Cấp 1 miễn phí. Cấp 2 đổi bằng xu. Cấp 3 trở đi chỉ mở bằng gói: 1 tháng 150.000đ, 12 tháng 500.000đ, trọn đời 2.000.000đ. Bản web này là thanh toán giả lập, lưu trên máy, chưa trừ tiền. Khi lên App Store, gắn In-App Purchase vào `src/lib/purchase.ts`.
+
+Mỗi câu đọc đạt từ 40% được +1 xu lần đầu, nửa xu khi đọc lại. Quảng cáo mẫu tối đa 8 lần/ngày, 2 xu, cả đời 10 lần. Chia sẻ mẫu tối đa 2 lần/ngày, 2 xu, cả đời 10 lần. Apple không cho thưởng xu khi chia sẻ trên App Store: đặt `NEXT_PUBLIC_REWARD_SHARES=false`.
+
+Xu miễn phí bị trần nên không bao giờ đủ để mở cấp 3.
+
+## Cần khóa thì mới chạy thật
+
+- **Chấm phát âm trên iPhone:** Safari không có nhận dạng giọng. Nối Azure Pronunciation Assessment (tiếng Trung). Máy chủ giữ `AZURE_SPEECH_KEY` và `AZURE_SPEECH_REGION`, trình duyệt chỉ gọi `NEXT_PUBLIC_PRONUNCIATION_URL`. Không có khóa thì người học bấm “Tự chấm”.
+- **Phòng nói hai người:** cần LiveKit (`LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`) hoặc Daily.co (`DAILY_API_KEY`), rồi `NEXT_PUBLIC_VOICE_ROOM_URL` trỏ tới endpoint phát token. Giao diện ghép nhóm, +15 phút (30.000đ) và hoa (10.000đ) đang giả lập.
+- **Giáo viên AI và bảng xếp hạng nhiều người:** cần cùng máy chủ tài khoản. Hiện chỉ có câu trả lời mẫu và bảng mẫu.
+- **Quảng cáo:** web dùng quảng cáo mẫu. App sau này gắn AdMob.

@@ -4,15 +4,13 @@ import { Check, Flame, Lock } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
-  TOPIC_ICONS,
-  activeCourseLevel,
-  courseNodes,
+  nodesInLevel,
   topicProgress,
   visualState,
   type MapNode,
   type NodeVisual,
 } from "@/lib/course";
-import { DAILY_GOAL_MINUTES, studyMinutesToday } from "@/lib/learn";
+import { DAILY_GOAL_MINUTES, studyMinutesToday, wordsLearned } from "@/lib/learn";
 import { Mascot } from "./mascot";
 import { useLearning } from "./providers";
 
@@ -20,13 +18,14 @@ const SALE_KEY = "tieulong.saleEnds";
 
 export function HomeScreen() {
   const { progress, premium, today, level, dismissWelcome } = useLearning();
-  const nodes = useMemo(() => courseNodes(), []);
-  const courseLevel = activeCourseLevel(nodes, progress, premium);
+  const [mapLevel, setMapLevel] = useState(1);
+  const nodes = useMemo(() => nodesInLevel(mapLevel), [mapLevel]);
   const minutes = Math.min(DAILY_GOAL_MINUTES, studyMinutesToday(progress, today));
+  const learned = wordsLearned(progress);
   const [notice, setNotice] = useState("");
   const sale = useSaleClock(!premium);
   const placed = useMemo(() => placeNodes(nodes), [nodes]);
-  const height = (placed.at(-1)?.y ?? 200) + 150;
+  const height = (placed.at(-1)?.y ?? 200) + 230;
 
   useEffect(() => {
     document.getElementById("node-current")?.scrollIntoView({ block: "center" });
@@ -36,9 +35,9 @@ export function HomeScreen() {
     <div className="relative" style={{ background: "linear-gradient(180deg, #c9eef2 0%, #e7f7ef 28%, #fff6ea 58%, #fff3e4 100%)" }}>
       <LanternGarden />
       <header className="pointer-events-none sticky top-0 z-20 flex items-start justify-between px-3 pt-[max(0.55rem,env(safe-area-inset-top))]">
-        <div className="pointer-events-auto grid h-12 w-12 place-items-center rounded-full bg-white text-sm font-extrabold text-cinnabar shadow-md ring-4 ring-white/70">
-          L{courseLevel}
-        </div>
+        <button type="button" className="pointer-events-auto grid h-12 w-12 place-items-center rounded-full bg-white text-sm font-extrabold text-cinnabar shadow-md ring-4 ring-white/70" onClick={() => setMapLevel((levelNo) => (levelNo % 8) + 1)} aria-label="Đổi cấp">
+          L{mapLevel}
+        </button>
         <div className="pointer-events-auto grid h-11 w-11 place-items-center rounded-full bg-[#f6c453] text-xs font-extrabold text-ink shadow-md ring-4 ring-[#ffe7a3]" title={level.name}>
           {level.level}
         </div>
@@ -59,6 +58,17 @@ export function HomeScreen() {
           <path d={pathThrough(placed)} stroke="#f6d7b0" strokeWidth="14" strokeLinecap="round" />
           <path d={pathThrough(placed)} stroke="#fffaf3" strokeWidth="6" strokeDasharray="2 12" strokeLinecap="round" />
         </svg>
+        {nodes.every((node) => visualState(node, nodes, progress, premium) === "done") ? (
+          <div className="absolute left-1/2 -translate-x-1/2 text-center" style={{ top: (placed.at(-1)?.y ?? 0) + 90 }}>
+            <div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-gold text-4xl shadow-lg">🏆</div>
+            <p className="mt-2 font-extrabold">Cúp cấp {mapLevel}</p>
+          </div>
+        ) : (
+          <div className="absolute left-1/2 -translate-x-1/2 text-center opacity-70" style={{ top: (placed.at(-1)?.y ?? 0) + 90 }}>
+            <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-white text-3xl">🏆</div>
+            <p className="mt-1 text-xs font-extrabold">Hết bài sẽ nhận cúp</p>
+          </div>
+        )}
         {placed.map((spot) => (
           <MapNodeView
             key={spot.node.topic.slug}
@@ -93,7 +103,7 @@ export function HomeScreen() {
       <div className="fixed z-20 flex items-center gap-2 rounded-full bg-white/95 px-3 py-2 shadow-lg" style={{ left: "calc(max(0px, 100vw - 480px) / 2 + 12px)", right: "calc(max(0px, 100vw - 480px) / 2 + 12px)", bottom: "calc(4.55rem + env(safe-area-inset-bottom))" }}>
         <span className="text-lg" aria-hidden>⏱️</span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-extrabold">{minutes}/{DAILY_GOAL_MINUTES} phút</p>
+          <p className="text-sm font-extrabold">{minutes}/{DAILY_GOAL_MINUTES} phút · {learned} từ</p>
           <div className="mt-1 h-2 overflow-hidden rounded-full bg-[#f3e0d0]">
             <div className="h-full rounded-full bg-gold" style={{ width: `${(minutes / DAILY_GOAL_MINUTES) * 100}%` }} />
           </div>
@@ -127,14 +137,14 @@ function MapNodeView({
   onLocked: () => void;
 }) {
   const { node } = spot;
-  const href = `/bai/?id=${node.topic.slug}`;
+  const href = state === "premium" ? "/mua-goi/" : state === "xu" ? "/mo-cap/" : `/bai/?id=${node.topic.slug}`;
   const label = `${node.code} ${node.topic.title}`;
-  const face = state === "done" ? "bg-white ring-jade" : state === "current" ? "bg-white" : state === "premium" ? "bg-white ring-[#e7c56a]" : "bg-[#efe4d6] text-soft";
+  const face = state === "done" ? "bg-white ring-jade" : state === "current" ? "bg-white" : state === "premium" || state === "xu" ? "bg-white ring-[#e7c56a]" : "bg-[#efe4d6] text-soft";
   const body = (
     <>
       {state === "current" ? <ProgressRing ratio={ratio} /> : null}
       <span className={`relative grid h-[72px] w-[72px] place-items-center rounded-full text-3xl shadow-md ring-4 ${face}`}>
-        {state === "premium" || state === "locked" ? <Lock className="h-7 w-7" /> : <span aria-hidden>{TOPIC_ICONS[node.topic.slug] ?? "汉"}</span>}
+        {state === "premium" || state === "locked" || state === "xu" ? <Lock className="h-7 w-7" /> : <span aria-hidden>{node.icon}</span>}
         {state === "done" ? (
           <span className="absolute -right-1 -bottom-1 grid h-6 w-6 place-items-center rounded-full bg-jade text-white">
             <Check className="h-3.5 w-3.5" />

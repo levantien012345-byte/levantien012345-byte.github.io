@@ -1,7 +1,7 @@
 "use client";
 
-import { RoomScreen } from "@/components/speaking";
+import { VoiceMatch } from "@/components/voice-match";
 
 export default function Page() {
-  return <RoomScreen />;
+  return <VoiceMatch />;
 }

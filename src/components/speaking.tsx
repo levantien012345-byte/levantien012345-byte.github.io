@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useQueryParam } from "@/lib/query";
 import { useState, useSyncExternalStore } from "react";
+import { nodesInLevel, visualState } from "@/lib/course";
 import { allTopics, getTopic } from "@/lib/content";
 import { isTopicUnlocked } from "@/lib/learn";
 import { browserStore } from "@/lib/purchase";
@@ -18,8 +19,16 @@ export function SpeakingHub() {
   const { premium } = useLearning();
   return (
     <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))]">
-      <p className="text-xs font-extrabold tracking-wide text-cinnabar uppercase">Phòng luyện nói</p>
-      <h1 className="text-3xl font-extrabold">Nói theo Tiểu Long</h1>
+      <p className="text-xs font-extrabold tracking-wide text-cinnabar uppercase">Luyện nói</p>
+      <h1 className="text-3xl font-extrabold">Chào bạn, mình là Tiểu Long</h1>
+      <p className="mt-1 text-sm leading-6 text-soft">Hôm nay nói một câu ngắn thôi. Mình nghe, bạn nhắc lại.</p>
+      <div className="mt-3 grid grid-cols-3 gap-2 text-center text-sm font-extrabold">
+        <Link href="/doc/?id=l1-01" className="card p-3">Trả lời câu hỏi</Link>
+        <Link href="/doc/?id=l1-13" className="card p-3">Miêu tả tranh</Link>
+        <Link href="/ngu-phap/?id=l1-01" className="card p-3">Sửa câu</Link>
+      </div>
+      <ScenarioList />
+      <AskTeacher />
       <p className="mt-1 text-sm leading-6 text-soft">Nghe một câu, nói lại. Máy chấm nếu trình duyệt hỗ trợ. Trên iPhone, bạn thu âm và tự so.</p>
       <div className="mt-4 grid gap-2">
         <Link href="/noi/phong/" className="card flex items-center gap-3 p-4">
@@ -49,18 +58,80 @@ export function SpeakingHub() {
   );
 }
 
+const SCENARIO_TOPICS = ["Xã hội", "Cuộc sống", "Công việc", "Du lịch"] as const;
+const SCENARIO_BANDS = ["Sơ cấp", "Trung cấp", "Cao cấp"] as const;
+const SCENARIOS = [
+  { title: "Chào người mới gặp", topic: "Xã hội", band: "Sơ cấp", href: "/doc/?id=l1-01" },
+  { title: "Giới thiệu bản thân", topic: "Xã hội", band: "Sơ cấp", href: "/doc/?id=l1-02" },
+  { title: "Ăn cơm cùng nhà", topic: "Cuộc sống", band: "Sơ cấp", href: "/doc/?id=l1-07" },
+  { title: "Hỏi giá ở quầy", topic: "Cuộc sống", band: "Sơ cấp", href: "/doc/?id=l1-09" },
+  { title: "Nói về việc làm", topic: "Công việc", band: "Sơ cấp", href: "/doc/?id=l1-17" },
+  { title: "Hỏi đường", topic: "Du lịch", band: "Sơ cấp", href: "/doc/?id=l1-10" },
+  { title: "Đổi kế hoạch vì mưa", topic: "Cuộc sống", band: "Trung cấp", href: "/doc/?id=l2-01" },
+  { title: "Đi trong thành phố", topic: "Du lịch", band: "Trung cấp", href: "/doc/?id=l2-05" },
+  { title: "Gọi món nhà hàng", topic: "Cuộc sống", band: "Trung cấp", href: "/doc/?id=l2-07" },
+  { title: "Chuẩn bị chuyến đi", topic: "Du lịch", band: "Trung cấp", href: "/doc/?id=l2-13" },
+  { title: "Họp ngắn", topic: "Công việc", band: "Cao cấp", href: "/bai/?id=l4-02" },
+  { title: "Nêu ý kiến", topic: "Xã hội", band: "Cao cấp", href: "/bai/?id=l5-01" },
+];
+
+function ScenarioList() {
+  const [topic, setTopic] = useState<(typeof SCENARIO_TOPICS)[number] | "Tất cả">("Tất cả");
+  const [band, setBand] = useState<(typeof SCENARIO_BANDS)[number] | "Tất cả">("Tất cả");
+  const rows = SCENARIOS.filter((item) => (topic === "Tất cả" || item.topic === topic) && (band === "Tất cả" || item.band === band));
+  return (
+    <div className="mt-4">
+      <div className="flex gap-2 overflow-x-auto pb-2">
+        {(["Tất cả", ...SCENARIO_TOPICS] as const).map((item) => (
+          <button key={item} type="button" className={`shrink-0 rounded-full px-3 py-1 text-xs font-extrabold ${topic === item ? "bg-cinnabar text-white" : "bg-white"}`} onClick={() => setTopic(item)}>{item}</button>
+        ))}
+      </div>
+      <div className="mt-2 flex gap-2">
+        {(["Tất cả", ...SCENARIO_BANDS] as const).map((item) => (
+          <button key={item} type="button" className={`rounded-full px-3 py-1 text-xs font-extrabold ${band === item ? "bg-ink text-white" : "bg-white"}`} onClick={() => setBand(item)}>{item}</button>
+        ))}
+      </div>
+      <ul className="mt-3 space-y-2">
+        {rows.map((item) => (
+          <li key={item.title}>
+            <Link href={item.href} className="card flex items-center justify-between px-4 py-3">
+              <span className="font-extrabold">{item.title}</span>
+              <span className="text-xs font-bold text-soft">{item.topic} · {item.band}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function AskTeacher() {
+  const [text, setText] = useState("");
+  const [answer, setAnswer] = useState("");
+  return (
+    <form className="card mt-4 p-3" onSubmit={(event) => { event.preventDefault(); setAnswer(text.trim() ? `Mình chưa nối mô hình giáo viên. Bạn thử đọc chậm câu 你好 trong bài Chào hỏi. Câu bạn gửi: “${text.trim()}”.` : ""); }}>
+      <label className="text-sm font-extrabold" htmlFor="hoi-ai">Hỏi giáo viên AI</label>
+      <div className="mt-2 flex gap-2">
+        <input id="hoi-ai" value={text} onChange={(event) => setText(event.target.value)} placeholder="Mình nói câu này được không?" className="h-12 min-w-0 flex-1 rounded-2xl border border-line px-3 text-base" />
+        <button type="submit" className="h-12 rounded-2xl bg-jade px-3 text-sm font-extrabold text-white">Gửi</button>
+      </div>
+      {answer ? <p className="mt-2 text-sm leading-6 text-soft">{answer}</p> : null}
+    </form>
+  );
+}
+
 export function SpeakDrillFromQuery() {
-  const params = useSearchParams();
-  const slug = params.get("bai") ?? "";
-  const back = params.get("tu") === "bai" ? `/bai/hoc/?id=${slug}` : "/noi/";
+  const slug = useQueryParam("bai") ?? "";
+  const fromLesson = useQueryParam("tu") === "bai";
+  const back = fromLesson ? `/bai/hoc/?id=${slug}` : "/noi/";
   return <SpeakDrill slug={slug} back={back} />;
 }
 
 export function DialogueFromQuery() {
-  const params = useSearchParams();
-  const slug = params.get("bai");
+  const slug = useQueryParam("bai");
+  const fromLesson = useQueryParam("tu") === "bai";
   if (!slug) return <DialogueList />;
-  const back = params.get("tu") === "bai" ? `/bai/hoc/?id=${slug}` : "/noi/hoi-thoai/";
+  const back = fromLesson ? `/bai/hoc/?id=${slug}` : "/noi/hoi-thoai/";
   return <DialoguePlay slug={slug} back={back} />;
 }
 
@@ -226,6 +297,20 @@ export function RoomScreen() {
   const [code, setCode] = useState("");
   const [slug, setSlug] = useState(allTopics[0]?.slug ?? "");
   const [error, setError] = useState("");
+  const level3 = nodesInLevel(3);
+  const level3Open = level3.length > 0 && level3.every((node) => visualState(node, level3, progress, premium) === "done");
+  if (!level3Open) {
+    return (
+      <div>
+        <ScreenHeader title="Ghép nhóm" back="/tro-chuyen/" />
+        <div className="px-4">
+          <p className="text-sm leading-6">Phòng nói 15 phút mở sau khi bạn học xong cấp 3. Cấp 3 trở đi cần gói trả phí. Thêm 15 phút với cùng một người là 30.000đ, một bông hoa tặng là 10.000đ — sẽ gắn thanh toán thật sau.</p>
+          <p className="mt-3 text-sm text-soft">Cần máy chủ thời gian thực (WebRTC + signaling, tài khoản người học). Có thể dùng LiveKit hoặc Daily.co. Chưa có khóa nên phòng chỉ hiện giao diện.</p>
+          <a href="/mua-goi/" className="mt-4 inline-flex h-12 items-center rounded-full bg-cinnabar px-5 font-extrabold text-white">Xem gói</a>
+        </div>
+      </div>
+    );
+  }
 
   function ensureTransport() {
     const current = transport ?? createRoomTransport(browserStore());

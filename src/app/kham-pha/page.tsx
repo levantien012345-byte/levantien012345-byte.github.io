@@ -15,6 +15,18 @@ export default function Page() {
         <p className="text-2xl font-extrabold">{lesson.topic.title}</p>
         <p className="mt-1 text-sm">{done ? "Hôm nay đã xong" : "6 từ, khoảng 4 phút"}</p>
       </Link>
+      <div className="mt-4 space-y-2">
+        <Link href="/bai/?id=l1-01" className="card block p-4">
+          <p className="text-xs font-extrabold text-jade">Miễn phí · HSK 1</p>
+          <h2 className="font-extrabold">Chào một câu, nhớ cả buổi</h2>
+          <p className="text-sm text-soft">Bài ngắn: nghe, nói lại, rồi tô chữ.</p>
+        </Link>
+        <Link href="/bai/?id=l2-01" className="card block p-4">
+          <p className="text-xs font-extrabold text-[#c98412]">HSK 2</p>
+          <h2 className="font-extrabold">Vì mưa nên đổi xe</h2>
+          <p className="text-sm text-soft">Mẫu câu vì-nên. Mở bằng xu hoặc gói học.</p>
+        </Link>
+      </div>
       <div className="mt-3 grid gap-2">
         <Link href="/viet/" className="card px-4 py-3 font-extrabold">Luyện viết chữ Hán</Link>
         <Link href="/chu-de/" className="card px-4 py-3 font-extrabold">Từ vựng hằng ngày</Link>

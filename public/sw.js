@@ -1,22 +1,23 @@
-const CACHE = "tieulong-v1";
+const CACHE = "tieulong-v3";
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(["/", "/manifest.json", "/hom-nay/"])),
-  );
   self.skipWaiting();
+  event.waitUntil(Promise.resolve());
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)))),
+    caches.keys().then((keys) => Promise.all(keys.map((key) => caches.delete(key)))).then(() => self.clients.claim()),
   );
-  self.clients.claim();
 });
 
+// Do not intercept navigations. Caching HTML shells made iPhone Safari stay on "Đang mở bài...".
 self.addEventListener("fetch", (event) => {
   const request = event.request;
-  if (request.method !== "GET") return;
+  if (request.method !== "GET" || request.mode === "navigate") return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  if (!/\.(?:js|css|woff2|png|json|svg|ico)$/.test(url.pathname)) return;
   event.respondWith(
     fetch(request)
       .then((response) => {
@@ -24,14 +25,6 @@ self.addEventListener("fetch", (event) => {
         caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => undefined);
         return response;
       })
-      .catch(async () => {
-        const cached = await caches.match(request);
-        if (cached) return cached;
-        if (request.mode === "navigate") {
-          const home = await caches.match("/");
-          if (home) return home;
-        }
-        return new Response("Bạn đang ngoại tuyến.", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } });
-      }),
+      .catch(() => caches.match(request)),
   );
 });

@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { courseNodes, visualState } from "@/lib/course";
+import { AD_XU, DAILY_AD_LIMIT, DAILY_SHARE_LIMIT, SHARE_REWARDS_ENABLED, SHARE_XU } from "@/lib/economy";
 import { DAILY_GOAL_MINUTES, studyMinutesToday } from "@/lib/learn";
 import { ScreenHeader, useLearning } from "@/components/providers";
 
 export default function Page() {
-  const { progress, premium, today } = useLearning();
+  const { progress, premium, today, watchAd, shareReward } = useLearning();
+  const [note, setNote] = useState("");
   const nodes = courseNodes();
   const current = nodes.find((node) => visualState(node, nodes, progress, premium) === "current" || visualState(node, nodes, progress, premium) === "premium");
   const minutes = studyMinutesToday(progress, today);
@@ -31,7 +34,18 @@ export default function Page() {
           </li>
         ))}
       </ul>
-      <p className="px-4 pt-3 text-sm text-soft">Mục tiêu hôm nay là {DAILY_GOAL_MINUTES} phút. Làm nhiệm vụ cũng được tính giờ.</p>
+      <p className="px-4 pt-3 text-sm text-soft">Mục tiêu hôm nay là {DAILY_GOAL_MINUTES} phút. Quảng cáo mẫu, tối đa {DAILY_AD_LIMIT} lần một ngày, mỗi lần {AD_XU} xu.</p>
+      <div className="mt-3 grid gap-2 px-4">
+        <button type="button" className="h-12 rounded-full bg-cinnabar font-extrabold text-white" onClick={() => setNote(watchAd())}>
+          Xem quảng cáo mẫu (+{AD_XU} xu)
+        </button>
+        {SHARE_REWARDS_ENABLED ? (
+          <button type="button" className="h-12 rounded-full bg-white font-extrabold" onClick={() => setNote(shareReward())}>
+            Chia sẻ mẫu (+{SHARE_XU} xu, tối đa {DAILY_SHARE_LIMIT}/ngày)
+          </button>
+        ) : null}
+        {note ? <p className="text-sm font-bold text-jade">{note}</p> : null}
+      </div>
     </div>
   );
 }

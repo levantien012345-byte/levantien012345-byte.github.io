@@ -2,18 +2,23 @@
 
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
-import { recentDays } from "@/lib/learn";
+import { rankFor } from "@/lib/economy";
+import { recentDays, studyMinutesToday, studyMinutesTotal, wordsLearned } from "@/lib/learn";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
-import { Mascot } from "./mascot";
 import { useLearning } from "./providers";
 import { Button } from "./ui/button";
 
 export function ProfileScreen() {
-  const { progress, level, premium, today, setName, setMuted, resetProgress, revokeMock, entitlement } = useLearning();
+  const { progress, level, premium, today, setName, setMuted, setAvatar, resetProgress, revokeMock, entitlement } = useLearning();
   const [confirm, setConfirm] = useState(false);
   const standalone = useSyncExternalStore(subscribeStandalone, readStandalone, () => false);
   const days = recentDays(today, progress.activeDates);
 
+  const rank = rankFor(progress.xuEarned);
+  const learned = wordsLearned(progress);
+  const minutes = studyMinutesToday(progress, today);
+  const totalMinutes = studyMinutesTotal(progress);
+  const avatar = AVATARS.find((item) => item.id === progress.avatar) ?? AVATARS[0];
   const known = Object.values(progress.words).filter((word) => word.known).length;
   const chars = Object.keys(progress.chars).length;
   const speaks = Object.keys(progress.speakingBest).length;
@@ -21,12 +26,30 @@ export function ProfileScreen() {
   return (
     <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))]">
       <div className="flex items-center gap-3">
-        <Mascot mood="happy" className="h-20 w-20" />
+        <span className="grid h-20 w-20 place-items-center rounded-full bg-white text-4xl shadow-sm" aria-hidden>{avatar.emoji}</span>
         <div>
-          <p className="text-sm font-bold text-soft">Hồ sơ</p>
-          <h1 className="text-2xl font-extrabold">Cấp {level.level} · {level.name}</h1>
+          <p className="text-sm font-bold text-soft">{progress.name}</p>
+          <h1 className="text-2xl font-extrabold">{rank.name} · {progress.xu} xu</h1>
+          <p className="text-sm text-soft">{minutes} phút hôm nay · {totalMinutes} phút đã học · {learned} từ</p>
         </div>
       </div>
+      <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#f3e0d0]">
+        <div className="h-full bg-gold" style={{ width: `${rank.ratio * 100}%` }} />
+      </div>
+      <p className="mt-1 text-xs font-bold text-soft">{rank.next ? `${rank.next.min - progress.xuEarned} xu nữa tới ${rank.next.name}` : "Hạng cao nhất"} · chuỗi {progress.streak} ngày · {progress.activeDates.length} ngày · {level.name}</p>
+      <div className="mt-3 flex gap-2">
+        {AVATARS.map((item) => (
+          <button key={item.id} type="button" className={`grid h-12 w-12 place-items-center rounded-2xl bg-white text-2xl ${item.id === avatar.id ? "ring-2 ring-cinnabar" : ""}`} onClick={() => setAvatar(item.id)} aria-label={item.label}>
+            {item.emoji}
+          </button>
+        ))}
+      </div>
+      {premium ? null : (
+        <Link href="/mua-goi/" className="mt-4 block rounded-3xl p-4 text-white" style={{ background: "#2a1b14" }}>
+          <p className="text-xs font-bold text-gold">Gói đang mở</p>
+          <p className="font-extrabold">1 tháng 150.000đ · 12 tháng 500.000đ · trọn đời 2.000.000đ</p>
+        </Link>
+      )}
       <label className="mt-4 block text-sm font-extrabold">
         Tên hiển thị
         <input
@@ -89,6 +112,8 @@ export function ProfileScreen() {
         <span className="font-extrabold">Tắt âm thanh</span>
         <input type="checkbox" checked={progress.muted} onChange={(event) => setMuted(event.target.checked)} />
       </label>
+      <Link href="/xep-hang/" className="card mt-4 block px-4 py-3 font-extrabold">Bảng xếp hạng</Link>
+      <Link href="/nhiem-vu/" className="card mt-2 block px-4 py-3 font-extrabold">Nhiệm vụ và xu</Link>
       <Button className="mt-4 w-full" variant="outline" onClick={() => setConfirm(true)}>Xóa tiến độ học</Button>
       <p className="mt-4 text-center text-xs leading-5 text-soft">Tiểu Long viết nội dung riêng cho người Việt mới học tiếng Trung. Không chép sách giáo khoa.</p>
 
@@ -105,6 +130,13 @@ export function ProfileScreen() {
     </div>
   );
 }
+
+const AVATARS = [
+  { id: "long", label: "Rồng", emoji: "🐲" },
+  { id: "lan", label: "Hoa", emoji: "🌸" },
+  { id: "sen", label: "Sen", emoji: "🪷" },
+  { id: "den", label: "Đèn", emoji: "🏮" },
+];
 
 function subscribeStandalone() {
   return () => undefined;

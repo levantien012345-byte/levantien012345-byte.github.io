@@ -1,0 +1,56 @@
+/** Web rewards. App Store builds must set NEXT_PUBLIC_REWARD_SHARES=false — Apple disallows share rewards. */
+export const SHARE_REWARDS_ENABLED = process.env.NEXT_PUBLIC_REWARD_SHARES !== "false";
+
+export const AD_XU = 2;
+export const SHARE_XU = 2;
+export const ADS_IN_LEVEL2_FORMULA = 10;
+export const SHARES_IN_LEVEL2_FORMULA = 10;
+export const DAILY_AD_LIMIT = 8;
+export const DAILY_SHARE_LIMIT = 2;
+export const LIFETIME_AD_REWARDS = 10;
+export const LIFETIME_SHARE_REWARDS = 10;
+export const PASS_SCORE = 40;
+
+export const PACKAGES = [
+  { id: "thang", title: "1 tháng", priceLabel: "150.000đ", days: 30, blurb: "Mở mọi cấp trong 30 ngày." },
+  { id: "nam", title: "12 tháng", priceLabel: "500.000đ", days: 365, blurb: "Mở mọi cấp trong một năm." },
+  { id: "doi", title: "Trọn đời", priceLabel: "2.000.000đ", days: null, blurb: "Mở mọi cấp, không hết hạn." },
+] as const;
+
+export type PackageId = (typeof PACKAGES)[number]["id"];
+
+export function level2Cost(level1Sentences: number, sharesEnabled = SHARE_REWARDS_ENABLED) {
+  return level1Sentences + ADS_IN_LEVEL2_FORMULA * AD_XU + (sharesEnabled ? SHARES_IN_LEVEL2_FORMULA * SHARE_XU : 0);
+}
+
+/** Highest xu a free account can hold: each Level 1 sentence once, one half-xu replay, and the capped ads and shares. */
+export function maxFreeXu(level1Sentences: number, sharesEnabled = SHARE_REWARDS_ENABLED) {
+  const replay = Math.floor(level1Sentences / 2);
+  const ads = LIFETIME_AD_REWARDS * AD_XU;
+  const shares = sharesEnabled ? LIFETIME_SHARE_REWARDS * SHARE_XU : 0;
+  return level1Sentences + replay + ads + shares;
+}
+
+export function level3Cost(level1Sentences: number, sharesEnabled = SHARE_REWARDS_ENABLED) {
+  return maxFreeXu(level1Sentences, sharesEnabled) + 1;
+}
+
+export const RANKS = [
+  { id: "dong", name: "Đồng", min: 0 },
+  { id: "bac", name: "Bạc", min: 30 },
+  { id: "vang", name: "Vàng", min: 80 },
+  { id: "bach-kim", name: "Bạch kim", min: 150 },
+  { id: "kim-cuong", name: "Kim cương", min: 280 },
+  { id: "cao-thu", name: "Cao thủ", min: 500 },
+] as const;
+
+export function rankFor(xuEarned: number) {
+  let current: (typeof RANKS)[number] = RANKS[0];
+  for (const rank of RANKS) {
+    if (xuEarned >= rank.min) current = rank;
+  }
+  const next = RANKS.find((rank) => rank.min > xuEarned) ?? null;
+  const span = next ? next.min - current.min : 1;
+  const into = xuEarned - current.min;
+  return { ...current, next, ratio: next ? Math.min(1, into / span) : 1 };
+}

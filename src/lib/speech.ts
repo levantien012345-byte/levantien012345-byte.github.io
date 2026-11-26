@@ -70,7 +70,7 @@ export function primeAudio() {
   const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctx) return;
   if (!audioCtx) audioCtx = new Ctx();
-  void audioCtx.resume();
+  void audioCtx.resume().catch(() => undefined);
 }
 
 export function playChime(kind: "ok" | "bad" | "xp", muted: boolean) {

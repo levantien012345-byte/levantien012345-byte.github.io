@@ -5,9 +5,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { allTopics } from "@/lib/content";
+import { LEVEL1_SENTENCES } from "@/lib/hsk";
+import { DAILY_AD_LIMIT, DAILY_SHARE_LIMIT, LIFETIME_AD_REWARDS, LIFETIME_SHARE_REWARDS, AD_XU, SHARE_XU, SHARE_REWARDS_ENABLED, maxFreeXu } from "@/lib/economy";
 import {
   completeDaily,
   addStudySeconds,
+  awardSentence,
+  awardWord,
+  capXu,
   completeDialogue,
   completeQuiz,
   dailyLesson,
@@ -27,6 +32,7 @@ import {
   MockPurchaseProvider,
   PRODUCT_ID,
   readEntitlement,
+  type ProductId,
   type Entitlement,
   type PurchaseProvider,
 } from "@/lib/purchase";
@@ -55,7 +61,13 @@ type LearningContextValue = {
   finishDialogue: (slug: string) => number;
   recordChar: (char: string, misses: number) => number;
   recordSpeak: (itemId: string, score: number) => number;
-  buy: () => Promise<string>;
+  passSentence: (sentenceId: string, score: number) => number;
+  passWord: (wordId: string, score: number) => void;
+  watchAd: () => string;
+  shareReward: () => string;
+  unlockLevel2: (cost: number) => string;
+  setAvatar: (avatar: string) => void;
+  buy: (productId?: string) => Promise<string>;
   restore: () => Promise<string>;
   revokeMock: () => Promise<void>;
   resetProgress: () => void;
@@ -89,6 +101,18 @@ function parseProgress(raw: string): Progress {
       dailies: parsed.dailies ?? [],
       dialogues: parsed.dialogues ?? [],
       studySeconds: parsed.studySeconds ?? {},
+      xu: parsed.xu ?? 0,
+      xuEarned: parsed.xuEarned ?? 0,
+      xuAds: parsed.xuAds ?? 0,
+      xuShares: parsed.xuShares ?? 0,
+      passed: parsed.passed ?? {},
+      adsOn: parsed.adsOn ?? "",
+      adsCount: parsed.adsCount ?? 0,
+      sharesOn: parsed.sharesOn ?? "",
+      sharesCount: parsed.sharesCount ?? 0,
+      level2Unlocked: parsed.level2Unlocked ?? false,
+      avatar: parsed.avatar || "long",
+      halfXu: parsed.halfXu ?? 0,
     };
   } catch {
     return base;
@@ -192,10 +216,55 @@ export function Providers({ children }: { children: ReactNode }) {
       finishDialogue: (slug) => apply(completeDialogue(progress, today, slug)),
       recordChar: (char, misses) => apply(recordChar(progress, today, char, misses)),
       recordSpeak: (itemId, score) => apply(recordSpeak(progress, today, itemId, score)),
-      buy: async () => {
+      passSentence: (sentenceId, score) => {
+        const result = awardSentence(readProgressSnapshot(), sentenceId, score);
+        const capped = capXu(result.state, maxFreeXu(LEVEL1_SENTENCES), entitlement.premium);
+        commitProgress(addStudySeconds(capped, today, 20));
+        return result.coin;
+      },
+      passWord: (wordId, score) => {
+        const result = awardWord(readProgressSnapshot(), wordId, score);
+        commitProgress(addStudySeconds(result.state, today, 15));
+      },
+      watchAd: () => {
+        const current = readProgressSnapshot();
+        const count = current.adsOn === today ? current.adsCount : 0;
+        if (count >= DAILY_AD_LIMIT) return "Hôm nay đã hết lượt quảng cáo.";
+        if (current.xuAds >= LIFETIME_AD_REWARDS * AD_XU) return "Bạn đã nhận đủ xu từ quảng cáo.";
+        const next = capXu(
+          { ...current, xu: current.xu + AD_XU, xuEarned: current.xuEarned + AD_XU, xuAds: current.xuAds + AD_XU, adsOn: today, adsCount: count + 1 },
+          maxFreeXu(LEVEL1_SENTENCES),
+          entitlement.premium,
+        );
+        commitProgress(next);
+        return `Nhận ${AD_XU} xu.`;
+      },
+      shareReward: () => {
+        if (!SHARE_REWARDS_ENABLED) return "Bản App Store không thưởng xu khi chia sẻ.";
+        const current = readProgressSnapshot();
+        const count = current.sharesOn === today ? current.sharesCount : 0;
+        if (count >= DAILY_SHARE_LIMIT) return "Hôm nay đã hết lượt chia sẻ.";
+        if (current.xuShares >= LIFETIME_SHARE_REWARDS * SHARE_XU) return "Bạn đã nhận đủ xu từ chia sẻ.";
+        const next = capXu(
+          { ...current, xu: current.xu + SHARE_XU, xuEarned: current.xuEarned + SHARE_XU, xuShares: current.xuShares + SHARE_XU, sharesOn: today, sharesCount: count + 1 },
+          maxFreeXu(LEVEL1_SENTENCES),
+          entitlement.premium,
+        );
+        commitProgress(next);
+        return `Nhận ${SHARE_XU} xu vì đã chia sẻ.`;
+      },
+      unlockLevel2: (cost) => {
+        const current = readProgressSnapshot();
+        if (entitlement.premium || current.level2Unlocked) return "Cấp 2 đã mở.";
+        if (current.xu < cost) return "Chưa đủ xu.";
+        commitProgress({ ...current, xu: current.xu - cost, level2Unlocked: true });
+        return "Đã mở cấp 2.";
+      },
+      setAvatar: (avatar) => commitProgress({ ...readProgressSnapshot(), avatar }),
+      buy: async (productId?: string) => {
         const provider = providerRef.current ?? createPurchaseProvider(browserStore());
         providerRef.current = provider;
-        const result = await provider.purchase(PRODUCT_ID);
+        const result = await provider.purchase((productId as ProductId | undefined) ?? PRODUCT_ID);
         notifyEntitlement();
         return result.message;
       },
@@ -225,7 +294,7 @@ export function Providers({ children }: { children: ReactNode }) {
           </div>
           {showTabs(pathname) ? <TabBar pathname={pathname} /> : null}
           {toast ? (
-            <div className="toast-pop pointer-events-none fixed bottom-28 left-1/2 z-40 -translate-x-1/2 rounded-full bg-ink px-4 py-2 text-sm font-extrabold text-gold">
+            <div className="toast-pop pointer-events-none fixed bottom-28 left-1/2 z-40 rounded-full bg-ink px-4 py-2 text-sm font-extrabold text-gold">
               {toast}
             </div>
           ) : null}
@@ -238,7 +307,7 @@ export function Providers({ children }: { children: ReactNode }) {
 
 function showTabs(pathname: string) {
   const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
-  return ["/", "/noi/", "/kham-pha/", "/tro-chuyen/", "/toi/", "/viet/", "/chu-de/", "/di-lam/", "/mua-goi/", "/nhiem-vu/"].includes(path);
+  return ["/", "/noi/", "/kham-pha/", "/tro-chuyen/", "/toi/", "/viet/", "/chu-de/", "/di-lam/", "/mua-goi/", "/nhiem-vu/", "/xep-hang/"].includes(path);
 }
 
 const TABS = [

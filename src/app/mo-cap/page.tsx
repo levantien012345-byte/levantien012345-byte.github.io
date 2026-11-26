@@ -1,0 +1,28 @@
+"use client";
+
+import Link from "next/link";
+import { level2Cost, level3Cost, SHARE_REWARDS_ENABLED } from "@/lib/economy";
+import { LEVEL1_SENTENCES } from "@/lib/hsk";
+import { ScreenHeader, useLearning } from "@/components/providers";
+
+export default function Page() {
+  const { progress, premium, unlockLevel2 } = useLearning();
+  const cost = level2Cost(LEVEL1_SENTENCES, SHARE_REWARDS_ENABLED);
+  const blocked = level3Cost(LEVEL1_SENTENCES, SHARE_REWARDS_ENABLED);
+  return (
+    <div>
+      <ScreenHeader title="Mở cấp 2" back="/" />
+      <div className="px-4">
+        <div className="card p-4">
+          <p className="text-sm text-soft">Cấp 2 (HSK 2) đổi bằng xu. Cấp 3 trở đi chỉ mở bằng gói trả phí, vì xu miễn phí không bao giờ đủ ({blocked} xu).</p>
+          <p className="mt-3 text-3xl font-extrabold">{progress.xu}/{cost} xu</p>
+          <p className="mt-1 text-sm text-soft">Công thức: {LEVEL1_SENTENCES} câu cấp 1 + 10 quảng cáo × 2 + {SHARE_REWARDS_ENABLED ? "10 lần chia sẻ × 2" : "không tính chia sẻ"}.</p>
+          <button type="button" className="mt-4 h-12 w-full rounded-full bg-cinnabar font-extrabold text-white" onClick={() => unlockLevel2(cost)} disabled={premium || progress.level2Unlocked || progress.xu < cost}>
+            {progress.level2Unlocked || premium ? "Đã mở" : "Đổi xu"}
+          </button>
+          <Link href="/mua-goi/" className="mt-3 block text-center text-sm font-extrabold text-cinnabar">Hoặc mua gói để mở mọi cấp</Link>
+        </div>
+      </div>
+    </div>
+  );
+}
