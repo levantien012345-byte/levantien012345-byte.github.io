@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { courseNodes, visualState } from "./course";
 import { level2Cost, level3Cost, maxFreeXu } from "./economy";
-import { LEVEL1_SENTENCES } from "./hsk";
+import { HSK_LESSONS, LEVEL1_SENTENCES, lessonsInLevel, wordCount } from "./hsk";
 import { allTopics, dailyTopics, practiceCharacters, workTopics } from "./content";
 import {
   buildQuiz,
@@ -145,6 +145,19 @@ test("the lesson map opens in order and keeps paid levels behind a package", () 
   const cap = maxFreeXu(LEVEL1_SENTENCES);
   assert.ok(cost <= cap);
   assert.ok(level3Cost(LEVEL1_SENTENCES) > cap);
+  for (const level of [3, 4, 5, 6, 7, 8]) {
+    const rows = lessonsInLevel(level);
+    assert.ok(rows.length >= 20, `level ${level} lessons`);
+    assert.equal(rows.some((lesson) => lesson.partial), false);
+    assert.ok(wordCount(level) >= 100, `level ${level} words`);
+    for (const lesson of rows) {
+      assert.ok(lesson.words.length >= 6, lesson.id);
+      assert.ok(lesson.sentences.length >= 4, lesson.id);
+      assert.ok(lesson.grammar.explain.length > 8, lesson.id);
+      assert.ok(!lesson.reading.hanzi.includes("准备中"), lesson.id);
+    }
+  }
+  assert.equal(HSK_LESSONS.filter((lesson) => lesson.partial).length, 0);
   assert.ok(courseNodes().filter((node) => node.level === 3).length >= 20);
   const first = awardSentence(emptyProgress(), "l1-01-s1", 80);
   assert.equal(first.coin, 1);

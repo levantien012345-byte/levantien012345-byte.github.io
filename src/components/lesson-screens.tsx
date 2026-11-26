@@ -78,7 +78,7 @@ export function LessonDetail() {
     { title: "Từ vựng", icon: "文", subtitle: topic.words.slice(0, 6).map((word) => word.hanzi).join(", "), href: `/doc/?id=${slug}`, percent: vocab, done: vocab >= 80, locked: false, plus: false, trial: false, tone: "bg-[#ffe8c2]" },
     { title: "Ngữ pháp", icon: "语", subtitle: topic.grammar.title, href: `/ngu-phap/?id=${slug}`, percent: grammarDone ? 100 : 0, done: grammarDone, locked: false, plus: false, trial: !unlocked, tone: "bg-[#efe4ff]" },
     { title: "Bài khóa", icon: "读", subtitle: topic.reading.title, href: `/bai-khoa/?id=${slug}`, percent: readingDone ? 100 : 0, done: readingDone, locked: !unlocked, plus: lesson.level > 1, trial: false, tone: "bg-[#d9f3ea]" },
-    { title: "Bài kiểm tra", icon: "试", subtitle: "Củng cố từ vừa học", href: `/doc/?id=${slug}&phan=cau`, percent: quizScore, done: quizScore >= 60, locked: !unlocked, plus: lesson.level > 1, trial: false, tone: "bg-[#dce8ff]" },
+    { title: "Bài kiểm tra", icon: "试", subtitle: "Củng cố từ vừa học", href: `/quiz/?bai=${slug}`, percent: quizScore, done: quizScore >= 60, locked: !unlocked, plus: lesson.level > 1, trial: false, tone: "bg-[#dce8ff]" },
     { title: "Luyện nói", icon: "说", subtitle: "Nghe mẫu và nói lại", href: `/doc/?id=${slug}&phan=cau`, percent: speakPct, done: speakPct >= 60, locked: !unlocked, plus: lesson.level > 1, trial: false, tone: "bg-[#ffe1d6]" },
   ];
   return (

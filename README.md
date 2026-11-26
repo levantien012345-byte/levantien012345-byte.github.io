@@ -2,7 +2,7 @@
 
 Ứng dụng web cho người Việt mới học tiếng Trung phổ thông. Mở bằng Safari trên iPhone, rồi Thêm vào Màn hình chính.
 
-Nội dung viết riêng: 8 cấp theo HSK (cấp 7 là HSK 7, cấp 8 là HSK 8–9). Cấp 1 và cấp 2 có đủ từ và câu ví dụ. Cấp 3–8 có 20 bài khung để điền tiếp.
+Nội dung viết riêng: 8 cấp theo HSK (cấp 7 là HSK 7, cấp 8 là HSK 8–9). Mỗi cấp có 20 bài theo chủ đề, 120 từ của bậc đó, câu ví dụ, ngữ pháp và bài khóa. Câu viết riêng cho ứng dụng, không chép sách.
 
 ## Chạy trên máy
 

@@ -1,3 +1,10 @@
+import { hsk3 } from "./hsk3";
+import { hsk4 } from "./hsk4";
+import { hsk5 } from "./hsk5";
+import { hsk6 } from "./hsk6";
+import { hsk7 } from "./hsk7";
+import { hsk8 } from "./hsk8";
+
 export type Pos = "danh từ" | "động từ" | "tính từ" | "đại từ" | "số từ" | "phó từ" | "trợ từ" | "giới từ" | "liên từ" | "từ đếm" | "cụm từ";
 
 export type Vocab = { id: string; hanzi: string; pinyin: string; pos: Pos; meaning: string };
@@ -17,8 +24,8 @@ export type HskLesson = {
   reading: { title: string; hanzi: string; pinyin: string; meaning: string };
 };
 
-type WordIn = [string, string, Pos, string];
-type LineIn = [string, string, string];
+export type WordIn = [string, string, Pos, string];
+export type LineIn = [string, string, string];
 
 function makeLesson(
   level: number,
@@ -45,6 +52,15 @@ function makeLesson(
     reading,
   };
 }
+
+export type LessonDraft = {
+  title: string;
+  icon: string;
+  words: WordIn[];
+  sentences: LineIn[];
+  grammar: { title: string; pattern: string; explain: string; examples: LineIn[] };
+  reading: { title: string; hanzi: string; pinyin: string; meaning: string };
+};
 
 const g = (title: string, pattern: string, explain: string, examples: LineIn[]): HskLesson["grammar"] => ({
   title,
@@ -672,51 +688,29 @@ const hsk2: HskLesson[] = [
   ]), r("Lời nhắn", "如果明天你有时间，我们就去书店。除了看书，还想喝杯茶。", "Rúguǒ míngtiān nǐ yǒu shíjiān, wǒmen jiù qù shūdiàn. Chúle kàn shū, hái xiǎng hē bēi chá.", "Nếu ngày mai bạn có giờ, chúng ta đi hiệu sách. Ngoài đọc sách, còn muốn uống một tách trà.")),
 ];
 
-const laterTitles = [
-  ["Chào xã giao", "Kể một ngày", "Đi chợ", "Hẹn bạn", "Xin lỗi lịch sự", "Khen và chê", "Kế hoạch tuần", "Ôn cấp 3"],
-  ["Việc văn phòng", "Họp ngắn", "Email", "Đổi lịch", "Báo cáo", "Khách đến", "Nghỉ phép", "Ôn cấp 4"],
-  ["Ý kiến", "Nguyên nhân", "Kết quả", "So sánh dài", "Kể chuyện", "Đọc tin", "Thảo luận", "Ôn cấp 5"],
-  ["Bài luận ngắn", "Tranh luận", "Văn hóa", "Kinh tế đơn giản", "Môi trường", "Giáo dục", "Thành phố", "Ôn cấp 6"],
-  ["Đọc báo", "Tóm tắt", "Phản biện", "Số liệu", "Bài nói", "Nghe dài", "Viết thư", "Ôn cấp 7"],
-  ["Văn viết", "Ẩn dụ đơn giản", "Thuyết trình", "Phỏng vấn", "Dịch ý", "Sửa bài", "Chủ đề tự do", "Ôn cấp 8"],
-];
-
-function placeholder(level: number, index: number, title: string): HskLesson {
-  return makeLesson(
-    level,
-    index,
-    title,
-    "📘",
-    [
-      ["学习", "xuéxí", "động từ", "Học"],
-      ["复习", "fùxí", "động từ", "Ôn"],
-    ],
-    [
-      [`这是第${index}课，我们继续学习。`, `Zhè shì dì ${index} kè, wǒmen jìxù xuéxí.`, `Đây là bài ${index}, chúng ta học tiếp.`],
-      ["请先复习以前的词。", "Qǐng xiān fùxí yǐqián de cí.", "Hãy ôn từ cũ trước."],
-    ],
-    g("Bài đang viết thêm", "继续 + động từ", "Cấp này mới có khung. Từ vựng đầy đủ sẽ được thêm sau.", [
-      ["我们继续学习。", "Wǒmen jìxù xuéxí.", "Chúng ta học tiếp."],
-    ]),
-    r("Ghi chú", "这一课还在准备中。请先复习。", "Zhè yì kè hái zài zhǔnbèi zhōng. Qǐng xiān fùxí.", "Bài này vẫn đang soạn. Hãy ôn trước."),
-    true,
+function fromDrafts(level: number, rows: LessonDraft[]): HskLesson[] {
+  return rows.map((row, index) =>
+    makeLesson(
+      level,
+      index + 1,
+      row.title,
+      row.icon,
+      row.words,
+      row.sentences,
+      g(row.grammar.title, row.grammar.pattern, row.grammar.explain, row.grammar.examples),
+      r(row.reading.title, row.reading.hanzi, row.reading.pinyin, row.reading.meaning),
+    ),
   );
 }
 
-function padTitles(titles: string[], level: number) {
-  const out = [...titles];
-  let extra = 1;
-  while (out.length < 20) {
-    out.splice(out.length - 1, 0, `Luyện ${level}.${extra}`);
-    extra += 1;
-  }
-  return out.slice(0, 20);
-}
-
-const higher = laterTitles.flatMap((titles, offset) => {
-  const level = offset + 3;
-  return padTitles(titles, level).map((title, index) => placeholder(level, index + 1, title));
-});
+const higher = [
+  ...fromDrafts(3, hsk3),
+  ...fromDrafts(4, hsk4),
+  ...fromDrafts(5, hsk5),
+  ...fromDrafts(6, hsk6),
+  ...fromDrafts(7, hsk7),
+  ...fromDrafts(8, hsk8),
+];
 
 export const HSK_LESSONS: HskLesson[] = [...hsk1, ...hsk2, ...higher];
 
@@ -726,6 +720,10 @@ export function lessonsInLevel(level: number) {
 
 export function findLesson(id: string) {
   return HSK_LESSONS.find((lesson) => lesson.id === id) ?? null;
+}
+
+export function wordCount(level: number) {
+  return lessonsInLevel(level).reduce((sum, lesson) => sum + lesson.words.length, 0);
 }
 
 export function sentenceCount(level: number, partial = false) {

@@ -6,6 +6,7 @@ import { useQueryParam } from "@/lib/query";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { TOPIC_ICONS } from "@/lib/course";
 import { allTopics, dailyTopics, getTopic, workTopics } from "@/lib/content";
+import { findLesson } from "@/lib/hsk";
 import { buildQuiz, isTopicUnlocked, knownInTopic, type QuizQuestion } from "@/lib/learn";
 import type { Topic, Word } from "@/lib/types";
 import { Mascot } from "./mascot";
@@ -329,7 +330,39 @@ export function FlashRoute() {
 
 export function QuizRoute() {
   const slug = useQueryParam("bai") ?? "";
-  const { finishQuiz } = useLearning();
+  const lesson = slug ? findLesson(slug) : null;
+  const { finishQuiz, premium, progress } = useLearning();
+  if (!slug) return <p className="px-4 pt-16 text-center font-bold">Đang mở quiz...</p>;
+  if (lesson) {
+    const open = lesson.level === 1 || premium || (lesson.level === 2 && progress.level2Unlocked);
+    if (!open) {
+      return (
+        <div>
+          <ScreenHeader title="Bài kiểm tra" back={`/bai/hoc/?id=${slug}`} />
+          <Paywall topicTitle={lesson.title} blurb="Quiz của bài này mở cùng cấp học." />
+        </div>
+      );
+    }
+    const words: Word[] = lesson.words.map((word) => {
+      const sample = lesson.sentences.find((line) => line.hanzi.includes(word.hanzi)) ?? lesson.sentences[0];
+      return {
+        id: word.id,
+        hanzi: word.hanzi,
+        pinyin: word.pinyin,
+        meaning: word.meaning,
+        example: sample ?? { hanzi: word.hanzi, pinyin: word.pinyin, meaning: word.meaning },
+      };
+    });
+    return (
+      <QuizSession
+        title={`Quiz · ${lesson.title}`}
+        back={`/bai/hoc/?id=${slug}`}
+        words={words}
+        seed={lesson.id}
+        onFinish={(score) => finishQuiz(lesson.id, score)}
+      />
+    );
+  }
   return (
     <TopicGate slug={slug}>
       {(topic) => (
