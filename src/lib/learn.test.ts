@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { courseNodes, visualState } from "./course";
+import { lessonExtra } from "./content/extras";
 import { allTopics, dailyTopics, practiceCharacters, workTopics } from "./content";
 import {
   buildQuiz,
@@ -126,6 +128,25 @@ test("daily characters are available without the package", () => {
   assert.ok(chars.length > 40);
   const fromDaily = chars.filter((item) => item.group === "daily");
   assert.ok(fromDaily.every((item) => item.unlockedByFree));
+});
+
+test("the lesson map opens in order and keeps paid lessons behind the package", () => {
+  const nodes = courseNodes();
+  assert.equal(nodes.length, 18);
+  assert.equal(nodes[0].code, "L1-1");
+  assert.equal(nodes[0].topic.slug, "chao-hoi");
+  assert.equal(visualState(nodes[0], nodes, emptyProgress(), false), "current");
+  assert.equal(visualState(nodes[1], nodes, emptyProgress(), false), "locked");
+  const meeting = nodes.find((node) => node.topic.slug === "hop");
+  assert.ok(meeting);
+  const progress = emptyProgress();
+  for (const node of nodes) {
+    if (node.order >= meeting.order) break;
+    progress.lessons[node.topic.slug] = { score: 80 };
+  }
+  assert.equal(visualState(meeting, nodes, progress, false), "premium");
+  assert.equal(visualState(meeting, nodes, progress, true), "current");
+  for (const node of nodes) assert.ok(lessonExtra(node.topic.slug), node.topic.slug);
 });
 
 test("completing today twice does not pay twice", () => {

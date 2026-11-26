@@ -4,6 +4,7 @@ import { Lock } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useRef, useState, type ReactNode } from "react";
+import { TOPIC_ICONS } from "@/lib/course";
 import { allTopics, dailyTopics, getTopic, workTopics } from "@/lib/content";
 import { buildQuiz, isTopicUnlocked, knownInTopic, type QuizQuestion } from "@/lib/learn";
 import type { Topic, Word } from "@/lib/types";
@@ -14,27 +15,6 @@ import { SpeakButton } from "./speak-box";
 import { Button } from "./ui/button";
 import { Progress } from "./ui/progress";
 
-const ICONS: Record<string, string> = {
-  "chao-hoi": "👋",
-  "so-dem": "🔢",
-  "gia-dinh": "🏠",
-  "an-uong": "🍜",
-  "mua-sam": "🛍️",
-  "di-lai": "🚌",
-  "thoi-gian": "⏰",
-  "mau-sac": "🎨",
-  "thoi-tiet": "⛅",
-  "phong-van": "💼",
-  "chao-dong-nghiep": "🤝",
-  hop: "🗣️",
-  "email-bao-cao": "✉️",
-  "an-toan": "⛑️",
-  "may-moc": "⚙️",
-  "ca-lam": "🗓️",
-  "luong-thuong": "💰",
-  "bao-loi": "🚨",
-};
-
 export function TopicCard({ topic }: { topic: Topic }) {
   const { progress, premium } = useLearning();
   const unlocked = isTopicUnlocked(topic, premium);
@@ -43,7 +23,7 @@ export function TopicCard({ topic }: { topic: Topic }) {
   return (
     <Link href={href} className="card flex items-start gap-3 p-3 active:scale-[0.99]">
       <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-2xl" style={{ background: `${topic.accent}22` }}>
-        {ICONS[topic.slug] ?? "汉"}
+        {TOPIC_ICONS[topic.slug] ?? "汉"}
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1 font-extrabold">
@@ -127,7 +107,7 @@ export function FlashcardSession({ topic }: { topic: Topic }) {
   const [flipped, setFlipped] = useState(false);
   const [known, setKnown] = useState(0);
   const word = topic.words[index];
-  const back = topicPath(topic);
+  const back = `/bai/hoc/?id=${topic.slug}`;
 
   if (!word) {
     return (
@@ -354,7 +334,7 @@ export function QuizRoute() {
       {(topic) => (
         <QuizSession
           title={`Quiz · ${topic.title}`}
-          back={topicPath(topic)}
+          back={`/bai/hoc/?id=${slug}`}
           words={topic.words}
           seed={topic.slug}
           onFinish={(score) => finishQuiz(topic.slug, score)}

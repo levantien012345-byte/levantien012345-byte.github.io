@@ -50,16 +50,21 @@ export function SpeakingHub() {
 }
 
 export function SpeakDrillFromQuery() {
-  return <SpeakDrill slug={useSearchParams().get("bai") ?? ""} />;
+  const params = useSearchParams();
+  const slug = params.get("bai") ?? "";
+  const back = params.get("tu") === "bai" ? `/bai/hoc/?id=${slug}` : "/noi/";
+  return <SpeakDrill slug={slug} back={back} />;
 }
 
 export function DialogueFromQuery() {
-  const slug = useSearchParams().get("bai");
+  const params = useSearchParams();
+  const slug = params.get("bai");
   if (!slug) return <DialogueList />;
-  return <DialoguePlay slug={slug} />;
+  const back = params.get("tu") === "bai" ? `/bai/hoc/?id=${slug}` : "/noi/hoi-thoai/";
+  return <DialoguePlay slug={slug} back={back} />;
 }
 
-export function SpeakDrill({ slug }: { slug: string }) {
+export function SpeakDrill({ slug, back = "/noi/" }: { slug: string; back?: string }) {
   const topic = getTopic(slug);
   const { premium } = useLearning();
   const [index, setIndex] = useState(0);
@@ -67,7 +72,7 @@ export function SpeakDrill({ slug }: { slug: string }) {
   if (!isTopicUnlocked(topic, premium)) {
     return (
       <div>
-        <ScreenHeader title="Luyện nói" back="/noi/" />
+        <ScreenHeader title="Luyện nói" back={back} />
         <Paywall topicTitle={topic.title} blurb={topic.blurb} />
       </div>
     );
@@ -76,7 +81,7 @@ export function SpeakDrill({ slug }: { slug: string }) {
   if (!word) {
     return (
       <div>
-        <ScreenHeader title={topic.title} back="/noi/" />
+        <ScreenHeader title={topic.title} back={back} />
         <div className="px-4 pt-8 text-center">
           <Mascot mood="cheer" className="mx-auto h-24 w-24" />
           <h2 className="mt-2 text-2xl font-extrabold">Hết lượt nói</h2>
@@ -87,7 +92,7 @@ export function SpeakDrill({ slug }: { slug: string }) {
   }
   return (
     <div>
-      <ScreenHeader title={topic.title} back="/noi/" />
+      <ScreenHeader title={topic.title} back={back} />
       <div className="px-4">
         <p className="text-sm font-bold text-soft">{index + 1}/{topic.words.length}</p>
         <div className="card mt-3 px-4 py-6 text-center">
@@ -127,7 +132,7 @@ export function DialogueList() {
   );
 }
 
-export function DialoguePlay({ slug }: { slug: string }) {
+export function DialoguePlay({ slug, back = "/noi/hoi-thoai/" }: { slug: string; back?: string }) {
   const topic = getTopic(slug);
   const { premium, finishDialogue } = useLearning();
   const [index, setIndex] = useState(0);
@@ -136,7 +141,7 @@ export function DialoguePlay({ slug }: { slug: string }) {
   if (!isTopicUnlocked(topic, premium)) {
     return (
       <div>
-        <ScreenHeader title="Hội thoại" back="/noi/hoi-thoai/" />
+        <ScreenHeader title="Hội thoại" back={back} />
         <Paywall topicTitle={topic.title} blurb={topic.blurb} />
       </div>
     );
@@ -144,7 +149,7 @@ export function DialoguePlay({ slug }: { slug: string }) {
   const line = topic.dialogue.lines[index];
   return (
     <div>
-      <ScreenHeader title={topic.dialogue.title} back="/noi/hoi-thoai/" />
+      <ScreenHeader title={topic.dialogue.title} back={back} />
       <div className="px-4">
         <p className="text-sm text-soft">{topic.dialogue.scene}</p>
         <ol className="mt-3 space-y-2">

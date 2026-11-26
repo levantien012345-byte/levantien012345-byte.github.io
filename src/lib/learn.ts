@@ -39,6 +39,8 @@ export type Progress = {
   lessons: Record<string, { score: number }>;
   dailies: string[];
   dialogues: string[];
+  /** Seconds of study recorded per calendar day, used for the 30-minute goal. */
+  studySeconds: Record<string, number>;
 };
 
 export function emptyProgress(): Progress {
@@ -57,6 +59,7 @@ export function emptyProgress(): Progress {
     lessons: {},
     dailies: [],
     dialogues: [],
+    studySeconds: {},
   };
 }
 
@@ -283,6 +286,26 @@ export function completeDialogue(state: Progress, today: string, slug: string) {
 
 export function knownInTopic(state: Progress, topic: Topic) {
   return topic.words.filter((word) => state.words[word.id]?.known).length;
+}
+
+export function isTopicComplete(state: Progress, topic: Topic) {
+  if (state.lessons[topic.slug]) return true;
+  const known = knownInTopic(state, topic);
+  return topic.words.length > 0 && known >= topic.words.length;
+}
+
+export const DAILY_GOAL_MINUTES = 30;
+
+export function studyMinutesToday(state: Progress, today: string) {
+  return Math.floor((state.studySeconds[today] ?? 0) / 60);
+}
+
+export function addStudySeconds(state: Progress, today: string, seconds: number) {
+  const current = state.studySeconds[today] ?? 0;
+  return {
+    ...state,
+    studySeconds: { ...state.studySeconds, [today]: current + seconds },
+  };
 }
 
 export function recentDays(today: string, active: string[], count = 7) {

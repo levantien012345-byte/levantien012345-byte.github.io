@@ -27,8 +27,20 @@ const errors = [];
 page.on("pageerror", (error) => errors.push(String(error)));
 
 await page.goto(base + "/", { waitUntil: "networkidle" });
-await page.getByText("Bài học hôm nay").waitFor();
+await page.getByText("L1-1").first().waitFor();
 await shot("screenshot_home");
+await page.getByRole("link", { name: /L1-1/ }).click();
+await page.getByRole("link", { name: "Bắt đầu" }).waitFor();
+await shot("screenshot_lesson_intro");
+await page.getByRole("link", { name: "Bắt đầu" }).click();
+await page.getByText("Từ vựng").waitFor();
+await shot("screenshot_lesson_detail");
+await page.getByRole("link", { name: /Ngữ pháp/ }).click();
+await page.getByText("Học xong").waitFor();
+await shot("screenshot_grammar");
+await page.goto(base + "/bai/hoc/?id=hop", { waitUntil: "networkidle" });
+await page.getByText("Gói học").first().waitFor();
+await shot("screenshot_lesson_locked");
 
 await page.goto(base + "/chu-de/?bai=chao-hoi", { waitUntil: "networkidle" });
 await page.getByText("你好").first().waitFor();

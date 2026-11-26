@@ -1,12 +1,13 @@
 "use client";
 
-import { House, Mic, PenLine, UserRound } from "lucide-react";
+import { Compass, House, MessageCircle, Mic, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { allTopics } from "@/lib/content";
 import {
   completeDaily,
+  addStudySeconds,
   completeDialogue,
   completeQuiz,
   dailyLesson,
@@ -87,6 +88,7 @@ function parseProgress(raw: string): Progress {
       activeDates: parsed.activeDates ?? [],
       dailies: parsed.dailies ?? [],
       dialogues: parsed.dialogues ?? [],
+      studySeconds: parsed.studySeconds ?? {},
     };
   } catch {
     return base;
@@ -160,7 +162,9 @@ export function Providers({ children }: { children: ReactNode }) {
   }, []);
 
   function apply(result: Award) {
-    commitProgress(result.state);
+    const seconds = result.gained >= 20 ? 150 : result.gained >= 8 ? 45 : 25;
+    const state = addStudySeconds(result.state, today, seconds);
+    commitProgress(state);
     if (result.gained > 0) {
       setToast(`+${result.gained} XP`);
       playChime("xp", result.state.muted);
@@ -169,9 +173,8 @@ export function Providers({ children }: { children: ReactNode }) {
     return result.gained;
   }
 
-  const value = useMemo<LearningContextValue>(() => {
-    const lesson = dailyLesson(allTopics, today);
-    return {
+  const lesson = dailyLesson(allTopics, today);
+  const value: LearningContextValue = {
       progress,
       premium: entitlement.premium,
       entitlement,
@@ -211,8 +214,7 @@ export function Providers({ children }: { children: ReactNode }) {
         }
       },
       resetProgress: () => commitProgress({ ...emptyProgress(), name: progress.name, muted: progress.muted, welcomed: true }),
-    };
-  }, [entitlement, progress, today]);
+  };
 
   return (
     <LearningContext.Provider value={value}>
@@ -236,28 +238,29 @@ export function Providers({ children }: { children: ReactNode }) {
 
 function showTabs(pathname: string) {
   const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
-  return ["/", "/viet/", "/noi/", "/toi/", "/chu-de/", "/di-lam/", "/mua-goi/"].includes(path);
+  return ["/", "/noi/", "/kham-pha/", "/tro-chuyen/", "/toi/", "/viet/", "/chu-de/", "/di-lam/", "/mua-goi/", "/nhiem-vu/"].includes(path);
 }
 
 const TABS = [
-  { href: "/", label: "Học", icon: House },
-  { href: "/viet/", label: "Viết", icon: PenLine },
-  { href: "/noi/", label: "Nói", icon: Mic },
-  { href: "/toi/", label: "Tôi", icon: UserRound },
+  { href: "/", label: "Học tập", icon: House },
+  { href: "/noi/", label: "Luyện nói", icon: Mic },
+  { href: "/kham-pha/", label: "Khám phá", icon: Compass },
+  { href: "/tro-chuyen/", label: "Trò chuyện", icon: MessageCircle },
+  { href: "/toi/", label: "Cá nhân", icon: UserRound },
 ];
 
 function TabBar({ pathname }: { pathname: string }) {
   const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
   return (
     <nav className="fixed bottom-0 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 border-t border-line bg-cream/95 backdrop-blur" aria-label="Mục chính">
-      <ul className="grid grid-cols-4 px-2 pt-1 pb-[max(0.35rem,env(safe-area-inset-bottom))]">
+      <ul className="grid grid-cols-5 px-1 pt-1 pb-[max(0.35rem,env(safe-area-inset-bottom))]">
         {TABS.map((tab) => {
           const active = tab.href === "/" ? path === "/" : path.startsWith(tab.href);
           const Icon = tab.icon;
           return (
             <li key={tab.href}>
-              <Link href={tab.href} className={`flex flex-col items-center gap-0.5 rounded-2xl py-1.5 text-xs font-bold ${active ? "text-cinnabar" : "text-soft"}`}>
-                <span className={`grid h-8 w-12 place-items-center rounded-full ${active ? "bg-[#ffe1d6]" : ""}`}>
+              <Link href={tab.href} className={`flex flex-col items-center gap-0.5 rounded-2xl py-1 text-[10px] leading-tight font-bold ${active ? "text-cinnabar" : "text-soft"}`}>
+                <span className={`grid h-8 w-10 place-items-center rounded-full ${active ? "bg-[#ffe1d6]" : ""}`}>
                   <Icon className="h-5 w-5" />
                 </span>
                 {tab.label}
