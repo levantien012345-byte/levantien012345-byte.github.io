@@ -1,3 +1,5 @@
+import workPack from "../../scripts/course-src/th/work-pack.json";
+
 /**
  * UI languages. Vietnamese is the default. Thai is the second catalog.
  * Add a language by extending LOCALES and UI, then add a `th`-style field on Gloss.
@@ -346,9 +348,48 @@ const th: Record<string, string> = {
   "Ca làm và nghỉ phép": "กะงานและการลา",
   "Lương thưởng": "เงินเดือนและโบนัส",
   "Báo lỗi và sự cố": "แจ้งข้อผิดพลาดและเหตุขัดข้อง",
+  "Hi {name}": "สวัสดี {name}",
+  "Có {n} người đang tham gia": "มี {n} คนกำลังเข้าร่วม",
+  "Thông báo": "การแจ้งเตือน",
+  "Hộp thư": "กล่องจดหมาย",
+  "Chưa có thư mới. Bản này là số minh họa.": "ยังไม่มีจดหมายใหม่ ตัวเลขนี้เป็นตัวอย่าง",
+  "Nói trực tiếp với một người, bản giả lập.": "พูดสดกับอีกคน โหมดจำลอง",
+  "Chọn chữ Hán đúng với nghĩa.": "เลือกตัวอักษรจีนให้ตรงความหมาย",
+  "Bảng tin cộng đồng tiếng Trung.": "ฟีดชุมชนภาษาจีน",
+  "Phòng 4 người theo một câu hỏi.": "ห้อง 4 คนตามคำถามหนึ่งข้อ",
+  "+ Tạo phòng": "+ สร้างห้อง",
+  "Tạo phòng": "สร้างห้อง",
+  "Câu hỏi hoặc chủ đề của bạn": "คำถามหรือหัวข้อของคุณ",
+  "Ví dụ: Cuối tuần bạn muốn đi đâu?": "เช่น วันหยุดคุณอยากไปไหน?",
+  "Hủy": "ยกเลิก",
+  "Phòng của bạn": "ห้องของคุณ",
+  "Tham gia trò chuyện": "เข้าร่วมสนทนา",
+  "Đang nói": "กำลังพูด",
+  "Ghế trống": "ที่ว่าง",
+  "Tặng hoa": "ให้ดอกไม้",
+  "Đã gửi 1 bông hoa. Bản thử không trừ 10.000đ.": "ส่งดอกไม้ 1 ดอกแล้ว รุ่นทดลองไม่หัก 10.000ด่ง",
+  "Nhắn tin": "ส่งข้อความ",
+  "Viết một câu…": "เขียนหนึ่งประโยค…",
+  "Vào phòng 4 người": "เข้าห้อง 4 คน",
+  "Người đã mua gói học vào phòng miễn phí. Chưa mua gói thì mỗi lần vào tốn 20 kim cương (20.000đ). Kim cương chỉ nạp bằng tiền, bản này không trừ tiền thật.": "คนที่ซื้อแพ็กเกจเข้าห้องฟรี ถ้ายังไม่ซื้อ เข้าแต่ละครั้งใช้ 20 เพชร (20.000ด่ง) เพชรเติมด้วยเงินเท่านั้น รุ่นนี้ไม่หักเงินจริง",
+  "Số dư: {n} kim cương": "คงเหลือ: {n} เพชร",
+  "Nạp thử": "เติมทดลอง",
+  "Cần 20 kim cương để vào. Bản thử không trừ tiền.": "ต้องใช้ 20 เพชรเพื่อเข้า รุ่นทดลองไม่หักเงิน",
+  "Đã nạp {n} kim cương. Không trừ tiền.": "เติม {n} เพชรแล้ว ไม่หักเงิน",
+  "Đã trừ 20 kim cương. Bạn đang trong phòng.": "หัก 20 เพชรแล้ว คุณอยู่ในห้อง",
+  "Gói học đang mở. Vào phòng không tốn kim cương.": "แพ็กเกจเปิดอยู่ เข้าห้องไม่เสียเพชร",
+  "Mua gói để vào miễn phí": "ซื้อแพ็กเกจเพื่อเข้าฟรี",
+  "Chưa đủ kim cương.": "เพชรไม่พอ",
+  "Đáp án đúng": "คำตอบถูก",
+  "Câu tiếp": "ข้อถัดไป",
+  "Thích": "ถูกใจ",
+  "Người học": "ผู้เรียน",
+  "Điều hướng": "เมนูนำทาง",
+  "Mũi tên trái và phải đổi cấp trên bản đồ.": "ลูกศรซ้ายและขวาเปลี่ยนระดับบนแผนที่",
 };
 
 const UI: Record<Exclude<Locale, "vi">, Record<string, string>> = { th };
+const CONTENT_TH: Record<string, string> = workPack;
 
 export function format(template: string, vars?: Vars) {
   if (!vars) return template;
@@ -358,7 +399,7 @@ export function format(template: string, vars?: Vars) {
 export function translate(locale: Locale, value: string | Gloss | null | undefined, vars?: Vars) {
   if (value == null || value === "") return "";
   if (typeof value !== "string") return format(value[locale] || value.vi, vars);
-  const template = locale === "vi" ? value : (UI[locale][value] ?? value);
+  const template = locale === "vi" ? value : (UI[locale][value] ?? CONTENT_TH[value] ?? value);
   return format(template, vars);
 }
 

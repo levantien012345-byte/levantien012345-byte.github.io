@@ -144,7 +144,7 @@ function HanziPad({ item, onClear }: { item: PracticeChar; onClear: (misses: num
         <p className="text-sm font-bold text-soft">Trong từ {item.sample} · {item.meaning}</p>
         <p className="hanzi mt-1 text-5xl">{item.char}</p>
         <p className="font-extrabold text-jade">{item.pinyin}</p>
-        <div ref={host} className="hanzi-pad card mx-auto mt-3 aspect-square w-full max-w-[320px] overflow-hidden" />
+        <div ref={host} className="hanzi-pad card mx-auto mt-3 aspect-square w-full max-w-[320px] cursor-crosshair overflow-hidden" />
         <p className="mt-2 text-sm font-semibold text-soft">{error || status}{misses ? ` · sai ${misses} nét` : ""}</p>
         <div className="mt-3 grid grid-cols-2 gap-2">
           <Button variant="outline" onClick={() => { writerRef.current?.cancelQuiz(); void writerRef.current?.animateCharacter(); setStatus("Đang xem thứ tự nét."); }}>

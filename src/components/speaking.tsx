@@ -140,6 +140,7 @@ export function DialogueFromQuery() {
 }
 
 export function SpeakDrill({ slug, back = "/noi/" }: { slug: string; back?: string }) {
+  const text = useText();
   const topic = getTopic(slug);
   const { premium } = useLearning();
   const [index, setIndex] = useState(0);
@@ -173,7 +174,7 @@ export function SpeakDrill({ slug, back = "/noi/" }: { slug: string; back?: stri
         <div className="card mt-3 px-4 py-6 text-center">
           <p className="hanzi text-5xl">{word.hanzi}</p>
           <p className="mt-2 text-lg font-extrabold text-jade">{word.pinyin}</p>
-          <p className="text-soft">{word.meaning}</p>
+          <p className="text-soft">{text(word.meaning)}</p>
         </div>
         <div className="mt-3">
           <SpeakBox target={word.hanzi} itemId={word.id} />
@@ -266,6 +267,7 @@ function Bubble({ line }: { line: DialogueLine }) {
 }
 
 function LineTurn({ line, onAdvance }: { line: DialogueLine; onAdvance: (scored: boolean) => void }) {
+  const text = useText();
   const mine = line.speaker === "learner";
   return (
     <div className="mt-3">
@@ -273,7 +275,7 @@ function LineTurn({ line, onAdvance }: { line: DialogueLine; onAdvance: (scored:
         <p className="text-xs font-extrabold text-soft">{mine ? "Đến lượt bạn nói" : "Tiểu Long nói"}</p>
         <p className="hanzi mt-1 text-3xl">{line.hanzi}</p>
         <p className="font-bold text-jade">{line.pinyin}</p>
-        <p className="text-sm text-soft">{line.meaning}</p>
+        <p className="text-sm text-soft">{text(line.meaning)}</p>
       </div>
       {mine ? (
         <div className="mt-3">

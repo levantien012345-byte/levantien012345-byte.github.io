@@ -32,6 +32,17 @@ export function HomeScreen() {
     document.getElementById("node-current")?.scrollIntoView({ block: "center" });
   }, []);
 
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const tag = (event.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (event.key === "ArrowRight") setMapLevel((levelNo) => (levelNo % 7) + 1);
+      if (event.key === "ArrowLeft") setMapLevel((levelNo) => ((levelNo + 5) % 7) + 1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   return (
     <div className="relative" style={{ background: "linear-gradient(180deg, #c9eef2 0%, #e7f7ef 28%, #fff6ea 58%, #fff3e4 100%)" }}>
       <LanternGarden />
@@ -54,7 +65,7 @@ export function HomeScreen() {
         </button>
       ) : null}
 
-      <div className="relative z-10 mx-auto w-[360px] max-w-full pb-28" style={{ height }}>
+      <div className="lesson-map relative z-10 mx-auto w-[360px] max-w-full pb-28" style={{ height }}>
         <svg className="absolute inset-x-0 top-0 w-full" style={{ height }} viewBox={`0 0 360 ${height}`} fill="none" aria-hidden>
           <path d={pathThrough(placed)} stroke="#f6d7b0" strokeWidth="14" strokeLinecap="round" />
           <path d={pathThrough(placed)} stroke="#fffaf3" strokeWidth="6" strokeDasharray="2 12" strokeLinecap="round" />
@@ -81,7 +92,7 @@ export function HomeScreen() {
         ))}
       </div>
 
-      <aside className="fixed top-28 z-20 flex flex-col items-end gap-2.5" style={{ right: "calc(max(0px, 100vw - 480px) / 2 + 10px)" }}>
+      <aside className="frame-side flex flex-col items-end gap-2.5">
         {premium ? null : (
           <Link href="/mua-goi/" className="grid w-16 justify-items-center text-center">
             <span className="grid h-14 w-14 place-items-center rounded-2xl bg-cinnabar shadow-lg ring-2 ring-white">
@@ -101,7 +112,7 @@ export function HomeScreen() {
         </button>
       ) : null}
 
-      <div className="fixed z-20 flex items-center gap-2 rounded-full bg-white/95 px-3 py-2 shadow-lg" style={{ left: "calc(max(0px, 100vw - 480px) / 2 + 12px)", right: "calc(max(0px, 100vw - 480px) / 2 + 12px)", bottom: "calc(4.55rem + env(safe-area-inset-bottom))" }}>
+      <div className="frame-goal flex items-center gap-2 rounded-full bg-white/95 px-3 py-2 shadow-lg">
         <span className="text-lg" aria-hidden>⏱️</span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-extrabold">{text("{done}/{goal} phút", { done: minutes, goal: 30 })}</p>

@@ -63,7 +63,7 @@ export function LessonIntro() {
         <h2 className="mt-5 text-sm font-extrabold text-[#c98412]">{text("Từ vựng quan trọng")}</h2>
         <p className="hanzi mt-2 text-lg leading-8">{words}</p>
       </div>
-      <div className="fixed z-20 flex items-center gap-3 px-4" style={{ left: "calc(max(0px, 100vw - 480px) / 2)", right: "calc(max(0px, 100vw - 480px) / 2)", bottom: "calc(0.8rem + env(safe-area-inset-bottom))" }}>
+      <div className="frame-bottom flex items-center gap-3 px-4">
         <Link href="/" className="grid w-16 justify-items-center text-xs font-extrabold text-soft">
           <span className="text-xl">☰</span>
           {text("Bài khác")}

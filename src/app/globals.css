@@ -79,6 +79,90 @@ select {
   box-shadow: 0 0 0 1px rgb(42 27 20 / 6%);
 }
 
+.desktop-nav {
+  display: none;
+}
+
+.frame-side {
+  position: fixed;
+  top: 7rem;
+  z-index: 20;
+  right: calc(max(0px, 100vw - 480px) / 2 + 10px);
+}
+
+.frame-goal {
+  position: fixed;
+  z-index: 20;
+  left: calc(max(0px, 100vw - 480px) / 2 + 12px);
+  right: calc(max(0px, 100vw - 480px) / 2 + 12px);
+  bottom: calc(4.55rem + env(safe-area-inset-bottom));
+}
+
+.frame-bottom {
+  position: fixed;
+  z-index: 20;
+  left: calc(max(0px, 100vw - 480px) / 2);
+  right: calc(max(0px, 100vw - 480px) / 2);
+  bottom: calc(0.8rem + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 900px) {
+  .desktop-nav {
+    display: flex;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 40;
+    width: 220px;
+    flex-direction: column;
+    padding: 1.25rem 0.75rem;
+    background: #fff6ea;
+    border-right: 1px solid rgb(42 27 20 / 8%);
+  }
+
+  .tab-bar {
+    display: none;
+  }
+
+  .app-frame {
+    width: min(920px, calc(100vw - 280px));
+    margin-left: calc(220px + (100vw - 220px - min(920px, 100vw - 280px)) / 2);
+    margin-right: auto;
+  }
+
+  .lesson-map {
+    zoom: 1.18;
+  }
+
+  .frame-side {
+    right: max(20px, calc((100vw - 220px - min(920px, 100vw - 280px)) / 2 + 12px));
+  }
+
+  .frame-goal {
+    left: calc(220px + (100vw - 220px - min(920px, 100vw - 280px)) / 2 + 16px);
+    right: auto;
+    width: min(888px, calc(100vw - 280px));
+    bottom: 16px;
+  }
+
+  .frame-bottom {
+    left: calc(220px + (100vw - 220px - min(920px, 100vw - 280px)) / 2);
+    right: auto;
+    width: min(920px, calc(100vw - 280px));
+    bottom: 16px;
+  }
+
+  .card:hover {
+    transform: translateY(-1px);
+  }
+
+  button:hover,
+  a:hover {
+    filter: brightness(0.98);
+  }
+}
+
 .card {
   border: 1px solid rgb(42 27 20 / 6%);
   border-radius: 24px;

@@ -297,8 +297,9 @@ export function Providers({ children }: { children: ReactNode }) {
     <LearningContext.Provider value={value}>
       <div className="app-root" onPointerDown={() => primeAudio()}>
         <div className="app-frame">
+          {chosen ? <DesktopNav pathname={pathname} /> : null}
           {chosen ? (
-            <div className={showTabs(pathname) ? "pb-[calc(5.7rem+env(safe-area-inset-bottom))]" : "pb-[calc(1.25rem+env(safe-area-inset-bottom))]"}>
+            <div className={showTabs(pathname) ? "pb-[calc(5.7rem+env(safe-area-inset-bottom))] min-[900px]:pb-8" : "pb-[calc(1.25rem+env(safe-area-inset-bottom))]"}>
               {children}
             </div>
           ) : (
@@ -330,11 +331,35 @@ const TABS = [
   { href: "/toi/", label: "Cá nhân", icon: UserRound },
 ];
 
+function DesktopNav({ pathname }: { pathname: string }) {
+  const text = useText();
+  const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
+  return (
+    <nav className="desktop-nav" aria-label={text("Điều hướng")}>
+      <p className="px-3 text-lg font-extrabold text-cinnabar">Tiểu Long</p>
+      <ul className="mt-4 space-y-1">
+        {TABS.map((tab) => {
+          const active = tab.href === "/" ? path === "/" : path.startsWith(tab.href);
+          const Icon = tab.icon;
+          return (
+            <li key={tab.href}>
+              <Link href={tab.href} className={`flex items-center gap-2 rounded-2xl px-3 py-2 text-sm font-extrabold hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-cinnabar ${active ? "bg-white text-cinnabar" : "text-ink"}`}>
+                <Icon className="h-5 w-5" />
+                {text(tab.label)}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
 function TabBar({ pathname }: { pathname: string }) {
   const text = useText();
   const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
   return (
-    <nav className="fixed bottom-0 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 border-t border-line bg-cream/95 backdrop-blur" aria-label={text("Mục chính")}>
+    <nav className="tab-bar fixed bottom-0 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 border-t border-line bg-cream/95 backdrop-blur" aria-label={text("Mục chính")}>
       <ul className="grid grid-cols-5 px-1 pt-1 pb-[max(0.35rem,env(safe-area-inset-bottom))]">
         {TABS.map((tab) => {
           const active = tab.href === "/" ? path === "/" : path.startsWith(tab.href);

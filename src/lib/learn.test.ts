@@ -162,14 +162,15 @@ test("the lesson map opens in order and keeps paid levels behind a package", () 
   assert.equal(WORD_COUNTS[2], 300);
   assert.equal(WORD_COUNTS[3], 600);
   assert.equal(WORD_COUNTS[4], 1200);
-  assert.equal(WORD_COUNTS[5], 337);
+  assert.equal(WORD_COUNTS[5], 2000);
   const level5 = courseNodes().filter((node) => node.level === 5);
   assert.equal(level5.length, 24);
   assert.equal(level5[0].topic.title, "Thuê nhà chung");
   assert.equal(level5[3].topic.title, "Bóng bàn");
   assert.ok(level5[3].topic.words.length > 0);
   assert.equal(level5[4].topic.title, "Chơi game");
-  assert.equal(level5[4].topic.words.length, 0);
+  assert.ok(level5[4].topic.words.length > 0);
+  assert.ok(level5[23].topic.words.length > 0);
   const cost = level2Cost(LEVEL1_SENTENCES);
   const cap = maxFreeXu(LEVEL1_SENTENCES);
   assert.ok(cost <= cap);

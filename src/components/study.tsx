@@ -66,6 +66,7 @@ export function TopicScreen({ slug }: { slug: string }) {
 }
 
 function TopicBody({ topic }: { topic: Topic }) {
+  const text = useText();
   const { progress } = useLearning();
   const known = knownInTopic(progress, topic);
   const back = topic.group === "work" ? "/di-lam/" : "/chu-de/";
@@ -74,7 +75,7 @@ function TopicBody({ topic }: { topic: Topic }) {
       <ScreenHeader title={topic.title} back={back} />
       <div className="px-4">
         <div className="card p-4" style={{ background: `linear-gradient(160deg, ${topic.accent}, #7d2418)` }}>
-          <p className="text-sm font-semibold text-white/85">{topic.blurb}</p>
+          <p className="text-sm font-semibold text-white/85">{text(topic.blurb)}</p>
           <p className="mt-3 text-sm font-extrabold text-white">{known}/{topic.words.length} từ đã thuộc</p>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2">
@@ -92,7 +93,7 @@ function TopicBody({ topic }: { topic: Topic }) {
               <div className="min-w-0 flex-1">
                 <p className="hanzi text-3xl">{word.hanzi}</p>
                 <p className="font-bold text-jade">{word.pinyin}</p>
-                <p className="text-sm text-soft">{word.meaning}</p>
+                <p className="text-sm text-soft">{text(word.meaning)}</p>
               </div>
               <SpeakButton text={word.hanzi} label="Đọc" />
               {progress.words[word.id]?.known ? <span className="text-xs font-extrabold text-jade">Thuộc</span> : null}
@@ -166,15 +167,16 @@ export function FlashcardSession({ topic }: { topic: Topic }) {
 }
 
 function CardFace({ word, side }: { word: Word; side: "front" | "back" }) {
+  const text = useText();
   const back = side === "back";
   return (
     <span className={`face card flex flex-col items-center justify-center px-5 text-center ${back ? "face-back" : ""}`}>
       {back ? (
         <>
-          <span className="text-2xl font-extrabold">{word.meaning}</span>
+          <span className="text-2xl font-extrabold">{text(word.meaning)}</span>
           <span className="hanzi mt-4 text-xl">{word.example.hanzi}</span>
           <span className="mt-1 text-sm font-bold text-jade">{word.example.pinyin}</span>
-          <span className="mt-1 text-sm text-soft">{word.example.meaning}</span>
+          <span className="mt-1 text-sm text-soft">{text(word.example.meaning)}</span>
         </>
       ) : (
         <>

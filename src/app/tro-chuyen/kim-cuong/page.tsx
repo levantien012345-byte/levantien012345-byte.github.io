@@ -1,0 +1,48 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { ScreenHeader } from "@/components/providers";
+import { useText } from "@/i18n/locale";
+import { DIAMOND_PACKS, ROOM_ENTRY_DIAMONDS, useDiamonds } from "@/lib/diamonds";
+import { useQueryParam } from "@/lib/query";
+
+export default function Page() {
+  const text = useText();
+  const need = useQueryParam("need");
+  const diamonds = useDiamonds();
+  const [note, setNote] = useState("");
+  return (
+    <div>
+      <ScreenHeader title={text("Kim cương")} back="/tro-chuyen/chu-de/" />
+      <div className="px-4">
+        <p className="text-sm leading-6 text-soft">{text("Người đã mua gói học vào phòng miễn phí. Chưa mua gói thì mỗi lần vào tốn 20 kim cương (20.000đ). Kim cương chỉ nạp bằng tiền, bản này không trừ tiền thật.")}</p>
+        <p className="mt-3 text-2xl font-extrabold">{text("Số dư: {n} kim cương", { n: diamonds.balance })}</p>
+        {need ? <p className="mt-2 text-sm font-bold text-cinnabar">{text("Cần 20 kim cương để vào. Bản thử không trừ tiền.")}</p> : null}
+        <ul className="mt-4 space-y-2">
+          {DIAMOND_PACKS.map((pack) => (
+            <li key={pack.id}>
+              <button
+                type="button"
+                className="flex w-full items-center justify-between rounded-2xl bg-white px-4 py-3 text-left hover:bg-[#fff6ee] focus-visible:outline focus-visible:outline-2 focus-visible:outline-cinnabar"
+                onClick={() => {
+                  diamonds.add(pack.diamonds);
+                  setNote(text("Đã nạp {n} kim cương. Không trừ tiền.", { n: pack.diamonds }));
+                }}
+              >
+                <span className="font-extrabold">{pack.diamonds} {text("Kim cương")}</span>
+                <span className="font-extrabold text-cinnabar">{pack.priceLabel}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 text-xs font-bold text-soft">{text("Nạp thử")}</p>
+        {note ? <p className="mt-2 text-sm font-bold text-jade">{note}</p> : null}
+        <Link href="/mua-goi/" className="mt-4 block text-center text-sm font-extrabold text-cinnabar">{text("Mua gói để vào miễn phí")}</Link>
+        {diamonds.balance >= ROOM_ENTRY_DIAMONDS ? (
+          <Link href="/tro-chuyen/chu-de/" className="mt-3 block h-12 rounded-full bg-cinnabar text-center leading-[3rem] font-extrabold text-white">{text("Chủ đề")}</Link>
+        ) : null}
+      </div>
+    </div>
+  );
+}

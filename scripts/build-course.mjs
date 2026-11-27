@@ -9,6 +9,10 @@ import { lessons as level4b } from "./course-src/level4b.mjs";
 import { lessons as level4c } from "./course-src/level4c.mjs";
 import { lessons as level5a } from "./course-src/level5a.mjs";
 import { lessons as level5b } from "./course-src/level5b.mjs";
+import { lessons as level5c } from "./course-src/level5c.mjs";
+import { lessons as level5d } from "./course-src/level5d.mjs";
+import { lessons as level5e } from "./course-src/level5e.mjs";
+import { lessons as level5f } from "./course-src/level5f.mjs";
 import { pictureFor } from "./course-src/pictures.mjs";
 
 const glossMap = {};
@@ -29,7 +33,7 @@ const READY = {
   2: level2Lessons,
   3: level3Lessons,
   4: [...level4a, ...level4b, ...level4c],
-  5: [...level5a, ...level5b],
+  5: [...level5a, ...level5b, ...level5c, ...level5d, ...level5e, ...level5f],
 };
 
 function compileLesson(level, raw) {
