@@ -115,6 +115,10 @@ export function ProfileScreen() {
       <Link href="/xep-hang/" className="card mt-4 block px-4 py-3 font-extrabold">Bảng xếp hạng</Link>
       <Link href="/nhiem-vu/" className="card mt-2 block px-4 py-3 font-extrabold">Nhiệm vụ và xu</Link>
       <Button className="mt-4 w-full" variant="outline" onClick={() => setConfirm(true)}>Xóa tiến độ học</Button>
+      <section className="card mt-4 p-4">
+        <h2 className="font-extrabold">Nguồn và giấy phép</h2>
+        <p className="mt-1 text-sm leading-6 text-soft">Hình trên thẻ từ là Twemoji, do Twitter và những người đóng góp vẽ, giấy phép CC-BY 4.0. Hán tự và phiên âm đối chiếu danh sách complete-hsk-vocabulary (MIT). Nghĩa tiếng Việt, câu đọc, bài khóa và quiz là nội dung riêng của Tiểu Long.</p>
+      </section>
       <p className="mt-4 text-center text-xs leading-5 text-soft">Tiểu Long viết nội dung riêng cho người Việt mới học tiếng Trung. Không chép sách giáo khoa.</p>
 
       <Dialog open={confirm} onOpenChange={setConfirm}>

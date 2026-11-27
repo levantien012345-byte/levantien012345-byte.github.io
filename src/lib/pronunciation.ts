@@ -3,11 +3,35 @@ import { isHan } from "./learn";
 
 export type CharMark = "good" | "bad" | "unknown";
 
+/** One character, in the shape Azure Pronunciation Assessment uses for Words. */
+export type AzureWordScore = {
+  Word: string;
+  AccuracyScore: number;
+  ErrorType: "None" | "Mispronunciation" | "Omission" | "Insertion";
+};
+
+/** Subset of the Azure speech pronunciation assessment JSON. */
+export type AzurePronunciationAssessment = {
+  RecognitionStatus: "Success";
+  DisplayText: string;
+  NBest: [
+    {
+      Lexical: string;
+      AccuracyScore: number;
+      FluencyScore: number;
+      CompletenessScore: number;
+      PronScore: number;
+      Words: AzureWordScore[];
+    },
+  ];
+};
+
 export type ScoreResult = {
   score: number;
   marks: CharMark[];
   transcript: string;
-  engine: "webkit" | "cloud" | "none";
+  engine: "webkit" | "cloud" | "mock";
+  assessment?: AzurePronunciationAssessment;
 };
 
 export interface PronunciationScorer {
@@ -35,6 +59,51 @@ export function scoreFromMarks(marks: CharMark[]) {
   if (!marks.length) return 0;
   const good = marks.filter((mark) => mark === "good").length;
   return Math.round((good / marks.length) * 100);
+}
+
+export function marksFromAssessment(assessment: AzurePronunciationAssessment): CharMark[] {
+  return assessment.NBest[0].Words.map((word) => (word.ErrorType === "None" && word.AccuracyScore >= 70 ? "good" : "bad"));
+}
+
+/** Build an Azure-shaped result. `wrongAt` lists character indexes that should be red. */
+export function mockAssessment(target: string, wrongAt: number[] = []): AzurePronunciationAssessment {
+  const chars = hanChars(target);
+  const words: AzureWordScore[] = chars.map((char, index) => {
+    const wrong = wrongAt.includes(index);
+    return { Word: char, AccuracyScore: wrong ? 28 : 92, ErrorType: wrong ? "Mispronunciation" : "None" };
+  });
+  const accuracy = words.length ? Math.round(words.reduce((sum, word) => sum + word.AccuracyScore, 0) / words.length) : 0;
+  return {
+    RecognitionStatus: "Success",
+    DisplayText: chars.join(""),
+    NBest: [{
+      Lexical: chars.join(""),
+      AccuracyScore: accuracy,
+      FluencyScore: 80,
+      CompletenessScore: words.length ? 100 : 0,
+      PronScore: accuracy,
+      Words: words,
+    }],
+  };
+}
+
+export function resultFromAssessment(assessment: AzurePronunciationAssessment, engine: ScoreResult["engine"]): ScoreResult {
+  const marks = marksFromAssessment(assessment);
+  return {
+    score: assessment.NBest[0].PronScore,
+    marks,
+    transcript: assessment.DisplayText,
+    engine,
+    assessment,
+  };
+}
+
+/** Tester switch: which characters the mock marks wrong. */
+export function mockWrongIndexes(target: string, mode: "alternate" | "second" | "none") {
+  const total = hanChars(target).length;
+  if (mode === "none") return [];
+  if (mode === "second") return total > 1 ? [1] : [0];
+  return Array.from({ length: total }, (_, index) => index).filter((index) => index % 2 === 1);
 }
 
 class WebSpeechScorer implements PronunciationScorer {
@@ -69,7 +138,10 @@ class CloudScorer implements PronunciationScorer {
       body: JSON.stringify({ target, audioBase64, language: "zh-CN" }),
     });
     if (!response.ok) throw new Error("cloud-score");
-    const data = (await response.json()) as Partial<ScoreResult>;
+    const data = (await response.json()) as Partial<ScoreResult> & Partial<AzurePronunciationAssessment>;
+    if (data.NBest?.[0]?.Words?.length) {
+      return resultFromAssessment(data as AzurePronunciationAssessment, "cloud");
+    }
     const marks = data.marks ?? marksFromTranscript(target, data.transcript ?? "");
     return {
       score: typeof data.score === "number" ? data.score : scoreFromMarks(marks),

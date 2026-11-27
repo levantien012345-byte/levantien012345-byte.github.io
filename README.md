@@ -2,7 +2,7 @@
 
 Ứng dụng web cho người Việt mới học tiếng Trung phổ thông. Mở bằng Safari trên iPhone, rồi Thêm vào Màn hình chính.
 
-Bảy cấp. Cấp 1 có bài mở đầu về pinyin, thanh và nét, rồi 24 bài, 150 từ. Cấp 2 có 24 bài, 300 từ. Cấp 3 có 24 bài, 600 từ. Cấp 4 đến 7 đã có đủ 24 tên bài đã duyệt, nội dung từ vựng sẽ viết tiếp. Nghĩa tiếng Việt, câu, bài khóa và quiz viết riêng. Hán tự và pinyin đối chiếu danh sách MIT ghi trong `DATA.md`.
+Bảy cấp. Cấp 1 có bài mở đầu về pinyin, thanh và nét, rồi 24 bài, 150 từ. Cấp 2 có 24 bài, 300 từ. Cấp 3 có 24 bài, 600 từ. Cấp 4 có 24 bài, 1.200 từ. Cấp 5 đến 7 đã có đủ 24 tên bài đã duyệt, nội dung từ vựng sẽ viết tiếp. Nghĩa tiếng Việt, câu, bài khóa và quiz viết riêng. Hán tự và pinyin đối chiếu danh sách MIT ghi trong `DATA.md`.
 
 Bản xem thử đặt `NEXT_PUBLIC_UNLOCK_ALL=true` khi build để mở mọi cấp. Bản cửa hàng bỏ biến này. Logic trả xu và gói vẫn nằm trong mã.
 

@@ -3,6 +3,7 @@ import test from "node:test";
 import { courseNodes, visualState } from "./course";
 import { level2Cost, level3Cost, maxFreeXu } from "./economy";
 import { LEVEL1_SENTENCES, WORD_COUNTS } from "../data/course-stats";
+import { marksFromAssessment, mockAssessment, mockWrongIndexes } from "./pronunciation";
 import { allTopics, dailyTopics, practiceCharacters, workTopics } from "./content";
 import {
   buildQuiz,
@@ -105,6 +106,14 @@ test("quiz options include the answer and a listen question", () => {
   }
 });
 
+test("mock pronunciation colors each character", () => {
+  const assessment = mockAssessment("电话", mockWrongIndexes("电话", "second"));
+  assert.equal(assessment.NBest[0].Words.length, 2);
+  assert.equal(assessment.NBest[0].Words[0].ErrorType, "None");
+  assert.equal(assessment.NBest[0].Words[1].ErrorType, "Mispronunciation");
+  assert.deepEqual(marksFromAssessment(assessment), ["good", "bad"]);
+});
+
 test("pronunciation score ignores punctuation and spaces", () => {
   assert.equal(scoreUtterance("你好", "你好"), 100);
   assert.equal(scoreUtterance("你好，我是小龙。", "你好我是小龙"), 100);
@@ -150,6 +159,7 @@ test("the lesson map opens in order and keeps paid levels behind a package", () 
   assert.equal(WORD_COUNTS[1], 150);
   assert.equal(WORD_COUNTS[2], 300);
   assert.equal(WORD_COUNTS[3], 600);
+  assert.equal(WORD_COUNTS[4], 1200);
   const cost = level2Cost(LEVEL1_SENTENCES);
   const cap = maxFreeXu(LEVEL1_SENTENCES);
   assert.ok(cost <= cap);

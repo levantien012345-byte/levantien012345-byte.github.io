@@ -4,9 +4,13 @@ import { LEVEL_META, TOPICS } from "./course-src/topics.mjs";
 import { intro, lessons as level1Lessons } from "./course-src/level1.mjs";
 import { lessons as level2Lessons } from "./course-src/level2.mjs";
 import { lessons as level3Lessons } from "./course-src/level3.mjs";
+import { lessons as level4a } from "./course-src/level4a.mjs";
+import { lessons as level4b } from "./course-src/level4b.mjs";
+import { lessons as level4c } from "./course-src/level4c.mjs";
+import { pictureFor } from "./course-src/pictures.mjs";
 
 const root = process.cwd();
-const READY = { 1: [intro, ...level1Lessons], 2: level2Lessons, 3: level3Lessons };
+const READY = { 1: [intro, ...level1Lessons], 2: level2Lessons, 3: level3Lessons, 4: [...level4a, ...level4b, ...level4c] };
 
 function compileLesson(level, raw) {
   const id = raw.index === 0 ? `l${level}-00` : `l${level}-${String(raw.index).padStart(2, "0")}`;
@@ -16,6 +20,7 @@ function compileLesson(level, raw) {
     pinyin,
     pos,
     meaning,
+    image: pictureFor(hanzi, meaning),
   }));
   const sentences = raw.sentences.map(([hanzi, pinyin, meaning], index) => ({
     id: `${id}-s${index + 1}`,

@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { lessonMeta } from "./course";
 
 export type CourseLine = { id: string; hanzi: string; pinyin: string; meaning: string };
-export type CourseWord = CourseLine & { pos: string };
+export type CourseWord = CourseLine & { pos: string; image?: string };
 export type CoursePart = { words: CourseWord[]; sentences: CourseLine[] };
 export type CourseLesson = {
   id: string;

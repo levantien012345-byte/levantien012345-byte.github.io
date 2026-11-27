@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useLesson, type CourseWord, type CourseLine } from "@/lib/level-store";
 import { PASS_SCORE } from "@/lib/economy";
-import { createPronunciationScorer, type CharMark } from "@/lib/pronunciation";
+import { createPronunciationScorer, mockAssessment, mockWrongIndexes, resultFromAssessment, type CharMark } from "@/lib/pronunciation";
 import { useQueryParam } from "@/lib/query";
 import { speakChinese, startRecording } from "@/lib/speech";
 import { EmptyState, ScreenHeader, useLearning } from "./providers";
 
-type Item = { kind: "word" | "sentence"; id: string; hanzi: string; pinyin: string; meaning: string; pos?: string };
+type Item = { kind: "word" | "sentence"; id: string; hanzi: string; pinyin: string; meaning: string; pos?: string; image?: string };
 
 export function ReadAlong() {
   const id = useQueryParam("id");
@@ -34,6 +34,7 @@ export function ReadAlong() {
   const [note, setNote] = useState("");
   const [coin, setCoin] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const [missMode, setMissMode] = useState<"none" | "alternate" | "second">("none");
   const ready = order.length ? order : queue.map((_, index) => index);
   const item = queue[ready[cursor] ?? 0];
 
@@ -55,9 +56,9 @@ export function ReadAlong() {
         const recording = await startRecording();
         await new Promise((resolve) => setTimeout(resolve, 2500));
         await recording.stop();
-        setMarks(null);
-        setScore(null);
-        setNote("Safari trên iPhone không chấm được từng chữ. Cần Azure Pronunciation Assessment (khóa AZURE_SPEECH_KEY + AZURE_SPEECH_REGION trên máy chủ, biến NEXT_PUBLIC_PRONUNCIATION_URL). Bạn có thể nghe lại và tự xác nhận.");
+        const mode = missMode === "none" ? "alternate" : missMode;
+        const result = resultFromAssessment(mockAssessment(item.hanzi, mockWrongIndexes(item.hanzi, mode)), "mock");
+        show(result.score, result.marks, "Bản giả lập, chưa nối Azure. Chữ đỏ là sai. Bấm chữ đỏ để nghe đúng.");
       }
     } catch {
       setNote("Chưa nghe rõ. Bấm mic để nói lại, hoặc tự xác nhận bên dưới.");
@@ -84,7 +85,15 @@ export function ReadAlong() {
   }
 
   function selfPass() {
-    show(70, hanMarks(item.hanzi, "good"), "Tự chấm 70%. Máy chưa nghe từng chữ, nên tạm tô xanh.");
+    const result = resultFromAssessment(mockAssessment(item.hanzi, []), "mock");
+    show(70, result.marks, "Tự chấm 70%. Mọi chữ tạm tô xanh.");
+  }
+
+  function simulateWrong() {
+    const next = missMode === "none" ? "alternate" : missMode === "alternate" ? "second" : "none";
+    setMissMode(next);
+    const result = resultFromAssessment(mockAssessment(item.hanzi, mockWrongIndexes(item.hanzi, next)), "mock");
+    show(result.score, result.marks, next === "none" ? "Giả lập: mọi chữ đúng." : "Giả lập: chữ đỏ là sai. Bấm chữ đỏ để nghe đúng.");
   }
 
   function maybeFinish(nextScore: number) {
@@ -112,17 +121,24 @@ export function ReadAlong() {
           <div className="h-full bg-cinnabar" style={{ width: `${((cursor + 1) / ready.length) * 100}%` }} />
         </div>
         <p className="mt-2 text-center text-xs font-bold text-soft">{item.kind === "word" ? "Thẻ từ" : "Thẻ câu"} · {cursor + 1}/{ready.length}</p>
-        <button type="button" className="card mt-3 w-full px-4 py-6 text-center" onClick={() => speakChinese(item.hanzi, progress.muted)} aria-label="Nghe lại">
-          <div className="text-5xl">{lesson.icon}</div>
+        <div className="card mt-3 w-full px-4 py-6 text-center">
+          {item.kind === "word" && item.image ? (
+            // Twemoji SVG is already the shipped asset. next/image does not shrink it on a static export.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={`/icons/twemoji/${item.image}.svg`} alt="" width={88} height={88} loading="lazy" decoding="async" className="mx-auto h-20 w-20" />
+          ) : (
+            <div className="text-5xl">{lesson.icon}</div>
+          )}
           {item.pos ? <p className="mt-3 text-xs font-extrabold text-[#c98412]">{item.pos}</p> : null}
           <p className="hanzi mt-2 text-4xl leading-snug">
-            {colorText(item.hanzi, marks)}
+            {colorText(item.hanzi, marks, (char) => speakChinese(char, progress.muted))}
           </p>
           <p className="mt-2 font-bold text-jade">{item.pinyin}</p>
           <p className="mt-1 text-soft">{item.meaning}</p>
+          <button type="button" className="mt-3 text-sm font-bold text-soft" onClick={() => speakChinese(item.hanzi, progress.muted)}>Nghe cả thẻ</button>
           {score !== null ? <p className="mt-3 text-2xl font-extrabold text-cinnabar">{score}%</p> : null}
           {coin ? <p className="mt-2 text-xl font-extrabold text-[#c98412]">+{coin} xu</p> : null}
-        </button>
+        </div>
         {note ? <p className="mt-3 text-sm leading-6 text-soft">{note}</p> : null}
         <div className="mt-4 grid grid-cols-4 gap-2">
           <button type="button" className="rounded-2xl bg-white py-3 text-sm font-extrabold" onClick={() => speakChinese(item.hanzi, progress.muted)}>Nghe</button>
@@ -131,6 +147,7 @@ export function ReadAlong() {
           <button type="button" className="rounded-2xl bg-cinnabar py-3 text-sm font-extrabold text-white" onClick={next}>Tiếp</button>
         </div>
         <button type="button" className="mt-3 w-full text-sm font-bold text-soft" onClick={selfPass}>Tự chấm: tạm đạt</button>
+        <button type="button" className="mt-2 w-full text-sm font-bold text-cinnabar" onClick={simulateWrong}>Giả lập chữ sai</button>
       </div>
       {coin ? <div className="toast-pop pointer-events-none fixed bottom-28 left-1/2 z-40 rounded-full bg-gold px-4 py-2 text-lg font-extrabold text-ink">+{coin} xu</div> : null}
     </div>
@@ -139,23 +156,26 @@ export function ReadAlong() {
 
 function buildQueue(words: CourseWord[], sentences: CourseLine[]): Item[] {
   return [
-    ...words.map((word) => ({ kind: "word" as const, id: word.id, hanzi: word.hanzi, pinyin: word.pinyin, meaning: word.meaning, pos: word.pos })),
+    ...words.map((word) => ({ kind: "word" as const, id: word.id, hanzi: word.hanzi, pinyin: word.pinyin, meaning: word.meaning, pos: word.pos, image: word.image })),
     ...sentences.map((sentence) => ({ kind: "sentence" as const, id: sentence.id, hanzi: sentence.hanzi, pinyin: sentence.pinyin, meaning: sentence.meaning })),
   ];
 }
 
-function hanMarks(text: string, mark: CharMark) {
-  return [...text].filter((char) => /[\u3400-\u9fff]/.test(char)).map(() => mark);
-}
-
-function colorText(text: string, marks: CharMark[] | null) {
+function colorText(text: string, marks: CharMark[] | null, onBad: (char: string) => void) {
   if (!marks) return text;
   let index = 0;
   return [...text].map((char, key) => {
     if (!/[\u3400-\u9fff]/.test(char)) return <span key={key}>{char}</span>;
     const mark = marks[index] ?? "unknown";
     index += 1;
-    const color = mark === "good" ? "text-jade" : mark === "bad" ? "text-cinnabar" : "text-ink";
+    if (mark === "bad") {
+      return (
+        <button key={key} type="button" className="text-cinnabar" onClick={() => onBad(char)} aria-label={`Nghe chữ ${char}`}>
+          {char}
+        </button>
+      );
+    }
+    const color = mark === "good" ? "text-jade" : "text-ink";
     return <span key={key} className={color}>{char}</span>;
   });
 }
