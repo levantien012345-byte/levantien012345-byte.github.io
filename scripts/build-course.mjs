@@ -3,9 +3,10 @@ import { dirname, join } from "node:path";
 import { LEVEL_META, TOPICS } from "./course-src/topics.mjs";
 import { intro, lessons as level1Lessons } from "./course-src/level1.mjs";
 import { lessons as level2Lessons } from "./course-src/level2.mjs";
+import { lessons as level3Lessons } from "./course-src/level3.mjs";
 
 const root = process.cwd();
-const READY = { 1: [intro, ...level1Lessons], 2: level2Lessons };
+const READY = { 1: [intro, ...level1Lessons], 2: level2Lessons, 3: level3Lessons };
 
 function compileLesson(level, raw) {
   const id = raw.index === 0 ? `l${level}-00` : `l${level}-${String(raw.index).padStart(2, "0")}`;
