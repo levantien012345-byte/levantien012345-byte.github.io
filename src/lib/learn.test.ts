@@ -157,6 +157,8 @@ test("the lesson map opens in order and keeps paid levels behind a package", () 
   assert.equal(level6.length, 24);
   assert.equal(level6[0].topic.title, "Sửa chữa");
   assert.equal(level6[23].topic.title, "Quản lý tài sản");
+  assert.equal(WORD_COUNTS[6], 3000);
+  assert.ok(level6[0].topic.words.length > 0);
   assert.equal(courseNodes().some((node) => node.level === 8), false);
   assert.equal(WORD_COUNTS[1], 150);
   assert.equal(WORD_COUNTS[2], 300);
