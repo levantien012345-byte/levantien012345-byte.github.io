@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { PACKAGES } from "@/lib/economy";
+import { PROMO_PRICES } from "@/lib/promo";
+import { usePromoClock } from "./promo-banner";
 import { Mascot } from "./mascot";
 import { useLearning } from "./providers";
 import { useText } from "@/i18n/locale";
@@ -10,7 +12,9 @@ import { Button } from "./ui/button";
 
 export function Paywall({ topicTitle, blurb }: { topicTitle?: string; blurb?: string }) {
   const text = useText();
+  const promo = usePromoClock();
   const { premium, buy, restore } = useLearning();
+  const sale = promo.active && !premium;
   const [pending, setPending] = useState<"buy" | "restore" | null>(null);
   const [message, setMessage] = useState("");
 
@@ -36,6 +40,7 @@ export function Paywall({ topicTitle, blurb }: { topicTitle?: string; blurb?: st
           <p className="mt-2 text-xs font-extrabold tracking-wide text-gold uppercase">{text("Gói học")}</p>
           <h2 className="text-2xl font-extrabold">{premium ? text("Bạn đã mở khóa") : text("Mở mọi cấp")}</h2>
           <p className="mt-1 text-sm leading-6 text-white/80">{topicTitle ? text("{title} thuộc gói trả phí. {blurb}", { title: topicTitle, blurb: blurb ?? "" }) : text("Cấp 3 trở đi cần một trong ba gói. Bản này chưa trừ tiền.")}</p>
+          {sale ? <p className="mt-2 text-sm font-extrabold text-gold">{text("Giảm 10% cho người mới")} · {text("Còn {time}", { time: promo.left })}</p> : null}
         </div>
         <div className="p-5">
           <ul className="space-y-2">
@@ -46,7 +51,10 @@ export function Paywall({ topicTitle, blurb }: { topicTitle?: string; blurb?: st
                     <span className="block font-extrabold">{text(pack.title)}</span>
                     <span className="text-xs text-soft">{text(pack.blurb)}</span>
                   </span>
-                  <span className="font-extrabold text-cinnabar">{pack.priceLabel}</span>
+                  <span className="text-right font-extrabold text-cinnabar">
+                    {sale ? <span className="mr-2 text-xs font-bold text-soft line-through">{PROMO_PRICES[pack.id].original}</span> : null}
+                    {sale ? PROMO_PRICES[pack.id].sale : pack.priceLabel}
+                  </span>
                 </button>
               </li>
             ))}

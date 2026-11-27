@@ -5,6 +5,8 @@ import { nodesInLevel, visualState } from "@/lib/course";
 import { UNLOCK_ALL } from "@/lib/unlock";
 import { createVoiceBackend, type VoiceSession } from "@/lib/voice-room";
 import { useText } from "@/i18n/locale";
+import { flagEmoji } from "@/lib/countries";
+import { usePlayerProfile } from "@/lib/player-profile";
 import { ScreenHeader, useLearning } from "./providers";
 
 const backend = createVoiceBackend();
@@ -15,6 +17,7 @@ function secondsLeft(session: VoiceSession) {
 
 export function VoiceMatch() {
   const text = useText();
+  const player = usePlayerProfile();
   const { progress, premium } = useLearning();
   const level3 = nodesInLevel(3);
   const open = UNLOCK_ALL || (level3.length > 0 && level3.every((node) => visualState(node, level3, progress, premium) === "done"));
@@ -70,7 +73,7 @@ export function VoiceMatch() {
           </button>
         ) : (
           <div className="card mt-4 p-4 text-center">
-            <p className="text-xs font-extrabold text-soft">{text("Đang nói với")}</p>
+            <p className="text-xs font-extrabold text-soft">{player ? `${flagEmoji(player.country)} ${progress.name}` : progress.name} · {text("Đang nói với")}</p>
             <p className="mt-1 text-2xl font-extrabold">{session?.partnerName}</p>
             <p className="mt-2 text-4xl font-extrabold tabular-nums">{clock}</p>
             <p className="mt-2 text-sm text-soft">{text("Micro hai chiều chưa nối. Cần LIVEKIT_URL, LIVEKIT_API_KEY và LIVEKIT_API_SECRET trên máy chủ, rồi NEXT_PUBLIC_VOICE_ROOM_URL trỏ tới endpoint phát token.")}</p>

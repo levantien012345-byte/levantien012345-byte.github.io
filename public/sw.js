@@ -1,4 +1,4 @@
-const CACHE = "tieulong-v3";
+const CACHE = "tieulong-v4";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -12,6 +12,11 @@ self.addEventListener("activate", (event) => {
 });
 
 // Do not intercept navigations. Caching HTML shells made iPhone Safari stay on "Đang mở bài...".
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(self.clients.openWindow("/"));
+});
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET" || request.mode === "navigate") return;

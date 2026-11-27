@@ -3,6 +3,8 @@
 import { rankFor, RANKS } from "@/lib/economy";
 import { ScreenHeader, useLearning } from "@/components/providers";
 import { useText } from "@/i18n/locale";
+import { flagEmoji } from "@/lib/countries";
+import { usePlayerProfile } from "@/lib/player-profile";
 
 const SAMPLE = [
   { name: "Hà (mẫu)", xu: 860 },
@@ -13,6 +15,7 @@ const SAMPLE = [
 
 export default function Page() {
   const text = useText();
+  const player = usePlayerProfile();
   const { progress } = useLearning();
   const mine = { name: text("{name} (bạn)", { name: progress.name }), xu: progress.xuEarned, you: true };
   const rows = [...SAMPLE.map((row) => ({ ...row, you: false })), mine].sort((a, b) => b.xu - a.xu);
@@ -33,7 +36,7 @@ export default function Page() {
         <ol className="mt-4 space-y-2">
           {rows.map((row, index) => (
             <li key={row.name} className={`card flex items-center justify-between px-4 py-3 ${row.you ? "ring-2 ring-gold" : ""}`}>
-              <span className="font-extrabold">{index + 1}. {row.you ? row.name : text(row.name)}</span>
+              <span className="font-extrabold">{index + 1}. {row.you && player ? `${flagEmoji(player.country)} ` : ""}{row.you ? row.name : text(row.name)}</span>
               <span className="text-sm font-bold text-soft">{row.xu} xu · {text(rankFor(row.xu).name)}</span>
             </li>
           ))}

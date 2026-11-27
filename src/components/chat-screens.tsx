@@ -8,18 +8,21 @@ import { useText } from "@/i18n/locale";
 import { useLearning } from "./providers";
 import { ONLINE_COUNT, ONLINE_PEOPLE, roomById, useChatRooms } from "@/lib/chat-rooms";
 import { ROOM_ENTRY_DIAMONDS, useDiamonds } from "@/lib/diamonds";
+import { flagEmoji } from "@/lib/countries";
+import { usePlayerProfile } from "@/lib/player-profile";
 import { Button } from "./ui/button";
 
 export function ChatHub() {
   const text = useText();
   const { progress } = useLearning();
+  const player = usePlayerProfile();
   const [panel, setPanel] = useState<"bell" | "mail" | null>(null);
   return (
     <div className="relative min-h-[70dvh] overflow-hidden px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-8">
       <header className="relative z-10 flex items-start justify-between">
         <div>
           <p className="text-sm font-bold text-soft">{text("Trò chuyện")}</p>
-          <h1 className="text-3xl font-extrabold">{text("Hi {name}", { name: progress.name })}</h1>
+          <h1 className="text-3xl font-extrabold">{player ? flagEmoji(player.country) : ""} {text("Hi {name}", { name: progress.name })}</h1>
         </div>
         <div className="flex gap-2">
           <button type="button" className="grid h-11 w-11 place-items-center rounded-full bg-white shadow-sm hover:bg-[#fff1e6]" aria-label={text("Thông báo")} onClick={() => setPanel(panel === "bell" ? null : "bell")}>
@@ -163,6 +166,7 @@ export function RoomScreen({ id }: { id: string }) {
   const { rooms } = useChatRooms();
   const room = roomById(rooms, id);
   const { premium, progress } = useLearning();
+  const player = usePlayerProfile();
   const diamonds = useDiamonds();
   const [joined, setJoined] = useState(false);
   const [note, setNote] = useState("");
@@ -185,7 +189,7 @@ export function RoomScreen({ id }: { id: string }) {
 
   const seats = [0, 1, 2, 3].map((index) => {
     if (joined && index === room.people.length) {
-      return { name: progress.name, flag: "🇻🇳", rank: 1, avatar: "🐲", mine: true };
+      return { name: progress.name, flag: player ? flagEmoji(player.country) : "🏳️", rank: 1, avatar: "🐲", mine: true };
     }
     return room.people[index] ?? null;
   });
@@ -227,6 +231,7 @@ export function RoomScreen({ id }: { id: string }) {
             <button type="button" className="flex w-full flex-col items-center rounded-2xl bg-white px-1 py-3 text-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-cinnabar">
               <span className="relative grid h-14 w-14 place-items-center rounded-full bg-[#fff1e6] text-2xl">
                 {person ? person.avatar : <Armchair className="h-6 w-6 text-soft" aria-label={text("Ghế trống")} />}
+                {person ? <span className="absolute -left-1 -bottom-1 text-sm">{person.flag}</span> : null}
                 {person && index === 0 ? <Crown className="absolute -top-3 h-5 w-5 text-gold-deep" aria-hidden /> : null}
                 {person && speaker === index ? <Mic className="absolute -right-1 -bottom-1 h-4 w-4 rounded-full bg-cinnabar p-0.5 text-white" aria-label={text("Đang nói")} /> : null}
               </span>

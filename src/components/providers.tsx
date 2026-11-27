@@ -7,7 +7,13 @@ import { createContext, useContext, useEffect, useRef, useState, useSyncExternal
 import { allTopics } from "@/lib/content";
 import { LEVEL1_SENTENCES } from "@/data/course-stats";
 import { useLocaleChoice, useText } from "@/i18n/locale";
+import { startPromoIfNeeded } from "@/lib/promo";
+import { usePlayerProfile } from "@/lib/player-profile";
+import { useReminders } from "@/lib/reminders";
 import { LanguageScreen } from "./language-screen";
+import { ProfileSetup, ReminderPrompt } from "./onboarding";
+import { PromoBanner } from "./promo-banner";
+import { ReminderClock } from "./reminder-clock";
 import { DAILY_AD_LIMIT, DAILY_SHARE_LIMIT, LIFETIME_AD_REWARDS, LIFETIME_SHARE_REWARDS, AD_XU, SHARE_XU, SHARE_REWARDS_ENABLED, maxFreeXu } from "@/lib/economy";
 import {
   completeDaily,
@@ -171,6 +177,8 @@ function notifyEntitlement() {
 
 export function Providers({ children }: { children: ReactNode }) {
   const chosen = useLocaleChoice();
+  const profile = usePlayerProfile();
+  const reminders = useReminders();
   const text = useText();
   const progress = useSyncExternalStore(subscribeProgress, readProgressSnapshot, () => serverProgress);
   const entitlement = useSyncExternalStore(subscribeEntitlement, readEntitlementSnapshot, () => EMPTY_ENTITLEMENT);
@@ -215,7 +223,11 @@ export function Providers({ children }: { children: ReactNode }) {
       dismissWelcome: () => commitProgress({ ...readProgressSnapshot(), welcomed: true }),
       setMuted: (muted) => commitProgress({ ...readProgressSnapshot(), muted }),
       markWord: (wordId, known) => apply(markWord(progress, today, wordId, known)),
-      finishQuiz: (slug, score) => apply(completeQuiz(progress, today, slug, score)),
+      finishQuiz: (slug, score) => {
+        const gained = apply(completeQuiz(progress, today, slug, score));
+        if (/^l\d+-\d+$/.test(slug)) startPromoIfNeeded();
+        return gained;
+      },
       finishDaily: (score) => apply(completeDaily(progress, today, score)),
       finishDialogue: (slug) => apply(completeDialogue(progress, today, slug)),
       recordChar: (char, misses) => apply(recordChar(progress, today, char, misses)),
@@ -293,19 +305,24 @@ export function Providers({ children }: { children: ReactNode }) {
     if (chosen) document.documentElement.lang = chosen;
   }, [chosen]);
 
+  const stage = !chosen ? "language" : !profile ? "profile" : !reminders ? "reminder" : "app";
+
   return (
     <LearningContext.Provider value={value}>
       <div className="app-root" onPointerDown={() => primeAudio()}>
         <div className="app-frame">
-          {chosen ? <DesktopNav pathname={pathname} /> : null}
-          {chosen ? (
+          {stage === "app" ? <DesktopNav pathname={pathname} /> : null}
+          {stage === "language" ? <LanguageScreen /> : null}
+          {stage === "profile" ? <ProfileSetup onSaveName={(name) => value.setName(name)} /> : null}
+          {stage === "reminder" ? <ReminderPrompt onDone={() => undefined} /> : null}
+          {stage === "app" ? (
             <div className={showTabs(pathname) ? "pb-[calc(5.7rem+env(safe-area-inset-bottom))] min-[900px]:pb-8" : "pb-[calc(1.25rem+env(safe-area-inset-bottom))]"}>
+              <PromoBanner premium={entitlement.premium} />
+              <ReminderClock />
               {children}
             </div>
-          ) : (
-            <LanguageScreen />
-          )}
-          {chosen && showTabs(pathname) ? <TabBar pathname={pathname} /> : null}
+          ) : null}
+          {stage === "app" && showTabs(pathname) ? <TabBar pathname={pathname} /> : null}
           {toast ? (
             <div className="toast-pop pointer-events-none fixed bottom-28 left-1/2 z-40 rounded-full bg-ink px-4 py-2 text-sm font-extrabold text-gold">
               {text(toast)}
