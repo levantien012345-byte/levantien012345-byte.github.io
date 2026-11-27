@@ -16,7 +16,6 @@ export function ChatHub() {
   const [panel, setPanel] = useState<"bell" | "mail" | null>(null);
   return (
     <div className="relative min-h-[70dvh] overflow-hidden px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-8">
-      <Orbit />
       <header className="relative z-10 flex items-start justify-between">
         <div>
           <p className="text-sm font-bold text-soft">{text("Trò chuyện")}</p>
@@ -34,8 +33,11 @@ export function ChatHub() {
       {panel ? (
         <p className="relative z-10 mt-3 rounded-2xl bg-white px-3 py-2 text-sm text-soft shadow-sm">{text("Chưa có thư mới. Bản này là số minh họa.")}</p>
       ) : null}
-      <p className="relative z-10 mt-6 text-center text-sm font-extrabold">{text("Có {n} người đang tham gia", { n: ONLINE_COUNT })}</p>
-      <div className="relative z-10 mt-4 grid grid-cols-2 gap-3 min-[900px]:grid-cols-4">
+      <div className="relative mt-2 h-56">
+        <Orbit />
+        <p className="absolute inset-x-0 bottom-1 z-10 text-center text-sm font-extrabold">{text("Có {n} người đang tham gia", { n: ONLINE_COUNT })}</p>
+      </div>
+      <div className="relative z-10 mt-3 grid grid-cols-2 gap-3 min-[900px]:grid-cols-4">
         <Tile href="/noi/phong/" emoji="🎙️" title={text("Ghép nhóm")} body={text("Nói trực tiếp với một người, bản giả lập.")} />
         <Tile href="/tro-chuyen/doan-tu/" emoji="🔤" title={text("Đoán từ")} body={text("Chọn chữ Hán đúng với nghĩa.")} />
         <Tile href="/tro-chuyen/khoanh-khac/" emoji="✨" title={text("Khoảnh khắc")} body={text("Bảng tin cộng đồng tiếng Trung.")} />
@@ -57,19 +59,19 @@ function Tile({ href, emoji, title, body }: { href: string; emoji: string; title
 
 function Orbit() {
   const spots = [
-    { top: "18%", left: "8%" },
-    { top: "8%", left: "42%" },
-    { top: "22%", left: "74%" },
-    { top: "48%", left: "6%" },
-    { top: "52%", left: "78%" },
-    { top: "70%", left: "28%" },
-    { top: "66%", left: "58%" },
-    { top: "38%", left: "48%" },
+    { top: "6%", left: "6%" },
+    { top: "0%", left: "40%" },
+    { top: "8%", left: "72%" },
+    { top: "38%", left: "2%" },
+    { top: "40%", left: "76%" },
+    { top: "58%", left: "22%" },
+    { top: "56%", left: "58%" },
+    { top: "28%", left: "46%" },
   ];
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-16 h-72" aria-hidden>
-      <div className="absolute top-8 left-1/2 h-56 w-56 -translate-x-1/2 rounded-full border border-dashed border-[#f0c9a0]" />
-      <div className="absolute top-2 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full border border-dashed border-[#f6d7b0]" />
+    <div className="pointer-events-none absolute inset-0" aria-hidden>
+      <div className="absolute top-6 left-1/2 h-40 w-40 -translate-x-1/2 rounded-full border border-dashed border-[#f0c9a0]" />
+      <div className="absolute top-0 left-1/2 h-52 w-52 -translate-x-1/2 rounded-full border border-dashed border-[#f6d7b0]" />
       {ONLINE_PEOPLE.map((person, index) => (
         <span key={person.name} className="absolute grid h-12 w-12 place-items-center rounded-full bg-white text-xl shadow-md" style={spots[index]}>
           {person.avatar}
