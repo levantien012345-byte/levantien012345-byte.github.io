@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { allTopics } from "@/lib/content";
 import { LEVEL1_SENTENCES } from "@/data/course-stats";
+import { useLocaleChoice, useText } from "@/i18n/locale";
+import { LanguageScreen } from "./language-screen";
 import { DAILY_AD_LIMIT, DAILY_SHARE_LIMIT, LIFETIME_AD_REWARDS, LIFETIME_SHARE_REWARDS, AD_XU, SHARE_XU, SHARE_REWARDS_ENABLED, maxFreeXu } from "@/lib/economy";
 import {
   completeDaily,
@@ -168,6 +170,8 @@ function notifyEntitlement() {
 }
 
 export function Providers({ children }: { children: ReactNode }) {
+  const chosen = useLocaleChoice();
+  const text = useText();
   const progress = useSyncExternalStore(subscribeProgress, readProgressSnapshot, () => serverProgress);
   const entitlement = useSyncExternalStore(subscribeEntitlement, readEntitlementSnapshot, () => EMPTY_ENTITLEMENT);
   const [toast, setToast] = useState<string | null>(null);
@@ -285,17 +289,25 @@ export function Providers({ children }: { children: ReactNode }) {
       resetProgress: () => commitProgress({ ...emptyProgress(), name: progress.name, muted: progress.muted, welcomed: true }),
   };
 
+  useEffect(() => {
+    if (chosen) document.documentElement.lang = chosen;
+  }, [chosen]);
+
   return (
     <LearningContext.Provider value={value}>
       <div className="app-root" onPointerDown={() => primeAudio()}>
         <div className="app-frame">
-          <div className={showTabs(pathname) ? "pb-[calc(5.7rem+env(safe-area-inset-bottom))]" : "pb-[calc(1.25rem+env(safe-area-inset-bottom))]"}>
-            {children}
-          </div>
-          {showTabs(pathname) ? <TabBar pathname={pathname} /> : null}
+          {chosen ? (
+            <div className={showTabs(pathname) ? "pb-[calc(5.7rem+env(safe-area-inset-bottom))]" : "pb-[calc(1.25rem+env(safe-area-inset-bottom))]"}>
+              {children}
+            </div>
+          ) : (
+            <LanguageScreen />
+          )}
+          {chosen && showTabs(pathname) ? <TabBar pathname={pathname} /> : null}
           {toast ? (
             <div className="toast-pop pointer-events-none fixed bottom-28 left-1/2 z-40 rounded-full bg-ink px-4 py-2 text-sm font-extrabold text-gold">
-              {toast}
+              {text(toast)}
             </div>
           ) : null}
         </div>
@@ -319,9 +331,10 @@ const TABS = [
 ];
 
 function TabBar({ pathname }: { pathname: string }) {
+  const text = useText();
   const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
   return (
-    <nav className="fixed bottom-0 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 border-t border-line bg-cream/95 backdrop-blur" aria-label="Mục chính">
+    <nav className="fixed bottom-0 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 border-t border-line bg-cream/95 backdrop-blur" aria-label={text("Mục chính")}>
       <ul className="grid grid-cols-5 px-1 pt-1 pb-[max(0.35rem,env(safe-area-inset-bottom))]">
         {TABS.map((tab) => {
           const active = tab.href === "/" ? path === "/" : path.startsWith(tab.href);
@@ -332,7 +345,7 @@ function TabBar({ pathname }: { pathname: string }) {
                 <span className={`grid h-8 w-10 place-items-center rounded-full ${active ? "bg-[#ffe1d6]" : ""}`}>
                   <Icon className="h-5 w-5" />
                 </span>
-                {tab.label}
+                {text(tab.label)}
               </Link>
             </li>
           );
@@ -351,22 +364,24 @@ function PwaRegister() {
 }
 
 export function ScreenHeader({ title, back }: { title: string; back: string }) {
+  const text = useText();
   return (
     <header className="sticky top-0 z-20 flex items-center gap-2 bg-paper/90 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur">
-      <Link href={back} className="grid h-11 w-11 place-items-center rounded-full bg-white shadow-sm" aria-label="Quay lại">
+      <Link href={back} className="grid h-11 w-11 place-items-center rounded-full bg-white shadow-sm" aria-label={text("Quay lại")}>
         <span className="text-xl leading-none">←</span>
       </Link>
-      <h1 className="min-w-0 flex-1 truncate text-lg font-extrabold">{title}</h1>
+      <h1 className="min-w-0 flex-1 truncate text-lg font-extrabold">{text(title)}</h1>
     </header>
   );
 }
 
 export function EmptyState({ title, body }: { title: string; body: string }) {
+  const text = useText();
   return (
     <div className="card mx-4 mt-6 px-5 py-8 text-center">
       <Mascot mood="think" className="mx-auto h-20 w-20" />
-      <h2 className="mt-2 text-lg font-extrabold">{title}</h2>
-      <p className="mt-1 text-sm leading-6 text-soft">{body}</p>
+      <h2 className="mt-2 text-lg font-extrabold">{text(title)}</h2>
+      <p className="mt-1 text-sm leading-6 text-soft">{text(body)}</p>
     </div>
   );
 }

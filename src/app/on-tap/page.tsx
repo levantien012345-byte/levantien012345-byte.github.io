@@ -2,24 +2,27 @@
 
 import { QuizSession } from "@/components/study";
 import { useLearning } from "@/components/providers";
+import { useText } from "@/i18n/locale";
 import { useLevel } from "@/lib/level-store";
+import type { Gloss } from "@/i18n";
 import type { Word } from "@/lib/types";
 
 export default function Page() {
+  const text = useText();
   const { today, finishQuiz } = useLearning();
   const level1 = useLevel(1);
-  if (level1.status !== "ready") return <p className="px-4 pt-16 text-center font-bold">Đang mở ôn tập...</p>;
+  if (level1.status !== "ready") return <p className="px-4 pt-16 text-center font-bold">{text("Đang mở ôn tập...")}</p>;
   const pool = level1.lessons.flatMap((lesson) => lesson.parts.flatMap((part) => part.words));
   const words: Word[] = uniqueWords(pool).slice(0, 8).map((word) => ({
     id: word.id,
     hanzi: word.hanzi,
     pinyin: word.pinyin,
-    meaning: word.meaning,
-    example: { hanzi: word.hanzi, pinyin: word.pinyin, meaning: word.meaning },
+    meaning: text(word.meaning),
+    example: { hanzi: word.hanzi, pinyin: word.pinyin, meaning: text(word.meaning) },
   }));
   return (
     <QuizSession
-      title="Ôn tập"
+      title={text("Ôn tập")}
       back="/"
       words={words}
       seed={`on-tap:${today}`}
@@ -28,11 +31,11 @@ export default function Page() {
   );
 }
 
-function uniqueWords<T extends { meaning: string }>(words: T[]) {
+function uniqueWords<T extends { meaning: Gloss }>(words: T[]) {
   const seen = new Set<string>();
   return words.filter((word) => {
-    if (seen.has(word.meaning)) return false;
-    seen.add(word.meaning);
+    if (seen.has(word.meaning.vi)) return false;
+    seen.add(word.meaning.vi);
     return true;
   });
 }

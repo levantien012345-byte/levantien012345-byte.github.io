@@ -1,6 +1,7 @@
 /** Twemoji filename for a word. Concrete words get the thing; abstract words get the nearest picture. */
 const EXACT = {
   电话: "1f4de", 手机: "1f4f1", 水: "1f4a7", 茶: "1f375", 咖啡: "2615",
+  合住: "1f3e0", 乒乓球: "1f3d3", 明星: "1f31f", 球拍: "1f3d3",
   苹果: "1f34e", 香蕉: "1f34c", 西瓜: "1f349", 葡萄: "1f347", 草莓: "1f353",
   橙子: "1f34a", 芒果: "1f96d", 桃子: "1f351", 梨: "1f350", 水果: "1f34f",
   狗: "1f436", 猫: "1f431", 大熊猫: "1f43c", 鱼: "1f41f", 宠物: "1f43e",

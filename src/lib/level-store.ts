@@ -1,9 +1,10 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import type { Gloss } from "@/i18n";
 import { lessonMeta } from "./course";
 
-export type CourseLine = { id: string; hanzi: string; pinyin: string; meaning: string };
+export type CourseLine = { id: string; hanzi: string; pinyin: string; meaning: Gloss };
 export type CourseWord = CourseLine & { pos: string; image?: string };
 export type CoursePart = { words: CourseWord[]; sentences: CourseLine[] };
 export type CourseLesson = {
@@ -11,10 +12,11 @@ export type CourseLesson = {
   level: number;
   index: number;
   title: string;
+  titles: Gloss;
   icon: string;
   parts: CoursePart[];
-  grammar: { title: string; pattern: string; explain: string; examples: CourseLine[] };
-  reading: { title: string; hanzi: string; pinyin: string; meaning: string };
+  grammar: { title: Gloss; pattern: string; explain: Gloss; examples: CourseLine[] };
+  reading: { title: Gloss; hanzi: string; pinyin: string; meaning: Gloss };
 };
 
 type Pack = { status: "loading" } | { status: "ready"; lessons: CourseLesson[] } | { status: "error" };

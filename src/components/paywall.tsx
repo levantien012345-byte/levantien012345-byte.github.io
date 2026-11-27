@@ -5,9 +5,11 @@ import { useState } from "react";
 import { PACKAGES } from "@/lib/economy";
 import { Mascot } from "./mascot";
 import { useLearning } from "./providers";
+import { useText } from "@/i18n/locale";
 import { Button } from "./ui/button";
 
 export function Paywall({ topicTitle, blurb }: { topicTitle?: string; blurb?: string }) {
+  const text = useText();
   const { premium, buy, restore } = useLearning();
   const [pending, setPending] = useState<"buy" | "restore" | null>(null);
   const [message, setMessage] = useState("");
@@ -31,9 +33,9 @@ export function Paywall({ topicTitle, blurb }: { topicTitle?: string; blurb?: st
       <div className="card overflow-hidden">
         <div className="bg-[#2a1b14] px-5 py-6 text-white">
           <Mascot mood={premium ? "cheer" : "think"} className="h-20 w-20" />
-          <p className="mt-2 text-xs font-extrabold tracking-wide text-gold uppercase">Gói học</p>
-          <h2 className="text-2xl font-extrabold">{premium ? "Bạn đã mở khóa" : "Mở mọi cấp"}</h2>
-          <p className="mt-1 text-sm leading-6 text-white/80">{topicTitle ? `${topicTitle} thuộc gói trả phí. ${blurb ?? ""}` : "Cấp 3 trở đi cần một trong ba gói. Bản này chưa trừ tiền."}</p>
+          <p className="mt-2 text-xs font-extrabold tracking-wide text-gold uppercase">{text("Gói học")}</p>
+          <h2 className="text-2xl font-extrabold">{premium ? text("Bạn đã mở khóa") : text("Mở mọi cấp")}</h2>
+          <p className="mt-1 text-sm leading-6 text-white/80">{topicTitle ? text("{title} thuộc gói trả phí. {blurb}", { title: topicTitle, blurb: blurb ?? "" }) : text("Cấp 3 trở đi cần một trong ba gói. Bản này chưa trừ tiền.")}</p>
         </div>
         <div className="p-5">
           <ul className="space-y-2">
@@ -41,8 +43,8 @@ export function Paywall({ topicTitle, blurb }: { topicTitle?: string; blurb?: st
               <li key={pack.id}>
                 <button type="button" disabled={premium || pending !== null} onClick={() => void onBuy(pack.id)} className="flex w-full items-center justify-between rounded-2xl border border-line bg-white px-3 py-3 text-left">
                   <span>
-                    <span className="block font-extrabold">{pack.title}</span>
-                    <span className="text-xs text-soft">{pack.blurb}</span>
+                    <span className="block font-extrabold">{text(pack.title)}</span>
+                    <span className="text-xs text-soft">{text(pack.blurb)}</span>
                   </span>
                   <span className="font-extrabold text-cinnabar">{pack.priceLabel}</span>
                 </button>
@@ -50,13 +52,13 @@ export function Paywall({ topicTitle, blurb }: { topicTitle?: string; blurb?: st
             ))}
           </ul>
           <p className="mt-4 rounded-2xl bg-[#fff4d8] px-3 py-3 text-sm leading-6 text-ink">
-            Thanh toán giả lập: bấm mua sẽ mở khóa trên máy này, không trừ tiền. Khi gắn App Store hoặc cổng thanh toán, nút này sẽ chuyển sang thanh toán thật.
+            {text("Thanh toán giả lập: bấm mua sẽ mở khóa trên máy này, không trừ tiền. Khi gắn App Store hoặc cổng thanh toán, nút này sẽ chuyển sang thanh toán thật.")}
           </p>
-          {premium ? <Button asChild className="mt-4 w-full" variant="jade"><Link href="/">Vào bản đồ</Link></Button> : null}
+          {premium ? <Button asChild className="mt-4 w-full" variant="jade"><Link href="/">{text("Vào bản đồ")}</Link></Button> : null}
           <button type="button" className="mt-3 w-full text-sm font-extrabold text-soft" onClick={() => void onRestore()} disabled={pending !== null}>
-            {pending === "restore" ? "Đang khôi phục..." : "Khôi phục giao dịch"}
+            {pending === "restore" ? text("Đang khôi phục...") : text("Khôi phục giao dịch")}
           </button>
-          {message ? <p className="mt-3 text-center text-sm font-bold text-jade">{message}</p> : null}
+          {message ? <p className="mt-3 text-center text-sm font-bold text-jade">{text(message)}</p> : null}
         </div>
       </div>
     </div>

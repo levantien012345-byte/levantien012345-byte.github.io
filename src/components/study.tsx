@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useQueryParam } from "@/lib/query";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { TOPIC_ICONS } from "@/lib/course";
-import { allTopics, dailyTopics, getTopic, workTopics } from "@/lib/content";
+import { dailyTopics, getTopic, workTopics } from "@/lib/content";
 import { useLesson } from "@/lib/level-store";
 import { UNLOCK_ALL } from "@/lib/unlock";
 import { buildQuiz, isTopicUnlocked, knownInTopic, type QuizQuestion } from "@/lib/learn";
@@ -14,6 +14,7 @@ import { Mascot } from "./mascot";
 import { Paywall } from "./paywall";
 import { EmptyState, ScreenHeader, useLearning } from "./providers";
 import { SpeakButton } from "./speak-box";
+import { useText } from "@/i18n/locale";
 import { Button } from "./ui/button";
 import { Progress } from "./ui/progress";
 
@@ -198,12 +199,12 @@ export function QuizSession({
   seed: string;
   onFinish: (score: number) => number;
 }) {
-  const pool = useMemo(() => allTopics.flatMap((topic) => topic.words), []);
-  const questions = useMemo(() => buildQuiz(words, pool, seed, Math.min(6, words.length)), [pool, seed, words]);
+  const questions = useMemo(() => buildQuiz(words, words, seed, Math.min(6, words.length)), [seed, words]);
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [correct, setCorrect] = useState(0);
   const [done, setDone] = useState(false);
+  const text = useText();
   const [gained, setGained] = useState(0);
   const finished = useRef(false);
   const question = questions[index];
@@ -254,11 +255,11 @@ export function QuizSession({
     <div>
       <ScreenHeader title={title} back={back} />
       <div className="px-4">
-        <p className="text-sm font-bold text-soft">Câu {index + 1}/{questions.length}</p>
+        <p className="text-sm font-bold text-soft">{text("Câu {n}/{total}", { n: index + 1, total: questions.length })}</p>
         <Progress className="mt-2" value={(index / questions.length) * 100} />
         <QuestionCard question={question} picked={picked} onChoose={choose} />
         {picked ? (
-          <Button className="mt-3 w-full" onClick={next}>{index + 1 === questions.length ? "Xem kết quả" : "Tiếp"}</Button>
+          <Button className="mt-3 w-full" onClick={next}>{index + 1 === questions.length ? text("Xem kết quả") : text("Tiếp")}</Button>
         ) : null}
       </div>
     </div>
@@ -274,6 +275,7 @@ function QuestionCard({
   picked: string | null;
   onChoose: (id: string) => void;
 }) {
+  const text = useText();
   const right = picked === question.answerId;
   return (
     <div className="card mt-4 p-4">
@@ -310,7 +312,7 @@ function QuestionCard({
       </div>
       {picked ? (
         <p className={`mt-3 text-sm font-bold ${right ? "text-jade" : "text-cinnabar"}`}>
-          {right ? "Đúng rồi." : `Đáp án: ${question.word.meaning}`}
+          {right ? text("Đúng rồi.") : text("Đáp án: {answer}", { answer: question.word.meaning })}
           <span className="mt-1 block font-semibold text-soft">{question.word.example.meaning}</span>
         </p>
       ) : null}
@@ -330,6 +332,7 @@ export function FlashRoute() {
 }
 
 export function QuizRoute() {
+  const text = useText();
   const slug = useQueryParam("bai") ?? "";
   const view = useLesson(slug || null);
   const lesson = view.status === "ready" ? view.lesson : null;
@@ -352,13 +355,13 @@ export function QuizRoute() {
         id: word.id,
         hanzi: word.hanzi,
         pinyin: word.pinyin,
-        meaning: word.meaning,
-        example: sample ?? { hanzi: word.hanzi, pinyin: word.pinyin, meaning: word.meaning },
+        meaning: text(word.meaning),
+        example: sample ? { hanzi: sample.hanzi, pinyin: sample.pinyin, meaning: text(sample.meaning) } : { hanzi: word.hanzi, pinyin: word.pinyin, meaning: text(word.meaning) },
       };
     });
     return (
       <QuizSession
-        title={`Quiz · ${lesson.title}`}
+        title={text("Quiz · {title}", { title: text(lesson.titles) })}
         back={`/bai/hoc/?id=${slug}`}
         words={words}
         seed={lesson.id}

@@ -6,9 +6,12 @@ import { rankFor } from "@/lib/economy";
 import { recentDays, studyMinutesToday, studyMinutesTotal, wordsLearned } from "@/lib/learn";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 import { useLearning } from "./providers";
+import { setLocale, useLocale, useText } from "@/i18n/locale";
 import { Button } from "./ui/button";
 
 export function ProfileScreen() {
+  const text = useText();
+  const locale = useLocale();
   const { progress, level, premium, today, setName, setMuted, setAvatar, resetProgress, revokeMock, entitlement } = useLearning();
   const [confirm, setConfirm] = useState(false);
   const standalone = useSyncExternalStore(subscribeStandalone, readStandalone, () => false);
@@ -29,14 +32,14 @@ export function ProfileScreen() {
         <span className="grid h-20 w-20 place-items-center rounded-full bg-white text-4xl shadow-sm" aria-hidden>{avatar.emoji}</span>
         <div>
           <p className="text-sm font-bold text-soft">{progress.name}</p>
-          <h1 className="text-2xl font-extrabold">{rank.name} · {progress.xu} xu</h1>
-          <p className="text-sm text-soft">{minutes} phút hôm nay · {totalMinutes} phút đã học · {learned} từ</p>
+          <h1 className="text-2xl font-extrabold">{text(rank.name)} · {progress.xu} xu</h1>
+          <p className="text-sm text-soft">{text("{minutes} phút hôm nay · {total} phút đã học · {words} từ", { minutes, total: totalMinutes, words: learned })}</p>
         </div>
       </div>
       <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#f3e0d0]">
         <div className="h-full bg-gold" style={{ width: `${rank.ratio * 100}%` }} />
       </div>
-      <p className="mt-1 text-xs font-bold text-soft">{rank.next ? `${rank.next.min - progress.xuEarned} xu nữa tới ${rank.next.name}` : "Hạng cao nhất"} · chuỗi {progress.streak} ngày · {progress.activeDates.length} ngày · {level.name}</p>
+      <p className="mt-1 text-xs font-bold text-soft">{rank.next ? text("{left} xu nữa tới {name}", { left: rank.next.min - progress.xuEarned, name: text(rank.next.name) }) : text("Hạng cao nhất")} · {text("chuỗi {streak} ngày · {days} ngày · {level}", { streak: progress.streak, days: progress.activeDates.length, level: text(level.name) })}</p>
       <div className="mt-3 flex gap-2">
         {AVATARS.map((item) => (
           <button key={item.id} type="button" className={`grid h-12 w-12 place-items-center rounded-2xl bg-white text-2xl ${item.id === avatar.id ? "ring-2 ring-cinnabar" : ""}`} onClick={() => setAvatar(item.id)} aria-label={item.label}>
@@ -46,12 +49,12 @@ export function ProfileScreen() {
       </div>
       {premium ? null : (
         <Link href="/mua-goi/" className="mt-4 block rounded-3xl p-4 text-white" style={{ background: "#2a1b14" }}>
-          <p className="text-xs font-bold text-gold">Gói đang mở</p>
-          <p className="font-extrabold">1 tháng 150.000đ · 12 tháng 500.000đ · trọn đời 2.000.000đ</p>
+          <p className="text-xs font-bold text-gold">{text("Gói đang mở")}</p>
+          <p className="font-extrabold">{text("1 tháng 150.000đ · 12 tháng 500.000đ · trọn đời 2.000.000đ")}</p>
         </Link>
       )}
       <label className="mt-4 block text-sm font-extrabold">
-        Tên hiển thị
+        {text("Tên hiển thị")}
         <input
           className="mt-1 h-12 w-full rounded-2xl border border-line bg-white px-3 font-bold"
           value={progress.name}
@@ -60,12 +63,12 @@ export function ProfileScreen() {
         />
       </label>
       <div className="mt-4 grid grid-cols-3 gap-2">
-        <Stat label="Từ thuộc" value={String(known)} />
-        <Stat label="Chữ đã viết" value={String(chars)} />
-        <Stat label="Lần nói" value={String(speaks)} />
+        <Stat label={text("Từ thuộc")} value={String(known)} />
+        <Stat label={text("Chữ đã viết")} value={String(chars)} />
+        <Stat label={text("Lần nói")} value={String(speaks)} />
       </div>
       <div className="card mt-4 p-4">
-        <p className="text-sm font-extrabold">7 ngày gần đây</p>
+        <p className="text-sm font-extrabold">{text("7 ngày gần đây")}</p>
         <div className="mt-3 grid grid-cols-7 gap-1">
           {days.map((day) => (
             <div key={day.key} className="text-center">
@@ -75,59 +78,66 @@ export function ProfileScreen() {
             </div>
           ))}
         </div>
-        <p className="mt-3 text-sm text-soft">{progress.streak ? `Chuỗi hiện tại: ${progress.streak} ngày` : "Học một bài để thắp lửa."}</p>
+        <p className="mt-3 text-sm text-soft">{progress.streak ? text("Chuỗi hiện tại: {streak} ngày", { streak: progress.streak }) : text("Học một bài để thắp lửa.")}</p>
       </div>
 
       <section className="card mt-4 p-4">
-        <h2 className="font-extrabold">Thêm vào Màn hình chính</h2>
+        <h2 className="font-extrabold">{text("Thêm vào Màn hình chính")}</h2>
         {standalone ? (
-          <p className="mt-1 text-sm leading-6 text-soft">Bạn đang học trong ứng dụng. Tốt lắm.</p>
+          <p className="mt-1 text-sm leading-6 text-soft">{text("Bạn đang học trong ứng dụng. Tốt lắm.")}</p>
         ) : (
           <ol className="mt-2 space-y-2 text-sm leading-6">
-            <li><b>1.</b> Mở trang này bằng Safari trên iPhone.</li>
-            <li><b>2.</b> Nhấn nút Chia sẻ (hình vuông có mũi tên).</li>
-            <li><b>3.</b> Chọn Thêm vào Màn hình chính.</li>
-            <li><b>4.</b> Nhấn Thêm. Icon Tiểu Long sẽ nằm cùng các app.</li>
+            <li><b>1.</b> {text("Mở trang này bằng Safari trên iPhone.")}</li>
+            <li><b>2.</b> {text("Nhấn nút Chia sẻ (hình vuông có mũi tên).")}</li>
+            <li><b>3.</b> {text("Chọn Thêm vào Màn hình chính.")}</li>
+            <li><b>4.</b> {text("Nhấn Thêm. Icon Tiểu Long sẽ nằm cùng các app.")}</li>
           </ol>
         )}
-        <p className="mt-2 text-sm leading-6 text-soft">Nếu máy không đọc được tiếng Trung, vào Cài đặt → Trợ năng → Nội dung được đọc → Giọng nói, rồi tải giọng Trung Quốc.</p>
+        <p className="mt-2 text-sm leading-6 text-soft">{text("Nếu máy không đọc được tiếng Trung, vào Cài đặt → Trợ năng → Nội dung được đọc → Giọng nói, rồi tải giọng Trung Quốc.")}</p>
       </section>
 
       <section className="card mt-4 p-4">
-        <h2 className="font-extrabold">{premium ? "Gói học đầy đủ" : "Gói học"}</h2>
+        <h2 className="font-extrabold">{premium ? text("Gói học đầy đủ") : text("Gói học")}</h2>
         <p className="mt-1 text-sm leading-6 text-soft">
-          {premium ? `Đã mở khóa${entitlement.purchasedAt ? "" : ""}. Bản này lưu trên máy, nguồn ${entitlement.source === "mock" ? "giả lập" : entitlement.source}.` : "Bạn đang học các bài miễn phí."}
+          {premium ? text("Đã mở khóa. Bản này lưu trên máy, nguồn {source}.", { source: entitlement.source === "mock" ? text("giả lập") : entitlement.source }) : text("Bạn đang học các bài miễn phí.")}
         </p>
         <Button asChild className="mt-3" variant={premium ? "outline" : "default"}>
-          <Link href="/mua-goi/">{premium ? "Xem gói" : "Mua gói học"}</Link>
+          <Link href="/mua-goi/">{premium ? text("Xem gói") : text("Mua gói học")}</Link>
         </Button>
         {premium && entitlement.source === "mock" ? (
           <button type="button" className="mt-3 block text-sm font-bold text-soft" onClick={() => void revokeMock()}>
-            Đóng gói thử trên máy này
+            {text("Đóng gói thử trên máy này")}
           </button>
         ) : null}
       </section>
 
       <label className="mt-4 flex items-center justify-between rounded-3xl bg-white px-4 py-3">
-        <span className="font-extrabold">Tắt âm thanh</span>
+        <span className="font-extrabold">{text("Tắt âm thanh")}</span>
         <input type="checkbox" checked={progress.muted} onChange={(event) => setMuted(event.target.checked)} />
       </label>
-      <Link href="/xep-hang/" className="card mt-4 block px-4 py-3 font-extrabold">Bảng xếp hạng</Link>
-      <Link href="/nhiem-vu/" className="card mt-2 block px-4 py-3 font-extrabold">Nhiệm vụ và xu</Link>
-      <Button className="mt-4 w-full" variant="outline" onClick={() => setConfirm(true)}>Xóa tiến độ học</Button>
       <section className="card mt-4 p-4">
-        <h2 className="font-extrabold">Nguồn và giấy phép</h2>
-        <p className="mt-1 text-sm leading-6 text-soft">Hình trên thẻ từ là Twemoji, do Twitter và những người đóng góp vẽ, giấy phép CC-BY 4.0. Hán tự và phiên âm đối chiếu danh sách complete-hsk-vocabulary (MIT). Nghĩa tiếng Việt, câu đọc, bài khóa và quiz là nội dung riêng của Tiểu Long.</p>
+        <h2 className="font-extrabold">{text("Ngôn ngữ")}</h2>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <button type="button" className={`h-12 rounded-2xl font-extrabold ${locale === "vi" ? "bg-cinnabar text-white" : "bg-white"}`} onClick={() => setLocale("vi")} aria-pressed={locale === "vi"}>Tiếng Việt</button>
+          <button type="button" className={`h-12 rounded-2xl font-extrabold ${locale === "th" ? "bg-cinnabar text-white" : "bg-white"}`} onClick={() => setLocale("th")} aria-pressed={locale === "th"}>ภาษาไทย</button>
+        </div>
       </section>
-      <p className="mt-4 text-center text-xs leading-5 text-soft">Tiểu Long viết nội dung riêng cho người Việt mới học tiếng Trung. Không chép sách giáo khoa.</p>
+      <Link href="/xep-hang/" className="card mt-4 block px-4 py-3 font-extrabold">{text("Bảng xếp hạng")}</Link>
+      <Link href="/nhiem-vu/" className="card mt-2 block px-4 py-3 font-extrabold">{text("Nhiệm vụ và xu")}</Link>
+      <Button className="mt-4 w-full" variant="outline" onClick={() => setConfirm(true)}>{text("Xóa tiến độ học")}</Button>
+      <section className="card mt-4 p-4">
+        <h2 className="font-extrabold">{text("Nguồn và giấy phép")}</h2>
+        <p className="mt-1 text-sm leading-6 text-soft">{text("Hình trên thẻ từ là Twemoji, do Twitter và những người đóng góp vẽ, giấy phép CC-BY 4.0. Hán tự và phiên âm đối chiếu danh sách complete-hsk-vocabulary (MIT). Nghĩa tiếng Việt, nghĩa tiếng Thái, câu đọc, bài khóa và quiz là nội dung riêng của Tiểu Long.")}</p>
+      </section>
+      <p className="mt-4 text-center text-xs leading-5 text-soft">{text("Tiểu Long viết nội dung riêng cho người mới học tiếng Trung. Không chép sách giáo khoa.")}</p>
 
       <Dialog open={confirm} onOpenChange={setConfirm}>
         <DialogContent>
-          <DialogTitle>Xóa tiến độ?</DialogTitle>
-          <DialogDescription>XP, chuỗi ngày và chữ đã thuộc sẽ mất. Gói học trên máy này vẫn giữ.</DialogDescription>
+          <DialogTitle>{text("Xóa tiến độ?")}</DialogTitle>
+          <DialogDescription>{text("XP, chuỗi ngày và chữ đã thuộc sẽ mất. Gói học trên máy này vẫn giữ.")}</DialogDescription>
           <div className="mt-4 grid grid-cols-2 gap-2">
-            <Button variant="outline" onClick={() => setConfirm(false)}>Giữ lại</Button>
-            <Button onClick={() => { resetProgress(); setConfirm(false); }}>Xóa</Button>
+            <Button variant="outline" onClick={() => setConfirm(false)}>{text("Giữ lại")}</Button>
+            <Button onClick={() => { resetProgress(); setConfirm(false); }}>{text("Xóa")}</Button>
           </div>
         </DialogContent>
       </Dialog>

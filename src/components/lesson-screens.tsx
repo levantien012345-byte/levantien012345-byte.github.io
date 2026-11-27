@@ -10,6 +10,7 @@ import { studyMinutesToday, wordsLearned } from "@/lib/learn";
 import { Mascot } from "./mascot";
 import { Paywall } from "./paywall";
 import { EmptyState, ScreenHeader, useLearning } from "./providers";
+import { useText } from "@/i18n/locale";
 import { Button } from "./ui/button";
 
 function useGate(id: string | null) {
@@ -28,13 +29,14 @@ function flat(lesson: CourseLesson) {
 }
 
 export function LessonIntro() {
+  const text = useText();
   const id = useQueryParam("id");
   const { lesson, node } = useGate(id);
   if (!lesson) return node;
   const topic = lesson;
   const pack = flat(lesson);
-  const code = lesson.index === 0 ? "Mở đầu" : `L${lesson.level}-${lesson.index}`;
-  const estimate = { minutesLabel: `${8 + pack.sentences.length}-${12 + pack.sentences.length} phút`, xp: 12 + pack.sentences.length * 2 };
+  const code = lesson.index === 0 ? text("Mở đầu") : `L${lesson.level}-${lesson.index}`;
+  const estimate = { minutesLabel: text("{a}-{b} phút", { a: 8 + pack.sentences.length, b: 12 + pack.sentences.length }), xp: 12 + pack.sentences.length * 2 };
   const words = pack.words.slice(0, 6).map((word) => word.hanzi).join(", ");
   return (
     <div className="min-h-dvh bg-[linear-gradient(180deg,#ffe1c7,#fff6ea_46%)]">
@@ -51,23 +53,23 @@ export function LessonIntro() {
             {lesson.icon}
           </span>
           <span className="min-w-0">
-            <span className="block font-extrabold">{code} {topic.title}</span>
+            <span className="block font-extrabold">{code} {text(topic.titles)}</span>
             <span className="mt-1 flex gap-3 text-xs font-bold text-soft">
               <span>⏱ {estimate.minutesLabel}</span>
               <span>⚡ {estimate.xp} XP</span>
             </span>
           </span>
         </div>
-        <h2 className="mt-5 text-sm font-extrabold text-[#c98412]">Từ vựng quan trọng</h2>
+        <h2 className="mt-5 text-sm font-extrabold text-[#c98412]">{text("Từ vựng quan trọng")}</h2>
         <p className="hanzi mt-2 text-lg leading-8">{words}</p>
       </div>
       <div className="fixed z-20 flex items-center gap-3 px-4" style={{ left: "calc(max(0px, 100vw - 480px) / 2)", right: "calc(max(0px, 100vw - 480px) / 2)", bottom: "calc(0.8rem + env(safe-area-inset-bottom))" }}>
         <Link href="/" className="grid w-16 justify-items-center text-xs font-extrabold text-soft">
           <span className="text-xl">☰</span>
-          Bài khác
+          {text("Bài khác")}
         </Link>
         <Button asChild className="h-12 flex-1 bg-[#f0b429] text-ink shadow-none">
-          <Link href={`/bai/hoc/?id=${lesson.id}`}>Bắt đầu</Link>
+          <Link href={`/bai/hoc/?id=${lesson.id}`}>{text("Bắt đầu")}</Link>
         </Button>
       </div>
     </div>
@@ -75,14 +77,15 @@ export function LessonIntro() {
 }
 
 export function LessonDetail() {
+  const text = useText();
   const slug = useQueryParam("id");
   const { lesson, node } = useGate(slug);
   const { progress, premium, today } = useLearning();
   if (!lesson || !slug) return node;
   const topic = lesson;
   const pack = flat(lesson);
-  const code = lesson.index === 0 ? "Mở đầu" : `L${lesson.level}-${lesson.index}`;
-  const estimate = { minutesLabel: `${8 + pack.sentences.length}-${12 + pack.sentences.length} phút`, xp: 12 + pack.sentences.length * 2 };
+  const code = lesson.index === 0 ? text("Mở đầu") : `L${lesson.level}-${lesson.index}`;
+  const estimate = { minutesLabel: text("{a}-{b} phút", { a: 8 + pack.sentences.length, b: 12 + pack.sentences.length }), xp: 12 + pack.sentences.length * 2 };
   const unlocked = UNLOCK_ALL || lesson.level === 1 || premium || (lesson.level === 2 && progress.level2Unlocked);
   const vocab = Math.round(topicProgress(progress, pack) * 100);
   const grammarDone = Boolean(progress.lessons[`grammar:${slug}`]);
@@ -91,7 +94,7 @@ export function LessonDetail() {
   const spoken = pack.words.filter((word) => (progress.speakingBest[word.id] ?? 0) >= 60).length;
   const speakPct = Math.round((spoken / Math.max(1, pack.words.length)) * 100);
   const partRows = lesson.parts.map((part, index) => ({
-    title: lesson.parts.length > 1 ? `Phần ${index + 1}` : "Từ vựng",
+    title: lesson.parts.length > 1 ? text("Phần {n}", { n: index + 1 }) : text("Từ vựng"),
     icon: "文",
     subtitle: part.words.slice(0, 6).map((word) => word.hanzi).join(", "),
     href: `/doc/?id=${slug}&phan=${index + 1}`,
@@ -104,10 +107,10 @@ export function LessonDetail() {
   }));
   const rows = [
     ...partRows,
-    { title: "Ngữ pháp", icon: "语", subtitle: topic.grammar.title, href: `/ngu-phap/?id=${slug}`, percent: grammarDone ? 100 : 0, done: grammarDone, locked: false, plus: false, trial: !unlocked, tone: "bg-[#efe4ff]" },
-    { title: "Bài khóa", icon: "读", subtitle: topic.reading.title, href: `/bai-khoa/?id=${slug}`, percent: readingDone ? 100 : 0, done: readingDone, locked: !unlocked, plus: lesson.level > 1, trial: false, tone: "bg-[#d9f3ea]" },
-    { title: "Bài kiểm tra", icon: "试", subtitle: "Củng cố từ vừa học", href: `/quiz/?bai=${slug}`, percent: quizScore, done: quizScore >= 60, locked: !unlocked, plus: lesson.level > 1, trial: false, tone: "bg-[#dce8ff]" },
-    { title: "Luyện nói", icon: "说", subtitle: "Nghe mẫu và nói lại", href: `/doc/?id=${slug}&phan=cau`, percent: speakPct, done: speakPct >= 60, locked: !unlocked, plus: lesson.level > 1, trial: false, tone: "bg-[#ffe1d6]" },
+    { title: text("Ngữ pháp"), icon: "语", subtitle: text(topic.grammar.title), href: `/ngu-phap/?id=${slug}`, percent: grammarDone ? 100 : 0, done: grammarDone, locked: false, plus: false, trial: !unlocked, tone: "bg-[#efe4ff]" },
+    { title: text("Bài khóa"), icon: "读", subtitle: text(topic.reading.title), href: `/bai-khoa/?id=${slug}`, percent: readingDone ? 100 : 0, done: readingDone, locked: !unlocked, plus: lesson.level > 1, trial: false, tone: "bg-[#d9f3ea]" },
+    { title: text("Bài kiểm tra"), icon: "试", subtitle: text("Củng cố từ vừa học"), href: `/quiz/?bai=${slug}`, percent: quizScore, done: quizScore >= 60, locked: !unlocked, plus: lesson.level > 1, trial: false, tone: "bg-[#dce8ff]" },
+    { title: text("Luyện nói"), icon: "说", subtitle: text("Nghe mẫu và nói lại"), href: `/doc/?id=${slug}&phan=cau`, percent: speakPct, done: speakPct >= 60, locked: !unlocked, plus: lesson.level > 1, trial: false, tone: "bg-[#ffe1d6]" },
   ];
   return (
     <div className="min-h-dvh bg-[#f4f7ff]">
@@ -116,8 +119,8 @@ export function LessonDetail() {
         <div className="flex items-center gap-3 py-2">
           <span className="grid h-16 w-16 place-items-center rounded-2xl bg-white text-3xl shadow-sm">{lesson.icon}</span>
           <div>
-            <h2 className="text-lg font-extrabold">{code} {topic.title}</h2>
-            <p className="mt-1 text-xs font-bold text-soft">⏱ {estimate.minutesLabel} · {wordsLearned(progress)} từ · {studyMinutesToday(progress, today)} phút hôm nay</p>
+            <h2 className="text-lg font-extrabold">{code} {text(topic.titles)}</h2>
+            <p className="mt-1 text-xs font-bold text-soft">{text("{minutes} · {words} từ · {today} phút hôm nay", { minutes: estimate.minutesLabel, words: wordsLearned(progress), today: studyMinutesToday(progress, today) })}</p>
           </div>
         </div>
         <ul className="mt-2 space-y-2">
@@ -128,8 +131,8 @@ export function LessonDetail() {
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-1 font-extrabold">
                     {row.title}
-                    {row.trial ? <em className="rounded bg-[#ffe8c2] px-1.5 py-0.5 text-[10px] font-extrabold text-[#c98412] not-italic">Học thử</em> : null}
-                    {row.plus && row.locked ? <em className="rounded bg-[#fff1cc] px-1.5 py-0.5 text-[10px] font-extrabold text-[#c98412] not-italic">Gói học</em> : null}
+                    {row.trial ? <em className="rounded bg-[#ffe8c2] px-1.5 py-0.5 text-[10px] font-extrabold text-[#c98412] not-italic">{text("Học thử")}</em> : null}
+                    {row.plus && row.locked ? <em className="rounded bg-[#fff1cc] px-1.5 py-0.5 text-[10px] font-extrabold text-[#c98412] not-italic">{text("Gói học")}</em> : null}
                   </span>
                   <span className="hanzi mt-0.5 block truncate text-sm font-semibold text-soft">{row.subtitle}</span>
                 </span>
@@ -151,9 +154,9 @@ export function LessonDetail() {
             );
           })}
         </ul>
-        <p className="mt-4 text-center text-xs text-soft">Bấm một mục để học. Mục có khóa nằm trong gói học.</p>
+        <p className="mt-4 text-center text-xs text-soft">{text("Bấm một mục để học. Mục có khóa nằm trong gói học.")}</p>
       </div>
-      <Link href="/on-tap/" className="fixed z-30 grid h-14 w-14 place-items-center rounded-full bg-gold text-2xl shadow-lg" style={{ right: "calc(max(0px, 100vw - 480px) / 2 + 16px)", bottom: "calc(1.2rem + env(safe-area-inset-bottom))" }} aria-label="Ôn tập">
+      <Link href="/on-tap/" className="fixed z-30 grid h-14 w-14 place-items-center rounded-full bg-gold text-2xl shadow-lg" style={{ right: "calc(max(0px, 100vw - 480px) / 2 + 16px)", bottom: "calc(1.2rem + env(safe-area-inset-bottom))" }} aria-label={text("Ôn tập")}>
         ⭐
       </Link>
     </div>
@@ -161,6 +164,7 @@ export function LessonDetail() {
 }
 
 export function GrammarScreen() {
+  const text = useText();
   const slug = useQueryParam("id");
   const { lesson, node } = useGate(slug);
   const extra = lesson;
@@ -170,23 +174,23 @@ export function GrammarScreen() {
   const trial = !UNLOCK_ALL && lesson.level > 1 && !premium && !(lesson.level === 2 && progress.level2Unlocked);
   return (
     <div>
-      <ScreenHeader title="Ngữ pháp" back={`/bai/hoc/?id=${slug}`} />
+      <ScreenHeader title={text("Ngữ pháp")} back={`/bai/hoc/?id=${slug}`} />
       <div className="px-4">
-        <p className="text-sm font-bold text-[#c98412]">L{lesson.level}-{lesson.index}{trial ? " · Học thử" : ""}</p>
-        <h2 className="mt-1 text-2xl font-extrabold">{extra.grammar.title}</h2>
+        <p className="text-sm font-bold text-[#c98412]">L{lesson.level}-{lesson.index}{trial ? ` · ${text("Học thử")}` : ""}</p>
+        <h2 className="mt-1 text-2xl font-extrabold">{text(extra.grammar.title)}</h2>
         <p className="hanzi mt-3 rounded-2xl bg-white px-4 py-3 text-xl">{extra.grammar.pattern}</p>
-        <p className="mt-3 text-sm leading-6">{extra.grammar.explain}</p>
+        <p className="mt-3 text-sm leading-6">{text(extra.grammar.explain)}</p>
         <ul className="mt-4 space-y-2">
           {extra.grammar.examples.map((example) => (
             <li key={example.hanzi} className="card p-3">
               <p className="hanzi text-lg">{example.hanzi}</p>
               <p className="text-sm font-bold text-jade">{example.pinyin}</p>
-              <p className="text-sm text-soft">{example.meaning}</p>
+              <p className="text-sm text-soft">{text(example.meaning)}</p>
             </li>
           ))}
         </ul>
         <Button className="mt-4 w-full" variant="jade" disabled={done} onClick={() => finishQuiz(`grammar:${slug}`, 100)}>
-          {done ? "Đã học điểm này" : "Học xong"}
+          {done ? text("Đã học điểm này") : text("Học xong")}
         </Button>
       </div>
     </div>
@@ -194,6 +198,7 @@ export function GrammarScreen() {
 }
 
 export function ReadingScreen() {
+  const text = useText();
   const slug = useQueryParam("id");
   const { lesson, node } = useGate(slug);
   const extra = lesson;
@@ -203,23 +208,23 @@ export function ReadingScreen() {
   if (!open) {
     return (
       <div>
-        <ScreenHeader title="Bài khóa" back={`/bai/hoc/?id=${slug}`} />
-        <Paywall topicTitle={lesson.title} blurb={lesson.reading.title} />
+        <ScreenHeader title={text("Bài khóa")} back={`/bai/hoc/?id=${slug}`} />
+        <Paywall topicTitle={text(lesson.titles)} blurb={text(lesson.reading.title)} />
       </div>
     );
   }
   const done = Boolean(progress.lessons[`reading:${slug}`]);
   return (
     <div>
-      <ScreenHeader title="Bài khóa" back={`/bai/hoc/?id=${slug}`} />
+      <ScreenHeader title={text("Bài khóa")} back={`/bai/hoc/?id=${slug}`} />
       <div className="px-4">
-        <h2 className="text-xl font-extrabold">{extra.reading.title}</h2>
+        <h2 className="text-xl font-extrabold">{text(extra.reading.title)}</h2>
         <p className="hanzi mt-3 text-lg leading-8">{extra.reading.hanzi}</p>
         <p className="mt-2 text-sm font-bold leading-6 text-jade">{extra.reading.pinyin}</p>
-        <p className="mt-2 text-sm leading-6 text-soft">{extra.reading.meaning}</p>
-        <Button asChild className="mt-4 w-full" variant="outline"><Link href={`/noi/hoi-thoai/?bai=${slug}&tu=bai`}>Đóng vai hội thoại</Link></Button>
+        <p className="mt-2 text-sm leading-6 text-soft">{text(extra.reading.meaning)}</p>
+        <Button asChild className="mt-4 w-full" variant="outline"><Link href={`/noi/hoi-thoai/?bai=${slug}&tu=bai`}>{text("Đóng vai hội thoại")}</Link></Button>
         <Button className="mt-2 w-full" variant="jade" disabled={done} onClick={() => finishQuiz(`reading:${slug}`, 100)}>
-          {done ? "Đã đọc xong" : "Đọc xong"}
+          {done ? text("Đã đọc xong") : text("Đọc xong")}
         </Button>
       </div>
     </div>

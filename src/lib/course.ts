@@ -1,3 +1,4 @@
+import type { Gloss } from "@/i18n";
 import indexJson from "@/data/course-index.json";
 import { isTopicComplete, type Progress } from "./learn";
 import { UNLOCK_ALL } from "./unlock";
@@ -7,6 +8,7 @@ export type IndexLesson = {
   index: number;
   code: string;
   title: string;
+  titles?: Gloss;
   icon: string;
   ready: boolean;
   words: number;
@@ -55,7 +57,7 @@ export type MapNode = {
   code: string;
   icon: string;
   order: number;
-  topic: { slug: string; title: string; free: boolean; level: number; words: { id: string }[] };
+  topic: { slug: string; title: string; titles?: Gloss; free: boolean; level: number; words: { id: string }[] };
 };
 
 export type NodeVisual = "done" | "current" | "locked" | "premium" | "xu";
@@ -74,6 +76,7 @@ export function courseNodes(): MapNode[] {
         topic: {
           slug: lesson.id,
           title: lesson.title,
+          titles: lesson.titles,
           free: level.level === 1,
           level: level.level,
           words: lesson.ready

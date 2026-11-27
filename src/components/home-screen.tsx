@@ -10,6 +10,7 @@ import {
   type MapNode,
   type NodeVisual,
 } from "@/lib/course";
+import { useText } from "@/i18n/locale";
 import { DAILY_GOAL_MINUTES, studyMinutesToday } from "@/lib/learn";
 import { Mascot } from "./mascot";
 import { useLearning } from "./providers";
@@ -17,6 +18,7 @@ import { useLearning } from "./providers";
 const SALE_KEY = "tieulong.saleEnds";
 
 export function HomeScreen() {
+  const text = useText();
   const { progress, premium, today, level, dismissWelcome } = useLearning();
   const [mapLevel, setMapLevel] = useState(1);
   const nodes = useMemo(() => nodesInLevel(mapLevel), [mapLevel]);
@@ -34,7 +36,7 @@ export function HomeScreen() {
     <div className="relative" style={{ background: "linear-gradient(180deg, #c9eef2 0%, #e7f7ef 28%, #fff6ea 58%, #fff3e4 100%)" }}>
       <LanternGarden />
       <header className="pointer-events-none sticky top-0 z-20 flex items-start justify-between px-3 pt-[max(0.55rem,env(safe-area-inset-top))]">
-        <button type="button" className="pointer-events-auto grid h-12 w-12 place-items-center rounded-full bg-white text-sm font-extrabold text-cinnabar shadow-md ring-4 ring-white/70" onClick={() => setMapLevel((levelNo) => (levelNo % 7) + 1)} aria-label="Đổi cấp">
+        <button type="button" className="pointer-events-auto grid h-12 w-12 place-items-center rounded-full bg-white text-sm font-extrabold text-cinnabar shadow-md ring-4 ring-white/70" onClick={() => setMapLevel((levelNo) => (levelNo % 7) + 1)} aria-label={text("Đổi cấp")}>
           L{mapLevel}
         </button>
         <div className="pointer-events-auto grid h-11 w-11 place-items-center rounded-full bg-[#f6c453] text-xs font-extrabold text-ink shadow-md ring-4 ring-[#ffe7a3]" title={level.name}>
@@ -48,7 +50,7 @@ export function HomeScreen() {
 
       {!progress.welcomed ? (
         <button type="button" className="relative z-10 mx-4 mt-3 block rounded-2xl bg-white/90 px-3 py-2 text-left text-sm shadow-sm" onClick={dismissWelcome}>
-          <b>Tiểu Long:</b> Đi theo lối đèn lồng. Làm xong một bài thì bài sau mở.
+          <b>Tiểu Long:</b> {text("Đi theo lối đèn lồng. Làm xong một bài thì bài sau mở.")}
         </button>
       ) : null}
 
@@ -60,12 +62,12 @@ export function HomeScreen() {
         {nodes.every((node) => visualState(node, nodes, progress, premium) === "done") ? (
           <div className="absolute left-1/2 -translate-x-1/2 text-center" style={{ top: (placed.at(-1)?.y ?? 0) + 90 }}>
             <div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-gold text-4xl shadow-lg">🏆</div>
-            <p className="mt-2 font-extrabold">Cúp cấp {mapLevel}</p>
+            <p className="mt-2 font-extrabold">{text("Cúp cấp {level}", { level: mapLevel })}</p>
           </div>
         ) : (
           <div className="absolute left-1/2 -translate-x-1/2 text-center opacity-70" style={{ top: (placed.at(-1)?.y ?? 0) + 90 }}>
             <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-white text-3xl">🏆</div>
-            <p className="mt-1 text-xs font-extrabold">Hết bài sẽ nhận cúp</p>
+            <p className="mt-1 text-xs font-extrabold">{text("Hết bài sẽ nhận cúp")}</p>
           </div>
         )}
         {placed.map((spot) => (
@@ -74,7 +76,7 @@ export function HomeScreen() {
             spot={spot}
             state={visualState(spot.node, nodes, progress, premium)}
             ratio={topicProgress(progress, spot.node.topic)}
-            onLocked={() => setNotice("Làm xong bài trước đã.")}
+            onLocked={() => setNotice(text("Làm xong bài trước đã."))}
           />
         ))}
       </div>
@@ -86,11 +88,11 @@ export function HomeScreen() {
               <Mascot className="h-12 w-12" />
             </span>
             <span className="mt-1 rounded-full bg-[#2a1b14] px-1.5 py-0.5 text-[10px] font-extrabold text-gold">{sale}</span>
-            <span className="text-[10px] font-extrabold text-ink">Mua gói</span>
+            <span className="text-[10px] font-extrabold text-ink">{text("Mua gói")}</span>
           </Link>
         )}
-        <SideLink href="/nhiem-vu/" label="Nhiệm vụ" emoji="📜" />
-        <SideLink href="/on-tap/" label="Ôn tập" emoji="🔁" />
+        <SideLink href="/nhiem-vu/" label={text("Nhiệm vụ")} emoji="📜" />
+        <SideLink href="/on-tap/" label={text("Ôn tập")} emoji="🔁" />
       </aside>
 
       {notice ? (
@@ -102,13 +104,13 @@ export function HomeScreen() {
       <div className="fixed z-20 flex items-center gap-2 rounded-full bg-white/95 px-3 py-2 shadow-lg" style={{ left: "calc(max(0px, 100vw - 480px) / 2 + 12px)", right: "calc(max(0px, 100vw - 480px) / 2 + 12px)", bottom: "calc(4.55rem + env(safe-area-inset-bottom))" }}>
         <span className="text-lg" aria-hidden>⏱️</span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-extrabold">{minutes}/30 phút</p>
+          <p className="text-sm font-extrabold">{text("{done}/{goal} phút", { done: minutes, goal: 30 })}</p>
           <div className="mt-1 h-2 overflow-hidden rounded-full bg-[#f3e0d0]">
             <div className="h-full rounded-full bg-gold" style={{ width: `${(minutes / DAILY_GOAL_MINUTES) * 100}%` }} />
           </div>
         </div>
         <Link href="/on-tap/" className="inline-flex h-10 items-center gap-1 rounded-full bg-[#fff1cc] px-3 text-sm font-extrabold text-ink">
-          <span aria-hidden>⭐</span> Ôn tập
+          <span aria-hidden>⭐</span> {text("Ôn tập")}
         </Link>
       </div>
     </div>
@@ -135,9 +137,11 @@ function MapNodeView({
   ratio: number;
   onLocked: () => void;
 }) {
+  const text = useText();
   const { node } = spot;
+  const title = text(node.topic.titles ?? node.topic.title);
   const href = state === "premium" ? "/mua-goi/" : state === "xu" ? "/mo-cap/" : `/bai/?id=${node.topic.slug}`;
-  const label = `${node.code} ${node.topic.title}`;
+  const label = `${node.code} ${title}`;
   const face = state === "done" ? "bg-white ring-jade" : state === "current" ? "bg-white" : state === "premium" || state === "xu" ? "bg-white ring-[#e7c56a]" : "bg-[#efe4d6] text-soft";
   const body = (
     <>
@@ -157,7 +161,7 @@ function MapNodeView({
     <div id={state === "current" ? "node-current" : undefined} className="absolute" style={{ left: spot.x - 36, top: spot.y - 36 }}>
       {spot.header ? (
         <p className="absolute -top-8 left-1/2 w-40 -translate-x-1/2 text-center text-xs font-extrabold tracking-wide text-[#7a5b3a]">
-          L{node.level} · {node.levelTitle}
+          L{node.level} · {text(node.levelTitle)}
         </p>
       ) : null}
       {state === "locked" ? (
@@ -170,7 +174,7 @@ function MapNodeView({
         </Link>
       )}
       <p className={`absolute top-4 w-36 rounded-2xl bg-white/85 px-2 py-1 text-sm leading-5 font-extrabold text-ink shadow-sm ${spot.labelSide === "right" ? "left-[84px] text-left" : "right-[84px] text-right"}`}>
-        <span className="text-cinnabar">{node.code}</span> {node.topic.title}
+        <span className="text-cinnabar">{node.code}</span> {title}
       </p>
     </div>
   );

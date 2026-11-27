@@ -6,8 +6,10 @@ import { courseNodes, visualState } from "@/lib/course";
 import { AD_XU, DAILY_AD_LIMIT, DAILY_SHARE_LIMIT, SHARE_REWARDS_ENABLED, SHARE_XU } from "@/lib/economy";
 import { DAILY_GOAL_MINUTES, studyMinutesToday } from "@/lib/learn";
 import { ScreenHeader, useLearning } from "@/components/providers";
+import { useText } from "@/i18n/locale";
 
 export default function Page() {
+  const text = useText();
   const { progress, premium, today, watchAd, shareReward } = useLearning();
   const [note, setNote] = useState("");
   const nodes = courseNodes();
@@ -16,10 +18,10 @@ export default function Page() {
   const spoke = Object.entries(progress.grants).some(([key, value]) => key.startsWith("speak:") && value === today);
   const reviewed = progress.grants["quiz:on-tap"] === today;
   const tasks = [
-    { title: "Học bài trên bản đồ", done: current ? Boolean(progress.lessons[current.topic.slug]) : true, href: current ? `/bai/?id=${current.topic.slug}` : "/" },
-    { title: "Ôn tập một lượt", done: reviewed, href: "/on-tap/" },
-    { title: "Luyện nói một câu", done: spoke, href: "/noi/" },
-    { title: `Học đủ 10 phút (${Math.min(minutes, 10)}/10)`, done: minutes >= 10, href: "/" },
+    { title: text("Học bài trên bản đồ"), done: current ? Boolean(progress.lessons[current.topic.slug]) : true, href: current ? `/bai/?id=${current.topic.slug}` : "/" },
+    { title: text("Ôn tập một lượt"), done: reviewed, href: "/on-tap/" },
+    { title: text("Luyện nói một câu"), done: spoke, href: "/noi/" },
+    { title: text("Học đủ 10 phút ({done}/10)", { done: Math.min(minutes, 10) }), done: minutes >= 10, href: "/" },
   ];
   return (
     <div>
@@ -29,22 +31,22 @@ export default function Page() {
           <li key={task.title}>
             <Link href={task.href} className="card flex items-center justify-between px-4 py-3">
               <span className="font-extrabold">{task.title}</span>
-              <span className={`text-sm font-extrabold ${task.done ? "text-jade" : "text-soft"}`}>{task.done ? "Xong" : "Làm"}</span>
+              <span className={`text-sm font-extrabold ${task.done ? "text-jade" : "text-soft"}`}>{task.done ? text("Xong") : text("Làm")}</span>
             </Link>
           </li>
         ))}
       </ul>
-      <p className="px-4 pt-3 text-sm text-soft">Mục tiêu hôm nay là {DAILY_GOAL_MINUTES} phút. Quảng cáo mẫu, tối đa {DAILY_AD_LIMIT} lần một ngày, mỗi lần {AD_XU} xu.</p>
+      <p className="px-4 pt-3 text-sm text-soft">{text("Mục tiêu hôm nay là {goal} phút. Quảng cáo mẫu, tối đa {ads} lần một ngày, mỗi lần {xu} xu.", { goal: DAILY_GOAL_MINUTES, ads: DAILY_AD_LIMIT, xu: AD_XU })}</p>
       <div className="mt-3 grid gap-2 px-4">
         <button type="button" className="h-12 rounded-full bg-cinnabar font-extrabold text-white" onClick={() => setNote(watchAd())}>
-          Xem quảng cáo mẫu (+{AD_XU} xu)
+          {text("Xem quảng cáo mẫu (+{xu} xu)", { xu: AD_XU })}
         </button>
         {SHARE_REWARDS_ENABLED ? (
           <button type="button" className="h-12 rounded-full bg-white font-extrabold" onClick={() => setNote(shareReward())}>
-            Chia sẻ mẫu (+{SHARE_XU} xu, tối đa {DAILY_SHARE_LIMIT}/ngày)
+            {text("Chia sẻ mẫu (+{xu} xu, tối đa {limit}/ngày)", { xu: SHARE_XU, limit: DAILY_SHARE_LIMIT })}
           </button>
         ) : null}
-        {note ? <p className="text-sm font-bold text-jade">{note}</p> : null}
+        {note ? <p className="text-sm font-bold text-jade">{text(note)}</p> : null}
       </div>
     </div>
   );

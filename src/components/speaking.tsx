@@ -14,42 +14,44 @@ import { Mascot } from "./mascot";
 import { Paywall } from "./paywall";
 import { ScreenHeader, useLearning } from "./providers";
 import { SpeakBox, SpeakButton } from "./speak-box";
+import { useText } from "@/i18n/locale";
 import { Button } from "./ui/button";
 
 export function SpeakingHub() {
+  const text = useText();
   const { premium } = useLearning();
   return (
     <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))]">
-      <p className="text-xs font-extrabold tracking-wide text-cinnabar uppercase">Luyện nói</p>
-      <h1 className="text-3xl font-extrabold">Chào bạn, mình là Tiểu Long</h1>
-      <p className="mt-1 text-sm leading-6 text-soft">Hôm nay nói một câu ngắn thôi. Mình nghe, bạn nhắc lại.</p>
+      <p className="text-xs font-extrabold tracking-wide text-cinnabar uppercase">{text("Luyện nói")}</p>
+      <h1 className="text-3xl font-extrabold">{text("Chào bạn, mình là Tiểu Long")}</h1>
+      <p className="mt-1 text-sm leading-6 text-soft">{text("Hôm nay nói một câu ngắn thôi. Mình nghe, bạn nhắc lại.")}</p>
       <div className="mt-3 grid grid-cols-3 gap-2 text-center text-sm font-extrabold">
-        <Link href="/doc/?id=l1-01" className="card p-3">Trả lời câu hỏi</Link>
-        <Link href="/doc/?id=l1-13" className="card p-3">Miêu tả tranh</Link>
-        <Link href="/ngu-phap/?id=l1-01" className="card p-3">Sửa câu</Link>
+        <Link href="/doc/?id=l1-01" className="card p-3">{text("Trả lời câu hỏi")}</Link>
+        <Link href="/doc/?id=l1-13" className="card p-3">{text("Miêu tả tranh")}</Link>
+        <Link href="/ngu-phap/?id=l1-01" className="card p-3">{text("Sửa câu")}</Link>
       </div>
       <ScenarioList />
       <AskTeacher />
-      <p className="mt-1 text-sm leading-6 text-soft">Nghe một câu, nói lại. Máy chấm nếu trình duyệt hỗ trợ. Trên iPhone, bạn thu âm và tự so.</p>
+      <p className="mt-1 text-sm leading-6 text-soft">{text("Nghe một câu, nói lại. Máy chấm nếu trình duyệt hỗ trợ. Trên iPhone, bạn thu âm và tự so.")}</p>
       <div className="mt-4 grid gap-2">
         <Link href="/noi/phong/" className="card flex items-center gap-3 p-4">
           <Mascot className="h-14 w-14" />
           <span>
-            <span className="block font-extrabold">Phòng luyện</span>
-            <span className="text-sm text-soft">Tạo mã phòng và nói cùng Tiểu Long. Sẵn chỗ cho nhiều người sau này.</span>
+            <span className="block font-extrabold">{text("Phòng luyện")}</span>
+            <span className="text-sm text-soft">{text("Tạo mã phòng và nói cùng Tiểu Long. Sẵn chỗ cho nhiều người sau này.")}</span>
           </span>
         </Link>
-        <Link href="/noi/hoi-thoai/" className="card p-4 font-extrabold">Hội thoại đóng vai</Link>
+        <Link href="/noi/hoi-thoai/" className="card p-4 font-extrabold">{text("Hội thoại đóng vai")}</Link>
       </div>
-      <h2 className="mt-5 text-sm font-extrabold text-soft">Luyện từng từ</h2>
+      <h2 className="mt-5 text-sm font-extrabold text-soft">{text("Luyện từng từ")}</h2>
       <ul className="mt-2 space-y-2">
         {allTopics.map((topic) => {
           const unlocked = isTopicUnlocked(topic, premium);
           return (
             <li key={topic.slug}>
               <Link href={unlocked ? `/noi/luyen/?bai=${topic.slug}` : "/mua-goi/"} className="card flex items-center justify-between px-4 py-3">
-                <span className="font-extrabold">{topic.title}</span>
-                <span className="text-xs font-bold text-soft">{unlocked ? `${topic.words.length} từ` : "Khóa"}</span>
+                <span className="font-extrabold">{text(topic.title)}</span>
+                <span className="text-xs font-bold text-soft">{unlocked ? text("{n} từ", { n: topic.words.length }) : text("Khóa")}</span>
               </Link>
             </li>
           );
@@ -77,6 +79,7 @@ const SCENARIOS = [
 ];
 
 function ScenarioList() {
+  const text = useText();
   const [topic, setTopic] = useState<(typeof SCENARIO_TOPICS)[number] | "Tất cả">("Tất cả");
   const [band, setBand] = useState<(typeof SCENARIO_BANDS)[number] | "Tất cả">("Tất cả");
   const rows = SCENARIOS.filter((item) => (topic === "Tất cả" || item.topic === topic) && (band === "Tất cả" || item.band === band));
@@ -84,20 +87,20 @@ function ScenarioList() {
     <div className="mt-4">
       <div className="flex gap-2 overflow-x-auto pb-2">
         {(["Tất cả", ...SCENARIO_TOPICS] as const).map((item) => (
-          <button key={item} type="button" className={`shrink-0 rounded-full px-3 py-1 text-xs font-extrabold ${topic === item ? "bg-cinnabar text-white" : "bg-white"}`} onClick={() => setTopic(item)}>{item}</button>
+          <button key={item} type="button" className={`shrink-0 rounded-full px-3 py-1 text-xs font-extrabold ${topic === item ? "bg-cinnabar text-white" : "bg-white"}`} onClick={() => setTopic(item)}>{text(item)}</button>
         ))}
       </div>
       <div className="mt-2 flex gap-2">
         {(["Tất cả", ...SCENARIO_BANDS] as const).map((item) => (
-          <button key={item} type="button" className={`rounded-full px-3 py-1 text-xs font-extrabold ${band === item ? "bg-ink text-white" : "bg-white"}`} onClick={() => setBand(item)}>{item}</button>
+          <button key={item} type="button" className={`rounded-full px-3 py-1 text-xs font-extrabold ${band === item ? "bg-ink text-white" : "bg-white"}`} onClick={() => setBand(item)}>{text(item)}</button>
         ))}
       </div>
       <ul className="mt-3 space-y-2">
         {rows.map((item) => (
           <li key={item.title}>
             <Link href={item.href} className="card flex items-center justify-between px-4 py-3">
-              <span className="font-extrabold">{item.title}</span>
-              <span className="text-xs font-bold text-soft">{item.topic} · {item.band}</span>
+              <span className="font-extrabold">{text(item.title)}</span>
+              <span className="text-xs font-bold text-soft">{text(item.topic)} · {text(item.band)}</span>
             </Link>
           </li>
         ))}

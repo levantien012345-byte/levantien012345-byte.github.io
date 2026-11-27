@@ -2,36 +2,38 @@
 
 import Link from "next/link";
 import { useLearning } from "@/components/providers";
+import { useText } from "@/i18n/locale";
 
 export default function Page() {
+  const text = useText();
   const { lesson, progress } = useLearning();
   const done = progress.dailies.includes(lesson.date);
   return (
     <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))]">
-      <p className="text-xs font-extrabold tracking-wide text-cinnabar uppercase">Khám phá</p>
-      <h1 className="text-3xl font-extrabold">Tìm bài để học</h1>
+      <p className="text-xs font-extrabold tracking-wide text-cinnabar uppercase">{text("Khám phá")}</p>
+      <h1 className="text-3xl font-extrabold">{text("Tìm bài để học")}</h1>
       <Link href="/hom-nay/" className="card mt-4 block bg-cinnabar p-4 text-white">
-        <p className="text-xs font-bold text-white/80">Bài học hôm nay</p>
-        <p className="text-2xl font-extrabold">{lesson.topic.title}</p>
-        <p className="mt-1 text-sm">{done ? "Hôm nay đã xong" : "6 từ, khoảng 4 phút"}</p>
+        <p className="text-xs font-bold text-white/80">{text("Bài học hôm nay")}</p>
+        <p className="text-2xl font-extrabold">{text(lesson.topic.title)}</p>
+        <p className="mt-1 text-sm">{done ? text("Hôm nay đã xong") : text("6 từ, khoảng 4 phút")}</p>
       </Link>
       <div className="mt-4 space-y-2">
         <Link href="/bai/?id=l1-01" className="card block p-4">
-          <p className="text-xs font-extrabold text-jade">Miễn phí · HSK 1</p>
-          <h2 className="font-extrabold">Chào một câu, nhớ cả buổi</h2>
-          <p className="text-sm text-soft">Bài ngắn: nghe, nói lại, rồi tô chữ.</p>
+          <p className="text-xs font-extrabold text-jade">{text("Miễn phí · HSK 1")}</p>
+          <h2 className="font-extrabold">{text("Chào một câu, nhớ cả buổi")}</h2>
+          <p className="text-sm text-soft">{text("Bài ngắn: nghe, nói lại, rồi tô chữ.")}</p>
         </Link>
         <Link href="/bai/?id=l2-01" className="card block p-4">
           <p className="text-xs font-extrabold text-[#c98412]">HSK 2</p>
-          <h2 className="font-extrabold">Vì mưa nên đổi xe</h2>
-          <p className="text-sm text-soft">Mẫu câu vì-nên. Mở bằng xu hoặc gói học.</p>
+          <h2 className="font-extrabold">{text("Vì mưa nên đổi xe")}</h2>
+          <p className="text-sm text-soft">{text("Mẫu câu vì-nên. Mở bằng xu hoặc gói học.")}</p>
         </Link>
       </div>
       <div className="mt-3 grid gap-2">
-        <Link href="/viet/" className="card px-4 py-3 font-extrabold">Luyện viết chữ Hán</Link>
-        <Link href="/chu-de/" className="card px-4 py-3 font-extrabold">Từ vựng hằng ngày</Link>
-        <Link href="/di-lam/" className="card px-4 py-3 font-extrabold">Giao tiếp đi làm</Link>
-        <Link href="/on-tap/" className="card px-4 py-3 font-extrabold">Ôn tập nhanh</Link>
+        <Link href="/viet/" className="card px-4 py-3 font-extrabold">{text("Luyện viết chữ Hán")}</Link>
+        <Link href="/chu-de/" className="card px-4 py-3 font-extrabold">{text("Từ vựng hằng ngày")}</Link>
+        <Link href="/di-lam/" className="card px-4 py-3 font-extrabold">{text("Giao tiếp đi làm")}</Link>
+        <Link href="/on-tap/" className="card px-4 py-3 font-extrabold">{text("Ôn tập nhanh")}</Link>
       </div>
     </div>
   );

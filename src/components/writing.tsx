@@ -8,9 +8,11 @@ import { loadHanziChar } from "@/lib/hanzi";
 import { Paywall } from "./paywall";
 import { ScreenHeader, useLearning } from "./providers";
 import { SpeakButton } from "./speak-box";
+import { useText } from "@/i18n/locale";
 import { Button } from "./ui/button";
 
 export function WritingHub({ topicSlug }: { topicSlug?: string }) {
+  const text = useText();
   const { progress, premium } = useLearning();
   const chars = practiceCharacters().filter((item) => !topicSlug || item.topicSlug === topicSlug);
   const topics = [...new Map(practiceCharacters().map((item) => [item.topicSlug, item.topicTitle])).entries()];
@@ -19,19 +21,19 @@ export function WritingHub({ topicSlug }: { topicSlug?: string }) {
     <div>
       <ScreenHeader title={topicSlug ? chars[0]?.topicTitle ?? "Luyện viết" : "Luyện viết"} back={back} />
       <div className="px-4">
-        <p className="text-sm leading-6 text-soft">Xem nét chữ chạy trước, rồi tô theo. Viết sai nét sẽ được gợi ý.</p>
+        <p className="text-sm leading-6 text-soft">{text("Xem nét chữ chạy trước, rồi tô theo. Viết sai nét sẽ được gợi ý.")}</p>
         <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-          <Link href="/viet/" className={`shrink-0 rounded-full px-3 py-2 text-sm font-extrabold ${topicSlug ? "bg-white" : "bg-ink text-white"}`}>Tất cả</Link>
+          <Link href="/viet/" className={`shrink-0 rounded-full px-3 py-2 text-sm font-extrabold ${topicSlug ? "bg-white" : "bg-ink text-white"}`}>{text("Tất cả")}</Link>
           {topics.map(([slug, title]) => (
             <Link key={slug} href={`/viet/?bai=${slug}`} className={`shrink-0 rounded-full px-3 py-2 text-sm font-extrabold ${slug === topicSlug ? "bg-ink text-white" : "bg-white"}`}>
-              {title}
+              {text(title)}
             </Link>
           ))}
         </div>
         <div className="mt-3 space-y-4">
           {[...new Map(chars.map((item) => [item.topicTitle, item.topicSlug])).entries()].map(([title]) => (
             <section key={title}>
-              <h2 className="mb-2 text-sm font-extrabold">{title}</h2>
+              <h2 className="mb-2 text-sm font-extrabold">{text(title)}</h2>
               <ul className="grid grid-cols-3 gap-2">
                 {chars.filter((item) => item.topicTitle === title).map((item) => {
                   const unlocked = isCharUnlocked(item, premium);
@@ -41,7 +43,7 @@ export function WritingHub({ topicSlug }: { topicSlug?: string }) {
                       <Link href={unlocked ? `/viet/luyen/?c=${item.code}` : "/mua-goi/"} className="card flex flex-col items-center px-2 py-3">
                         <span className="hanzi text-4xl">{item.char}</span>
                         <span className="mt-1 text-xs font-bold text-jade">{item.pinyin}</span>
-                        <span className="text-[11px] font-semibold text-soft">{unlocked ? (clears ? `Đã viết ${clears}` : "Chưa viết") : "Khóa"}</span>
+                        <span className="text-[11px] font-semibold text-soft">{unlocked ? (clears ? text("Đã viết {n}", { n: clears }) : text("Chưa viết")) : text("Khóa")}</span>
                       </Link>
                     </li>
                   );

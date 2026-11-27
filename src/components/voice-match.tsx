@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { nodesInLevel, visualState } from "@/lib/course";
 import { UNLOCK_ALL } from "@/lib/unlock";
 import { createVoiceBackend, type VoiceSession } from "@/lib/voice-room";
+import { useText } from "@/i18n/locale";
 import { ScreenHeader, useLearning } from "./providers";
 
 const backend = createVoiceBackend();
@@ -13,6 +14,7 @@ function secondsLeft(session: VoiceSession) {
 }
 
 export function VoiceMatch() {
+  const text = useText();
   const { progress, premium } = useLearning();
   const level3 = nodesInLevel(3);
   const open = UNLOCK_ALL || (level3.length > 0 && level3.every((node) => visualState(node, level3, progress, premium) === "done"));
@@ -56,29 +58,29 @@ export function VoiceMatch() {
     <div>
       <ScreenHeader title="Ghép nhóm" back="/tro-chuyen/" />
       <div className="px-4 pb-8">
-        <p className="text-sm text-soft">Đang online: 12 người (số minh họa). Mỗi lượt nói 15 phút.</p>
+        <p className="text-sm text-soft">{text("Đang online: 12 người (số minh họa). Mỗi lượt nói 15 phút.")}</p>
         {open ? null : (
           <p className="mt-3 rounded-2xl bg-[#fff4d8] px-3 py-3 text-sm leading-6">
-            Phòng mở sau khi học xong cấp 3. Cấp 3 cần gói trả phí. Âm thanh thật cần máy chủ WebRTC (LiveKit hoặc Daily). Hiện chỉ ghép giả lập trên máy này.
+            {text("Phòng mở sau khi học xong cấp 3. Cấp 3 cần gói trả phí. Âm thanh thật cần máy chủ WebRTC (LiveKit hoặc Daily). Hiện chỉ ghép giả lập trên máy này.")}
           </p>
         )}
         {phase !== "live" ? (
           <button type="button" className="mt-4 h-12 w-full rounded-full bg-cinnabar font-extrabold text-white disabled:opacity-50" disabled={!open || phase === "matching"} onClick={() => void match()}>
-            {phase === "matching" ? "Đang ghép..." : "Ghép ngẫu nhiên"}
+            {phase === "matching" ? text("Đang ghép...") : text("Ghép ngẫu nhiên")}
           </button>
         ) : (
           <div className="card mt-4 p-4 text-center">
-            <p className="text-xs font-extrabold text-soft">Đang nói với</p>
+            <p className="text-xs font-extrabold text-soft">{text("Đang nói với")}</p>
             <p className="mt-1 text-2xl font-extrabold">{session?.partnerName}</p>
             <p className="mt-2 text-4xl font-extrabold tabular-nums">{clock}</p>
-            <p className="mt-2 text-sm text-soft">Micro hai chiều chưa nối. Cần LIVEKIT_URL, LIVEKIT_API_KEY và LIVEKIT_API_SECRET trên máy chủ, rồi NEXT_PUBLIC_VOICE_ROOM_URL trỏ tới endpoint phát token.</p>
+            <p className="mt-2 text-sm text-soft">{text("Micro hai chiều chưa nối. Cần LIVEKIT_URL, LIVEKIT_API_KEY và LIVEKIT_API_SECRET trên máy chủ, rồi NEXT_PUBLIC_VOICE_ROOM_URL trỏ tới endpoint phát token.")}</p>
             <div className="mt-4 grid grid-cols-2 gap-2">
-              <button type="button" className="rounded-2xl bg-white py-3 text-sm font-extrabold" onClick={() => void extend()}>+15 phút · 30.000đ</button>
+              <button type="button" className="rounded-2xl bg-white py-3 text-sm font-extrabold" onClick={() => void extend()}>{text("+15 phút · 30.000đ")}</button>
               <button type="button" className="rounded-2xl bg-white py-3 text-sm font-extrabold" onClick={() => void flower()}>Tặng hoa · 10.000đ</button>
             </div>
           </div>
         )}
-        {note ? <p className="mt-3 text-sm font-bold text-jade">{note}</p> : null}
+        {note ? <p className="mt-3 text-sm font-bold text-jade">{text(note)}</p> : null}
       </div>
     </div>
   );

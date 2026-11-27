@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { LEVEL_META, TOPICS } from "./course-src/topics.mjs";
 import { intro, lessons as level1Lessons } from "./course-src/level1.mjs";
@@ -7,10 +7,30 @@ import { lessons as level3Lessons } from "./course-src/level3.mjs";
 import { lessons as level4a } from "./course-src/level4a.mjs";
 import { lessons as level4b } from "./course-src/level4b.mjs";
 import { lessons as level4c } from "./course-src/level4c.mjs";
+import { lessons as level5a } from "./course-src/level5a.mjs";
+import { lessons as level5b } from "./course-src/level5b.mjs";
 import { pictureFor } from "./course-src/pictures.mjs";
 
+const glossMap = {};
+for (const file of readdirSync(new URL("./course-src/th/", import.meta.url))) {
+  if (!file.endsWith(".json") || file === "gloss.json") continue;
+  Object.assign(glossMap, JSON.parse(readFileSync(new URL(`./course-src/th/${file}`, import.meta.url), "utf8")));
+}
+const missingGloss = new Set();
+function gloss(vi) {
+  const th = glossMap[vi];
+  if (!th) missingGloss.add(vi);
+  return { vi, th: th || vi };
+}
+
 const root = process.cwd();
-const READY = { 1: [intro, ...level1Lessons], 2: level2Lessons, 3: level3Lessons, 4: [...level4a, ...level4b, ...level4c] };
+const READY = {
+  1: [intro, ...level1Lessons],
+  2: level2Lessons,
+  3: level3Lessons,
+  4: [...level4a, ...level4b, ...level4c],
+  5: [...level5a, ...level5b],
+};
 
 function compileLesson(level, raw) {
   const id = raw.index === 0 ? `l${level}-00` : `l${level}-${String(raw.index).padStart(2, "0")}`;
@@ -19,14 +39,14 @@ function compileLesson(level, raw) {
     hanzi,
     pinyin,
     pos,
-    meaning,
+    meaning: gloss(meaning),
     image: pictureFor(hanzi, meaning),
   }));
   const sentences = raw.sentences.map(([hanzi, pinyin, meaning], index) => ({
     id: `${id}-s${index + 1}`,
     hanzi,
     pinyin,
-    meaning,
+    meaning: gloss(meaning),
   }));
   const groups = [];
   for (let index = 0; index < words.length; index += 8) groups.push(words.slice(index, index + 8));
@@ -41,7 +61,7 @@ function compileLesson(level, raw) {
     id: `${id}-g${index + 1}`,
     hanzi,
     pinyin,
-    meaning,
+    meaning: gloss(meaning),
   }));
   return {
     id,
@@ -49,15 +69,20 @@ function compileLesson(level, raw) {
     index: raw.index,
     code: raw.code ?? `L${level}-${raw.index}`,
     title: raw.title,
+    titles: gloss(raw.title),
     icon: raw.icon,
     parts,
     grammar: {
-      title: raw.grammar.title,
+      title: gloss(raw.grammar.title),
       pattern: raw.grammar.pattern,
-      explain: raw.grammar.explain,
+      explain: gloss(raw.grammar.explain),
       examples,
     },
-    reading: raw.reading,
+    reading: {
+      ...raw.reading,
+      title: gloss(raw.reading.title),
+      meaning: gloss(raw.reading.meaning),
+    },
   };
 }
 
@@ -90,6 +115,7 @@ for (const meta of LEVEL_META) {
         index: indexNo,
         code: `L${meta.level}-${indexNo}`,
         title,
+        titles: gloss(title),
         icon: "📘",
         ready: false,
         words: 0,
@@ -122,6 +148,9 @@ for (const [level, rows] of Object.entries(READY)) {
     }
   }
 }
+if (missingGloss.size) {
+  throw new Error(`missing Thai for ${missingGloss.size} strings, first: ${[...missingGloss].slice(0, 5).join(" | ")}`);
+}
 console.log("course", stats);
 
 function card(lesson, ready) {
@@ -131,6 +160,7 @@ function card(lesson, ready) {
     index: lesson.index,
     code: lesson.code,
     title: lesson.title,
+    titles: lesson.titles,
     icon: lesson.icon,
     ready,
     words,

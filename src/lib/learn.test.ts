@@ -3,6 +3,8 @@ import test from "node:test";
 import { courseNodes, visualState } from "./course";
 import { level2Cost, level3Cost, maxFreeXu } from "./economy";
 import { LEVEL1_SENTENCES, WORD_COUNTS } from "../data/course-stats";
+import { readFileSync } from "node:fs";
+import { DEFAULT_LOCALE, LOCALES, translate, uiCoverage } from "../i18n";
 import { marksFromAssessment, mockAssessment, mockWrongIndexes } from "./pronunciation";
 import { allTopics, dailyTopics, practiceCharacters, workTopics } from "./content";
 import {
@@ -160,6 +162,14 @@ test("the lesson map opens in order and keeps paid levels behind a package", () 
   assert.equal(WORD_COUNTS[2], 300);
   assert.equal(WORD_COUNTS[3], 600);
   assert.equal(WORD_COUNTS[4], 1200);
+  assert.equal(WORD_COUNTS[5], 337);
+  const level5 = courseNodes().filter((node) => node.level === 5);
+  assert.equal(level5.length, 24);
+  assert.equal(level5[0].topic.title, "Thuê nhà chung");
+  assert.equal(level5[3].topic.title, "Bóng bàn");
+  assert.ok(level5[3].topic.words.length > 0);
+  assert.equal(level5[4].topic.title, "Chơi game");
+  assert.equal(level5[4].topic.words.length, 0);
   const cost = level2Cost(LEVEL1_SENTENCES);
   const cap = maxFreeXu(LEVEL1_SENTENCES);
   assert.ok(cost <= cap);
@@ -174,6 +184,25 @@ test("the lesson map opens in order and keeps paid levels behind a package", () 
   assert.equal(replayAgain.state.xu, 2);
   const miss = awardSentence(emptyProgress(), "l1-01-s2", 20);
   assert.equal(miss.coin, 0);
+});
+
+test("the interface offers Vietnamese and Thai, with Thai lesson glosses", () => {
+  assert.deepEqual(LOCALES, ["vi", "th"]);
+  assert.equal(DEFAULT_LOCALE, "vi");
+  assert.equal(translate("vi", "Học tập"), "Học tập");
+  assert.equal(translate("th", "{done}/{goal} phút", { done: 0, goal: 30 }), "0/30 นาที");
+  assert.match(translate("th", "Học tập"), /[\u0E00-\u0E7F]/);
+  assert.ok(uiCoverage("th") > 100);
+  const pack = JSON.parse(readFileSync("public/course/level-1.json", "utf8")) as {
+    lessons: { titles: { vi: string; th: string }; parts: { words: { meaning: { vi: string; th: string } }[]; sentences: { meaning: { th: string } }[] }[]; reading: { meaning: { th: string } } }[];
+  };
+  const lesson = pack.lessons.find((item) => item.titles.vi === "Giới thiệu bản thân");
+  assert.ok(lesson);
+  assert.match(lesson.titles.th, /[\u0E00-\u0E7F]/);
+  assert.match(lesson.parts[0].words[0].meaning.th, /[\u0E00-\u0E7F]/);
+  assert.match(lesson.parts[0].sentences[0].meaning.th, /[\u0E00-\u0E7F]/);
+  assert.match(lesson.reading.meaning.th, /[\u0E00-\u0E7F]/);
+  assert.notEqual(lesson.parts[0].words[0].meaning.th, lesson.parts[0].words[0].meaning.vi);
 });
 
 test("completing today twice does not pay twice", () => {

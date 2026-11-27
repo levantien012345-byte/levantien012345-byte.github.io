@@ -7,11 +7,14 @@ import { PASS_SCORE } from "@/lib/economy";
 import { createPronunciationScorer, mockAssessment, mockWrongIndexes, resultFromAssessment, type CharMark } from "@/lib/pronunciation";
 import { useQueryParam } from "@/lib/query";
 import { speakChinese, startRecording } from "@/lib/speech";
+import type { Gloss } from "@/i18n";
+import { useText } from "@/i18n/locale";
 import { EmptyState, ScreenHeader, useLearning } from "./providers";
 
-type Item = { kind: "word" | "sentence"; id: string; hanzi: string; pinyin: string; meaning: string; pos?: string; image?: string };
+type Item = { kind: "word" | "sentence"; id: string; hanzi: string; pinyin: string; meaning: Gloss | string; pos?: string; image?: string };
 
 export function ReadAlong() {
+  const text = useText();
   const id = useQueryParam("id");
   const part = useQueryParam("phan");
   const view = useLesson(id);
@@ -51,17 +54,17 @@ export function ReadAlong() {
     try {
       if (scorer.available()) {
         const result = await scorer.score(item.hanzi);
-        show(result.score, result.marks, result.engine === "webkit" ? "Máy nghe được: " + result.transcript : "");
+        show(result.score, result.marks, result.engine === "webkit" ? text("Máy nghe được: {text}", { text: result.transcript }) : "");
       } else {
         const recording = await startRecording();
         await new Promise((resolve) => setTimeout(resolve, 2500));
         await recording.stop();
         const mode = missMode === "none" ? "alternate" : missMode;
         const result = resultFromAssessment(mockAssessment(item.hanzi, mockWrongIndexes(item.hanzi, mode)), "mock");
-        show(result.score, result.marks, "Bản giả lập, chưa nối Azure. Chữ đỏ là sai. Bấm chữ đỏ để nghe đúng.");
+        show(result.score, result.marks, text("Bản giả lập, chưa nối Azure. Chữ đỏ là sai. Bấm chữ đỏ để nghe đúng."));
       }
     } catch {
-      setNote("Chưa nghe rõ. Bấm mic để nói lại, hoặc tự xác nhận bên dưới.");
+      setNote(text("Chưa nghe rõ. Bấm mic để nói lại, hoặc tự xác nhận bên dưới."));
     } finally {
       setBusy(false);
     }
@@ -77,7 +80,7 @@ export function ReadAlong() {
         const base = current.length ? current : queue.map((_, index) => index);
         return [...base, ready[cursor]];
       });
-      setNote(`Dưới ${PASS_SCORE}%. Thẻ này sẽ quay lại cuối buổi. ${extra}`);
+      setNote(text("Dưới {score}%. Thẻ này sẽ quay lại cuối buổi. {extra}", { score: PASS_SCORE, extra }));
     } else {
       setNote(extra);
       maybeFinish(nextScore);
@@ -86,14 +89,14 @@ export function ReadAlong() {
 
   function selfPass() {
     const result = resultFromAssessment(mockAssessment(item.hanzi, []), "mock");
-    show(70, result.marks, "Tự chấm 70%. Mọi chữ tạm tô xanh.");
+    show(70, result.marks, text("Tự chấm 70%. Mọi chữ tạm tô xanh."));
   }
 
   function simulateWrong() {
     const next = missMode === "none" ? "alternate" : missMode === "alternate" ? "second" : "none";
     setMissMode(next);
     const result = resultFromAssessment(mockAssessment(item.hanzi, mockWrongIndexes(item.hanzi, next)), "mock");
-    show(result.score, result.marks, next === "none" ? "Giả lập: mọi chữ đúng." : "Giả lập: chữ đỏ là sai. Bấm chữ đỏ để nghe đúng.");
+    show(result.score, result.marks, text(next === "none" ? "Giả lập: mọi chữ đúng." : "Giả lập: chữ đỏ là sai. Bấm chữ đỏ để nghe đúng."));
   }
 
   function maybeFinish(nextScore: number) {
@@ -115,12 +118,12 @@ export function ReadAlong() {
 
   return (
     <div className="min-h-dvh bg-[#fff6ea]">
-      <ScreenHeader title={`${passedCount}/${sentences.length} câu`} back={`/bai/hoc/?id=${lesson.id}`} />
+      <ScreenHeader title={text("{done}/{total} câu", { done: passedCount, total: sentences.length })} back={`/bai/hoc/?id=${lesson.id}`} />
       <div className="px-4">
         <div className="h-2 overflow-hidden rounded-full bg-[#f3e0d0]">
           <div className="h-full bg-cinnabar" style={{ width: `${((cursor + 1) / ready.length) * 100}%` }} />
         </div>
-        <p className="mt-2 text-center text-xs font-bold text-soft">{item.kind === "word" ? "Thẻ từ" : "Thẻ câu"} · {cursor + 1}/{ready.length}</p>
+        <p className="mt-2 text-center text-xs font-bold text-soft">{item.kind === "word" ? text("Thẻ từ") : text("Thẻ câu")} · {cursor + 1}/{ready.length}</p>
         <div className="card mt-3 w-full px-4 py-6 text-center">
           {item.kind === "word" && item.image ? (
             // Twemoji SVG is already the shipped asset. next/image does not shrink it on a static export.
@@ -129,25 +132,25 @@ export function ReadAlong() {
           ) : (
             <div className="text-5xl">{lesson.icon}</div>
           )}
-          {item.pos ? <p className="mt-3 text-xs font-extrabold text-[#c98412]">{item.pos}</p> : null}
+          {item.pos ? <p className="mt-3 text-xs font-extrabold text-[#c98412]">{text(item.pos)}</p> : null}
           <p className="hanzi mt-2 text-4xl leading-snug">
-            {colorText(item.hanzi, marks, (char) => speakChinese(char, progress.muted))}
+            {colorText(item.hanzi, marks, (char) => speakChinese(char, progress.muted), (char) => text("Nghe chữ {char}", { char }))}
           </p>
           <p className="mt-2 font-bold text-jade">{item.pinyin}</p>
-          <p className="mt-1 text-soft">{item.meaning}</p>
-          <button type="button" className="mt-3 text-sm font-bold text-soft" onClick={() => speakChinese(item.hanzi, progress.muted)}>Nghe cả thẻ</button>
+          <p className="mt-1 text-soft">{text(item.meaning)}</p>
+          <button type="button" className="mt-3 text-sm font-bold text-soft" onClick={() => speakChinese(item.hanzi, progress.muted)}>{text("Nghe cả thẻ")}</button>
           {score !== null ? <p className="mt-3 text-2xl font-extrabold text-cinnabar">{score}%</p> : null}
           {coin ? <p className="mt-2 text-xl font-extrabold text-[#c98412]">+{coin} xu</p> : null}
         </div>
         {note ? <p className="mt-3 text-sm leading-6 text-soft">{note}</p> : null}
         <div className="mt-4 grid grid-cols-4 gap-2">
-          <button type="button" className="rounded-2xl bg-white py-3 text-sm font-extrabold" onClick={() => speakChinese(item.hanzi, progress.muted)}>Nghe</button>
-          <button type="button" className="rounded-2xl bg-jade py-3 text-sm font-extrabold text-white" disabled={busy} onClick={() => void grade()}>{busy ? "..." : "Mic"}</button>
-          <Link href={item.kind === "word" ? `/viet/luyen/?c=${code}` : `/viet/?bai=${lesson.id}`} className="rounded-2xl bg-white py-3 text-center text-sm font-extrabold">Viết</Link>
-          <button type="button" className="rounded-2xl bg-cinnabar py-3 text-sm font-extrabold text-white" onClick={next}>Tiếp</button>
+          <button type="button" className="rounded-2xl bg-white py-3 text-sm font-extrabold" onClick={() => speakChinese(item.hanzi, progress.muted)}>{text("Nghe")}</button>
+          <button type="button" className="rounded-2xl bg-jade py-3 text-sm font-extrabold text-white" disabled={busy} onClick={() => void grade()}>{busy ? "..." : text("Mic")}</button>
+          <Link href={item.kind === "word" ? `/viet/luyen/?c=${code}` : `/viet/?bai=${lesson.id}`} className="rounded-2xl bg-white py-3 text-center text-sm font-extrabold">{text("Viết")}</Link>
+          <button type="button" className="rounded-2xl bg-cinnabar py-3 text-sm font-extrabold text-white" onClick={next}>{text("Tiếp")}</button>
         </div>
-        <button type="button" className="mt-3 w-full text-sm font-bold text-soft" onClick={selfPass}>Tự chấm: tạm đạt</button>
-        <button type="button" className="mt-2 w-full text-sm font-bold text-cinnabar" onClick={simulateWrong}>Giả lập chữ sai</button>
+        <button type="button" className="mt-3 w-full text-sm font-bold text-soft" onClick={selfPass}>{text("Tự chấm: tạm đạt")}</button>
+        <button type="button" className="mt-2 w-full text-sm font-bold text-cinnabar" onClick={simulateWrong}>{text("Giả lập chữ sai")}</button>
       </div>
       {coin ? <div className="toast-pop pointer-events-none fixed bottom-28 left-1/2 z-40 rounded-full bg-gold px-4 py-2 text-lg font-extrabold text-ink">+{coin} xu</div> : null}
     </div>
@@ -161,7 +164,7 @@ function buildQueue(words: CourseWord[], sentences: CourseLine[]): Item[] {
   ];
 }
 
-function colorText(text: string, marks: CharMark[] | null, onBad: (char: string) => void) {
+function colorText(text: string, marks: CharMark[] | null, onBad: (char: string) => void, label: (char: string) => string) {
   if (!marks) return text;
   let index = 0;
   return [...text].map((char, key) => {
@@ -170,7 +173,7 @@ function colorText(text: string, marks: CharMark[] | null, onBad: (char: string)
     index += 1;
     if (mark === "bad") {
       return (
-        <button key={key} type="button" className="text-cinnabar" onClick={() => onBad(char)} aria-label={`Nghe chữ ${char}`}>
+        <button key={key} type="button" className="text-cinnabar" onClick={() => onBad(char)} aria-label={label(char)}>
           {char}
         </button>
       );

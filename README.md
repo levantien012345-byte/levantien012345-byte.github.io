@@ -2,7 +2,7 @@
 
 Ứng dụng web cho người Việt mới học tiếng Trung phổ thông. Mở bằng Safari trên iPhone, rồi Thêm vào Màn hình chính.
 
-Bảy cấp. Cấp 1 có bài mở đầu về pinyin, thanh và nét, rồi 24 bài, 150 từ. Cấp 2 có 24 bài, 300 từ. Cấp 3 có 24 bài, 600 từ. Cấp 4 có 24 bài, 1.200 từ. Cấp 5 đến 7 đã có đủ 24 tên bài đã duyệt, nội dung từ vựng sẽ viết tiếp. Nghĩa tiếng Việt, câu, bài khóa và quiz viết riêng. Hán tự và pinyin đối chiếu danh sách MIT ghi trong `DATA.md`.
+Bảy cấp. Cấp 1 có bài mở đầu về pinyin, thanh và nét, rồi 24 bài, 150 từ. Cấp 2 có 24 bài, 300 từ. Cấp 3 có 24 bài, 600 từ. Cấp 4 có 24 bài, 1.200 từ. Cấp 5 đang viết lần lượt: bốn bài đầu đã có từ, câu và hình, các bài sau mới có tên. Cấp 6 và 7 có đủ 24 tên bài. Lần đầu mở app chọn tiếng Việt hoặc tiếng Thái. Lựa chọn nằm trong `localStorage` và đổi lại ở màn Cá nhân. Chuỗi giao diện nằm trong `src/i18n/`. Nghĩa từ, câu, bài khóa và đáp án quiz có cả tiếng Việt và tiếng Thái trong JSON từng cấp. Thêm ngôn ngữ sau bằng cách thêm một mã vào `LOCALES`, một bảng chuỗi, và một trường trong `Gloss`. Hán tự và pinyin đối chiếu danh sách MIT ghi trong `DATA.md`.
 
 Bản xem thử đặt `NEXT_PUBLIC_UNLOCK_ALL=true` khi build để mở mọi cấp. Bản cửa hàng bỏ biến này. Logic trả xu và gói vẫn nằm trong mã.
 

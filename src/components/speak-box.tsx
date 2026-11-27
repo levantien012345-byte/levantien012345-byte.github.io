@@ -4,20 +4,22 @@ import { Mic, Square, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { SELF_SCORES, scoreUtterance } from "@/lib/learn";
 import { listenOnce, recognitionSupported, speakChinese, startRecording } from "@/lib/speech";
+import { useText } from "@/i18n/locale";
 import { useLearning } from "./providers";
 import { Button } from "./ui/button";
 
-export function SpeakButton({ text, label = "Nghe" }: { text: string; label?: string }) {
+export function SpeakButton({ text: phrase, label = "Nghe" }: { text: string; label?: string }) {
+  const t = useText();
   const { progress } = useLearning();
   return (
     <Button
       type="button"
       variant="outline"
       size="sm"
-      onClick={() => speakChinese(text, progress.muted)}
+      onClick={() => speakChinese(phrase, progress.muted)}
     >
       <Volume2 className="h-4 w-4" />
-      {label}
+      {t(label)}
     </Button>
   );
 }
@@ -31,6 +33,7 @@ export function SpeakBox({
   itemId: string;
   onScored?: (score: number) => void;
 }) {
+  const t = useText();
   const { recordSpeak } = useLearning();
   const [hint, setHint] = useState("Nhấn mic và nói rõ từng tiếng.");
   const [canRecognize, setCanRecognize] = useState(false);
@@ -109,12 +112,12 @@ export function SpeakBox({
 
   return (
     <div className="card p-4">
-      <p className="text-sm leading-6 text-soft">{hint}</p>
+      <p className="text-sm leading-6 text-soft">{t(hint)}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <SpeakButton text={target} label="Nghe mẫu" />
         <Button type="button" variant={phase === "recording" ? "gold" : "jade"} onClick={() => void onMic()}>
           {phase === "recording" ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-          {phase === "listening" ? "Đang nghe..." : phase === "recording" ? "Dừng" : canRecognize ? "Nói" : "Thu âm"}
+          {phase === "listening" ? t("Đang nghe...") : phase === "recording" ? t("Dừng") : canRecognize ? t("Nói") : t("Thu âm")}
         </Button>
       </div>
       {phase === "recording" ? (
@@ -133,8 +136,8 @@ export function SpeakBox({
       ) : null}
       {score !== null ? (
         <p className="mt-3 text-lg font-extrabold text-jade">
-          {score} điểm · {tone}
-          {heard ? <span className="mt-1 block text-sm font-semibold text-soft">Máy nghe được: {heard}</span> : null}
+          {t("{score} điểm · {tone}", { score, tone: t(tone) })}
+          {heard ? <span className="mt-1 block text-sm font-semibold text-soft">{t("Máy nghe được: {text}", { text: heard })}</span> : null}
         </p>
       ) : null}
       {!canRecognize && phase === "result" && score === null ? (
@@ -146,12 +149,12 @@ export function SpeakBox({
               className="rounded-2xl bg-[#e7f6f1] px-2 py-3 text-sm font-extrabold text-jade-deep"
               onClick={() => publish(item.score, "")}
             >
-              {item.label}
+              {t(item.label)}
             </button>
           ))}
         </div>
       ) : null}
-      {note ? <p className="mt-2 text-sm font-semibold text-cinnabar">{note}</p> : null}
+      {note ? <p className="mt-2 text-sm font-semibold text-cinnabar">{t(note)}</p> : null}
     </div>
   );
 }
