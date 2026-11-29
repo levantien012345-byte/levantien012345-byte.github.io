@@ -88,7 +88,7 @@ function compileLesson(level, raw) {
     image: pictureFor(hanzi, meaning),
   })).map((word) => {
     const list = exampleBank[`${level}:${word.hanzi}`] ?? [];
-    const examples = list.slice(0, 5).map((example, index) => {
+    const examples = list.slice(0, 2).map((example, index) => {
       if (!example.th) missingGloss.add(example.vi || word.hanzi);
       return {
         id: `${word.id}-e${index + 1}`,

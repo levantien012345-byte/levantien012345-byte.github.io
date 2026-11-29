@@ -7,22 +7,10 @@
       "th": "วันนี้วันที่เก้าเดือนมีนาคม"
     },
     {
-      "hanzi": "姐姐的生日是五月一日。",
-      "pinyin": "Jiějie de shēngrì shì wǔ yuè yí rì.",
-      "vi": "Sinh nhật chị là ngày 1 tháng 5.",
-      "th": "วันเกิดพี่สาวคือวันที่หนึ่งเดือนพฤษภาคม"
-    },
-    {
       "hanzi": "四月没有三十一日。",
       "pinyin": "Sì yuè méiyǒu sānshíyī rì.",
       "vi": "Tháng tư không có ngày 31.",
       "th": "เดือนเมษายนไม่มีวันที่สามสิบเอ็ด"
-    },
-    {
-      "hanzi": "妹妹说八日不上班。",
-      "pinyin": "Mèimei shuō bā rì bú shàngbān.",
-      "vi": "Em gái nói ngày mùng 8 không đi làm.",
-      "th": "น้องสาวบอกว่าวันที่แปดไม่ไปทำงาน"
     }
   ],
   "年": [
@@ -37,33 +25,9 @@
       "pinyin": "Dìdi shuō míngnián qù Zhōngguó.",
       "vi": "Em trai nói năm sau đi Trung Quốc.",
       "th": "น้องชายบอกว่าปีหน้าจะไปประเทศจีน"
-    },
-    {
-      "hanzi": "妹妹第一年不太会说汉语。",
-      "pinyin": "Mèimei dì-yī nián bú tài huì shuō Hànyǔ.",
-      "vi": "Năm đầu em gái chưa nói tiếng Trung được mấy.",
-      "th": "ปีแรกน้องสาวยังพูดภาษาจีนไม่ค่อยได้"
-    },
-    {
-      "hanzi": "他不说自己是哪一年生的。",
-      "pinyin": "Tā bù shuō zìjǐ shì nǎ yì nián shēng de.",
-      "vi": "Anh ấy không nói mình sinh năm nào.",
-      "th": "เขาไม่บอกว่าตัวเองเกิดปีไหน"
     }
   ],
   "昨天": [
-    {
-      "hanzi": "你昨天说今天是几号？",
-      "pinyin": "Nǐ zuótiān shuō jīntiān shì jǐ hào?",
-      "vi": "Hôm qua bạn nói hôm nay là ngày mấy?",
-      "th": "เมื่อวานคุณบอกว่าวันนี้วันที่เท่าไหร่?"
-    },
-    {
-      "hanzi": "妹妹昨天说了一点儿汉语。",
-      "pinyin": "Mèimei zuótiān shuō le yìdiǎnr Hànyǔ.",
-      "vi": "Hôm qua em gái nói một chút tiếng Trung.",
-      "th": "เมื่อวานน้องสาวพูดภาษาจีนนิดหน่อย"
-    },
     {
       "hanzi": "昨天我不在家。",
       "pinyin": "Zuótiān wǒ bú zài jiā.",
@@ -71,25 +35,13 @@
       "th": "เมื่อวานฉันไม่อยู่บ้าน"
     },
     {
-      "hanzi": "今天比昨天热一点儿。",
-      "pinyin": "Jīntiān bǐ zuótiān rè yìdiǎnr.",
-      "vi": "Hôm nay nóng hơn hôm qua một chút.",
-      "th": "วันนี้ร้อนกว่าเมื่อวานนิดหน่อย"
+      "hanzi": "你昨天说今天是几号？",
+      "pinyin": "Nǐ zuótiān shuō jīntiān shì jǐ hào?",
+      "vi": "Hôm qua bạn nói hôm nay là ngày mấy?",
+      "th": "เมื่อวานคุณบอกว่าวันนี้วันที่เท่าไหร่?"
     }
   ],
   "明天": [
-    {
-      "hanzi": "明天几号？我记一下。",
-      "pinyin": "Míngtiān jǐ hào? Wǒ jì yíxià.",
-      "vi": "Ngày mai ngày mấy? Tôi ghi lại.",
-      "th": "พรุ่งนี้วันที่เท่าไหร่? ฉันจดไว้ก่อน"
-    },
-    {
-      "hanzi": "老师说明天用一点儿英语。",
-      "pinyin": "Lǎoshī shuō míngtiān yòng yìdiǎnr Yīngyǔ.",
-      "vi": "Giáo viên nói ngày mai dùng một chút tiếng Anh.",
-      "th": "ครูบอกว่าพรุ่งนี้ใช้ภาษาอังกฤษนิดหน่อย"
-    },
     {
       "hanzi": "昨天忙，明天不忙。",
       "pinyin": "Zuótiān máng, míngtiān bù máng.",
@@ -97,10 +49,10 @@
       "th": "เมื่อวานยุ่ง พรุ่งนี้ไม่ยุ่ง"
     },
     {
-      "hanzi": "今天休息，明天也休息。",
-      "pinyin": "Jīntiān xiūxi, míngtiān yě xiūxi.",
-      "vi": "Hôm nay nghỉ, ngày mai cũng nghỉ.",
-      "th": "วันนี้หยุด พรุ่งนี้ก็หยุด"
+      "hanzi": "明天几号？我记一下。",
+      "pinyin": "Míngtiān jǐ hào? Wǒ jì yíxià.",
+      "vi": "Ngày mai ngày mấy? Tôi ghi lại.",
+      "th": "พรุ่งนี้วันที่เท่าไหร่? ฉันจดไว้ก่อน"
     }
   ],
   "生日": [
@@ -111,48 +63,24 @@
       "th": "พรุ่งนี้เป็นวันเกิดของฉัน"
     },
     {
-      "hanzi": "她的生日是六月十号。",
-      "pinyin": "Tā de shēngrì shì liù yuè shí hào.",
-      "vi": "Sinh nhật cô ấy là ngày 10 tháng 6.",
-      "th": "วันเกิดของเธอคือวันที่สิบเดือนมิถุนายน"
-    },
-    {
       "hanzi": "昨天不是他的生日。",
       "pinyin": "Zuótiān bú shì tā de shēngrì.",
       "vi": "Hôm qua không phải sinh nhật anh ấy.",
       "th": "เมื่อวานไม่ใช่วันเกิดของเขา"
-    },
-    {
-      "hanzi": "记得说一声，她的生日快到了。",
-      "pinyin": "Jìde shuō yì shēng, tā de shēngrì kuài dào le.",
-      "vi": "Nhớ nói một tiếng, sinh nhật cô ấy sắp tới.",
-      "th": "อย่าลืมบอกสักคำ วันเกิดของเธอใกล้จะถึงแล้ว"
     }
   ],
   "快乐": [
     {
-      "hanzi": "今天过生日，大家都很快乐。",
-      "pinyin": "Jīntiān guò shēngrì, dàjiā dōu hěn kuàilè.",
-      "vi": "Hôm nay ăn sinh nhật, mọi người đều rất vui.",
-      "th": "วันนี้ฉลองวันเกิด ทุกคนมีความสุขมาก"
+      "hanzi": "学汉语让我很快乐。",
+      "pinyin": "Xué Hànyǔ ràng wǒ hěn kuàilè.",
+      "vi": "Học tiếng Trung khiến tôi rất vui.",
+      "th": "การเรียนภาษาจีนทำให้ฉันมีความสุข"
     },
     {
       "hanzi": "看见妈妈，孩子特别快乐。",
       "pinyin": "Kànjiàn māma, háizi tèbié kuàilè.",
       "vi": "Thấy mẹ, bé vui lắm.",
       "th": "พอเห็นแม่ เด็กดีใจมาก"
-    },
-    {
-      "hanzi": "昨天不快乐，今天快乐一点儿。",
-      "pinyin": "Zuótiān bú kuàilè, jīntiān kuàilè yìdiǎnr.",
-      "vi": "Hôm qua không vui, hôm nay vui hơn một chút.",
-      "th": "เมื่อวานไม่ค่อยมีความสุข วันนี้มีความสุขขึ้นนิดหน่อย"
-    },
-    {
-      "hanzi": "学汉语让我很快乐。",
-      "pinyin": "Xué Hànyǔ ràng wǒ hěn kuàilè.",
-      "vi": "Học tiếng Trung khiến tôi rất vui.",
-      "th": "การเรียนภาษาจีนทำให้ฉันมีความสุข"
     }
   ],
   "岁": [
@@ -167,18 +95,6 @@
       "pinyin": "Tā míngtiān jiù èrshí suì le.",
       "vi": "Ngày mai cô ấy tròn hai mươi tuổi.",
       "th": "พรุ่งนี้เธออายุครบยี่สิบปี"
-    },
-    {
-      "hanzi": "生日那天他十八岁。",
-      "pinyin": "Shēngrì nà tiān tā shíbā suì.",
-      "vi": "Hôm sinh nhật anh ấy mười tám tuổi.",
-      "th": "วันเกิดวันนั้นเขาอายุสิบแปดปี"
-    },
-    {
-      "hanzi": "我三十岁了，英语只会一点儿。",
-      "pinyin": "Wǒ sānshí suì le, Yīngyǔ zhǐ huì yìdiǎnr.",
-      "vi": "Tôi ba mươi tuổi rồi, tiếng Anh chỉ biết một chút.",
-      "th": "ฉันอายุสามสิบแล้ว ภาษาอังกฤษได้แค่นิดหน่อย"
     }
   ],
   "今年": [
@@ -193,27 +109,9 @@
       "pinyin": "Tā de shēngrì bú zài jīnnián.",
       "vi": "Sinh nhật anh ấy không nằm trong năm nay.",
       "th": "วันเกิดของเขาไม่ได้อยู่ในปีนี้"
-    },
-    {
-      "hanzi": "今年十二月有三十一日。",
-      "pinyin": "Jīnnián shí'èr yuè yǒu sānshíyī rì.",
-      "vi": "Tháng 12 năm nay có ngày 31.",
-      "th": "ธันวาคมปีนี้มีวันที่สามสิบเอ็ด"
-    },
-    {
-      "hanzi": "今天比昨天冷一点儿，今年冬天来了。",
-      "pinyin": "Jīntiān bǐ zuótiān lěng yìdiǎnr, jīnnián dōngtiān lái le.",
-      "vi": "Hôm nay lạnh hơn hôm qua một chút, mùa đông năm nay đến rồi.",
-      "th": "วันนี้หนาวกว่าเมื่อวานนิดหน่อย ฤดูหนาวปีนี้มาแล้ว"
     }
   ],
   "多大": [
-    {
-      "hanzi": "你弟弟今年多大？",
-      "pinyin": "Nǐ dìdi jīnnián duō dà?",
-      "vi": "Em trai bạn năm nay bao nhiêu tuổi?",
-      "th": "น้องชายคุณปีนี้อายุเท่าไหร่?"
-    },
     {
       "hanzi": "他不说自己多大。",
       "pinyin": "Tā bù shuō zìjǐ duō dà.",
@@ -221,16 +119,10 @@
       "th": "เขาไม่บอกว่าตัวเองอายุเท่าไหร่"
     },
     {
-      "hanzi": "别人问她今年多大，她笑了。",
-      "pinyin": "Biérén wèn tā jīnnián duō dà, tā xiào le.",
-      "vi": "Người ta hỏi cô ấy năm nay bao nhiêu tuổi, cô ấy cười.",
-      "th": "คนอื่นถามว่าปีนี้เธออายุเท่าไหร่ เธอหัวเราะ"
-    },
-    {
-      "hanzi": "这件衣服有多大？我今天要穿。",
-      "pinyin": "Zhè jiàn yīfu yǒu duō dà? Wǒ jīntiān yào chuān.",
-      "vi": "Cái áo này cỡ bao nhiêu? Hôm nay tôi phải mặc.",
-      "th": "เสื้อตัวนี้ขนาดเท่าไหร่? วันนี้ฉันต้องใส่"
+      "hanzi": "你弟弟今年多大？",
+      "pinyin": "Nǐ dìdi jīnnián duō dà?",
+      "vi": "Em trai bạn năm nay bao nhiêu tuổi?",
+      "th": "น้องชายคุณปีนี้อายุเท่าไหร่?"
     }
   ],
   "祝": [
@@ -245,18 +137,6 @@
       "pinyin": "Māma zhù wǒ jīnnián yíqiè shùnlì.",
       "vi": "Mẹ chúc tôi năm nay mọi việc thuận lợi.",
       "th": "แม่ขอให้ฉันปีนี้ทุกอย่างราบรื่น"
-    },
-    {
-      "hanzi": "明天考试，我祝你不要紧张。",
-      "pinyin": "Míngtiān kǎoshì, wǒ zhù nǐ bú yào jǐnzhāng.",
-      "vi": "Ngày mai thi, tôi chúc bạn đừng lo.",
-      "th": "พรุ่งนี้สอบ ฉันขอให้คุณอย่าเครียด"
-    },
-    {
-      "hanzi": "生日那天，朋友们都祝他快乐。",
-      "pinyin": "Shēngrì nà tiān, péngyoumen dōu zhù tā kuàilè.",
-      "vi": "Ngày sinh nhật, bạn bè đều chúc anh ấy vui.",
-      "th": "วันเกิดวันนั้นเพื่อนๆ อวยพรให้เขามีความสุข"
     }
   ],
   "星期": [
@@ -267,18 +147,6 @@
       "th": "ร้านวันอาทิตย์ก็เปิดอยู่"
     },
     {
-      "hanzi": "明天不一定是星期一。",
-      "pinyin": "Míngtiān bù yídìng shì xīngqīyī.",
-      "vi": "Ngày mai chưa chắc là thứ Hai.",
-      "th": "พรุ่งนี้ไม่แน่ว่าจะเป็นวันจันทร์"
-    },
-    {
-      "hanzi": "她的生日是星期三。",
-      "pinyin": "Tā de shēngrì shì xīngqīsān.",
-      "vi": "Sinh nhật cô ấy là thứ Tư.",
-      "th": "วันเกิดของเธอตรงกับวันพุธ"
-    },
-    {
       "hanzi": "这个月第一个星期一是几号？",
       "pinyin": "Zhège yuè dì-yī ge xīngqīyī shì jǐ hào?",
       "vi": "Thứ Hai đầu tiên của tháng này là ngày mấy?",
@@ -287,54 +155,30 @@
   ],
   "周末": [
     {
-      "hanzi": "这个周末是几号？",
-      "pinyin": "Zhège zhōumò shì jǐ hào?",
-      "vi": "Cuối tuần này là ngày mấy?",
-      "th": "วันหยุดสุดสัปดาห์นี้วันที่เท่าไหร่?"
-    },
-    {
       "hanzi": "星期一不是周末。",
       "pinyin": "Xīngqīyī bú shì zhōumò.",
       "vi": "Thứ Hai không phải cuối tuần.",
       "th": "วันจันทร์ไม่ใช่วันหยุดสุดสัปดาห์"
     },
     {
-      "hanzi": "星期日是周末，可以睡懒觉。",
-      "pinyin": "Xīngqīrì shì zhōumò, kěyǐ shuì lǎnjiào.",
-      "vi": "Chủ nhật là cuối tuần, có thể ngủ nướng.",
-      "th": "วันอาทิตย์เป็นวันหยุด นอนตื่นสายได้"
-    },
-    {
-      "hanzi": "我祝你周末快乐。",
-      "pinyin": "Wǒ zhù nǐ zhōumò kuàilè.",
-      "vi": "Tôi chúc bạn cuối tuần vui vẻ.",
-      "th": "ฉันขอให้คุณมีความสุขในวันหยุด"
+      "hanzi": "这个周末是几号？",
+      "pinyin": "Zhège zhōumò shì jǐ hào?",
+      "vi": "Cuối tuần này là ngày mấy?",
+      "th": "วันหยุดสุดสัปดาห์นี้วันที่เท่าไหร่?"
     }
   ],
   "想": [
     {
-      "hanzi": "周末我想在家休息。",
-      "pinyin": "Zhōumò wǒ xiǎng zài jiā xiūxi.",
-      "vi": "Cuối tuần tôi muốn nghỉ ở nhà.",
-      "th": "วันหยุดฉันอยากพักอยู่บ้าน"
-    },
-    {
-      "hanzi": "昨天我想给你打电话。",
-      "pinyin": "Zuótiān wǒ xiǎng gěi nǐ dǎ diànhuà.",
-      "vi": "Hôm qua tôi muốn gọi điện cho bạn.",
-      "th": "เมื่อวานฉันอยากโทรหาคุณ"
+      "hanzi": "今年我想去海边。",
+      "pinyin": "Jīnnián wǒ xiǎng qù hǎibiān.",
+      "vi": "Năm nay tôi muốn đi biển.",
+      "th": "ปีนี้ฉันอยากไปทะเล"
     },
     {
       "hanzi": "你想祝她生日快乐吗？",
       "pinyin": "Nǐ xiǎng zhù tā shēngrì kuàilè ma?",
       "vi": "Bạn muốn chúc cô ấy sinh nhật vui không?",
       "th": "คุณอยากอวยพรวันเกิดให้เธอไหม?"
-    },
-    {
-      "hanzi": "今年我想去海边。",
-      "pinyin": "Jīnnián wǒ xiǎng qù hǎibiān.",
-      "vi": "Năm nay tôi muốn đi biển.",
-      "th": "ปีนี้ฉันอยากไปทะเล"
     }
   ],
   "去": [
@@ -345,18 +189,6 @@
       "th": "พรุ่งนี้ฉันอยากไปเดินที่สวนสาธารณะ"
     },
     {
-      "hanzi": "周末我们去超市买菜。",
-      "pinyin": "Zhōumò wǒmen qù chāoshì mǎi cài.",
-      "vi": "Cuối tuần chúng tôi đi siêu thị mua thức ăn.",
-      "th": "วันหยุดพวกเราไปซูเปอร์มาร์เก็ตซื้อกับข้าว"
-    },
-    {
-      "hanzi": "昨天他去医院看牙了。",
-      "pinyin": "Zuótiān tā qù yīyuàn kàn yá le.",
-      "vi": "Hôm qua anh ấy đi bệnh viện khám răng.",
-      "th": "เมื่อวานเขาไปโรงพยาบาลตรวจฟัน"
-    },
-    {
       "hanzi": "你今年去过海边吗？",
       "pinyin": "Nǐ jīnnián qù guo hǎibiān ma?",
       "vi": "Năm nay bạn đi biển chưa?",
@@ -365,28 +197,16 @@
   ],
   "电影": [
     {
-      "hanzi": "明天那部电影七点开始。",
-      "pinyin": "Míngtiān nà bù diànyǐng qī diǎn kāishǐ.",
-      "vi": "Bộ phim ngày mai bắt đầu lúc bảy giờ.",
-      "th": "หนังพรุ่งนี้เริ่มตอนหนึ่งทุ่ม"
-    },
-    {
       "hanzi": "昨天那部电影很好看。",
       "pinyin": "Zuótiān nà bù diànyǐng hěn hǎokàn.",
       "vi": "Bộ phim hôm qua hay lắm.",
       "th": "หนังเมื่อวานสนุกมาก"
     },
     {
-      "hanzi": "周末我们去看一场电影吧。",
-      "pinyin": "Zhōumò wǒmen qù kàn yì chǎng diànyǐng ba.",
-      "vi": "Cuối tuần chúng ta đi xem một suất phim nhé.",
-      "th": "วันหยุดเราไปดูหนังกันเถอะ"
-    },
-    {
-      "hanzi": "这部电影让孩子们很快乐。",
-      "pinyin": "Zhè bù diànyǐng ràng háizimen hěn kuàilè.",
-      "vi": "Bộ phim này khiến bọn trẻ rất vui.",
-      "th": "หนังเรื่องนี้ทำให้เด็กๆ มีความสุขมาก"
+      "hanzi": "明天那部电影七点开始。",
+      "pinyin": "Míngtiān nà bù diànyǐng qī diǎn kāishǐ.",
+      "vi": "Bộ phim ngày mai bắt đầu lúc bảy giờ.",
+      "th": "หนังพรุ่งนี้เริ่มตอนหนึ่งทุ่ม"
     }
   ],
   "一起": [
@@ -401,33 +221,9 @@
       "pinyin": "Zhōumò xiǎng yìqǐ kàn diànyǐng ma?",
       "vi": "Cuối tuần muốn cùng xem phim không?",
       "th": "วันหยุดอยากดูหนังด้วยกันไหม?"
-    },
-    {
-      "hanzi": "生日那天，家人一起唱歌。",
-      "pinyin": "Shēngrì nà tiān, jiārén yìqǐ chànggē.",
-      "vi": "Hôm sinh nhật, cả nhà cùng hát.",
-      "th": "วันเกิดวันนั้นคนในบ้านร้องเพลงด้วยกัน"
-    },
-    {
-      "hanzi": "我喜欢和朋友一起走路。",
-      "pinyin": "Wǒ xǐhuan hé péngyou yìqǐ zǒulù.",
-      "vi": "Tôi thích đi bộ cùng bạn.",
-      "th": "ฉันชอบเดินกับเพื่อน"
     }
   ],
   "现在": [
-    {
-      "hanzi": "现在几点了？我们一起出门吧。",
-      "pinyin": "Xiànzài jǐ diǎn le? Wǒmen yìqǐ chūmén ba.",
-      "vi": "Bây giờ mấy giờ rồi? Chúng ta cùng ra ngoài nhé.",
-      "th": "ตอนนี้กี่โมงแล้ว? เราออกไปด้วยกันเถอะ"
-    },
-    {
-      "hanzi": "电影现在开始了，快坐下。",
-      "pinyin": "Diànyǐng xiànzài kāishǐ le, kuài zuòxia.",
-      "vi": "Phim bắt đầu rồi, mau ngồi xuống.",
-      "th": "หนังเริ่มแล้ว รีบนั่งลง"
-    },
     {
       "hanzi": "我想现在去超市。",
       "pinyin": "Wǒ xiǎng xiànzài qù chāoshì.",
@@ -435,25 +231,13 @@
       "th": "ฉันอยากไปซูเปอร์มาร์เก็ตตอนนี้"
     },
     {
-      "hanzi": "现在不去了，周末再去。",
-      "pinyin": "Xiànzài bú qù le, zhōumò zài qù.",
-      "vi": "Bây giờ không đi nữa, cuối tuần hãy đi.",
-      "th": "ตอนนี้ไม่ไปแล้ว ค่อยไปวันหยุด"
+      "hanzi": "现在几点了？我们一起出门吧。",
+      "pinyin": "Xiànzài jǐ diǎn le? Wǒmen yìqǐ chūmén ba.",
+      "vi": "Bây giờ mấy giờ rồi? Chúng ta cùng ra ngoài nhé.",
+      "th": "ตอนนี้กี่โมงแล้ว? เราออกไปด้วยกันเถอะ"
     }
   ],
   "点": [
-    {
-      "hanzi": "现在八点了，电影快开始了。",
-      "pinyin": "Xiànzài bā diǎn le, diànyǐng kuài kāishǐ le.",
-      "vi": "Bây giờ tám giờ rồi, phim sắp bắt đầu.",
-      "th": "ตอนนี้สองทุ่มแล้ว หนังใกล้จะเริ่ม"
-    },
-    {
-      "hanzi": "下午一点我们一起吃饭吧。",
-      "pinyin": "Xiàwǔ yì diǎn wǒmen yìqǐ chīfàn ba.",
-      "vi": "Một giờ chiều chúng ta cùng ăn nhé.",
-      "th": "บ่ายโมงเราทานข้าวด้วยกันเถอะ"
-    },
     {
       "hanzi": "周末我想九点出门。",
       "pinyin": "Zhōumò wǒ xiǎng jiǔ diǎn chūmén.",
@@ -479,38 +263,14 @@
       "pinyin": "Chà wǔ fēn qī diǎn, diànyǐng jiù kāishǐ.",
       "vi": "Còn năm phút là bảy giờ, phim bắt đầu.",
       "th": "อีกห้านาทีจะหนึ่งทุ่ม หนังก็เริ่ม"
-    },
-    {
-      "hanzi": "下午一点十分我们一起出发。",
-      "pinyin": "Xiàwǔ yì diǎn shí fēn wǒmen yìqǐ chūfā.",
-      "vi": "Một giờ mười chiều chúng ta cùng xuất phát.",
-      "th": "บ่ายโมงสิบเราออกเดินทางด้วยกัน"
-    },
-    {
-      "hanzi": "周末的火车是早上九点四十五分。",
-      "pinyin": "Zhōumò de huǒchē shì zǎoshang jiǔ diǎn sìshíwǔ fēn.",
-      "vi": "Tàu cuối tuần là chín giờ bốn mươi lăm sáng.",
-      "th": "รถไฟวันหยุดออกเก้าโมงสี่สิบห้านาทีเช้า"
     }
   ],
   "半": [
-    {
-      "hanzi": "现在六点半，天还亮着。",
-      "pinyin": "Xiànzài liù diǎn bàn, tiān hái liàngzhe.",
-      "vi": "Bây giờ sáu rưỡi, trời còn sáng.",
-      "th": "ตอนนี้หกโมงครึ่ง ฟ้ายังสว่าง"
-    },
     {
       "hanzi": "这场电影放到九点半。",
       "pinyin": "Zhè chǎng diànyǐng fàng dào jiǔ diǎn bàn.",
       "vi": "Suất phim này chiếu đến chín rưỡi.",
       "th": "หนังรอบนี้ฉายถึงสามทุ่มครึ่ง"
-    },
-    {
-      "hanzi": "我想坐半小时的车去公司。",
-      "pinyin": "Wǒ xiǎng zuò bàn xiǎoshí de chē qù gōngsī.",
-      "vi": "Tôi muốn đi xe nửa tiếng tới công ty.",
-      "th": "ฉันอยากนั่งรถครึ่งชั่วโมงไปบริษัท"
     },
     {
       "hanzi": "周末的票只剩一半了。",
@@ -521,22 +281,10 @@
   ],
   "分钟": [
     {
-      "hanzi": "请等我五分钟，我现在下楼。",
-      "pinyin": "Qǐng děng wǒ wǔ fēnzhōng, wǒ xiànzài xiàlóu.",
-      "vi": "Xin đợi tôi năm phút, tôi đang xuống.",
-      "th": "รอฉันห้านาที ฉันกำลังลงไปข้างล่าง"
-    },
-    {
       "hanzi": "电影还有十分钟就开始。",
       "pinyin": "Diànyǐng hái yǒu shí fēnzhōng jiù kāishǐ.",
       "vi": "Phim còn mười phút nữa là bắt đầu.",
       "th": "หนังอีกสิบนาทีจะเริ่ม"
-    },
-    {
-      "hanzi": "走到车站大概十五分钟。",
-      "pinyin": "Zǒu dào chēzhàn dàgài shíwǔ fēnzhōng.",
-      "vi": "Đi bộ đến trạm xe khoảng mười lăm phút.",
-      "th": "เดินไปสถานีประมาณสิบห้านาที"
     },
     {
       "hanzi": "现在走过去要三十分钟。",
@@ -553,37 +301,13 @@
       "th": "หนังเรื่องนี้ยาวสองชั่วโมง"
     },
     {
-      "hanzi": "现在出发，一个小时就到。",
-      "pinyin": "Xiànzài chūfā, yí ge xiǎoshí jiù dào.",
-      "vi": "Đi bây giờ, một tiếng là tới.",
-      "th": "ออกตอนนี้ อีกชั่วโมงเดียวก็ถึง"
-    },
-    {
       "hanzi": "我周末睡了十个小时。",
       "pinyin": "Wǒ zhōumò shuì le shí ge xiǎoshí.",
       "vi": "Cuối tuần tôi ngủ mười tiếng.",
       "th": "วันหยุดฉันนอนสิบชั่วโมง"
-    },
-    {
-      "hanzi": "开会开了半小时，还要一个小时。",
-      "pinyin": "Kāihuì kāi le bàn xiǎoshí, hái yào yí ge xiǎoshí.",
-      "vi": "Họp được nửa tiếng, còn một tiếng nữa.",
-      "th": "ประชุมไปได้ครึ่งชั่วโมง ยังอีกหนึ่งชั่วโมง"
     }
   ],
   "早上": [
-    {
-      "hanzi": "我早上七点出门买早餐。",
-      "pinyin": "Wǒ zǎoshang qī diǎn chūmén mǎi zǎocān.",
-      "vi": "Sáng tôi bảy giờ ra ngoài mua sáng.",
-      "th": "ฉันออกไปซื้ออาหารเช้าตอนเจ็ดโมง"
-    },
-    {
-      "hanzi": "周末早上我想多睡一会儿。",
-      "pinyin": "Zhōumò zǎoshang wǒ xiǎng duō shuì yíhuìr.",
-      "vi": "Sáng cuối tuần tôi muốn ngủ thêm một lát.",
-      "th": "เช้าวันหยุดฉันอยากนอนต่ออีกหน่อย"
-    },
     {
       "hanzi": "我们早上一起去跑步。",
       "pinyin": "Wǒmen zǎoshang yìqǐ qù pǎobù.",
@@ -591,19 +315,13 @@
       "th": "ตอนเช้าเราไปวิ่งด้วยกัน"
     },
     {
-      "hanzi": "从家到公司，早上要一个小时。",
-      "pinyin": "Cóng jiā dào gōngsī, zǎoshang yào yí ge xiǎoshí.",
-      "vi": "Từ nhà đến công ty, buổi sáng mất một tiếng.",
-      "th": "จากบ้านไปบริษัทตอนเช้าใช้เวลาหนึ่งชั่วโมง"
+      "hanzi": "我早上七点出门买早餐。",
+      "pinyin": "Wǒ zǎoshang qī diǎn chūmén mǎi zǎocān.",
+      "vi": "Sáng tôi bảy giờ ra ngoài mua sáng.",
+      "th": "ฉันออกไปซื้ออาหารเช้าตอนเจ็ดโมง"
     }
   ],
   "中午": [
-    {
-      "hanzi": "中午十二点我们一起吃饭。",
-      "pinyin": "Zhōngwǔ shí'èr diǎn wǒmen yìqǐ chīfàn.",
-      "vi": "Mười hai giờ trưa chúng tôi cùng ăn cơm.",
-      "th": "เที่ยงเราทานข้าวด้วยกัน"
-    },
     {
       "hanzi": "周末中午我想在家做饭。",
       "pinyin": "Zhōumò zhōngwǔ wǒ xiǎng zài jiā zuòfàn.",
@@ -615,12 +333,6 @@
       "pinyin": "Zǎoshang tài máng, zhōngwǔ cái xiūxi.",
       "vi": "Sáng bận quá, trưa mới nghỉ.",
       "th": "ตอนเช้ายุ่งมาก เที่ยงถึงได้พัก"
-    },
-    {
-      "hanzi": "现在中午了，去食堂吧。",
-      "pinyin": "Xiànzài zhōngwǔ le, qù shítáng ba.",
-      "vi": "Bây giờ là buổi trưa rồi, đi căng tin nhé.",
-      "th": "ตอนนี้เที่ยงแล้ว ไปโรงอาหารกันเถอะ"
     }
   ],
   "下午": [
@@ -631,22 +343,10 @@
       "th": "บ่ายสามโมงฉันอยากไปธนาคาร"
     },
     {
-      "hanzi": "中午吃饭，下午我想休息一会儿。",
-      "pinyin": "Zhōngwǔ chīfàn, xiàwǔ wǒ xiǎng xiūxi yíhuìr.",
-      "vi": "Trưa ăn cơm, chiều tôi muốn nghỉ một lát.",
-      "th": "เที่ยงทานข้าว บ่ายฉันอยากพักสักครู่"
-    },
-    {
       "hanzi": "我们下午一起去公园。",
       "pinyin": "Wǒmen xiàwǔ yìqǐ qù gōngyuán.",
       "vi": "Chiều chúng tôi cùng đi công viên.",
       "th": "บ่ายเราไปสวนสาธารณะด้วยกัน"
-    },
-    {
-      "hanzi": "早上凉快，下午有点儿热。",
-      "pinyin": "Zǎoshang liángkuai, xiàwǔ yǒudiǎnr rè.",
-      "vi": "Sáng mát, chiều hơi nóng.",
-      "th": "ตอนเช้าอากาศเย็นสบาย บ่ายค่อนข้างร้อน"
     }
   ],
   "晚上": [
@@ -661,27 +361,9 @@
       "pinyin": "Jīntiān xiàwǔ máng, wǎnshang cái huí jiā.",
       "vi": "Chiều nay bận, tối mới về nhà.",
       "th": "บ่ายวันนี้ยุ่ง เย็นถึงได้กลับบ้าน"
-    },
-    {
-      "hanzi": "早上六点起，晚上十一点睡。",
-      "pinyin": "Zǎoshang liù diǎn qǐ, wǎnshang shíyī diǎn shuì.",
-      "vi": "Sáu giờ sáng dậy, mười một giờ tối ngủ.",
-      "th": "ตื่นหกโมงเช้า นอนห้าทุ่ม"
-    },
-    {
-      "hanzi": "现在都晚上了，一起出去走走吧。",
-      "pinyin": "Xiànzài dōu wǎnshang le, yìqǐ chūqu zǒuzou ba.",
-      "vi": "Đã tối rồi, cùng ra ngoài đi dạo nhé.",
-      "th": "ตอนนี้เย็นแล้ว ออกไปเดินเล่นด้วยกันเถอะ"
     }
   ],
   "起床": [
-    {
-      "hanzi": "早上闹钟响了，我七点起床。",
-      "pinyin": "Zǎoshang nàozhōng xiǎng le, wǒ qī diǎn qǐchuáng.",
-      "vi": "Sáng chuông reo, tôi bảy giờ dậy.",
-      "th": "ตอนเช้านาฬิกาปลุกดัง ฉันตื่นเจ็ดโมง"
-    },
     {
       "hanzi": "周末我九点才起床。",
       "pinyin": "Zhōumò wǒ jiǔ diǎn cái qǐchuáng.",
@@ -693,12 +375,6 @@
       "pinyin": "Xiànzài bā diǎn le, nǐ zěnme hái bù qǐchuáng?",
       "vi": "Tám giờ rồi, sao bạn còn chưa dậy?",
       "th": "แปดโมงแล้ว ทำไมคุณยังไม่ตื่น?"
-    },
-    {
-      "hanzi": "晚上睡得晚，早上不想起床。",
-      "pinyin": "Wǎnshang shuì de wǎn, zǎoshang bù xiǎng qǐchuáng.",
-      "vi": "Tối ngủ muộn, sáng không muốn dậy.",
-      "th": "นอนดึก ตอนเช้าไม่อยากตื่น"
     }
   ],
   "睡觉": [
@@ -709,37 +385,13 @@
       "th": "ห้าทุ่มฉันต้องเข้านอนแล้ว"
     },
     {
-      "hanzi": "宝宝下午睡觉，一个小时就醒。",
-      "pinyin": "Bǎobao xiàwǔ shuìjiào, yí ge xiǎoshí jiù xǐng.",
-      "vi": "Bé ngủ chiều, một tiếng là tỉnh.",
-      "th": "เด็กน้อยงีบตอนบ่าย ชั่วโมงเดียวก็ตื่น"
-    },
-    {
       "hanzi": "现在太晚了，快去睡觉吧。",
       "pinyin": "Xiànzài tài wǎn le, kuài qù shuìjiào ba.",
       "vi": "Muộn quá rồi, mau đi ngủ đi.",
       "th": "ดึกมากแล้ว รีบไปนอนเถอะ"
-    },
-    {
-      "hanzi": "我起床以后就不想再睡觉。",
-      "pinyin": "Wǒ qǐchuáng yǐhòu jiù bù xiǎng zài shuìjiào.",
-      "vi": "Dậy rồi thì tôi không muốn ngủ nữa.",
-      "th": "พอตื่นแล้วฉันก็ไม่อยากนอนต่อ"
     }
   ],
   "水": [
-    {
-      "hanzi": "早上起床先喝一杯水。",
-      "pinyin": "Zǎoshang qǐchuáng xiān hē yì bēi shuǐ.",
-      "vi": "Sáng dậy uống một cốc nước trước.",
-      "th": "ตื่นเช้าแล้วดื่มน้ำสักแก้วก่อน"
-    },
-    {
-      "hanzi": "现在口渴了，我要喝水。",
-      "pinyin": "Xiànzài kǒukě le, wǒ yào hē shuǐ.",
-      "vi": "Bây giờ khát, tôi cần uống nước.",
-      "th": "ตอนนี้กระหาย ฉันต้องดื่มน้ำ"
-    },
     {
       "hanzi": "晚上睡觉前少喝水。",
       "pinyin": "Wǎnshang shuìjiào qián shǎo hē shuǐ.",
@@ -747,10 +399,10 @@
       "th": "ก่อนนอนดื่มน้ำให้น้อยหน่อย"
     },
     {
-      "hanzi": "中午太热，多喝点儿水。",
-      "pinyin": "Zhōngwǔ tài rè, duō hē diǎnr shuǐ.",
-      "vi": "Trưa nóng quá, uống thêm một chút nước.",
-      "th": "เที่ยงร้อนมาก ดื่มน้ำเพิ่มอีกหน่อย"
+      "hanzi": "早上起床先喝一杯水。",
+      "pinyin": "Zǎoshang qǐchuáng xiān hē yì bēi shuǐ.",
+      "vi": "Sáng dậy uống một cốc nước trước.",
+      "th": "ตื่นเช้าแล้วดื่มน้ำสักแก้วก่อน"
     }
   ],
   "茶": [
@@ -765,18 +417,6 @@
       "pinyin": "Zhè hú chá yào zài pào sān fēnzhōng.",
       "vi": "Ấm trà này cần hãm thêm ba phút.",
       "th": "กาน้ำชานี้ต้องแช่ต่ออีกสามนาที"
-    },
-    {
-      "hanzi": "下午我想喝茶，不喝咖啡。",
-      "pinyin": "Xiàwǔ wǒ xiǎng hē chá, bù hē kāfēi.",
-      "vi": "Chiều tôi muốn uống trà, không uống cà phê.",
-      "th": "บ่ายฉันอยากดื่มชา ไม่ดื่มกาแฟ"
-    },
-    {
-      "hanzi": "水开了，可以泡茶了。",
-      "pinyin": "Shuǐ kāi le, kěyǐ pào chá le.",
-      "vi": "Nước sôi rồi, pha trà được rồi.",
-      "th": "น้ำเดือดแล้ว ชงชาได้แล้ว"
     }
   ],
   "咖啡": [
@@ -785,18 +425,6 @@
       "pinyin": "Zǎoshang wǒ xíguàn xiān hē kāfēi.",
       "vi": "Sáng tôi quen uống cà phê trước.",
       "th": "ตอนเช้าฉันดื่มกาแฟก่อนเป็นนิสัย"
-    },
-    {
-      "hanzi": "咖啡凉了，加热一分钟吧。",
-      "pinyin": "Kāfēi liáng le, jiārè yì fēnzhōng ba.",
-      "vi": "Cà phê nguội rồi, hâm một phút nhé.",
-      "th": "กาแฟเย็นแล้ว เอาไปอุ่นหนึ่งนาทีเถอะ"
-    },
-    {
-      "hanzi": "下午我喝茶，他也喝咖啡。",
-      "pinyin": "Xiàwǔ wǒ hē chá, tā yě hē kāfēi.",
-      "vi": "Chiều tôi uống trà, anh ấy uống cà phê.",
-      "th": "บ่ายฉันดื่มชา เขาก็ดื่มกาแฟ"
     },
     {
       "hanzi": "晚上喝咖啡会睡不着。",
@@ -817,18 +445,6 @@
       "pinyin": "Zǎoshang nǐ hē chá háishi hē kāfēi?",
       "vi": "Sáng bạn uống trà hay cà phê?",
       "th": "ตอนเช้าคุณดื่มชาหรือกาแฟ?"
-    },
-    {
-      "hanzi": "晚上睡觉前别喝太多水。",
-      "pinyin": "Wǎnshang shuìjiào qián bié hē tài duō shuǐ.",
-      "vi": "Trước khi ngủ tối đừng uống quá nhiều nước.",
-      "th": "ก่อนนอนอย่าดื่มน้ำมากเกินไป"
-    },
-    {
-      "hanzi": "中午太渴，我一下子喝了两杯。",
-      "pinyin": "Zhōngwǔ tài kě, wǒ yíxiàzi hē le liǎng bēi.",
-      "vi": "Trưa khát quá, tôi uống một mạch hai cốc.",
-      "th": "เที่ยงกระหายมาก ฉันดื่มรวดเดียวสองแก้ว"
     }
   ],
   "杯": [
@@ -839,31 +455,13 @@
       "th": "ขอน้ำร้อนหนึ่งแก้ว"
     },
     {
-      "hanzi": "早上喝一杯咖啡就清醒了。",
-      "pinyin": "Zǎoshang hē yì bēi kāfēi jiù qīngxǐng le.",
-      "vi": "Sáng uống một ly cà phê là tỉnh.",
-      "th": "เช้าดื่มกาแฟหนึ่งแก้วก็สดชื่น"
-    },
-    {
       "hanzi": "这杯茶再泡两分钟。",
       "pinyin": "Zhè bēi chá zài pào liǎng fēnzhōng.",
       "vi": "Tách trà này hãm thêm hai phút.",
       "th": "ชาถ้วยนี้แช่ต่ออีกสองนาที"
-    },
-    {
-      "hanzi": "晚上他喝了三杯水。",
-      "pinyin": "Wǎnshang tā hē le sān bēi shuǐ.",
-      "vi": "Tối anh ấy uống ba cốc nước.",
-      "th": "ตอนกลางคืนเขาดื่มน้ำไปสามแก้ว"
     }
   ],
   "要": [
-    {
-      "hanzi": "我要一杯茶，不要咖啡。",
-      "pinyin": "Wǒ yào yì bēi chá, bú yào kāfēi.",
-      "vi": "Tôi lấy một tách trà, không lấy cà phê.",
-      "th": "ฉันขอชาหนึ่งถ้วย ไม่เอากาแฟ"
-    },
     {
       "hanzi": "早上要多喝水。",
       "pinyin": "Zǎoshang yào duō hē shuǐ.",
@@ -875,21 +473,9 @@
       "pinyin": "Nǐ yào děng yí ge xiǎoshí, háishi xiànzài zǒu?",
       "vi": "Bạn muốn đợi một tiếng, hay đi ngay?",
       "th": "คุณจะรอหนึ่งชั่วโมง หรือไปตอนนี้เลย?"
-    },
-    {
-      "hanzi": "晚上我要早点睡觉。",
-      "pinyin": "Wǎnshang wǒ yào zǎodiǎn shuìjiào.",
-      "vi": "Tối tôi muốn ngủ sớm.",
-      "th": "คืนนี้ฉันอยากนอนเร็วหน่อย"
     }
   ],
   "苹果": [
-    {
-      "hanzi": "早上我吃了一个苹果。",
-      "pinyin": "Zǎoshang wǒ chī le yí ge píngguǒ.",
-      "vi": "Sáng tôi ăn một quả táo.",
-      "th": "เมื่อเช้าฉันกินแอปเปิลหนึ่งผล"
-    },
     {
       "hanzi": "这个苹果要洗一洗。",
       "pinyin": "Zhège píngguǒ yào xǐ yi xǐ.",
@@ -897,25 +483,13 @@
       "th": "แอปเปิลลูกนี้ต้องล้างก่อน"
     },
     {
-      "hanzi": "下午休息的时候，我吃了个苹果。",
-      "pinyin": "Xiàwǔ xiūxi de shíhou, wǒ chī le ge píngguǒ.",
-      "vi": "Lúc nghỉ chiều, tôi ăn một quả táo.",
-      "th": "ตอนพักบ่ายฉันกินแอปเปิลหนึ่งผล"
-    },
-    {
-      "hanzi": "我要两个苹果，再要一杯水。",
-      "pinyin": "Wǒ yào liǎng ge píngguǒ, zài yào yì bēi shuǐ.",
-      "vi": "Tôi lấy hai quả táo, rồi thêm một cốc nước.",
-      "th": "ฉันขอแอปเปิลสองผล แล้วขอน้ำอีกแก้ว"
+      "hanzi": "早上我吃了一个苹果。",
+      "pinyin": "Zǎoshang wǒ chī le yí ge píngguǒ.",
+      "vi": "Sáng tôi ăn một quả táo.",
+      "th": "เมื่อเช้าฉันกินแอปเปิลหนึ่งผล"
     }
   ],
   "水果": [
-    {
-      "hanzi": "中午吃点儿水果，不那么困。",
-      "pinyin": "Zhōngwǔ chī diǎnr shuǐguǒ, bú nàme kùn.",
-      "vi": "Trưa ăn chút hoa quả thì đỡ buồn ngủ.",
-      "th": "เที่ยงกินผลไม้หน่อย จะได้ไม่ง่วงมาก"
-    },
     {
       "hanzi": "苹果是孩子最爱的水果。",
       "pinyin": "Píngguǒ shì háizi zuì ài de shuǐguǒ.",
@@ -927,12 +501,6 @@
       "pinyin": "Wǎnshang wǒ zhǐ chī le yì xiǎo pán shuǐguǒ.",
       "vi": "Tối tôi chỉ ăn một đĩa hoa quả nhỏ.",
       "th": "เมื่อคืนฉันกินผลไม้แค่จานเล็ก"
-    },
-    {
-      "hanzi": "我要水果，也要一杯热茶。",
-      "pinyin": "Wǒ yào shuǐguǒ, yě yào yì bēi rè chá.",
-      "vi": "Tôi lấy hoa quả, và một tách trà nóng.",
-      "th": "ฉันขอผลไม้ด้วย และขอชาร้อนหนึ่งถ้วย"
     }
   ],
   "香蕉": [
@@ -947,70 +515,34 @@
       "pinyin": "Xiāngjiāo hé píngguǒ dōu suàn shuǐguǒ.",
       "vi": "Chuối và táo đều là hoa quả.",
       "th": "กล้วยกับแอปเปิลเป็นผลไม้ทั้งคู่"
-    },
-    {
-      "hanzi": "下午有点儿饿，我吃了根香蕉。",
-      "pinyin": "Xiàwǔ yǒudiǎnr è, wǒ chī le gēn xiāngjiāo.",
-      "vi": "Chiều hơi đói, tôi ăn một quả chuối.",
-      "th": "บ่ายหิวนิดหน่อย ฉันกินกล้วยหนึ่งลูก"
-    },
-    {
-      "hanzi": "晚上看电视，我剥了根香蕉。",
-      "pinyin": "Wǎnshang kàn diànshì, wǒ bāo le gēn xiāngjiāo.",
-      "vi": "Tối xem tivi, tôi bóc một quả chuối.",
-      "th": "ตอนกลางคืนดูทีวี ฉันปอกกล้วยหนึ่งลูก"
     }
   ],
   "西瓜": [
     {
-      "hanzi": "这盘水果里有西瓜和苹果。",
-      "pinyin": "Zhè pán shuǐguǒ lǐ yǒu xīguā hé píngguǒ.",
-      "vi": "Đĩa hoa quả này có dưa hấu và táo.",
-      "th": "จานผลไม้ใบนี้มีแตงโมกับแอปเปิล"
+      "hanzi": "我要西瓜，不要香蕉。",
+      "pinyin": "Wǒ yào xīguā, bú yào xiāngjiāo.",
+      "vi": "Tôi lấy dưa hấu, không lấy chuối.",
+      "th": "ฉันขอแตงโม ไม่เอากล้วย"
     },
     {
       "hanzi": "这块西瓜很甜，你要不要尝一口？",
       "pinyin": "Zhè kuài xīguā hěn tián, nǐ yào bu yào cháng yì kǒu?",
       "vi": "Miếng dưa này ngọt lắm, bạn nếm một miếng không?",
       "th": "แตงโมชิ้นนี้หวานมาก จะชิมสักคำไหม?"
-    },
-    {
-      "hanzi": "西瓜放冰箱，晚上吃更凉快。",
-      "pinyin": "Xīguā fàng bīngxiāng, wǎnshang chī gèng liángkuai.",
-      "vi": "Để dưa vào tủ lạnh, tối ăn mát hơn.",
-      "th": "เอาแตงโมไว้ตู้เย็น กินตอนกลางคืนจะเย็นกว่า"
-    },
-    {
-      "hanzi": "我要西瓜，不要香蕉。",
-      "pinyin": "Wǒ yào xīguā, bú yào xiāngjiāo.",
-      "vi": "Tôi lấy dưa hấu, không lấy chuối.",
-      "th": "ฉันขอแตงโม ไม่เอากล้วย"
     }
   ],
   "买": [
     {
-      "hanzi": "我去市场买了几个苹果。",
-      "pinyin": "Wǒ qù shìchǎng mǎi le jǐ ge píngguǒ.",
-      "vi": "Tôi ra chợ mua mấy quả táo.",
-      "th": "ฉันไปตลาดซื้อแอปเปิลมาหลายลูก"
+      "hanzi": "我想买一杯咖啡带走。",
+      "pinyin": "Wǒ xiǎng mǎi yì bēi kāfēi dài zǒu.",
+      "vi": "Tôi muốn mua một ly cà phê mang đi.",
+      "th": "ฉันอยากซื้อกาแฟหนึ่งแก้วใส่กลับ"
     },
     {
       "hanzi": "你要买香蕉还是买西瓜？",
       "pinyin": "Nǐ yào mǎi xiāngjiāo háishi mǎi xīguā?",
       "vi": "Bạn mua chuối hay mua dưa hấu?",
       "th": "คุณจะซื้อกล้วยหรือแตงโม?"
-    },
-    {
-      "hanzi": "早上买的水果还很新鲜。",
-      "pinyin": "Zǎoshang mǎi de shuǐguǒ hái hěn xīnxiān.",
-      "vi": "Hoa quả mua buổi sáng vẫn còn tươi.",
-      "th": "ผลไม้ที่ซื้อตอนเช้ายังสดอยู่"
-    },
-    {
-      "hanzi": "我想买一杯咖啡带走。",
-      "pinyin": "Wǒ xiǎng mǎi yì bēi kāfēi dài zǒu.",
-      "vi": "Tôi muốn mua một ly cà phê mang đi.",
-      "th": "ฉันอยากซื้อกาแฟหนึ่งแก้วใส่กลับ"
     }
   ]
 }

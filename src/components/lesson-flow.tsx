@@ -22,7 +22,6 @@ type Step =
   | { type: "word"; word: CourseWord }
   | { type: "example"; word: CourseWord; line: CourseLine }
   | { type: "exercise"; exercise: Exercise }
-  | { type: "listen-write"; word: CourseWord }
   | { type: "summary" };
 
 function cardOf(word: CourseWord, code: string): MemoryCard {
@@ -36,11 +35,12 @@ function buildSteps(words: CourseWord[]): Step[] {
     const lines = word.examples?.length ? word.examples : [];
     for (const line of lines) steps.push({ type: "example", word, line });
   }
+  const focus = words[0];
+  if (focus) {
+    const options = [focus.meaning, ...words.filter((item) => item.id !== focus.id).slice(0, 2).map((item) => item.meaning)].slice(0, 3);
+    steps.push({ type: "exercise", exercise: { id: `m-${focus.id}`, kind: "meaning", word: focus, options: shuffle(options, focus.id) } });
+  }
   const pool = words.filter((word) => word.image);
-  words.slice(0, 3).forEach((word, index) => {
-    const options = [word.meaning, ...words.filter((item) => item.id !== word.id).slice(index, index + 2).map((item) => item.meaning)].slice(0, 3);
-    steps.push({ type: "exercise", exercise: { id: `m-${word.id}`, kind: "meaning", word, options: shuffle(options, word.id) } });
-  });
   if (pool.length >= 4) {
     steps.push({ type: "exercise", exercise: { id: "pic", kind: "picture", word: pool[0], options: shuffle(pool.slice(0, 4), "pic") } });
     steps.push({ type: "exercise", exercise: { id: "match", kind: "match", pairs: pool.slice(0, 4) } });
@@ -49,26 +49,18 @@ function buildSteps(words: CourseWord[]): Step[] {
   const blank = words.find((word) => word.examples?.[0]);
   if (blank?.examples?.[0]) {
     const sentence = blank.examples[0].hanzi.replace(blank.hanzi, "____");
-    const chips = shuffle([blank.hanzi, ...words.filter((item) => item.id !== blank.id).slice(0, 3).map((item) => item.hanzi)], "blank");
+    const chips = shuffle([blank.hanzi, ...words.filter((item) => item.id !== blank.id).slice(0, 3).map((item) => item.hanzi)], "blank").slice(0, 4);
     steps.push({ type: "exercise", exercise: { id: "blank", kind: "blank", sentence, image: blank.image, answer: blank.hanzi, chips } });
   }
-  const recycled = words.flatMap((word) => (word.examples ?? []).filter((line) => line.recycle?.length).map((line) => ({ word, line })))[0];
-  if (recycled) {
-    const old = recycled.line.recycle![0].hanzi;
-    const sentence = recycled.line.hanzi.replace(old, "____");
-    const chips = shuffle([old, ...words.slice(0, 3).map((item) => item.hanzi).filter((item) => item !== old)], "old");
-    steps.push({ type: "exercise", exercise: { id: "old-blank", kind: "blank", sentence, image: recycled.word.image, answer: old, chips: chips.slice(0, 4) } });
-  }
-  const lines = words.flatMap((word) => word.examples ?? []);
-  const question = lines.find((line) => line.hanzi.includes("？") || line.hanzi.includes("吗"));
+  const lines = words.flatMap((word) => (word.examples ?? []).map((line) => ({ word, line })));
+  const question = lines.find((item) => item.line.hanzi.includes("？") || item.line.hanzi.includes("吗"));
   if (question) {
-    const replies = lines.map((line) => line.hanzi).filter((line) => line !== question.hanzi && line.length > 2);
-    const recycled = lines.find((line) => line.recycle?.length && line.hanzi !== question.hanzi);
-    const answer = recycled?.hanzi ?? replies[0] ?? "好的。";
-    const options = shuffle([answer, ...replies.filter((line) => line !== answer)], "reply").slice(0, 3);
-    steps.push({ type: "exercise", exercise: { id: "reply", kind: "reply", prompt: question.hanzi, options, answer } });
+    const answer = lines.find((item) => item.word.id === question.word.id && item.line.hanzi !== question.line.hanzi)?.line.hanzi
+      ?? lines.find((item) => item.line.hanzi !== question.line.hanzi)?.line.hanzi
+      ?? "好的。";
+    const options = shuffle([answer, ...lines.map((item) => item.line.hanzi).filter((line) => line !== answer && line !== question.line.hanzi)], "reply").slice(0, 3);
+    steps.push({ type: "exercise", exercise: { id: "reply", kind: "reply", prompt: question.line.hanzi, options, answer } });
   }
-  words.slice(0, 2).forEach((word) => steps.push({ type: "listen-write", word }));
   steps.push({ type: "summary" });
   return steps;
 }
@@ -109,7 +101,6 @@ export function LessonFlow() {
   const [picked, setPicked] = useState<string | null>(null);
   const [matched, setMatched] = useState<string[]>([]);
   const [leftPick, setLeftPick] = useState<string | null>(null);
-  const [typed, setTyped] = useState("");
   const [marks, setMarks] = useState<CharMark[] | null>(null);
   const [note, setNote] = useState("");
   const [weak, setWeak] = useState<string[]>([]);
@@ -141,7 +132,6 @@ export function LessonFlow() {
     setPicked(null);
     setMatched([]);
     setLeftPick(null);
-    setTyped("");
     setMarks(null);
     setNote("");
     setHint("");
@@ -186,14 +176,6 @@ export function LessonFlow() {
         {step.type === "word" ? <WordCard word={step.word} showPinyin={showPinyin} showMeaning={showMeaning} marks={marks} note={note} onSpeak={(rate) => speakChinese(step.word.hanzi, progress.muted, rate)} onMic={() => void grade(step.word.hanzi, step.word)} /> : null}
         {step.type === "example" ? <ExampleCard word={step.word} line={step.line} showPinyin={showPinyin} showMeaning={showMeaning} hint={hint} onHint={setHint} onSpeak={(rate) => speakChinese(step.line.hanzi, progress.muted, rate)} onMic={() => void grade(step.line.hanzi, step.word)} /> : null}
         {step.type === "exercise" ? <ExerciseCard exercise={step.exercise} showPinyin={showPinyin} picked={picked} matched={matched} leftPick={leftPick} onPick={setPicked} onLeft={setLeftPick} onMatch={setMatched} onSpeak={() => speakChinese(step.exercise.kind === "listen-picture" || step.exercise.kind === "picture" ? step.exercise.word.hanzi : step.exercise.kind === "reply" ? step.exercise.prompt : "", progress.muted)} onAnswer={(ok, answer) => answerExercise(ok, answer, "word" in step.exercise ? step.exercise.word : undefined)} locked={Boolean(sheet)} /> : null}
-        {step.type === "listen-write" ? (
-          <div className="card px-4 py-6 text-center">
-            <p className="text-sm font-extrabold text-[#c98412]">{text("Nghe rồi viết")}</p>
-            <button type="button" className="mt-3 rounded-full bg-white px-4 py-2 font-extrabold" onClick={() => speakChinese(step.word.hanzi, progress.muted)}>{text("Nghe")}</button>
-            <input value={typed} onChange={(event) => setTyped(event.target.value)} placeholder={text("Gõ từ bạn vừa nghe")} className="mt-4 h-12 w-full rounded-2xl border border-line px-3 text-center text-xl" />
-            <button type="button" className="mt-3 rounded-full bg-cinnabar px-4 py-2 font-extrabold text-white" onClick={() => answerExercise(typed.trim() === step.word.hanzi, step.word.hanzi, step.word)}>{text("Tiếp tục")}</button>
-          </div>
-        ) : null}
         {step.type === "summary" ? (
           <div className="card px-4 py-6 text-center">
             <p className="text-lg font-extrabold">{text("Từ còn yếu")}</p>
@@ -201,7 +183,7 @@ export function LessonFlow() {
             <Link href={`/bai/hoc/?id=${lesson.id}`} className="mt-4 inline-flex h-12 items-center rounded-full bg-cinnabar px-5 font-extrabold text-white">{text("Về bài học")}</Link>
           </div>
         ) : null}
-        {step.type !== "exercise" && step.type !== "listen-write" && step.type !== "summary" ? <button type="button" className="mt-4 h-12 w-full rounded-full bg-cinnabar font-extrabold text-white" onClick={next}>{text("Tiếp tục")}</button> : null}
+        {step.type !== "exercise" && step.type !== "summary" ? <button type="button" className="mt-4 h-12 w-full rounded-full bg-cinnabar font-extrabold text-white" onClick={next}>{text("Tiếp tục")}</button> : null}
       </div>
       {sheet ? (
         <div className={`fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 text-white ${sheet.ok ? "bg-jade" : "bg-cinnabar"}`}>
@@ -383,7 +365,7 @@ function ExerciseCard(props: {
 }
 
 function wordOf(step: Step) {
-  if (step.type === "word" || step.type === "example" || step.type === "listen-write") return step.word;
+  if (step.type === "word" || step.type === "example") return step.word;
   if (step.type === "exercise" && (step.exercise.kind === "meaning" || step.exercise.kind === "picture" || step.exercise.kind === "listen-picture")) return step.exercise.word;
   return undefined;
 }

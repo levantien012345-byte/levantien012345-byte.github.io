@@ -2,7 +2,7 @@
 
 Ứng dụng web cho người Việt mới học tiếng Trung phổ thông. Mở bằng Safari trên iPhone, rồi Thêm vào Màn hình chính.
 
-Mỗi từ mới mở bằng thẻ (hình, phiên âm, nghĩa, nghe thường và chậm, mic, viết, lưu). Tiếp theo là bốn câu ví dụ đời thường, từ mới tô cam, từ cũ gạch chấm — chạm để xem “Từ đã học · bài X”. Rồi bài tập chọn nghĩa, chọn tranh, ghép hình, điền từ (kể cả từ cũ trong câu mới) và chọn câu trả lời. Sai thì hiện đáp án và xếp lại cuối bài. Sao lưu vào sổ tay. Từ sai vào ôn tập sau 1, 3 và 7 ngày.
+Mỗi từ mới mở bằng thẻ (hình, từ loại, nghĩa, nghe thường và chậm, mic, viết, lưu). Tiếp theo là một hoặc hai câu ngắn: từ mới tô cam, từ đã học gạch chấm — chạm để xem “Từ đã học · bài X”. Rồi bài tập chọn nghĩa, chọn tranh, ghép từ với hình, nghe rồi chọn tranh, điền từ, chọn câu trả lời. Sai thì hiện đáp án và xếp lại cuối bài. Từ sai vào ôn tập sau 1, 3 và 7 ngày. Sao lưu vào sổ tay.
 
 Bảy cấp. Cấp 1 có bài mở đầu về pinyin, thanh và nét, rồi 24 bài, 150 từ. Cấp 1 đã có câu ví dụ cho từng từ. Cấp 2–7 vẫn học bằng thẻ và bài tập; câu ví dụ riêng sẽ thêm theo từng cấp. Cấp 2 có 24 bài, 300 từ. Cấp 3 có 24 bài, 600 từ. Cấp 4 có 24 bài, 1.200 từ. Cấp 5 đủ 24 bài, 2.000 từ. Cấp 6 đủ 24 bài, 3.000 từ. Cấp 7 đủ 24 bài, 5.000 từ. Lần đầu mở app chọn tiếng Việt hoặc tiếng Thái. Lựa chọn nằm trong `localStorage` và đổi lại ở màn Cá nhân. Chuỗi giao diện nằm trong `src/i18n/`. Nghĩa từ, câu, bài khóa và đáp án quiz có cả tiếng Việt và tiếng Thái trong JSON từng cấp. Thêm ngôn ngữ sau bằng cách thêm một mã vào `LOCALES`, một bảng chuỗi, và một trường trong `Gloss`. Hán tự và pinyin đối chiếu danh sách MIT ghi trong `DATA.md`.
 

@@ -1,43 +1,19 @@
 {
   "斤": [
     {
-      "hanzi": "妈妈要买两斤香蕉。",
-      "pinyin": "Māma yào mǎi liǎng jīn xiāngjiāo.",
-      "vi": "Mẹ muốn mua hai cân chuối.",
-      "th": "แม่จะซื้อกล้วยสองชั่ง"
-    },
-    {
       "hanzi": "这个西瓜有六斤。",
       "pinyin": "Zhège xīguā yǒu liù jīn.",
       "vi": "Quả dưa hấu này nặng sáu cân.",
       "th": "แตงโมลูกนี้หนักหกชั่ง"
     },
     {
-      "hanzi": "我下午去买三斤苹果。",
-      "pinyin": "Wǒ xiàwǔ qù mǎi sān jīn píngguǒ.",
-      "vi": "Chiều tôi đi mua ba cân táo.",
-      "th": "ตอนบ่ายฉันไปซื้อแอปเปิลสามชั่ง"
-    },
-    {
-      "hanzi": "你喝咖啡，我买一斤水果。",
-      "pinyin": "Nǐ hē kāfēi, wǒ mǎi yì jīn shuǐguǒ.",
-      "vi": "Bạn uống cà phê, tôi mua một cân hoa quả.",
-      "th": "คุณดื่มกาแฟ ฉันซื้อผลไม้หนึ่งชั่ง"
+      "hanzi": "妈妈要买两斤香蕉。",
+      "pinyin": "Māma yào mǎi liǎng jīn xiāngjiāo.",
+      "vi": "Mẹ muốn mua hai cân chuối.",
+      "th": "แม่จะซื้อกล้วยสองชั่ง"
     }
   ],
   "在": [
-    {
-      "hanzi": "苹果在桌子上。",
-      "pinyin": "Píngguǒ zài zhuōzi shàng.",
-      "vi": "Táo ở trên bàn.",
-      "th": "แอปเปิลอยู่บนโต๊ะ"
-    },
-    {
-      "hanzi": "我们在家喝茶。",
-      "pinyin": "Wǒmen zài jiā hē chá.",
-      "vi": "Chúng tôi uống trà ở nhà.",
-      "th": "พวกเราดื่มชาที่บ้าน"
-    },
     {
       "hanzi": "水在杯子里。",
       "pinyin": "Shuǐ zài bēizi lǐ.",
@@ -59,22 +35,10 @@
       "th": "ถ้วยชาอยู่บนโต๊ะ"
     },
     {
-      "hanzi": "两斤苹果在桌子上。",
-      "pinyin": "Liǎng jīn píngguǒ zài zhuōzi shàng.",
-      "vi": "Hai cân táo ở trên bàn.",
-      "th": "แอปเปิลสองชั่งอยู่บนโต๊ะ"
-    },
-    {
       "hanzi": "我在楼上喝茶。",
       "pinyin": "Wǒ zài lóushàng hē chá.",
       "vi": "Tôi uống trà ở trên lầu.",
       "th": "ฉันดื่มชาที่ชั้นบน"
-    },
-    {
-      "hanzi": "你要的咖啡在桌子上。",
-      "pinyin": "Nǐ yào de kāfēi zài zhuōzi shàng.",
-      "vi": "Cà phê bạn gọi ở trên bàn.",
-      "th": "กาแฟที่คุณสั่งอยู่บนโต๊ะ"
     }
   ],
   "下": [
@@ -89,18 +53,6 @@
       "pinyin": "Yǐzi xià yǒu yí ge píngguǒ.",
       "vi": "Dưới ghế có một quả táo.",
       "th": "ใต้เก้าอี้มีแอปเปิลหนึ่งลูก"
-    },
-    {
-      "hanzi": "弟弟在桌子下吃香蕉。",
-      "pinyin": "Dìdi zài zhuōzi xià chī xiāngjiāo.",
-      "vi": "Em trai ăn chuối dưới bàn.",
-      "th": "น้องชายกินกล้วยอยู่ใต้โต๊ะ"
-    },
-    {
-      "hanzi": "你要的咖啡在楼下。",
-      "pinyin": "Nǐ yào de kāfēi zài lóuxià.",
-      "vi": "Cà phê bạn gọi ở dưới lầu.",
-      "th": "กาแฟที่คุณสั่งอยู่ชั้นล่าง"
     }
   ],
   "里": [
@@ -115,18 +67,6 @@
       "pinyin": "Píngguǒ zài bāo lǐ.",
       "vi": "Táo ở trong túi.",
       "th": "แอปเปิลอยู่ในกระเป๋า"
-    },
-    {
-      "hanzi": "两斤香蕉在箱子里。",
-      "pinyin": "Liǎng jīn xiāngjiāo zài xiāngzi lǐ.",
-      "vi": "Hai cân chuối ở trong thùng.",
-      "th": "กล้วยสองชั่งอยู่ในกล่อง"
-    },
-    {
-      "hanzi": "我想在家里喝咖啡。",
-      "pinyin": "Wǒ xiǎng zài jiā lǐ hē kāfēi.",
-      "vi": "Tôi muốn uống cà phê ở nhà.",
-      "th": "ฉันอยากดื่มกาแฟที่บ้าน"
     }
   ],
   "前面": [
@@ -141,18 +81,6 @@
       "pinyin": "Píngguǒ zài bēizi qiánmiàn.",
       "vi": "Táo ở phía trước cốc.",
       "th": "แอปเปิลอยู่ข้างหน้าแก้ว"
-    },
-    {
-      "hanzi": "你要的香蕉在前面。",
-      "pinyin": "Nǐ yào de xiāngjiāo zài qiánmiàn.",
-      "vi": "Chuối bạn muốn ở phía trước.",
-      "th": "กล้วยที่คุณอยากได้อยู่ข้างหน้า"
-    },
-    {
-      "hanzi": "西瓜在水果店前面。",
-      "pinyin": "Xīguā zài shuǐguǒdiàn qiánmiàn.",
-      "vi": "Dưa hấu ở phía trước cửa hàng hoa quả.",
-      "th": "แตงโมอยู่ข้างหน้าร้านผลไม้"
     }
   ],
   "后面": [
@@ -167,18 +95,6 @@
       "pinyin": "Píngguǒ zài xiāngjiāo hòumiàn.",
       "vi": "Táo ở phía sau chuối.",
       "th": "แอปเปิลอยู่ข้างหลังกล้วย"
-    },
-    {
-      "hanzi": "我要坐在你后面。",
-      "pinyin": "Wǒ yào zuò zài nǐ hòumiàn.",
-      "vi": "Tôi muốn ngồi phía sau bạn.",
-      "th": "ฉันอยากนั่งข้างหลังคุณ"
-    },
-    {
-      "hanzi": "你要的西瓜在后面。",
-      "pinyin": "Nǐ yào de xīguā zài hòumiàn.",
-      "vi": "Dưa hấu bạn muốn ở phía sau.",
-      "th": "แตงโมที่คุณอยากได้อยู่ข้างหลัง"
     }
   ],
   "旁边": [
@@ -193,33 +109,9 @@
       "pinyin": "Bēizi zài píngguǒ pángbiān.",
       "vi": "Cốc ở bên cạnh táo.",
       "th": "แก้วอยู่ข้างๆ แอปเปิล"
-    },
-    {
-      "hanzi": "香蕉在西瓜旁边。",
-      "pinyin": "Xiāngjiāo zài xīguā pángbiān.",
-      "vi": "Chuối ở bên cạnh dưa hấu.",
-      "th": "กล้วยอยู่ข้างๆ แตงโม"
-    },
-    {
-      "hanzi": "我在水果店旁边等你。",
-      "pinyin": "Wǒ zài shuǐguǒdiàn pángbiān děng nǐ.",
-      "vi": "Tôi đợi bạn bên cạnh cửa hàng hoa quả.",
-      "th": "ฉันรอคุณอยู่ข้างๆ ร้านผลไม้"
     }
   ],
   "狗": [
-    {
-      "hanzi": "狗在桌子下面。",
-      "pinyin": "Gǒu zài zhuōzi xiàmiàn.",
-      "vi": "Chó ở dưới bàn.",
-      "th": "สุนัขอยู่ใต้โต๊ะ"
-    },
-    {
-      "hanzi": "我家的狗喜欢香蕉。",
-      "pinyin": "Wǒ jiā de gǒu xǐhuan xiāngjiāo.",
-      "vi": "Chó nhà tôi thích chuối.",
-      "th": "สุนัขที่บ้านฉันชอบกล้วย"
-    },
     {
       "hanzi": "狗在门后面。",
       "pinyin": "Gǒu zài mén hòumiàn.",
@@ -227,25 +119,13 @@
       "th": "สุนัขอยู่ข้างหลังประตู"
     },
     {
-      "hanzi": "前面有一只大狗。",
-      "pinyin": "Qiánmiàn yǒu yì zhī dà gǒu.",
-      "vi": "Phía trước có một con chó to.",
-      "th": "ข้างหน้ามีสุนัขตัวใหญ่หนึ่งตัว"
+      "hanzi": "狗在桌子下面。",
+      "pinyin": "Gǒu zài zhuōzi xiàmiàn.",
+      "vi": "Chó ở dưới bàn.",
+      "th": "สุนัขอยู่ใต้โต๊ะ"
     }
   ],
   "猫": [
-    {
-      "hanzi": "猫在椅子上睡觉。",
-      "pinyin": "Māo zài yǐzi shàng shuìjiào.",
-      "vi": "Mèo ngủ trên ghế.",
-      "th": "แมวนอนบนเก้าอี้"
-    },
-    {
-      "hanzi": "狗和猫都在家里。",
-      "pinyin": "Gǒu hé māo dōu zài jiā lǐ.",
-      "vi": "Chó và mèo đều ở trong nhà.",
-      "th": "สุนัขและแมวอยู่ในบ้านทั้งคู่"
-    },
     {
       "hanzi": "猫在狗的旁边。",
       "pinyin": "Māo zài gǒu de pángbiān.",
@@ -253,10 +133,10 @@
       "th": "แมวอยู่ข้างๆ สุนัข"
     },
     {
-      "hanzi": "这只猫不吃西瓜。",
-      "pinyin": "Zhè zhī māo bù chī xīguā.",
-      "vi": "Con mèo này không ăn dưa hấu.",
-      "th": "แมวตัวนี้ไม่กินแตงโม"
+      "hanzi": "猫在椅子上睡觉。",
+      "pinyin": "Māo zài yǐzi shàng shuìjiào.",
+      "vi": "Mèo ngủ trên ghế.",
+      "th": "แมวนอนบนเก้าอี้"
     }
   ],
   "只": [
@@ -267,18 +147,6 @@
       "th": "ฉันมีแมวหนึ่งตัว"
     },
     {
-      "hanzi": "前面有两只狗。",
-      "pinyin": "Qiánmiàn yǒu liǎng zhī gǒu.",
-      "vi": "Phía trước có hai con chó.",
-      "th": "ข้างหน้ามีสุนัขสองตัว"
-    },
-    {
-      "hanzi": "那只猫在桌子下。",
-      "pinyin": "Nà zhī māo zài zhuōzi xià.",
-      "vi": "Con mèo kia ở dưới bàn.",
-      "th": "แมวตัวนั้นอยู่ใต้โต๊ะ"
-    },
-    {
       "hanzi": "你家有几只狗？",
       "pinyin": "Nǐ jiā yǒu jǐ zhī gǒu?",
       "vi": "Nhà bạn có mấy con chó?",
@@ -286,12 +154,6 @@
     }
   ],
   "可爱": [
-    {
-      "hanzi": "妹妹有一只可爱的小猫。",
-      "pinyin": "Mèimei yǒu yì zhī kě'ài de xiǎo māo.",
-      "vi": "Em gái có một con mèo nhỏ đáng yêu.",
-      "th": "น้องสาวมีแมวตัวน้อยน่ารักหนึ่งตัว"
-    },
     {
       "hanzi": "你家的狗真可爱。",
       "pinyin": "Nǐ jiā de gǒu zhēn kě'ài.",
@@ -303,12 +165,6 @@
       "pinyin": "Pángbiān nà zhī māo yě hěn kě'ài.",
       "vi": "Con mèo bên cạnh cũng rất đáng yêu.",
       "th": "แมวตัวข้างๆ ก็น่ารักมาก"
-    },
-    {
-      "hanzi": "这么可爱的狗，我想买。",
-      "pinyin": "Zhème kě'ài de gǒu, wǒ xiǎng mǎi.",
-      "vi": "Chó đáng yêu thế này, tôi muốn mua.",
-      "th": "สุนัขน่ารักขนาดนี้ ฉันอยากซื้อ"
     }
   ],
   "小": [
@@ -319,31 +175,13 @@
       "th": "สุนัขตัวน้อยตัวนี้น่ารักมาก"
     },
     {
-      "hanzi": "小猫在椅子下睡觉。",
-      "pinyin": "Xiǎo māo zài yǐzi xià shuìjiào.",
-      "vi": "Mèo nhỏ ngủ dưới ghế.",
-      "th": "แมวน้อยนอนอยู่ใต้เก้าอี้"
-    },
-    {
       "hanzi": "我要一个小杯子。",
       "pinyin": "Wǒ yào yí ge xiǎo bēizi.",
       "vi": "Tôi muốn một cái cốc nhỏ.",
       "th": "ฉันอยากได้แก้วใบเล็กหนึ่งใบ"
-    },
-    {
-      "hanzi": "这个小西瓜有两斤。",
-      "pinyin": "Zhège xiǎo xīguā yǒu liǎng jīn.",
-      "vi": "Quả dưa hấu nhỏ này nặng hai cân.",
-      "th": "แตงโมลูกเล็กนี้หนักสองชั่ง"
     }
   ],
   "喜欢": [
-    {
-      "hanzi": "我喜欢这只小狗。",
-      "pinyin": "Wǒ xǐhuan zhè zhī xiǎo gǒu.",
-      "vi": "Tôi thích con chó nhỏ này.",
-      "th": "ฉันชอบสุนัขตัวน้อยตัวนี้"
-    },
     {
       "hanzi": "她不喜欢大猫。",
       "pinyin": "Tā bù xǐhuan dà māo.",
@@ -355,12 +193,6 @@
       "pinyin": "Nǐ xǐhuan zài jiā hē chá ma?",
       "vi": "Bạn có thích uống trà ở nhà không?",
       "th": "คุณชอบดื่มชาที่บ้านไหม?"
-    },
-    {
-      "hanzi": "小朋友都喜欢那只猫。",
-      "pinyin": "Xiǎo péngyou dōu xǐhuan nà zhī māo.",
-      "vi": "Các bạn nhỏ đều thích con mèo kia.",
-      "th": "เด็กๆ ชอบแมวตัวนั้นทุกคน"
     }
   ],
   "和": [
@@ -371,22 +203,10 @@
       "th": "ฉันชอบแมวและสุนัข"
     },
     {
-      "hanzi": "小狗和小猫都很可爱。",
-      "pinyin": "Xiǎo gǒu hé xiǎo māo dōu hěn kě'ài.",
-      "vi": "Chó nhỏ và mèo nhỏ đều rất đáng yêu.",
-      "th": "สุนัขตัวน้อยและแมวน้อยน่ารักทั้งคู่"
-    },
-    {
       "hanzi": "我和妈妈在家吃饭。",
       "pinyin": "Wǒ hé māma zài jiā chīfàn.",
       "vi": "Tôi và mẹ ăn cơm ở nhà.",
       "th": "ฉันกับแม่กินข้าวที่บ้าน"
-    },
-    {
-      "hanzi": "杯子在书和苹果的旁边。",
-      "pinyin": "Bēizi zài shū hé píngguǒ de pángbiān.",
-      "vi": "Cốc ở bên cạnh sách và táo.",
-      "th": "แก้วอยู่ข้างๆ หนังสือและแอปเปิล"
     }
   ],
   "吃饭": [
@@ -397,18 +217,6 @@
       "th": "พวกเรากินข้าวตอนหนึ่งทุ่ม"
     },
     {
-      "hanzi": "我喜欢和家人一起吃饭。",
-      "pinyin": "Wǒ xǐhuan hé jiārén yìqǐ chīfàn.",
-      "vi": "Tôi thích ăn cơm cùng người trong nhà.",
-      "th": "ฉันชอบกินข้าวกับคนในครอบครัว"
-    },
-    {
-      "hanzi": "小狗在桌子下等我们吃饭。",
-      "pinyin": "Xiǎo gǒu zài zhuōzi xià děng wǒmen chīfàn.",
-      "vi": "Chó nhỏ ở dưới bàn đợi chúng tôi ăn cơm.",
-      "th": "สุนัขตัวน้อยอยู่ใต้โต๊ะรอพวกเรากินข้าว"
-    },
-    {
       "hanzi": "中午你在哪儿吃饭？",
       "pinyin": "Zhōngwǔ nǐ zài nǎr chīfàn?",
       "vi": "Trưa bạn ăn cơm ở đâu?",
@@ -417,28 +225,16 @@
   ],
   "房子": [
     {
-      "hanzi": "这个房子里有厨房吗？",
-      "pinyin": "Zhège fángzi lǐ yǒu chúfáng ma?",
-      "vi": "Trong ngôi nhà này có bếp không?",
-      "th": "ในบ้านหลังนี้มีครัวไหม?"
-    },
-    {
-      "hanzi": "房子前面有一只小狗。",
-      "pinyin": "Fángzi qiánmiàn yǒu yì zhī xiǎo gǒu.",
-      "vi": "Phía trước nhà có một con chó nhỏ.",
-      "th": "หน้าบ้านมีสุนัขตัวน้อยหนึ่งตัว"
-    },
-    {
       "hanzi": "我们在房子里吃饭。",
       "pinyin": "Wǒmen zài fángzi lǐ chīfàn.",
       "vi": "Chúng tôi ăn cơm trong nhà.",
       "th": "พวกเรากินข้าวในบ้าน"
     },
     {
-      "hanzi": "我喜欢房子旁边的小猫。",
-      "pinyin": "Wǒ xǐhuan fángzi pángbiān de xiǎo māo.",
-      "vi": "Tôi thích con mèo nhỏ bên cạnh nhà.",
-      "th": "ฉันชอบแมวน้อยข้างบ้าน"
+      "hanzi": "这个房子里有厨房吗？",
+      "pinyin": "Zhège fángzi lǐ yǒu chúfáng ma?",
+      "vi": "Trong ngôi nhà này có bếp không?",
+      "th": "ในบ้านหลังนี้มีครัวไหม?"
     }
   ],
   "房间": [
@@ -453,18 +249,6 @@
       "pinyin": "Wǒ de fángjiān zài fángzi hòumiàn.",
       "vi": "Phòng của tôi ở phía sau nhà.",
       "th": "ห้องของฉันอยู่ข้างหลังบ้าน"
-    },
-    {
-      "hanzi": "小狗不可以进我的房间。",
-      "pinyin": "Xiǎo gǒu bù kěyǐ jìn wǒ de fángjiān.",
-      "vi": "Chó nhỏ không được vào phòng của tôi.",
-      "th": "สุนัขตัวน้อยเข้าห้องของฉันไม่ได้"
-    },
-    {
-      "hanzi": "我们不在房间里吃饭。",
-      "pinyin": "Wǒmen bú zài fángjiān lǐ chīfàn.",
-      "vi": "Chúng tôi không ăn cơm trong phòng.",
-      "th": "พวกเราไม่กินข้าวในห้อง"
     }
   ],
   "住": [
@@ -479,18 +263,6 @@
       "pinyin": "Nǐ hé shéi zhù yí ge fángjiān?",
       "vi": "Bạn ở chung một phòng với ai?",
       "th": "คุณอยู่ห้องเดียวกับใคร?"
-    },
-    {
-      "hanzi": "我家住在学校后面。",
-      "pinyin": "Wǒ jiā zhù zài xuéxiào hòumiàn.",
-      "vi": "Nhà tôi ở phía sau trường.",
-      "th": "บ้านฉันอยู่หลังโรงเรียน"
-    },
-    {
-      "hanzi": "他喜欢住在小房间里。",
-      "pinyin": "Tā xǐhuan zhù zài xiǎo fángjiān lǐ.",
-      "vi": "Anh ấy thích ở trong phòng nhỏ.",
-      "th": "เขาชอบอยู่ในห้องเล็ก"
     }
   ],
   "厨房": [
@@ -505,18 +277,6 @@
       "pinyin": "Wǒmen zài chúfáng chīfàn.",
       "vi": "Chúng tôi ăn cơm ở bếp.",
       "th": "พวกเรากินข้าวที่ครัว"
-    },
-    {
-      "hanzi": "小狗喜欢进厨房。",
-      "pinyin": "Xiǎo gǒu xǐhuan jìn chúfáng.",
-      "vi": "Chó nhỏ thích vào bếp.",
-      "th": "สุนัขตัวน้อยชอบเข้าครัว"
-    },
-    {
-      "hanzi": "我们住的房子有一个小厨房。",
-      "pinyin": "Wǒmen zhù de fángzi yǒu yí ge xiǎo chúfáng.",
-      "vi": "Nhà chúng tôi ở có một bếp nhỏ.",
-      "th": "บ้านที่พวกเราอยู่มีครัวเล็กหนึ่งห้อง"
     }
   ],
   "这": [
@@ -527,22 +287,10 @@
       "th": "สุนัขตัวน้อยตัวนี้น่ารักจริงๆ"
     },
     {
-      "hanzi": "这个房间是哥哥的。",
-      "pinyin": "Zhège fángjiān shì gēge de.",
-      "vi": "Căn phòng này là của anh trai.",
-      "th": "ห้องนี้เป็นของพี่ชาย"
-    },
-    {
       "hanzi": "你喜欢这只猫吗？",
       "pinyin": "Nǐ xǐhuan zhè zhī māo ma?",
       "vi": "Bạn thích con mèo này không?",
       "th": "คุณชอบแมวตัวนี้ไหม?"
-    },
-    {
-      "hanzi": "这是我们吃饭的厨房。",
-      "pinyin": "Zhè shì wǒmen chīfàn de chúfáng.",
-      "vi": "Đây là bếp chúng tôi ăn cơm.",
-      "th": "นี่คือครัวที่พวกเรากินข้าว"
     }
   ],
   "那": [
@@ -553,22 +301,10 @@
       "th": "แมวตัวนั้นน่ารักมาก"
     },
     {
-      "hanzi": "那个房子我们不住。",
-      "pinyin": "Nàge fángzi wǒmen bú zhù.",
-      "vi": "Ngôi nhà kia chúng tôi không ở.",
-      "th": "บ้านหลังนั้นพวกเราไม่อยู่"
-    },
-    {
       "hanzi": "你喜欢这个还是那个？",
       "pinyin": "Nǐ xǐhuan zhège háishi nàge?",
       "vi": "Bạn thích cái này hay cái kia?",
       "th": "คุณชอบอันนี้หรืออันนั้น?"
-    },
-    {
-      "hanzi": "那是小狗吃饭的房间。",
-      "pinyin": "Nà shì xiǎo gǒu chīfàn de fángjiān.",
-      "vi": "Kia là phòng con chó nhỏ ăn cơm.",
-      "th": "นั่นคือห้องที่สุนัขตัวน้อยกินข้าว"
     }
   ],
   "多少": [
@@ -583,27 +319,9 @@
       "pinyin": "Nǐ jiā yǒu duōshao zhī māo?",
       "vi": "Nhà bạn có bao nhiêu con mèo?",
       "th": "บ้านคุณมีแมวกี่ตัว?"
-    },
-    {
-      "hanzi": "你和弟弟住多少个房间？",
-      "pinyin": "Nǐ hé dìdi zhù duōshao ge fángjiān?",
-      "vi": "Bạn và em trai ở mấy phòng?",
-      "th": "คุณกับน้องชายอยู่กี่ห้อง?"
-    },
-    {
-      "hanzi": "这只小狗多少岁了？",
-      "pinyin": "Zhè zhī xiǎo gǒu duōshao suì le?",
-      "vi": "Con chó nhỏ này mấy tuổi rồi?",
-      "th": "สุนัขตัวน้อยตัวนี้อายุเท่าไหร่แล้ว?"
     }
   ],
   "钱": [
-    {
-      "hanzi": "这个小房间多少钱？",
-      "pinyin": "Zhège xiǎo fángjiān duōshao qián?",
-      "vi": "Căn phòng nhỏ này bao nhiêu tiền?",
-      "th": "ห้องเล็กนี้ราคาเท่าไหร่?"
-    },
     {
       "hanzi": "我没有吃饭的钱。",
       "pinyin": "Wǒ méiyǒu chīfàn de qián.",
@@ -611,36 +329,18 @@
       "th": "ฉันไม่มีเงินกินข้าว"
     },
     {
-      "hanzi": "那个房子要很多钱。",
-      "pinyin": "Nàge fángzi yào hěn duō qián.",
-      "vi": "Ngôi nhà kia cần rất nhiều tiền.",
-      "th": "บ้านหลังนั้นต้องใช้เงินมาก"
-    },
-    {
-      "hanzi": "你喜欢的猫多少钱？",
-      "pinyin": "Nǐ xǐhuan de māo duōshao qián?",
-      "vi": "Con mèo bạn thích bao nhiêu tiền?",
-      "th": "แมวที่คุณชอบราคาเท่าไหร่?"
+      "hanzi": "这个小房间多少钱？",
+      "pinyin": "Zhège xiǎo fángjiān duōshao qián?",
+      "vi": "Căn phòng nhỏ này bao nhiêu tiền?",
+      "th": "ห้องเล็กนี้ราคาเท่าไหร่?"
     }
   ],
   "块": [
-    {
-      "hanzi": "这个杯子十五块钱。",
-      "pinyin": "Zhège bēizi shíwǔ kuài qián.",
-      "vi": "Cốc này mười lăm đồng.",
-      "th": "แก้วนี้สิบห้าหยวน"
-    },
     {
       "hanzi": "吃饭一共三十块。",
       "pinyin": "Chīfàn yígòng sānshí kuài.",
       "vi": "Ăn cơm tất cả ba mươi đồng.",
       "th": "ค่ากินข้าวรวมสามสิบหยวน"
-    },
-    {
-      "hanzi": "那个小杯子八块钱。",
-      "pinyin": "Nàge xiǎo bēizi bā kuài qián.",
-      "vi": "Cốc nhỏ kia tám đồng.",
-      "th": "แก้วใบเล็กอันนั้นแปดหยวน"
     },
     {
       "hanzi": "你有多少块钱？",
@@ -651,28 +351,16 @@
   ],
   "贵": [
     {
-      "hanzi": "这个房子太贵了。",
-      "pinyin": "Zhège fángzi tài guì le.",
-      "vi": "Ngôi nhà này đắt quá.",
-      "th": "บ้านหลังนี้แพงเกินไป"
-    },
-    {
       "hanzi": "那个房间很贵。",
       "pinyin": "Nàge fángjiān hěn guì.",
       "vi": "Căn phòng kia đắt lắm.",
       "th": "ห้องนั้นแพงมาก"
     },
     {
-      "hanzi": "吃饭八十块，有点儿贵。",
-      "pinyin": "Chīfàn bāshí kuài, yǒudiǎnr guì.",
-      "vi": "Ăn cơm tám mươi đồng, hơi đắt.",
-      "th": "กินข้าวแปดสิบหยวน แพงไปหน่อย"
-    },
-    {
-      "hanzi": "你喜欢的杯子不贵。",
-      "pinyin": "Nǐ xǐhuan de bēizi bú guì.",
-      "vi": "Cốc bạn thích không đắt.",
-      "th": "แก้วที่คุณชอบไม่แพง"
+      "hanzi": "这个房子太贵了。",
+      "pinyin": "Zhège fángzi tài guì le.",
+      "vi": "Ngôi nhà này đắt quá.",
+      "th": "บ้านหลังนี้แพงเกินไป"
     }
   ],
   "便宜": [
@@ -687,18 +375,6 @@
       "pinyin": "Nàlǐ chīfàn bǐjiào piányi.",
       "vi": "Ăn cơm ở đó rẻ hơn.",
       "th": "กินข้าวที่นั่นถูกกว่า"
-    },
-    {
-      "hanzi": "二十块钱，真便宜。",
-      "pinyin": "Èrshí kuài qián, zhēn piányi.",
-      "vi": "Hai mươi đồng, rẻ thật.",
-      "th": "ยี่สิบหยวน ถูกจริงๆ"
-    },
-    {
-      "hanzi": "便宜的房间不好住。",
-      "pinyin": "Piányi de fángjiān bù hǎo zhù.",
-      "vi": "Phòng rẻ thì ở không tốt.",
-      "th": "ห้องถูกอยู่ไม่ค่อยดี"
     }
   ],
   "身体": [
@@ -713,27 +389,9 @@
       "pinyin": "Tā shēntǐ bù hǎo, bù xiǎng chīfàn.",
       "vi": "Sức khỏe anh ấy không tốt, không muốn ăn cơm.",
       "th": "สุขภาพของเขาไม่ดี ไม่อยากกินข้าว"
-    },
-    {
-      "hanzi": "住在这个房子里，身体好多了。",
-      "pinyin": "Zhù zài zhège fángzi lǐ, shēntǐ hǎo duō le.",
-      "vi": "Ở trong ngôi nhà này, sức khỏe khá hơn nhiều.",
-      "th": "อยู่ในบ้านหลังนี้ สุขภาพดีขึ้นมาก"
-    },
-    {
-      "hanzi": "她身体很好，在厨房做饭。",
-      "pinyin": "Tā shēntǐ hěn hǎo, zài chúfáng zuòfàn.",
-      "vi": "Cô ấy rất khỏe, nấu ăn trong bếp.",
-      "th": "เธอสุขภาพดีมาก ทำกับข้าวอยู่ในครัว"
     }
   ],
   "怎么样": [
-    {
-      "hanzi": "妈妈的身体怎么样？",
-      "pinyin": "Māma de shēntǐ zěnmeyàng?",
-      "vi": "Sức khỏe của mẹ thế nào?",
-      "th": "สุขภาพของแม่เป็นอย่างไร?"
-    },
     {
       "hanzi": "这个房子怎么样？",
       "pinyin": "Zhège fángzi zěnmeyàng?",
@@ -741,16 +399,10 @@
       "th": "บ้านหลังนี้เป็นอย่างไร?"
     },
     {
-      "hanzi": "住在这个房间怎么样？",
-      "pinyin": "Zhù zài zhège fángjiān zěnmeyàng?",
-      "vi": "Ở căn phòng này thế nào?",
-      "th": "อยู่ห้องนี้เป็นอย่างไร?"
-    },
-    {
-      "hanzi": "那里吃饭怎么样？贵吗？",
-      "pinyin": "Nàlǐ chīfàn zěnmeyàng? Guì ma?",
-      "vi": "Ăn cơm ở đó thế nào? Đắt không?",
-      "th": "กินข้าวที่นั่นเป็นอย่างไร? แพงไหม?"
+      "hanzi": "妈妈的身体怎么样？",
+      "pinyin": "Māma de shēntǐ zěnmeyàng?",
+      "vi": "Sức khỏe của mẹ thế nào?",
+      "th": "สุขภาพของแม่เป็นอย่างไร?"
     }
   ],
   "病": [
@@ -765,18 +417,6 @@
       "pinyin": "Zhè shì shénme bìng?",
       "vi": "Đây là bệnh gì?",
       "th": "นี่คือโรคอะไร?"
-    },
-    {
-      "hanzi": "你身体怎么样？是不是病了？",
-      "pinyin": "Nǐ shēntǐ zěnmeyàng? Shì bu shì bìng le?",
-      "vi": "Sức khỏe bạn thế nào? Có phải ốm không?",
-      "th": "สุขภาพของคุณเป็นอย่างไร? ป่วยหรือเปล่า?"
-    },
-    {
-      "hanzi": "看病要多少钱？",
-      "pinyin": "Kàn bìng yào duōshao qián?",
-      "vi": "Khám bệnh hết bao nhiêu tiền?",
-      "th": "ไปหาหมอต้องใช้เงินเท่าไหร่?"
     }
   ],
   "医院": [
@@ -787,22 +427,10 @@
       "th": "เขาป่วย วันนี้ไปโรงพยาบาล"
     },
     {
-      "hanzi": "医院在那个房子旁边。",
-      "pinyin": "Yīyuàn zài nàge fángzi pángbiān.",
-      "vi": "Bệnh viện ở bên cạnh ngôi nhà kia.",
-      "th": "โรงพยาบาลอยู่ข้างๆ บ้านหลังนั้น"
-    },
-    {
       "hanzi": "这个医院怎么样？",
       "pinyin": "Zhège yīyuàn zěnmeyàng?",
       "vi": "Bệnh viện này thế nào?",
       "th": "โรงพยาบาลนี้เป็นอย่างไร?"
-    },
-    {
-      "hanzi": "住医院一天多少钱？",
-      "pinyin": "Zhù yīyuàn yì tiān duōshao qián?",
-      "vi": "Nằm viện một ngày bao nhiêu tiền?",
-      "th": "นอนโรงพยาบาลวันละเท่าไหร่?"
     }
   ],
   "药": [
@@ -811,18 +439,6 @@
       "pinyin": "Zhège yào wǎnshang chī.",
       "vi": "Thuốc này uống buổi tối.",
       "th": "ยานี้กินตอนเย็น"
-    },
-    {
-      "hanzi": "医院的药有点儿贵。",
-      "pinyin": "Yīyuàn de yào yǒudiǎnr guì.",
-      "vi": "Thuốc ở bệnh viện hơi đắt.",
-      "th": "ยาของโรงพยาบาลแพงไปหน่อย"
-    },
-    {
-      "hanzi": "病好了还要吃药吗？",
-      "pinyin": "Bìng hǎo le hái yào chī yào ma?",
-      "vi": "Bệnh khỏi rồi còn phải uống thuốc không?",
-      "th": "หายป่วยแล้วยังต้องกินยาไหม?"
     },
     {
       "hanzi": "那个药多少钱？",
@@ -843,18 +459,6 @@
       "pinyin": "Nǐ de tóu hái téng ma? Yào qù yīyuàn ma?",
       "vi": "Đầu bạn còn đau không? Có cần đi bệnh viện không?",
       "th": "คุณยังปวดหัวอยู่ไหม? ต้องไปโรงพยาบาลไหม?"
-    },
-    {
-      "hanzi": "吃了这个药，牙不疼了。",
-      "pinyin": "Chī le zhège yào, yá bù téng le.",
-      "vi": "Uống thuốc này rồi, răng không đau nữa.",
-      "th": "กินยานี้แล้ว ฟันไม่ปวดแล้ว"
-    },
-    {
-      "hanzi": "他病了，头疼，身体也不好。",
-      "pinyin": "Tā bìng le, tóu téng, shēntǐ yě bù hǎo.",
-      "vi": "Anh ấy ốm, đau đầu, sức khỏe cũng không tốt.",
-      "th": "เขาป่วย ปวดหัว สุขภาพก็ไม่ดี"
     }
   ],
   "朋友": [
@@ -865,22 +469,10 @@
       "th": "เพื่อนของฉันป่วย"
     },
     {
-      "hanzi": "我的那个朋友在医院。",
-      "pinyin": "Wǒ de nàge péngyou zài yīyuàn.",
-      "vi": "Người bạn kia của tôi đang ở bệnh viện.",
-      "th": "เพื่อนคนนั้นของฉันอยู่ที่โรงพยาบาล"
-    },
-    {
       "hanzi": "你朋友身体怎么样？",
       "pinyin": "Nǐ péngyou shēntǐ zěnmeyàng?",
       "vi": "Sức khỏe người bạn của bạn thế nào?",
       "th": "สุขภาพของเพื่อนคุณเป็นอย่างไร?"
-    },
-    {
-      "hanzi": "药不贵，我给朋友买了。",
-      "pinyin": "Yào bú guì, wǒ gěi péngyou mǎi le.",
-      "vi": "Thuốc không đắt, tôi mua cho bạn rồi.",
-      "th": "ยาไม่แพง ฉันซื้อให้เพื่อนแล้ว"
     }
   ],
   "认识": [
@@ -895,18 +487,6 @@
       "pinyin": "Nǐ rènshi tā ma? Tā zài yīyuàn gōngzuò.",
       "vi": "Bạn quen anh ấy không? Anh ấy làm ở bệnh viện.",
       "th": "คุณรู้จักเขาไหม? เขาทำงานที่โรงพยาบาล"
-    },
-    {
-      "hanzi": "我们是在医院认识的。",
-      "pinyin": "Wǒmen shì zài yīyuàn rènshi de.",
-      "vi": "Chúng tôi quen nhau ở bệnh viện.",
-      "th": "พวกเราได้รู้จักกันที่โรงพยาบาล"
-    },
-    {
-      "hanzi": "我不太认识他，他身体怎么样？",
-      "pinyin": "Wǒ bú tài rènshi tā, tā shēntǐ zěnmeyàng?",
-      "vi": "Tôi không quen anh ấy lắm, sức khỏe anh ấy thế nào?",
-      "th": "ฉันไม่ค่อยรู้จักเขา สุขภาพของเขาเป็นอย่างไร?"
     }
   ],
   "高兴": [
@@ -917,42 +497,18 @@
       "th": "เห็นเพื่อนแล้วฉันดีใจมาก"
     },
     {
-      "hanzi": "他的病好了，我们都很高兴。",
-      "pinyin": "Tā de bìng hǎo le, wǒmen dōu hěn gāoxìng.",
-      "vi": "Bệnh của anh ấy khỏi rồi, chúng tôi đều rất vui.",
-      "th": "โรคของเขาหายแล้ว พวกเราดีใจมากทุกคน"
-    },
-    {
       "hanzi": "他头不疼了，我很高兴。",
       "pinyin": "Tā tóu bù téng le, wǒ hěn gāoxìng.",
       "vi": "Đầu anh ấy không đau nữa, tôi rất vui.",
       "th": "เขาไม่ปวดหัวแล้ว ฉันดีใจมาก"
-    },
-    {
-      "hanzi": "你身体好了，我真高兴。",
-      "pinyin": "Nǐ shēntǐ hǎo le, wǒ zhēn gāoxìng.",
-      "vi": "Sức khỏe bạn tốt rồi, tôi vui thật.",
-      "th": "สุขภาพของคุณดีแล้ว ฉันดีใจจริงๆ"
     }
   ],
   "再见": [
-    {
-      "hanzi": "朋友们，我先走了，再见。",
-      "pinyin": "Péngyoumen, wǒ xiān zǒu le, zàijiàn.",
-      "vi": "Các bạn, tôi đi trước, tạm biệt.",
-      "th": "เพื่อนๆ ฉันไปก่อนนะ ลาก่อน"
-    },
     {
       "hanzi": "在医院门口我们说再见。",
       "pinyin": "Zài yīyuàn ménkǒu wǒmen shuō zàijiàn.",
       "vi": "Ở cửa bệnh viện chúng tôi nói tạm biệt.",
       "th": "พวกเราบอกลาก่อนที่ประตูโรงพยาบาล"
-    },
-    {
-      "hanzi": "认识新朋友很高兴，再见。",
-      "pinyin": "Rènshi xīn péngyou hěn gāoxìng, zàijiàn.",
-      "vi": "Rất vui được quen bạn mới, tạm biệt.",
-      "th": "ได้รู้จักเพื่อนใหม่ ดีใจมาก ลาก่อน"
     },
     {
       "hanzi": "你身体怎么样？好好休息，再见。",
@@ -963,43 +519,19 @@
   ],
   "欢迎": [
     {
-      "hanzi": "欢迎朋友来我家吃饭。",
-      "pinyin": "Huānyíng péngyou lái wǒ jiā chīfàn.",
-      "vi": "Hoan nghênh bạn đến nhà tôi ăn cơm.",
-      "th": "ยินดีต้อนรับเพื่อนมาบ้านฉันกินข้าว"
-    },
-    {
       "hanzi": "医院欢迎你来看病。",
       "pinyin": "Yīyuàn huānyíng nǐ lái kàn bìng.",
       "vi": "Bệnh viện chào đón bạn đến khám.",
       "th": "โรงพยาบาลยินดีต้อนรับคุณมาหาหมอ"
     },
     {
-      "hanzi": "朋友病好了，我们欢迎他回来。",
-      "pinyin": "Péngyou bìng hǎo le, wǒmen huānyíng tā huílái.",
-      "vi": "Bạn khỏi bệnh, chúng tôi chào đón anh ấy về.",
-      "th": "เพื่อนหายป่วยแล้ว พวกเรายินดีต้อนรับเขากลับมา"
-    },
-    {
-      "hanzi": "这里的药不贵，欢迎来买。",
-      "pinyin": "Zhèlǐ de yào bú guì, huānyíng lái mǎi.",
-      "vi": "Thuốc ở đây không đắt, mời đến mua.",
-      "th": "ยาที่นี่ไม่แพง ยินดีต้อนรับมาซื้อ"
+      "hanzi": "欢迎朋友来我家吃饭。",
+      "pinyin": "Huānyíng péngyou lái wǒ jiā chīfàn.",
+      "vi": "Hoan nghênh bạn đến nhà tôi ăn cơm.",
+      "th": "ยินดีต้อนรับเพื่อนมาบ้านฉันกินข้าว"
     }
   ],
   "介绍": [
-    {
-      "hanzi": "我来介绍我的新朋友。",
-      "pinyin": "Wǒ lái jièshào wǒ de xīn péngyou.",
-      "vi": "Tôi xin giới thiệu người bạn mới của tôi.",
-      "th": "ฉันขอแนะนำเพื่อนใหม่ของฉัน"
-    },
-    {
-      "hanzi": "请你介绍一下这个医院。",
-      "pinyin": "Qǐng nǐ jièshào yíxià zhège yīyuàn.",
-      "vi": "Nhờ bạn giới thiệu bệnh viện này.",
-      "th": "ช่วยแนะนำโรงพยาบาลนี้หน่อย"
-    },
     {
       "hanzi": "医生介绍了这个药。",
       "pinyin": "Yīshēng jièshào le zhège yào.",
