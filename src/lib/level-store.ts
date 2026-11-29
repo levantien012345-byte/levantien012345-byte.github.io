@@ -4,8 +4,9 @@ import { useSyncExternalStore } from "react";
 import type { Gloss } from "@/i18n";
 import { lessonMeta } from "./course";
 
-export type CourseLine = { id: string; hanzi: string; pinyin: string; meaning: Gloss };
-export type CourseWord = CourseLine & { pos: string; image?: string };
+export type RecycleTag = { hanzi: string; code: string };
+export type CourseLine = { id: string; hanzi: string; pinyin: string; meaning: Gloss; recycle?: RecycleTag[] };
+export type CourseWord = CourseLine & { pos: string; image?: string; examples?: CourseLine[] };
 export type CoursePart = { words: CourseWord[]; sentences: CourseLine[] };
 export type CourseLesson = {
   id: string;

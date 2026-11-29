@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { LEVEL_META, TOPICS } from "./course-src/topics.mjs";
 import { intro, lessons as level1Lessons } from "./course-src/level1.mjs";
@@ -41,6 +41,31 @@ function gloss(vi) {
   return { vi, th: th || vi };
 }
 
+const exampleBank = {};
+const exampleDir = new URL("./course-src/examples/", import.meta.url);
+if (existsSync(exampleDir)) {
+  for (const file of readdirSync(exampleDir)) {
+    if (!file.endsWith(".json")) continue;
+    const level = file.match(/^l(\d+)/)?.[1];
+    const data = JSON.parse(readFileSync(new URL(`./course-src/examples/${file}`, import.meta.url), "utf8"));
+    for (const [hanzi, list] of Object.entries(data)) exampleBank[`${level}:${hanzi}`] = list;
+  }
+}
+const knownWords = [];
+
+function findRecycled(sentence, skip) {
+  const sorted = knownWords.filter((word) => word.hanzi !== skip).sort((a, b) => b.hanzi.length - a.hanzi.length);
+  const hits = [];
+  let masked = skip ? sentence.split(skip).join("\u0000".repeat([...skip].length)) : sentence;
+  for (const word of sorted) {
+    if (!word.hanzi || !masked.includes(word.hanzi)) continue;
+    hits.push({ hanzi: word.hanzi, code: word.code });
+    masked = masked.split(word.hanzi).join("\u0000".repeat([...word.hanzi].length));
+    if (hits.length === 4) break;
+  }
+  return hits;
+}
+
 const root = process.cwd();
 const READY = {
   1: [intro, ...level1Lessons],
@@ -61,7 +86,21 @@ function compileLesson(level, raw) {
     pos,
     meaning: gloss(meaning),
     image: pictureFor(hanzi, meaning),
-  }));
+  })).map((word) => {
+    const list = exampleBank[`${level}:${word.hanzi}`] ?? [];
+    const examples = list.slice(0, 5).map((example, index) => {
+      if (!example.th) missingGloss.add(example.vi || word.hanzi);
+      return {
+        id: `${word.id}-e${index + 1}`,
+        hanzi: example.hanzi,
+        pinyin: example.pinyin,
+        meaning: { vi: example.vi, th: example.th || example.vi },
+        recycle: findRecycled(example.hanzi, word.hanzi),
+      };
+    });
+    knownWords.push({ hanzi: word.hanzi, code: raw.code ?? `L${level}-${raw.index}` });
+    return examples.length ? { ...word, examples } : word;
+  });
   const sentences = raw.sentences.map(([hanzi, pinyin, meaning], index) => ({
     id: `${id}-s${index + 1}`,
     hanzi,

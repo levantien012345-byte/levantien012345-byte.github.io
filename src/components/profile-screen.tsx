@@ -161,7 +161,8 @@ export function ProfileScreen() {
           <button type="button" className={`h-12 rounded-2xl font-extrabold ${locale === "th" ? "bg-cinnabar text-white" : "bg-white"}`} onClick={() => setLocale("th")} aria-pressed={locale === "th"}>ภาษาไทย</button>
         </div>
       </section>
-      <Link href="/xep-hang/" className="card mt-4 block px-4 py-3 font-extrabold">{text("Bảng xếp hạng")}</Link>
+      <Link href="/so-tay/" className="card mt-4 block px-4 py-3 font-extrabold">{text("Sổ tay")}</Link>
+      <Link href="/xep-hang/" className="card mt-2 block px-4 py-3 font-extrabold">{text("Bảng xếp hạng")}</Link>
       <Link href="/nhiem-vu/" className="card mt-2 block px-4 py-3 font-extrabold">{text("Nhiệm vụ và xu")}</Link>
       <Button className="mt-4 w-full" variant="outline" onClick={() => setConfirm(true)}>{text("Xóa tiến độ học")}</Button>
       <section className="card mt-4 p-4">

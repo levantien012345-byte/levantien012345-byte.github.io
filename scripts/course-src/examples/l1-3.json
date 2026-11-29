@@ -1,0 +1,964 @@
+{
+  "公司": [
+    {
+      "hanzi": "我在公司上班。",
+      "pinyin": "Wǒ zài gōngsī shàngbān.",
+      "vi": "Tôi đi làm ở công ty.",
+      "th": "ฉันทำงานที่บริษัท"
+    },
+    {
+      "hanzi": "我的朋友在这家公司工作。",
+      "pinyin": "Wǒ de péngyou zài zhè jiā gōngsī gōngzuò.",
+      "vi": "Bạn tôi làm việc ở công ty này.",
+      "th": "เพื่อนของฉันทำงานที่บริษัทนี้"
+    },
+    {
+      "hanzi": "欢迎你来我们公司。",
+      "pinyin": "Huānyíng nǐ lái wǒmen gōngsī.",
+      "vi": "Chào mừng bạn đến công ty chúng tôi.",
+      "th": "ยินดีต้อนรับคุณมาที่บริษัทของเรา"
+    },
+    {
+      "hanzi": "我介绍一下我们公司。",
+      "pinyin": "Wǒ jièshào yíxià wǒmen gōngsī.",
+      "vi": "Tôi giới thiệu một chút về công ty chúng tôi.",
+      "th": "ฉันขอแนะนำบริษัทของเราสักหน่อย"
+    }
+  ],
+  "飞机": [
+    {
+      "hanzi": "飞机几点到？",
+      "pinyin": "Fēijī jǐ diǎn dào?",
+      "vi": "Máy bay mấy giờ đến?",
+      "th": "เครื่องบินถึงกี่โมง?"
+    },
+    {
+      "hanzi": "我坐飞机去公司。",
+      "pinyin": "Wǒ zuò fēijī qù gōngsī.",
+      "vi": "Tôi đi máy bay đến công ty.",
+      "th": "ฉันนั่งเครื่องบินไปบริษัท"
+    },
+    {
+      "hanzi": "朋友不坐飞机。",
+      "pinyin": "Péngyou bú zuò fēijī.",
+      "vi": "Bạn không đi máy bay.",
+      "th": "เพื่อนไม่นั่งเครื่องบิน"
+    },
+    {
+      "hanzi": "这架飞机很舒服。",
+      "pinyin": "Zhè jià fēijī hěn shūfu.",
+      "vi": "Chuyến máy bay này rất thoải mái.",
+      "th": "เที่ยวบินนี้สบายมาก"
+    }
+  ],
+  "酒店": [
+    {
+      "hanzi": "酒店在机场旁边。",
+      "pinyin": "Jiǔdiàn zài jīchǎng pángbiān.",
+      "vi": "Khách sạn ở cạnh sân bay.",
+      "th": "โรงแรมอยู่ข้างสนามบิน"
+    },
+    {
+      "hanzi": "我们住这家酒店。",
+      "pinyin": "Wǒmen zhù zhè jiā jiǔdiàn.",
+      "vi": "Chúng tôi ở khách sạn này.",
+      "th": "พวกเราพักโรงแรมนี้"
+    },
+    {
+      "hanzi": "酒店离公司不远。",
+      "pinyin": "Jiǔdiàn lí gōngsī bù yuǎn.",
+      "vi": "Khách sạn không xa công ty.",
+      "th": "โรงแรมอยู่ไม่ไกลจากบริษัท"
+    },
+    {
+      "hanzi": "坐飞机到了再去酒店。",
+      "pinyin": "Zuò fēijī dào le zài qù jiǔdiàn.",
+      "vi": "Đi máy bay đến rồi hãy đến khách sạn.",
+      "th": "นั่งเครื่องบินถึงแล้วค่อยไปโรงแรม"
+    }
+  ],
+  "忙": [
+    {
+      "hanzi": "今天我很忙。",
+      "pinyin": "Jīntiān wǒ hěn máng.",
+      "vi": "Hôm nay tôi rất bận.",
+      "th": "วันนี้ฉันยุ่งมาก"
+    },
+    {
+      "hanzi": "你忙吗？",
+      "pinyin": "Nǐ máng ma?",
+      "vi": "Bạn bận không?",
+      "th": "คุณยุ่งไหม?"
+    },
+    {
+      "hanzi": "爸爸在公司很忙。",
+      "pinyin": "Bàba zài gōngsī hěn máng.",
+      "vi": "Bố rất bận ở công ty.",
+      "th": "พ่อยุ่งมากที่บริษัท"
+    },
+    {
+      "hanzi": "我忙完就去酒店。",
+      "pinyin": "Wǒ máng wán jiù qù jiǔdiàn.",
+      "vi": "Tôi bận xong thì đến khách sạn.",
+      "th": "ฉันยุ่งเสร็จแล้วจะไปโรงแรม"
+    }
+  ],
+  "出差": [
+    {
+      "hanzi": "他下周出差。",
+      "pinyin": "Tā xià zhōu chūchāi.",
+      "vi": "Anh ấy tuần sau đi công tác.",
+      "th": "เขาอาทิตย์หน้าไปทำงานต่างเมือง"
+    },
+    {
+      "hanzi": "出差的时候我住酒店。",
+      "pinyin": "Chūchāi de shíhou wǒ zhù jiǔdiàn.",
+      "vi": "Khi đi công tác tôi ở khách sạn.",
+      "th": "ตอนไปทำงานต่างเมืองฉันพักโรงแรม"
+    },
+    {
+      "hanzi": "妈妈出差，所以很忙。",
+      "pinyin": "Māma chūchāi, suǒyǐ hěn máng.",
+      "vi": "Mẹ đi công tác nên rất bận.",
+      "th": "แม่ไปทำงานต่างเมือง เลยยุ่งมาก"
+    },
+    {
+      "hanzi": "你出差坐飞机吗？",
+      "pinyin": "Nǐ chūchāi zuò fēijī ma?",
+      "vi": "Bạn đi công tác bằng máy bay không?",
+      "th": "คุณไปทำงานต่างเมืองนั่งเครื่องบินไหม?"
+    }
+  ],
+  "票": [
+    {
+      "hanzi": "票多少钱？",
+      "pinyin": "Piào duōshao qián?",
+      "vi": "Vé bao nhiêu tiền?",
+      "th": "ตั๋วราคาเท่าไหร่?"
+    },
+    {
+      "hanzi": "我买了两张票。",
+      "pinyin": "Wǒ mǎi le liǎng zhāng piào.",
+      "vi": "Tôi mua hai tấm vé.",
+      "th": "ฉันซื้อตั๋วสองใบ"
+    },
+    {
+      "hanzi": "出差的票在桌上。",
+      "pinyin": "Chūchāi de piào zài zhuō shang.",
+      "vi": "Vé đi công tác ở trên bàn.",
+      "th": "ตั๋วไปทำงานต่างเมืองอยู่บนโต๊ะ"
+    },
+    {
+      "hanzi": "这张是下午的飞机票。",
+      "pinyin": "Zhè zhāng shì xiàwǔ de fēijīpiào.",
+      "vi": "Vé này là vé máy bay buổi chiều.",
+      "th": "ใบนี้เป็นตั๋วเครื่องบินตอนบ่าย"
+    }
+  ],
+  "天气": [
+    {
+      "hanzi": "天气真好。",
+      "pinyin": "Tiānqì zhēn hǎo.",
+      "vi": "Thời tiết thật đẹp.",
+      "th": "อากาศดีจริงๆ"
+    },
+    {
+      "hanzi": "下午天气好吗？",
+      "pinyin": "Xiàwǔ tiānqì hǎo ma?",
+      "vi": "Chiều thời tiết có đẹp không?",
+      "th": "ตอนบ่ายอากาศดีไหม?"
+    },
+    {
+      "hanzi": "出差那几天天气不好。",
+      "pinyin": "Chūchāi nà jǐ tiān tiānqì bù hǎo.",
+      "vi": "Mấy ngày đi công tác thời tiết không đẹp.",
+      "th": "ตอนไปทำงานต่างเมืองอากาศไม่ดี"
+    },
+    {
+      "hanzi": "公司门口的天气有点儿热。",
+      "pinyin": "Gōngsī ménkǒu de tiānqì yǒudiǎnr rè.",
+      "vi": "Thời tiết trước cửa công ty hơi nóng.",
+      "th": "อากาศหน้าบริษัทร้อนนิดหน่อย"
+    }
+  ],
+  "热": [
+    {
+      "hanzi": "水太热了。",
+      "pinyin": "Shuǐ tài rè le.",
+      "vi": "Nước nóng quá.",
+      "th": "น้ำร้อนไป"
+    },
+    {
+      "hanzi": "今天热不热？",
+      "pinyin": "Jīntiān rè bú rè?",
+      "vi": "Hôm nay nóng không?",
+      "th": "วันนี้ร้อนไหม?"
+    },
+    {
+      "hanzi": "天气很热，我想喝水。",
+      "pinyin": "Tiānqì hěn rè, wǒ xiǎng hē shuǐ.",
+      "vi": "Thời tiết rất nóng, tôi muốn uống nước.",
+      "th": "อากาศร้อนมาก ฉันอยากดื่มน้ำ"
+    },
+    {
+      "hanzi": "酒店里不热。",
+      "pinyin": "Jiǔdiàn lǐ bú rè.",
+      "vi": "Trong khách sạn không nóng.",
+      "th": "ในโรงแรมไม่ร้อน"
+    }
+  ],
+  "冷": [
+    {
+      "hanzi": "早上有点儿冷。",
+      "pinyin": "Zǎoshang yǒudiǎnr lěng.",
+      "vi": "Sáng hơi lạnh.",
+      "th": "ตอนเช้าหนาวหน่อย"
+    },
+    {
+      "hanzi": "你冷吗？",
+      "pinyin": "Nǐ lěng ma?",
+      "vi": "Bạn lạnh không?",
+      "th": "คุณหนาวไหม?"
+    },
+    {
+      "hanzi": "天气很冷，多穿一点。",
+      "pinyin": "Tiānqì hěn lěng, duō chuān yìdiǎn.",
+      "vi": "Thời tiết rất lạnh, mặc thêm một chút.",
+      "th": "อากาศหนาวมาก ใส่เพิ่มอีกนิด"
+    },
+    {
+      "hanzi": "茶不热也不冷。",
+      "pinyin": "Chá bú rè yě bù lěng.",
+      "vi": "Trà không nóng cũng không lạnh.",
+      "th": "ชาไม่ร้อนและก็ไม่เย็น"
+    }
+  ],
+  "雨": [
+    {
+      "hanzi": "外面在下雨。",
+      "pinyin": "Wàimiàn zài xià yǔ.",
+      "vi": "Bên ngoài đang mưa.",
+      "th": "ข้างนอกกำลังฝนตก"
+    },
+    {
+      "hanzi": "雨很大。",
+      "pinyin": "Yǔ hěn dà.",
+      "vi": "Mưa rất to.",
+      "th": "ฝนตกหนักมาก"
+    },
+    {
+      "hanzi": "下雨了，天气也很冷。",
+      "pinyin": "Xià yǔ le, tiānqì yě hěn lěng.",
+      "vi": "Mưa rồi, thời tiết cũng rất lạnh.",
+      "th": "ฝนตกแล้ว อากาศก็หนาวมาก"
+    },
+    {
+      "hanzi": "雨停了就不冷了。",
+      "pinyin": "Yǔ tíng le jiù bù lěng le.",
+      "vi": "Mưa tạnh thì không lạnh nữa.",
+      "th": "ฝนหยุดแล้วก็ไม่หนาว"
+    }
+  ],
+  "风": [
+    {
+      "hanzi": "风吹走了帽子。",
+      "pinyin": "Fēng chuī zǒu le màozi.",
+      "vi": "Gió thổi mũ bay mất.",
+      "th": "ลมพัดหมวกปลิวไป"
+    },
+    {
+      "hanzi": "晚上有风。",
+      "pinyin": "Wǎnshang yǒu fēng.",
+      "vi": "Tối có gió.",
+      "th": "ตอนเย็นมีลม"
+    },
+    {
+      "hanzi": "又下雨又刮风。",
+      "pinyin": "Yòu xià yǔ yòu guā fēng.",
+      "vi": "Vừa mưa vừa có gió.",
+      "th": "ทั้งฝนตกทั้งมีลม"
+    },
+    {
+      "hanzi": "风一吹就觉得冷。",
+      "pinyin": "Fēng yì chuī jiù juéde lěng.",
+      "vi": "Gió thổi một cái là thấy lạnh.",
+      "th": "พอลมพัดก็รู้สึกหนาว"
+    }
+  ],
+  "很": [
+    {
+      "hanzi": "我很高兴。",
+      "pinyin": "Wǒ hěn gāoxìng.",
+      "vi": "Tôi rất vui.",
+      "th": "ฉันดีใจมาก"
+    },
+    {
+      "hanzi": "这本书很好。",
+      "pinyin": "Zhè běn shū hěn hǎo.",
+      "vi": "Cuốn sách này rất hay.",
+      "th": "หนังสือเล่มนี้ดีมาก"
+    },
+    {
+      "hanzi": "雨很大，别出去。",
+      "pinyin": "Yǔ hěn dà, bié chūqù.",
+      "vi": "Mưa rất to, đừng ra ngoài.",
+      "th": "ฝนตกหนักมาก อย่าออกไปข้างนอก"
+    },
+    {
+      "hanzi": "天气很好，我们出去走走。",
+      "pinyin": "Tiānqì hěn hǎo, wǒmen chūqù zǒuzou.",
+      "vi": "Thời tiết rất đẹp, chúng ta ra ngoài đi dạo.",
+      "th": "อากาศดีมาก พวกเราออกไปเดินเล่นกัน"
+    }
+  ],
+  "出租车": [
+    {
+      "hanzi": "我叫一辆出租车。",
+      "pinyin": "Wǒ jiào yí liàng chūzūchē.",
+      "vi": "Tôi gọi một chiếc taxi.",
+      "th": "ฉันเรียกแท็กซี่หนึ่งคัน"
+    },
+    {
+      "hanzi": "出租车来了。",
+      "pinyin": "Chūzūchē lái le.",
+      "vi": "Taxi đến rồi.",
+      "th": "แท็กซี่มาแล้ว"
+    },
+    {
+      "hanzi": "下雨了，我们坐出租车吧。",
+      "pinyin": "Xià yǔ le, wǒmen zuò chūzūchē ba.",
+      "vi": "Mưa rồi, chúng ta đi taxi nhé.",
+      "th": "ฝนตกแล้ว พวกเรานั่งแท็กซี่เถอะ"
+    },
+    {
+      "hanzi": "坐出租车去公司很快。",
+      "pinyin": "Zuò chūzūchē qù gōngsī hěn kuài.",
+      "vi": "Đi taxi đến công ty rất nhanh.",
+      "th": "นั่งแท็กซี่ไปบริษัทเร็วมาก"
+    }
+  ],
+  "哪里": [
+    {
+      "hanzi": "洗手间在哪里？",
+      "pinyin": "Xǐshǒujiān zài nǎlǐ?",
+      "vi": "Nhà vệ sinh ở đâu?",
+      "th": "ห้องน้ำอยู่ที่ไหน?"
+    },
+    {
+      "hanzi": "你去哪里？",
+      "pinyin": "Nǐ qù nǎlǐ?",
+      "vi": "Bạn đi đâu?",
+      "th": "คุณไปไหน?"
+    },
+    {
+      "hanzi": "出租车在哪里等？",
+      "pinyin": "Chūzūchē zài nǎlǐ děng?",
+      "vi": "Taxi đợi ở đâu?",
+      "th": "แท็กซี่รออยู่ที่ไหน?"
+    },
+    {
+      "hanzi": "酒店的门在哪里？",
+      "pinyin": "Jiǔdiàn de mén zài nǎlǐ?",
+      "vi": "Cửa khách sạn ở đâu?",
+      "th": "ประตูโรงแรมอยู่ที่ไหน?"
+    }
+  ],
+  "司机": [
+    {
+      "hanzi": "司机是个年轻人。",
+      "pinyin": "Sījī shì ge niánqīng rén.",
+      "vi": "Tài xế là một người trẻ.",
+      "th": "คนขับเป็นคนหนุ่ม"
+    },
+    {
+      "hanzi": "请司机开慢一点。",
+      "pinyin": "Qǐng sījī kāi màn yìdiǎn.",
+      "vi": "Nhờ tài xế chạy chậm một chút.",
+      "th": "ขอให้คนขับขับช้าลงหน่อย"
+    },
+    {
+      "hanzi": "出租车司机认识这条路。",
+      "pinyin": "Chūzūchē sījī rènshi zhè tiáo lù.",
+      "vi": "Tài xế taxi quen con đường này.",
+      "th": "คนขับแท็กซี่รู้จักทางสายนี้"
+    },
+    {
+      "hanzi": "司机问我去哪里。",
+      "pinyin": "Sījī wèn wǒ qù nǎlǐ.",
+      "vi": "Tài xế hỏi tôi đi đâu.",
+      "th": "คนขับถามฉันว่าไปไหน"
+    }
+  ],
+  "路": [
+    {
+      "hanzi": "这条路很宽。",
+      "pinyin": "Zhè tiáo lù hěn kuān.",
+      "vi": "Con đường này rất rộng.",
+      "th": "ถนนสายนี้กว้างมาก"
+    },
+    {
+      "hanzi": "我每天走这条路。",
+      "pinyin": "Wǒ měitiān zǒu zhè tiáo lù.",
+      "vi": "Mỗi ngày tôi đi con đường này.",
+      "th": "ทุกวันฉันเดินทางสายนี้"
+    },
+    {
+      "hanzi": "司机，这条路对吗？",
+      "pinyin": "Sījī, zhè tiáo lù duì ma?",
+      "vi": "Tài xế, đường này đúng không?",
+      "th": "คนขับ ทางนี้ถูกไหม?"
+    },
+    {
+      "hanzi": "去学校的路在哪里？",
+      "pinyin": "Qù xuéxiào de lù zài nǎlǐ?",
+      "vi": "Đường đến trường ở đâu?",
+      "th": "ทางไปโรงเรียนอยู่ที่ไหน?"
+    }
+  ],
+  "车站": [
+    {
+      "hanzi": "车站前面有一家店。",
+      "pinyin": "Chēzhàn qiánmiàn yǒu yì jiā diàn.",
+      "vi": "Phía trước trạm xe có một cửa hàng.",
+      "th": "หน้าสถานีรถมีร้านหนึ่งร้าน"
+    },
+    {
+      "hanzi": "我们在车站见面。",
+      "pinyin": "Wǒmen zài chēzhàn jiànmiàn.",
+      "vi": "Chúng ta gặp nhau ở trạm xe.",
+      "th": "พวกเราเจอกันที่สถานีรถ"
+    },
+    {
+      "hanzi": "车站在这条路的左边。",
+      "pinyin": "Chēzhàn zài zhè tiáo lù de zuǒbiān.",
+      "vi": "Trạm xe ở bên trái đường này.",
+      "th": "สถานีรถอยู่ทางซ้ายของถนนสายนี้"
+    },
+    {
+      "hanzi": "出租车停在车站外面。",
+      "pinyin": "Chūzūchē tíng zài chēzhàn wàimiàn.",
+      "vi": "Taxi đỗ bên ngoài trạm xe.",
+      "th": "แท็กซี่จอดอยู่นอกสถานีรถ"
+    }
+  ],
+  "走": [
+    {
+      "hanzi": "我们走路去吧。",
+      "pinyin": "Wǒmen zǒu lù qù ba.",
+      "vi": "Chúng ta đi bộ đi nhé.",
+      "th": "พวกเราเดินไปเถอะ"
+    },
+    {
+      "hanzi": "你先走，我马上到。",
+      "pinyin": "Nǐ xiān zǒu, wǒ mǎshàng dào.",
+      "vi": "Bạn đi trước, tôi đến ngay.",
+      "th": "คุณไปก่อน ฉันไปถึงเดี๋ยวนี้"
+    },
+    {
+      "hanzi": "从车站走十分钟。",
+      "pinyin": "Cóng chēzhàn zǒu shí fēnzhōng.",
+      "vi": "Từ trạm xe đi mười phút.",
+      "th": "จากสถานีรถเดินสิบนาที"
+    },
+    {
+      "hanzi": "这条路可以走。",
+      "pinyin": "Zhè tiáo lù kěyǐ zǒu.",
+      "vi": "Đường này đi được.",
+      "th": "ถนนสายนี้เดินได้"
+    }
+  ],
+  "米饭": [
+    {
+      "hanzi": "我午饭吃米饭。",
+      "pinyin": "Wǒ wǔfàn chī mǐfàn.",
+      "vi": "Trưa tôi ăn cơm.",
+      "th": "ตอนเที่ยงฉันกินข้าว"
+    },
+    {
+      "hanzi": "米饭还热吗？",
+      "pinyin": "Mǐfàn hái rè ma?",
+      "vi": "Cơm còn nóng không?",
+      "th": "ข้าวยังร้อนอยู่ไหม?"
+    },
+    {
+      "hanzi": "下雨了，在家吃米饭吧。",
+      "pinyin": "Xià yǔ le, zài jiā chī mǐfàn ba.",
+      "vi": "Mưa rồi, ở nhà ăn cơm nhé.",
+      "th": "ฝนตกแล้ว กินข้าวที่บ้านเถอะ"
+    },
+    {
+      "hanzi": "一碗米饭就够了。",
+      "pinyin": "Yì wǎn mǐfàn jiù gòu le.",
+      "vi": "Một bát cơm là đủ.",
+      "th": "ข้าวหนึ่งชามก็พอแล้ว"
+    }
+  ],
+  "面条": [
+    {
+      "hanzi": "我晚饭想吃面条。",
+      "pinyin": "Wǒ wǎnfàn xiǎng chī miàntiáo.",
+      "vi": "Tối tôi muốn ăn mì.",
+      "th": "มื้อเย็นฉันอยากกินก๋วยเตี๋ยว"
+    },
+    {
+      "hanzi": "这碗面条太咸了。",
+      "pinyin": "Zhè wǎn miàntiáo tài xián le.",
+      "vi": "Bát mì này mặn quá.",
+      "th": "ก๋วยเตี๋ยวชามนี้เค็มไป"
+    },
+    {
+      "hanzi": "面条和米饭我都喜欢。",
+      "pinyin": "Miàntiáo hé mǐfàn wǒ dōu xǐhuan.",
+      "vi": "Mì và cơm tôi đều thích.",
+      "th": "ก๋วยเตี๋ยวกับข้าวฉันชอบทั้งคู่"
+    },
+    {
+      "hanzi": "天很热的时候也吃面条。",
+      "pinyin": "Tiān hěn rè de shíhou yě chī miàntiáo.",
+      "vi": "Lúc trời rất nóng cũng ăn mì.",
+      "th": "ตอนอากาศร้อนมากก็กินก๋วยเตี๋ยว"
+    }
+  ],
+  "菜": [
+    {
+      "hanzi": "这个菜有点儿辣。",
+      "pinyin": "Zhège cài yǒudiǎnr là.",
+      "vi": "Món này hơi cay.",
+      "th": "อาหารจานนี้เผ็ดนิดหน่อย"
+    },
+    {
+      "hanzi": "妈妈做了三个菜。",
+      "pinyin": "Māma zuò le sān ge cài.",
+      "vi": "Mẹ làm ba món.",
+      "th": "แม่ทำกับข้าวสามจาน"
+    },
+    {
+      "hanzi": "我要米饭，不要太多菜。",
+      "pinyin": "Wǒ yào mǐfàn, bú yào tài duō cài.",
+      "vi": "Tôi lấy cơm, đừng lấy quá nhiều món.",
+      "th": "ฉันเอาข้าว อย่าเอาอาหารมากเกินไป"
+    },
+    {
+      "hanzi": "面条旁边有一盘菜。",
+      "pinyin": "Miàntiáo pángbiān yǒu yì pán cài.",
+      "vi": "Bên mì có một đĩa rau.",
+      "th": "ข้างก๋วยเตี๋ยวมีผักหนึ่งจาน"
+    }
+  ],
+  "鱼": [
+    {
+      "hanzi": "今天的鱼很新鲜。",
+      "pinyin": "Jīntiān de yú hěn xīnxiān.",
+      "vi": "Cá hôm nay rất tươi.",
+      "th": "ปลาวันนี้สดมาก"
+    },
+    {
+      "hanzi": "我不吃鱼。",
+      "pinyin": "Wǒ bù chī yú.",
+      "vi": "Tôi không ăn cá.",
+      "th": "ฉันไม่กินปลา"
+    },
+    {
+      "hanzi": "我吃鱼和米饭。",
+      "pinyin": "Wǒ chī yú hé mǐfàn.",
+      "vi": "Tôi ăn cá và cơm.",
+      "th": "ฉันกินปลาและข้าว"
+    },
+    {
+      "hanzi": "这盘菜里有鱼吗？",
+      "pinyin": "Zhè pán cài lǐ yǒu yú ma?",
+      "vi": "Trong đĩa này có cá không?",
+      "th": "ในจานนี้มีปลาไหม?"
+    }
+  ],
+  "鸡蛋": [
+    {
+      "hanzi": "早上吃一个鸡蛋。",
+      "pinyin": "Zǎoshang chī yí ge jīdàn.",
+      "vi": "Sáng ăn một quả trứng.",
+      "th": "ตอนเช้ากินไข่หนึ่งฟอง"
+    },
+    {
+      "hanzi": "鸡蛋要煮多久？",
+      "pinyin": "Jīdàn yào zhǔ duō jiǔ?",
+      "vi": "Trứng cần luộc bao lâu?",
+      "th": "ไข่ต้องต้มนานเท่าไหร่?"
+    },
+    {
+      "hanzi": "鸡蛋配米饭也很好。",
+      "pinyin": "Jīdàn pèi mǐfàn yě hěn hǎo.",
+      "vi": "Trứng ăn với cơm cũng rất ổn.",
+      "th": "ไข่กินกับข้าวก็ดีเหมือนกัน"
+    },
+    {
+      "hanzi": "鱼和鸡蛋都在冰箱里。",
+      "pinyin": "Yú hé jīdàn dōu zài bīngxiāng lǐ.",
+      "vi": "Cá và trứng đều ở trong tủ lạnh.",
+      "th": "ปลาและไข่อยู่ในตู้เย็นทั้งคู่"
+    }
+  ],
+  "好吃": [
+    {
+      "hanzi": "奶奶做的饭真好吃。",
+      "pinyin": "Nǎinai zuò de fàn zhēn hǎochī.",
+      "vi": "Cơm bà nấu ngon thật.",
+      "th": "ข้าวที่ยายทำอร่อยจริงๆ"
+    },
+    {
+      "hanzi": "这个不太好吃。",
+      "pinyin": "Zhège bú tài hǎochī.",
+      "vi": "Cái này không ngon lắm.",
+      "th": "อันนี้ไม่อร่อยเท่าไหร่"
+    },
+    {
+      "hanzi": "鸡蛋饼很好吃。",
+      "pinyin": "Jīdàn bǐng hěn hǎochī.",
+      "vi": "Bánh trứng rất ngon.",
+      "th": "ขนมไข่อร่อยมาก"
+    },
+    {
+      "hanzi": "这家的鱼很好吃。",
+      "pinyin": "Zhè jiā de yú hěn hǎochī.",
+      "vi": "Cá ở quán này rất ngon.",
+      "th": "ปลาของร้านนี้อร่อยมาก"
+    }
+  ],
+  "菜单": [
+    {
+      "hanzi": "请看一下菜单。",
+      "pinyin": "Qǐng kàn yíxià càidān.",
+      "vi": "Xin xem thực đơn một chút.",
+      "th": "ขอดูเมนูหน่อย"
+    },
+    {
+      "hanzi": "菜单上没有汤。",
+      "pinyin": "Càidān shang méiyǒu tāng.",
+      "vi": "Trên thực đơn không có súp.",
+      "th": "ในเมนูไม่มีซุป"
+    },
+    {
+      "hanzi": "菜单上的鱼很好吃。",
+      "pinyin": "Càidān shang de yú hěn hǎochī.",
+      "vi": "Cá trên thực đơn rất ngon.",
+      "th": "ปลาในเมนูอร่อยมาก"
+    },
+    {
+      "hanzi": "我从菜单里点了鸡蛋。",
+      "pinyin": "Wǒ cóng càidān lǐ diǎn le jīdàn.",
+      "vi": "Tôi gọi trứng từ trong thực đơn.",
+      "th": "ฉันสั่งไข่จากในเมนู"
+    }
+  ],
+  "请": [
+    {
+      "hanzi": "请坐。",
+      "pinyin": "Qǐng zuò.",
+      "vi": "Mời ngồi.",
+      "th": "เชิญนั่ง"
+    },
+    {
+      "hanzi": "请再说一遍。",
+      "pinyin": "Qǐng zài shuō yí biàn.",
+      "vi": "Xin nói lại một lần.",
+      "th": "ขอพูดอีกครั้งหนึ่ง"
+    },
+    {
+      "hanzi": "请拿菜单来。",
+      "pinyin": "Qǐng ná càidān lái.",
+      "vi": "Xin đem thực đơn lại.",
+      "th": "ขอเอาเมนูมาให้"
+    },
+    {
+      "hanzi": "请你先走。",
+      "pinyin": "Qǐng nǐ xiān zǒu.",
+      "vi": "Mời bạn đi trước.",
+      "th": "เชิญคุณไปก่อน"
+    }
+  ],
+  "来": [
+    {
+      "hanzi": "你什么时候来？",
+      "pinyin": "Nǐ shénme shíhou lái?",
+      "vi": "Bạn khi nào đến?",
+      "th": "คุณจะมาเมื่อไหร่?"
+    },
+    {
+      "hanzi": "他来了，我们开始吧。",
+      "pinyin": "Tā lái le, wǒmen kāishǐ ba.",
+      "vi": "Anh ấy đến rồi, chúng ta bắt đầu nhé.",
+      "th": "เขามาแล้ว เราเริ่มกันเถอะ"
+    },
+    {
+      "hanzi": "请来我家喝茶。",
+      "pinyin": "Qǐng lái wǒ jiā hē chá.",
+      "vi": "Mời đến nhà tôi uống trà.",
+      "th": "เชิญมาดื่มชาที่บ้านฉัน"
+    },
+    {
+      "hanzi": "菜单来了吗？",
+      "pinyin": "Càidān lái le ma?",
+      "vi": "Thực đơn đến chưa?",
+      "th": "เมนูมาหรือยัง?"
+    }
+  ],
+  "有空": [
+    {
+      "hanzi": "你下午有空吗？",
+      "pinyin": "Nǐ xiàwǔ yǒu kòng ma?",
+      "vi": "Chiều bạn rảnh không?",
+      "th": "ตอนบ่ายคุณว่างไหม?"
+    },
+    {
+      "hanzi": "我今天没有空。",
+      "pinyin": "Wǒ jīntiān méiyǒu kòng.",
+      "vi": "Hôm nay tôi không rảnh.",
+      "th": "วันนี้ฉันไม่ว่าง"
+    },
+    {
+      "hanzi": "有空请来坐坐。",
+      "pinyin": "Yǒu kòng qǐng lái zuòzuo.",
+      "vi": "Rảnh thì mời đến ngồi chơi.",
+      "th": "ถ้าว่าง เชิญมานั่งเล่น"
+    },
+    {
+      "hanzi": "你有空就来吧。",
+      "pinyin": "Nǐ yǒu kòng jiù lái ba.",
+      "vi": "Bạn rảnh thì đến nhé.",
+      "th": "คุณว่างก็มาเถอะ"
+    }
+  ],
+  "时间": [
+    {
+      "hanzi": "现在时间还早。",
+      "pinyin": "Xiànzài shíjiān hái zǎo.",
+      "vi": "Bây giờ còn sớm.",
+      "th": "ตอนนี้เวลายังเช้าอยู่"
+    },
+    {
+      "hanzi": "这个时间可以吗？",
+      "pinyin": "Zhège shíjiān kěyǐ ma?",
+      "vi": "Giờ này được không?",
+      "th": "เวลานี้ได้ไหม?"
+    },
+    {
+      "hanzi": "有空的话，时间你来定。",
+      "pinyin": "Yǒu kòng de huà, shíjiān nǐ lái dìng.",
+      "vi": "Nếu rảnh, giờ bạn quyết định.",
+      "th": "ถ้าว่าง เวลาคุณเป็นคนกำหนด"
+    },
+    {
+      "hanzi": "请告诉我时间。",
+      "pinyin": "Qǐng gàosu wǒ shíjiān.",
+      "vi": "Xin cho tôi biết giờ.",
+      "th": "ช่วยบอกเวลาให้ฉันหน่อย"
+    }
+  ],
+  "可以": [
+    {
+      "hanzi": "我可以进来吗？",
+      "pinyin": "Wǒ kěyǐ jìnlái ma?",
+      "vi": "Tôi vào được không?",
+      "th": "ฉันเข้าไปได้ไหม?"
+    },
+    {
+      "hanzi": "这里不可以停车。",
+      "pinyin": "Zhèlǐ bù kěyǐ tíng chē.",
+      "vi": "Ở đây không được đỗ xe.",
+      "th": "ที่นี่จอดรถไม่ได้"
+    },
+    {
+      "hanzi": "这个时间可以出发。",
+      "pinyin": "Zhège shíjiān kěyǐ chūfā.",
+      "vi": "Giờ này có thể xuất phát.",
+      "th": "เวลานี้ออกเดินทางได้"
+    },
+    {
+      "hanzi": "你有空可以给我打电话。",
+      "pinyin": "Nǐ yǒu kòng kěyǐ gěi wǒ dǎ diànhuà.",
+      "vi": "Bạn rảnh thì có thể gọi điện cho tôi.",
+      "th": "คุณว่างก็โทรหาฉันได้"
+    }
+  ],
+  "等": [
+    {
+      "hanzi": "请等我一下。",
+      "pinyin": "Qǐng děng wǒ yíxià.",
+      "vi": "Xin đợi tôi một chút.",
+      "th": "ช่วยรอฉันหน่อย"
+    },
+    {
+      "hanzi": "我在门口等你。",
+      "pinyin": "Wǒ zài ménkǒu děng nǐ.",
+      "vi": "Tôi đợi bạn ở cửa.",
+      "th": "ฉันรอคุณที่ประตู"
+    },
+    {
+      "hanzi": "可以等五分钟吗？",
+      "pinyin": "Kěyǐ děng wǔ fēnzhōng ma?",
+      "vi": "Có thể đợi năm phút không?",
+      "th": "รอห้านาทีได้ไหม?"
+    },
+    {
+      "hanzi": "时间还早，再等一会儿。",
+      "pinyin": "Shíjiān hái zǎo, zài děng yíhuìr.",
+      "vi": "Còn sớm, đợi thêm một lát.",
+      "th": "เวลายังเช้า รออีกสักครู่"
+    }
+  ],
+  "学校": [
+    {
+      "hanzi": "学校八点上课。",
+      "pinyin": "Xuéxiào bā diǎn shàngkè.",
+      "vi": "Trường tám giờ vào học.",
+      "th": "โรงเรียนเข้าเรียนแปดโมง"
+    },
+    {
+      "hanzi": "我女儿在这所学校。",
+      "pinyin": "Wǒ nǚ'ér zài zhè suǒ xuéxiào.",
+      "vi": "Con gái tôi học trường này.",
+      "th": "ลูกสาวของฉันเรียนโรงเรียนนี้"
+    },
+    {
+      "hanzi": "请来学校接我。",
+      "pinyin": "Qǐng lái xuéxiào jiē wǒ.",
+      "vi": "Mời đến trường đón tôi.",
+      "th": "เชิญมาโรงเรียนรับฉัน"
+    },
+    {
+      "hanzi": "可以在学校门口等。",
+      "pinyin": "Kěyǐ zài xuéxiào ménkǒu děng.",
+      "vi": "Có thể đợi ở cổng trường.",
+      "th": "รอที่ประตูโรงเรียนได้"
+    }
+  ],
+  "书": [
+    {
+      "hanzi": "这本书是新的。",
+      "pinyin": "Zhè běn shū shì xīn de.",
+      "vi": "Cuốn sách này mới.",
+      "th": "หนังสือเล่มนี้เป็นเล่มใหม่"
+    },
+    {
+      "hanzi": "我的书在包里。",
+      "pinyin": "Wǒ de shū zài bāo lǐ.",
+      "vi": "Sách của tôi ở trong cặp.",
+      "th": "หนังสือของฉันอยู่ในกระเป๋า"
+    },
+    {
+      "hanzi": "学校的书很重。",
+      "pinyin": "Xuéxiào de shū hěn zhòng.",
+      "vi": "Sách của trường rất nặng.",
+      "th": "หนังสือของโรงเรียนหนักมาก"
+    },
+    {
+      "hanzi": "可以借你的书吗？",
+      "pinyin": "Kěyǐ jiè nǐ de shū ma?",
+      "vi": "Mượn sách của bạn được không?",
+      "th": "ขอยืมหนังสือของคุณได้ไหม?"
+    }
+  ],
+  "汉字": [
+    {
+      "hanzi": "这个汉字我认识。",
+      "pinyin": "Zhège hànzì wǒ rènshi.",
+      "vi": "Chữ này tôi biết.",
+      "th": "อักษรจีนตัวนี้ฉันรู้จัก"
+    },
+    {
+      "hanzi": "汉字太多了。",
+      "pinyin": "Hànzì tài duō le.",
+      "vi": "Chữ Hán nhiều quá.",
+      "th": "อักษรจีนเยอะเกินไป"
+    },
+    {
+      "hanzi": "书上的汉字很小。",
+      "pinyin": "Shū shang de hànzì hěn xiǎo.",
+      "vi": "Chữ trên sách rất nhỏ.",
+      "th": "อักษรจีนบนหนังสือเล็กมาก"
+    },
+    {
+      "hanzi": "学校今天教了五个汉字。",
+      "pinyin": "Xuéxiào jīntiān jiāo le wǔ ge hànzì.",
+      "vi": "Trường hôm nay dạy năm chữ.",
+      "th": "วันนี้โรงเรียนสอนอักษรจีนห้าตัว"
+    }
+  ],
+  "拼音": [
+    {
+      "hanzi": "先看拼音再读。",
+      "pinyin": "Xiān kàn pīnyīn zài dú.",
+      "vi": "Xem phiên âm trước rồi hãy đọc.",
+      "th": "ดูพินอินก่อน แล้วค่อยอ่าน"
+    },
+    {
+      "hanzi": "拼音写在汉字下面。",
+      "pinyin": "Pīnyīn xiě zài hànzì xiàmiàn.",
+      "vi": "Phiên âm viết ở dưới chữ Hán.",
+      "th": "พินอินเขียนอยู่ใต้อักษรจีน"
+    },
+    {
+      "hanzi": "我忘记这个拼音了。",
+      "pinyin": "Wǒ wàngjì zhège pīnyīn le.",
+      "vi": "Tôi quên phiên âm này rồi.",
+      "th": "ฉันลืมพินอินนี้ไปแล้ว"
+    },
+    {
+      "hanzi": "书上有拼音吗？",
+      "pinyin": "Shū shang yǒu pīnyīn ma?",
+      "vi": "Trên sách có phiên âm không?",
+      "th": "บนหนังสือมีพินอินไหม?"
+    }
+  ],
+  "写": [
+    {
+      "hanzi": "请你写一个汉字。",
+      "pinyin": "Qǐng nǐ xiě yí ge hànzì.",
+      "vi": "Xin bạn viết một chữ Hán.",
+      "th": "ขอให้คุณเขียนอักษรจีนหนึ่งตัว"
+    },
+    {
+      "hanzi": "我在本子上写字。",
+      "pinyin": "Wǒ zài běnzi shang xiě zì.",
+      "vi": "Tôi viết chữ trên vở.",
+      "th": "ฉันเขียนตัวหนังสือลงสมุด"
+    },
+    {
+      "hanzi": "这个汉字怎么写？",
+      "pinyin": "Zhège hànzì zěnme xiě?",
+      "vi": "Chữ này viết thế nào?",
+      "th": "อักษรจีนตัวนี้เขียนอย่างไร?"
+    },
+    {
+      "hanzi": "拼音我也会写。",
+      "pinyin": "Pīnyīn wǒ yě huì xiě.",
+      "vi": "Phiên âm tôi cũng viết được.",
+      "th": "พินอินฉันก็เขียนเป็น"
+    }
+  ],
+  "读": [
+    {
+      "hanzi": "请你读一遍。",
+      "pinyin": "Qǐng nǐ dú yí biàn.",
+      "vi": "Xin bạn đọc một lần.",
+      "th": "ขอให้คุณอ่านหนึ่งรอบ"
+    },
+    {
+      "hanzi": "我喜欢晚上读书。",
+      "pinyin": "Wǒ xǐhuan wǎnshang dú shū.",
+      "vi": "Tôi thích đọc sách buổi tối.",
+      "th": "ฉันชอบอ่านหนังสือตอนเย็น"
+    },
+    {
+      "hanzi": "这个拼音怎么读？",
+      "pinyin": "Zhège pīnyīn zěnme dú?",
+      "vi": "Phiên âm này đọc thế nào?",
+      "th": "พินอินนี้อ่านว่าอย่างไร?"
+    },
+    {
+      "hanzi": "你写完再读给我听。",
+      "pinyin": "Nǐ xiě wán zài dú gěi wǒ tīng.",
+      "vi": "Bạn viết xong rồi đọc cho tôi nghe.",
+      "th": "คุณเขียนเสร็จแล้วอ่านให้ฉันฟัง"
+    }
+  ]
+}

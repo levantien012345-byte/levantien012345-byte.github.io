@@ -41,11 +41,11 @@ function pickChineseVoice() {
 }
 
 /** Must be called from a tap. iOS Safari drops speech that waits on a promise. */
-export function speakChinese(text: string, muted = false) {
+export function speakChinese(text: string, muted = false, rate = 0.86) {
   if (muted || !speakSupported() || !text.trim()) return false;
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = "zh-CN";
-  utterance.rate = 0.86;
+  utterance.rate = rate;
   const voice = pickChineseVoice();
   if (voice) utterance.voice = voice;
   if (window.speechSynthesis.paused) window.speechSynthesis.resume();
