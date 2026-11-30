@@ -90,14 +90,25 @@ function introChar(code: string): PracticeChar {
   return { char, code, pinyin: "", meaning: "Mở đầu", sample: char, topicSlug: "mo-dau", topicTitle: "Mở đầu", group: "daily", unlockedByFree: true };
 }
 
-function restyleThinStrokes(root: HTMLElement) {
-  const drawn = [...root.querySelectorAll("path")].filter((path) => path.getAttribute("stroke-dasharray"));
-  const guideCount = Math.floor(drawn.length / 3);
-  drawn.slice(guideCount).forEach((path) => {
-    path.setAttribute("stroke-width", "16");
-    path.setAttribute("stroke-linecap", "round");
-    path.setAttribute("stroke-linejoin", "round");
+function brushWidth(box = 300, padding = 16) {
+  const scale = (box - padding * 2) / 1024;
+  const pixels = Math.max(8, box * 0.04);
+  return pixels / scale;
+}
+
+function fadeWrongStroke(root: HTMLElement) {
+  const paths = [...root.querySelectorAll("path")].filter((path) => path.getAttribute("stroke-linecap") === "round" && !path.getAttribute("stroke-dasharray"));
+  const latest = paths.at(-1);
+  if (!latest?.parentElement) return;
+  const ghost = latest.cloneNode(true) as SVGPathElement;
+  ghost.setAttribute("stroke", "#d0d0d0");
+  ghost.setAttribute("opacity", "1");
+  ghost.style.transition = "opacity 0.4s linear";
+  latest.parentElement.appendChild(ghost);
+  window.requestAnimationFrame(() => {
+    ghost.style.opacity = "0";
   });
+  window.setTimeout(() => ghost.remove(), 420);
 }
 
 function HanziPad({ item, thin = false, onClear }: { item: PracticeChar; thin?: boolean; onClear: (misses: number) => void }) {
@@ -133,23 +144,17 @@ function HanziPad({ item, thin = false, onClear }: { item: PracticeChar; thin?: 
           showCharacter: false,
           strokeAnimationSpeed: 0.9,
           delayBetweenStrokes: 280,
-          strokeColor: "#2A1B14",
+          strokeColor: thin ? "#000000" : "#2A1B14",
           outlineColor: "#F0D0C4",
-          highlightColor: "#E23D2B",
-          drawingColor: "#0F8F72",
+          highlightColor: thin ? "#000000" : "#E23D2B",
+          drawingColor: thin ? "#000000" : "#0F8F72",
           radicalColor: "#C98412",
-          drawingWidth: thin ? 14 : 4,
+          drawingWidth: thin ? brushWidth() : 4,
+          drawingFadeDuration: thin ? 0 : 300,
+          strokeFadeDuration: thin ? 0 : 400,
           charDataLoader: (_char, onLoad) => onLoad(data),
         });
         writerRef.current = writer;
-        if (thin) {
-          const watch = window.setInterval(() => {
-            if (!target.querySelector("path")) return;
-            restyleThinStrokes(target);
-            window.clearInterval(watch);
-          }, 40);
-          window.setTimeout(() => window.clearInterval(watch), 2000);
-        }
         setStatus(target.querySelector("svg") ? "Xem nét trước, rồi bấm Tập tô." : "Đang tải nét chữ...");
       } catch (error) {
         console.error(error);
@@ -173,7 +178,7 @@ function HanziPad({ item, thin = false, onClear }: { item: PracticeChar; thin?: 
         <div ref={host} className={`hanzi-pad card mx-auto mt-3 aspect-square w-full max-w-[320px] cursor-crosshair overflow-hidden ${thin ? "thin" : ""}`} />
         <p className="mt-2 text-sm font-semibold text-soft">{error || status}{misses ? ` · sai ${misses} nét` : ""}</p>
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <Button variant="outline" onClick={() => { writerRef.current?.cancelQuiz(); void writerRef.current?.animateCharacter(); if (thin && host.current) window.setTimeout(() => host.current && restyleThinStrokes(host.current), 30); setStatus("Đang xem thứ tự nét."); }}>
+          <Button variant="outline" onClick={() => { writerRef.current?.cancelQuiz(); void writerRef.current?.animateCharacter(); setStatus("Đang xem thứ tự nét."); }}>
             Xem nét
           </Button>
           <Button variant="jade" onClick={() => {
@@ -181,7 +186,10 @@ function HanziPad({ item, thin = false, onClear }: { item: PracticeChar; thin?: 
             setStatus("Tô theo nét mờ. Sai sẽ có gợi ý.");
             writerRef.current?.quiz({
               showHintAfterMisses: 2,
-              onMistake: () => setMisses((count) => count + 1),
+              onMistake: () => {
+                setMisses((count) => count + 1);
+                if (thin && host.current) fadeWrongStroke(host.current);
+              },
               onCorrectStroke: () => setStatus("Đúng nét."),
               onComplete: (summary: { totalMistakes: number }) => {
                 setStatus(summary.totalMistakes === 0 ? "Hoàn hảo!" : "Viết xong rồi.");

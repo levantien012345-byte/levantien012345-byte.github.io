@@ -76,7 +76,7 @@ function buildSteps(words: CourseWord[], intro = false): Step[] {
         pairs: words.slice(0, 4).map((word) => ({ id: word.id, hanzi: word.hanzi, vi: word.meaning.vi, th: word.meaning.th })),
       },
     });
-    steps.push({ type: "exercise", exercise: { id: "arrange-end", kind: "arrange", tokens: ["马", "他", "骂了"], answer: "他骂了马", pinyin: "Tā mà le mǎ.", vi: "Anh ấy mắng con ngựa." } });
+    steps.push({ type: "exercise", exercise: { id: "arrange-end", kind: "arrange", tokens: ["马", "很少", "妈妈", "骂"], answer: "妈妈很少骂马", pinyin: "Māma hěn shǎo mà mǎ.", vi: "Mẹ hiếm khi mắng ngựa." } });
   }
   steps.push({ type: "summary" });
   return steps;
@@ -493,8 +493,13 @@ function ExerciseCard(props: {
   );
 }
 
+function hanCount(sentence: string) {
+  return [...sentence].filter((char) => /[\u3400-\u9fff]/.test(char)).length;
+}
+
 function ArrangeExercise({ tokens, answer, pinyin, vi, onContinue, onSpeak }: { tokens: string[]; answer: string; pinyin: string; vi: string; onContinue: () => void; onSpeak: () => void }) {
   const text = useText();
+  const { progress } = useLearning();
   const [placed, setPlaced] = useState<number[]>([]);
   const [misses, setMisses] = useState(0);
   const [note, setNote] = useState("");
@@ -502,11 +507,22 @@ function ArrangeExercise({ tokens, answer, pinyin, vi, onContinue, onSpeak }: { 
   const [reveal, setReveal] = useState(false);
   const pool = tokens.map((token, index) => ({ token, index })).filter((item) => !placed.includes(item.index));
   const spoken = `${answer}。`;
+  const slow = hanCount(answer) > 5;
   return (
     <>
       <div className="card px-4 py-6 text-center">
-        <p className="text-xs font-extrabold text-[#c98412]">{text("Sắp xếp câu")}</p>
-        <p className="mt-2 text-lg font-bold">{vi}</p>
+        <p className="text-xs font-extrabold text-[#c98412]">{text("Nghe đoạn ghi âm, sắp xếp từ thành câu")}</p>
+        <div className="mt-4 flex items-center justify-center gap-3">
+          <button type="button" className="grid h-20 w-20 place-items-center rounded-full bg-[#f5a623] text-white shadow-md" aria-label={text("Nghe")} onClick={() => speakChinese(spoken, progress.muted, 0.86)}>
+            <Volume2 className="h-10 w-10" />
+          </button>
+          {slow ? (
+            <button type="button" className="grid h-14 w-14 place-items-center rounded-full bg-[#f5a623] text-white shadow-md" aria-label={text("Nghe chậm")} onClick={() => speakChinese(spoken, progress.muted, 0.6)}>
+              <Turtle className="h-7 w-7" />
+            </button>
+          ) : null}
+        </div>
+        <p className="mt-4 text-lg font-bold">{vi}</p>
         <div className="mt-4 flex min-h-16 flex-wrap justify-center gap-2 rounded-2xl bg-white px-3 py-3">
           {placed.map((index) => <button key={index} type="button" className="rounded-full bg-[#fff1e4] px-3 py-2 text-lg font-extrabold" onClick={() => setPlaced((current) => current.filter((item) => item !== index))}>{tokens[index]}</button>)}
         </div>
