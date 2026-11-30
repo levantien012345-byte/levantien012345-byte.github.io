@@ -443,6 +443,7 @@ const th: Record<string, string> = {
   "Kiểm tra": "ตรวจ",
   "{score} điểm": "{score} คะแนน",
   "Sai": "ผิด",
+  "Sai, thử lại": "ผิด ลองอีกครั้ง",
   "Chọn cặp tương ứng": "จับคู่ที่ตรงกัน",
   "Phân tích": "วิเคราะห์",
   "Từ loại": "ชนิดคำ",

@@ -1,5 +1,6 @@
 "use client";
 
+import { DictSentence } from "@/components/lesson-flow";
 import { ScreenHeader } from "@/components/providers";
 import { useText } from "@/i18n/locale";
 import { lookupIntro } from "@/lib/intro-lexicon";
@@ -17,7 +18,7 @@ export default function Page() {
       {!gloss ? <p className="px-4 text-base text-soft">{text("Đang mở bài...")}</p> : (
         <article className="space-y-3 px-4 pb-16">
           <div className="card px-4 py-5 text-center">
-            <p className="hanzi text-6xl">{gloss.hanzi}</p>
+            <DictSentence text={gloss.hanzi} className="hanzi text-6xl" />
             <p className="mt-2 text-xl font-extrabold text-jade">{gloss.pinyin}</p>
             <p className="mt-1 text-lg">{text({ vi: gloss.vi, th: gloss.th })}</p>
             <button type="button" className="mx-auto mt-3 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 font-extrabold" onClick={() => speakChinese(gloss.hanzi)}><Volume2 className="h-5 w-5" />{text("Nghe")}</button>
@@ -39,7 +40,7 @@ export default function Page() {
             <ul className="mt-2 space-y-3">
               {gloss.examples.map((line) => (
                 <li key={line.hanzi}>
-                  <p className="hanzi text-2xl">{line.hanzi}</p>
+                  <DictSentence text={line.hanzi} className="hanzi text-2xl" />
                   <p className="font-bold text-jade">{line.pinyin}</p>
                   <p>{line.vi}</p>
                 </li>

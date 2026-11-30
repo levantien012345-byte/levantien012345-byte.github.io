@@ -7,6 +7,7 @@ import { charByCode, isCharUnlocked, practiceCharacters, type PracticeChar } fro
 import { loadHanziChar } from "@/lib/hanzi";
 import { Paywall } from "./paywall";
 import { ScreenHeader, useLearning } from "./providers";
+import { DictSentence } from "./lesson-flow";
 import { SpeakButton } from "./speak-box";
 import { useText } from "@/i18n/locale";
 import { Button } from "./ui/button";
@@ -172,8 +173,8 @@ function HanziPad({ item, thin = false, onClear }: { item: PracticeChar; thin?: 
     <div>
       <ScreenHeader title={item.topicTitle} back={thin ? "/doc/?id=l1-00&phan=1" : `/viet/?bai=${item.topicSlug}`} />
       <div className="px-4 text-center">
-        <p className="text-sm font-bold text-soft">Trong từ {item.sample} · {item.meaning}</p>
-        <p className="hanzi mt-1 text-5xl">{item.char}</p>
+        <p className="text-sm font-bold text-soft">Trong từ {thin ? <DictSentence text={item.sample} className="inline hanzi" /> : item.sample} · {item.meaning}</p>
+        {thin ? <DictSentence text={item.char} className="hanzi mt-1 text-5xl" /> : <p className="hanzi mt-1 text-5xl">{item.char}</p>}
         <p className="font-extrabold text-jade">{item.pinyin}</p>
         <div ref={host} className={`hanzi-pad card mx-auto mt-3 aspect-square w-full max-w-[320px] cursor-crosshair overflow-hidden ${thin ? "thin" : ""}`} />
         <p className="mt-2 text-sm font-semibold text-soft">{error || status}{misses ? ` · sai ${misses} nét` : ""}</p>
