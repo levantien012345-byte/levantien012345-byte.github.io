@@ -6,7 +6,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { allTopics } from "@/lib/content";
 import { LEVEL1_SENTENCES } from "@/data/course-stats";
-import { useLocaleChoice, useText } from "@/i18n/locale";
+import { setLocale, useLocaleChoice, useText } from "@/i18n/locale";
+import { SKIP_ONBOARDING } from "@/lib/flags";
 import { startPromoIfNeeded } from "@/lib/promo";
 import { usePlayerProfile } from "@/lib/player-profile";
 import { useReminders } from "@/lib/reminders";
@@ -314,10 +315,11 @@ export function Providers({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
-    if (chosen) document.documentElement.lang = chosen;
+    if (SKIP_ONBOARDING && !chosen) setLocale("vi");
+    else if (chosen) document.documentElement.lang = chosen;
   }, [chosen]);
 
-  const stage = !chosen ? "language" : !profile ? "profile" : !reminders ? "reminder" : "app";
+  const stage = !SKIP_ONBOARDING && !chosen ? "language" : !profile ? "profile" : !SKIP_ONBOARDING && !reminders ? "reminder" : "app";
 
   return (
     <LearningContext.Provider value={value}>

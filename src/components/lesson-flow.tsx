@@ -1366,19 +1366,19 @@ function MatchHanCard({ hanzi, pinyin, meaning, selected, locked, flash, onClick
   const shown = useChipGloss() === hanzi;
   const tone = locked ? "bg-jade text-white" : flash ? "bg-[#ffd5d0]" : selected ? "bg-[#ffd7a8]" : "bg-white";
   return (
-    <div className={`rounded-3xl px-2 py-3 text-center ${tone} ${flash ? "pair-shake" : ""}`}>
-      <button type="button" className="hanzi block w-full text-2xl font-extrabold" onClick={onClick}>{hanzi}</button>
+    <div className={`relative min-h-32 rounded-3xl px-2 pb-9 pt-3 text-center ${tone} ${flash ? "pair-shake" : ""}`}>
+      <button type="button" className="block w-full" onClick={onClick}><span className="hanzi text-5xl font-extrabold leading-tight">{hanzi}</span></button>
       {shown ? (
         <>
           <p className={`mt-1 text-sm font-bold ${locked ? "text-white" : "text-jade"}`}>{pinyin}</p>
           <p className="text-sm font-semibold">{meaning}</p>
         </>
       ) : null}
-      <div className="mt-2 flex items-center justify-center gap-2">
-        <button type="button" aria-label={`${text("Nghe")} ${hanzi}`} className={`grid h-8 w-8 place-items-center rounded-full ${locked ? "bg-white/25 text-white" : "bg-[#fff1e4]"}`} onClick={() => speakChinese(hanzi, progress.muted)}>
-          <Volume2 className="h-4 w-4" />
+      <div className="absolute inset-x-0 bottom-1.5 flex items-center justify-center gap-1">
+        <button type="button" aria-label={`${text("Nghe")} ${hanzi}`} className={`grid h-6 w-6 place-items-center rounded-full ${locked ? "bg-white/25 text-white" : "bg-[#fff1e4]"}`} onClick={() => speakChinese(hanzi, progress.muted)}>
+          <Volume2 className="h-3 w-3" />
         </button>
-        <button type="button" data-chip-gloss={hanzi} aria-pressed={shown} aria-label={text("dịch")} className={`h-8 rounded-full px-2 text-xs font-extrabold ${locked ? "bg-white/25 text-white" : "bg-[#fff1e4]"}`} onClick={() => toggleChipGloss(hanzi)}>{text("dịch")}</button>
+        <button type="button" data-chip-gloss={hanzi} aria-pressed={shown} aria-label={text("dịch")} className={`h-6 rounded-full px-1.5 text-[10px] font-extrabold ${locked ? "bg-white/25 text-white" : "bg-[#fff1e4]"}`} onClick={() => toggleChipGloss(hanzi)}>{text("dịch")}</button>
       </div>
     </div>
   );

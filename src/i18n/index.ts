@@ -459,6 +459,8 @@ const th: Record<string, string> = {
   "Chọn từ điền vào chỗ trống": "เลือกคำเติมช่องว่าง",
   "Câu sai cần ôn": "ข้อที่ผิด ต้องทบทวน",
   "Không có câu sai.": "ไม่มีข้อที่ผิด",
+  "Chính xác! 🎉": "ถูกต้อง! 🎉",
+  "Sai {n} lần": "ผิด {n} ครั้ง",
   "Combo x{n}": "คอมโบ x{n}",
   "Đến lượt bạn": "ถึงตาคุณ",
   "Thanh 1": "เสียง 1",
