@@ -202,6 +202,61 @@ select {
   touch-action: none;
 }
 
+.hanzi-pad.thin svg path {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.intro-large .card {
+  border-radius: 1.75rem;
+  padding: 1.4rem 1.2rem;
+}
+
+.intro-large .hanzi {
+  font-size: 2.35rem;
+  line-height: 1.35;
+}
+
+.intro-large .text-5xl {
+  font-size: 4.75rem;
+}
+
+.intro-large .text-4xl {
+  font-size: 3.5rem;
+}
+
+.intro-large .text-3xl {
+  font-size: 2.6rem;
+}
+
+.intro-large .text-2xl {
+  font-size: 2.2rem;
+}
+
+.intro-large .text-lg {
+  font-size: 1.35rem;
+}
+
+.intro-large .text-sm,
+.intro-large .text-xs {
+  font-size: 1.05rem;
+}
+
+.intro-large .card button,
+.intro-large .card a {
+  font-size: 1.15rem;
+}
+
+@keyframes pair-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+
+.pair-shake {
+  animation: pair-shake 0.35s ease;
+}
+
 .toast-pop {
   animation: toast-pop 1.4s ease forwards;
 }

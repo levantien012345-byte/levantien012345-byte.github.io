@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Pause, Play, Star, Turtle } from "lucide-react";
+import { Pause, Play, Star, Turtle, Volume2 } from "lucide-react";
 import { useLesson, type CourseLine, type CourseWord, type RecycleTag } from "@/lib/level-store";
 import { useQueryParam } from "@/lib/query";
 import { useText } from "@/i18n/locale";
@@ -10,14 +10,16 @@ import { speakChinese, startRecording } from "@/lib/speech";
 import { createPronunciationScorer, mockAssessment, mockWrongIndexes, resultFromAssessment, type CharMark } from "@/lib/pronunciation";
 import { scheduleReview, toggleStar, useStars, type MemoryCard } from "@/lib/memory";
 import { EmptyState, useLearning } from "./providers";
+import { segmentIntro, type IntroGloss } from "@/lib/intro-lexicon";
 
 type Exercise =
   | { id: string; kind: "meaning"; word: CourseWord; options: { vi: string; th: string }[] }
-  | { id: string; kind: "picture" | "listen-picture"; word: CourseWord; options: CourseWord[] }
+  | { id: string; kind: "picture" | "listen-picture"; word: CourseWord; options: CourseWord[]; withSpeaker?: boolean }
   | { id: string; kind: "match"; pairs: CourseWord[] }
+  | { id: string; kind: "pair-meanings"; pairs: { id: string; hanzi: string; vi: string; th: string }[] }
   | { id: string; kind: "blank"; sentence: string; image?: string; answer: string; chips: string[] }
   | { id: string; kind: "reply"; prompt: string; options: string[]; answer: string }
-  | { id: string; kind: "arrange"; tokens: string[]; answer: string };
+  | { id: string; kind: "arrange"; tokens: string[]; answer: string; pinyin: string; vi: string };
 
 type Step =
   | { type: "word"; word: CourseWord }
@@ -36,7 +38,7 @@ function buildSteps(words: CourseWord[], intro = false): Step[] {
     const lines = word.examples?.length ? word.examples : [];
     for (const line of lines) steps.push({ type: "example", word, line });
     if (intro && index === 1) {
-      steps.push({ type: "exercise", exercise: { id: "arrange-mid", kind: "arrange", tokens: ["手麻", "妈", "说"], answer: "妈说手麻" } });
+      steps.push({ type: "exercise", exercise: { id: "arrange-mid", kind: "arrange", tokens: ["手", "妈妈", "麻", "说"], answer: "妈妈说手麻", pinyin: "Māma shuō shǒu má.", vi: "Mẹ nói tay bị tê." } });
     }
   });
   const focus = words[0];
@@ -46,7 +48,7 @@ function buildSteps(words: CourseWord[], intro = false): Step[] {
   }
   const pool = words.filter((word) => word.image);
   if (pool.length >= 4) {
-    steps.push({ type: "exercise", exercise: { id: "pic", kind: "picture", word: pool[0], options: shuffle(pool.slice(0, 4), "pic") } });
+    steps.push({ type: "exercise", exercise: { id: "pic", kind: "picture", word: pool[0], options: shuffle(pool.slice(0, 4), "pic"), withSpeaker: intro } });
     steps.push({ type: "exercise", exercise: { id: "match", kind: "match", pairs: pool.slice(0, 4) } });
     steps.push({ type: "exercise", exercise: { id: "listen", kind: "listen-picture", word: pool[1] ?? pool[0], options: shuffle(pool.slice(0, 4), "listen") } });
   }
@@ -65,7 +67,17 @@ function buildSteps(words: CourseWord[], intro = false): Step[] {
     const options = shuffle([answer, ...lines.map((item) => item.line.hanzi).filter((line) => line !== answer && line !== question.line.hanzi)], "reply").slice(0, 3);
     steps.push({ type: "exercise", exercise: { id: "reply", kind: "reply", prompt: question.line.hanzi, options, answer } });
   }
-  if (intro) steps.push({ type: "exercise", exercise: { id: "arrange-end", kind: "arrange", tokens: ["马", "他", "那匹", "骂了"], answer: "他骂了那匹马" } });
+  if (intro && words.length >= 4) {
+    steps.push({
+      type: "exercise",
+      exercise: {
+        id: "pair-vi",
+        kind: "pair-meanings",
+        pairs: words.slice(0, 4).map((word) => ({ id: word.id, hanzi: word.hanzi, vi: word.meaning.vi, th: word.meaning.th })),
+      },
+    });
+    steps.push({ type: "exercise", exercise: { id: "arrange-end", kind: "arrange", tokens: ["马", "他", "骂了"], answer: "他骂了马", pinyin: "Tā mà le mǎ.", vi: "Anh ấy mắng con ngựa." } });
+  }
   steps.push({ type: "summary" });
   return steps;
 }
@@ -169,7 +181,7 @@ export function LessonFlow() {
   }
 
   return (
-    <div className="min-h-dvh bg-[#fff6ea] pb-28">
+    <div className={`min-h-dvh bg-[#fff6ea] pb-28 ${intro ? "intro-large" : ""}`}>
       <header className="sticky top-0 z-20 flex items-center gap-2 bg-paper/95 px-3 pt-[max(0.6rem,env(safe-area-inset-top))] pb-2 backdrop-blur">
         <Link href={`/bai/hoc/?id=${lesson.id}`} className="grid h-10 w-10 place-items-center rounded-full bg-white" aria-label={text("Quay lại")}>←</Link>
         <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#f3e0d0]"><div className="h-full bg-cinnabar" style={{ width: `${((cursor + 1) / order.length) * 100}%` }} /></div>
@@ -179,9 +191,9 @@ export function LessonFlow() {
         <button type="button" className={`grid h-10 w-10 place-items-center rounded-full text-xs font-extrabold ${showPinyin ? "bg-ink text-white" : "bg-white"}`} aria-pressed={showPinyin} aria-label={showPinyin ? text("Ẩn phiên âm") : text("Hiện phiên âm")} onClick={() => setShowPinyin((value) => !value)}>pī</button>
       </header>
       <div className="px-4 pt-3">
-        {step.type === "word" ? <WordCard word={step.word} showPinyin={showPinyin} showMeaning={showMeaning} marks={marks} note={note} onSpeak={(rate) => speakChinese(step.word.hanzi, progress.muted, rate)} onMic={() => void grade(step.word.hanzi, step.word)} /> : null}
+        {step.type === "word" ? <WordCard word={step.word} showPinyin={showPinyin} showMeaning={showMeaning} marks={marks} note={note} thinWrite={intro} onSpeak={(rate) => speakChinese(step.word.hanzi, progress.muted, rate)} onMic={() => void grade(step.word.hanzi, step.word)} /> : null}
         {step.type === "example" ? <ExampleCard word={step.word} line={step.line} showPinyin={showPinyin} showMeaning={showMeaning} hint={hint} onHint={setHint} onSpeak={(rate) => speakChinese(step.line.hanzi, progress.muted, rate)} onChar={(char) => speakChinese(char, progress.muted)} onMic={() => void grade(step.line.hanzi, step.word)} scoreMode={intro} /> : null}
-        {step.type === "exercise" ? <ExerciseCard exercise={step.exercise} showPinyin={showPinyin} picked={picked} matched={matched} leftPick={leftPick} onPick={setPicked} onLeft={setLeftPick} onMatch={setMatched} onSpeak={() => speakChinese(step.exercise.kind === "listen-picture" || step.exercise.kind === "picture" ? step.exercise.word.hanzi : step.exercise.kind === "reply" ? step.exercise.prompt : "", progress.muted)} onAnswer={(ok, answer) => answerExercise(ok, answer, "word" in step.exercise ? step.exercise.word : undefined)} locked={Boolean(sheet)} /> : null}
+        {step.type === "exercise" ? <ExerciseCard exercise={step.exercise} showPinyin={showPinyin} picked={picked} matched={matched} leftPick={leftPick} onPick={setPicked} onLeft={setLeftPick} onMatch={setMatched} onSpeak={() => speakChinese(step.exercise.kind === "listen-picture" || step.exercise.kind === "picture" ? step.exercise.word.hanzi : step.exercise.kind === "reply" ? step.exercise.prompt : step.exercise.kind === "arrange" ? step.exercise.answer : "", progress.muted)} onAnswer={(ok, answer) => answerExercise(ok, answer, "word" in step.exercise ? step.exercise.word : undefined)} onContinue={next} locked={Boolean(sheet)} /> : null}
         {step.type === "summary" ? (
           <div className="card px-4 py-6 text-center">
             <p className="text-lg font-extrabold">{text("Từ còn yếu")}</p>
@@ -207,9 +219,10 @@ export function LessonFlow() {
   );
 }
 
-function WordCard({ word, showPinyin, showMeaning, marks, note, onSpeak, onMic }: { word: CourseWord; showPinyin: boolean; showMeaning: boolean; marks: CharMark[] | null; note: string; onSpeak: (rate?: number) => void; onMic: () => void }) {
+function WordCard({ word, showPinyin, showMeaning, marks, note, thinWrite, onSpeak, onMic }: { word: CourseWord; showPinyin: boolean; showMeaning: boolean; marks: CharMark[] | null; note: string; thinWrite: boolean; onSpeak: (rate?: number) => void; onMic: () => void }) {
   const text = useText();
   const code = word.hanzi.codePointAt(0)?.toString(16) ?? "";
+  const writeHref = thinWrite ? `/viet/luyen/?c=${code}&net=mong` : `/viet/luyen/?c=${code}`;
   return (
     <div className="card px-4 py-6 text-center">
       {word.image ? <Twemoji code={word.image} className="mx-auto h-24 w-24" /> : null}
@@ -221,7 +234,7 @@ function WordCard({ word, showPinyin, showMeaning, marks, note, onSpeak, onMic }
         <button type="button" className="rounded-full bg-white px-3 py-2 text-sm font-extrabold" onClick={() => onSpeak(0.86)}>{text("Nghe")}</button>
         <button type="button" className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-2 text-sm font-extrabold" onClick={() => onSpeak(0.55)} aria-label={text("Nghe chậm")}><Turtle className="h-4 w-4" />{text("Rùa")}</button>
         <button type="button" className="rounded-full bg-jade px-3 py-2 text-sm font-extrabold text-white" onClick={onMic}>{text("Mic")}</button>
-        <Link href={`/viet/luyen/?c=${code}`} className="rounded-full bg-white px-3 py-2 text-sm font-extrabold">{text("Viết")}</Link>
+        <Link href={writeHref} className="rounded-full bg-white px-3 py-2 text-sm font-extrabold">{text("Viết")}</Link>
       </div>
       {note ? <p className="mt-3 text-sm text-soft">{note}</p> : null}
     </div>
@@ -265,20 +278,53 @@ function ExampleCard({ word, line, showPinyin, showMeaning, hint, onHint, onSpea
   return (
     <div className="card px-4 py-6 text-center">
       {word.image ? <Twemoji code={word.image} className="mx-auto h-16 w-16" /> : null}
-      <p className="hanzi mt-3 text-2xl leading-9">
-        {scoreMode && marks ? paintSentence(line.hanzi, marks, onChar) : highlight(line.hanzi, word.hanzi, line.recycle ?? [], (code) => onHint(text("Từ đã học · bài {code}", { code })))}
-      </p>
+      <SentenceLine word={word} line={line} marks={scoreMode ? marks : null} onChar={onChar} onHint={onHint} tapWords={scoreMode} />
       {showPinyin ? <p className="mt-2 text-sm font-bold text-jade">{line.pinyin}</p> : null}
       {showMeaning ? <p className="mt-1 text-soft">{text(line.meaning)}</p> : null}
       {hint ? <p className="mt-2 text-xs font-bold text-[#c98412]">{hint}</p> : null}
       {scoreMode && score != null ? <p className="mt-3 text-lg font-extrabold">{text("{score} điểm", { score })}</p> : null}
       <div className="mt-4 flex justify-center gap-2">
         <button type="button" className="rounded-full bg-white px-3 py-2 text-sm font-extrabold" onClick={() => onSpeak(0.86)}>{text("Nghe")}</button>
-        <button type="button" className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-2 text-sm font-extrabold" onClick={() => onSpeak(0.55)}><Turtle className="h-4 w-4" />{text("Rùa")}</button>
+        {scoreMode ? null : <button type="button" className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-2 text-sm font-extrabold" onClick={() => onSpeak(0.55)}><Turtle className="h-4 w-4" />{text("Rùa")}</button>}
         <button type="button" className="rounded-full bg-jade px-3 py-2 text-sm font-extrabold text-white" disabled={busy} onClick={() => { if (scoreMode) void gradeSentence(); else onMic(); }}>{text("Mic")}</button>
         {scoreMode && score != null ? <button type="button" className="rounded-full bg-white px-3 py-2 text-sm font-extrabold" onClick={() => void gradeSentence()}>{text("Thử lại")}</button> : null}
       </div>
     </div>
+  );
+}
+
+function SentenceLine({ word, line, marks, onChar, onHint, tapWords }: { word: CourseWord; line: CourseLine; marks: CharMark[] | null; onChar: (char: string) => void; onHint: (value: string) => void; tapWords: boolean }) {
+  const text = useText();
+  const [picked, setPicked] = useState<IntroGloss | null>(null);
+  const stars = useStars();
+  if (marks) {
+    return <p className="hanzi mt-3 text-2xl leading-9">{paintSentence(line.hanzi, marks, onChar)}</p>;
+  }
+  if (!tapWords) {
+    return <p className="hanzi mt-3 text-2xl leading-9">{highlight(line.hanzi, word.hanzi, line.recycle ?? [], (code) => onHint(text("Từ đã học · bài {code}", { code })))}</p>;
+  }
+  const saved = picked ? stars.some((item) => item.hanzi === picked.hanzi && item.code === "Mở đầu") : false;
+  return (
+    <>
+      <p className="hanzi mt-3 text-2xl leading-9">
+        {segmentIntro(line.hanzi).map((part, index) => part.gloss ? (
+          <button key={`${part.text}-${index}`} type="button" className={`rounded-md px-0.5 ${picked?.hanzi === part.text ? "bg-[#ffd7a8]" : part.text === word.hanzi ? "text-[#e07a00]" : "underline decoration-dotted underline-offset-4"}`} onClick={() => setPicked(part.gloss)}>{part.text}</button>
+        ) : <span key={`${part.text}-${index}`}>{part.text}</span>)}
+      </p>
+      {picked ? (
+        <div className="fixed inset-x-4 bottom-24 z-40 rounded-3xl bg-ink px-4 py-4 text-left text-white shadow-xl">
+          <p className="text-sm font-bold text-jade">{picked.pinyin}</p>
+          <p className="hanzi mt-1 text-3xl">{picked.hanzi}</p>
+          <p className="mt-1 text-base">{text({ vi: picked.vi, th: picked.th })}</p>
+          <div className="mt-3 flex items-center justify-between gap-2">
+            <button type="button" className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-2 text-sm font-extrabold" onClick={() => toggleStar({ id: `intro-${picked.hanzi}`, hanzi: picked.hanzi, pinyin: picked.pinyin, vi: picked.vi, th: picked.th, pos: picked.pos, code: "Mở đầu" })}>
+              <Star className={`h-4 w-4 ${saved ? "fill-gold text-gold" : ""}`} />{text("Lưu từ")}
+            </button>
+            <Link href={`/phan-tich/?tu=${encodeURIComponent(picked.hanzi)}`} className="rounded-full bg-white px-3 py-2 text-sm font-extrabold text-ink">{text("Phân tích")}</Link>
+          </div>
+        </div>
+      ) : null}
+    </>
   );
 }
 
@@ -338,6 +384,7 @@ function ExerciseCard(props: {
   onMatch: (value: string[]) => void;
   onSpeak: () => void;
   onAnswer: (ok: boolean, answer: string) => void;
+  onContinue: () => void;
   locked: boolean;
 }) {
   const text = useText();
@@ -358,7 +405,10 @@ function ExerciseCard(props: {
     return (
       <div className="card px-4 py-6 text-center">
         <p className="text-xs font-extrabold text-[#c98412]">{text("Chọn tranh")}</p>
-        {exercise.kind === "picture" ? <p className="hanzi mt-2 text-4xl">{exercise.word.hanzi}</p> : <button type="button" className="mt-3 rounded-full bg-white px-4 py-2 font-extrabold" onClick={props.onSpeak}>{text("Nghe")}</button>}
+        {exercise.kind === "picture" ? <p className="hanzi mt-2 text-4xl">{exercise.word.hanzi}</p> : null}
+        {exercise.kind === "listen-picture" || exercise.withSpeaker ? (
+          <button type="button" className="mx-auto mt-3 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 font-extrabold" onClick={props.onSpeak}><Volume2 className="h-5 w-5" />{text("Nghe")}</button>
+        ) : null}
         <div className="mt-4 grid grid-cols-2 gap-2">
           {exercise.options.map((option) => (
             <button key={option.id} type="button" className="rounded-2xl bg-white p-3" disabled={props.locked} onClick={() => props.onAnswer(option.id === exercise.word.id, exercise.word.hanzi)}>
@@ -405,7 +455,8 @@ function ExerciseCard(props: {
       </div>
     );
   }
-  if (exercise.kind === "arrange") return <ArrangeExercise tokens={exercise.tokens} answer={exercise.answer} locked={props.locked} onAnswer={props.onAnswer} />;
+  if (exercise.kind === "pair-meanings") return <PairMeanings pairs={exercise.pairs} onContinue={props.onContinue} />;
+  if (exercise.kind === "arrange") return <ArrangeExercise tokens={exercise.tokens} answer={exercise.answer} pinyin={exercise.pinyin} vi={exercise.vi} onContinue={props.onContinue} onSpeak={props.onSpeak} />;
   if (exercise.kind !== "reply") return null;
   return (
     <div className="card px-4 py-6 text-center">
@@ -419,22 +470,114 @@ function ExerciseCard(props: {
   );
 }
 
-function ArrangeExercise({ tokens, answer, locked, onAnswer }: { tokens: string[]; answer: string; locked: boolean; onAnswer: (ok: boolean, answer: string) => void }) {
+function ArrangeExercise({ tokens, answer, pinyin, vi, onContinue, onSpeak }: { tokens: string[]; answer: string; pinyin: string; vi: string; onContinue: () => void; onSpeak: () => void }) {
   const text = useText();
   const [placed, setPlaced] = useState<number[]>([]);
+  const [misses, setMisses] = useState(0);
+  const [note, setNote] = useState("");
+  const [correct, setCorrect] = useState(false);
+  const [reveal, setReveal] = useState(false);
   const pool = tokens.map((token, index) => ({ token, index })).filter((item) => !placed.includes(item.index));
+  const spoken = `${answer}。`;
   return (
-    <div className="card px-4 py-6 text-center">
-      <p className="text-xs font-extrabold text-[#c98412]">{text("Sắp xếp câu")}</p>
-      <div className="mt-4 flex min-h-14 flex-wrap justify-center gap-2 rounded-2xl bg-white px-3 py-3">
-        {placed.map((index) => <button key={index} type="button" className="rounded-full bg-[#fff1e4] px-3 py-2 font-extrabold" onClick={() => setPlaced((current) => current.filter((item) => item !== index))}>{tokens[index]}</button>)}
+    <>
+      <div className="card px-4 py-6 text-center">
+        <p className="text-xs font-extrabold text-[#c98412]">{text("Sắp xếp câu")}</p>
+        <p className="mt-2 text-lg font-bold">{vi}</p>
+        <div className="mt-4 flex min-h-16 flex-wrap justify-center gap-2 rounded-2xl bg-white px-3 py-3">
+          {placed.map((index) => <button key={index} type="button" className="rounded-full bg-[#fff1e4] px-3 py-2 text-lg font-extrabold" onClick={() => setPlaced((current) => current.filter((item) => item !== index))}>{tokens[index]}</button>)}
+        </div>
+        {note ? <p className="mt-2 text-base font-extrabold text-cinnabar">{note}</p> : null}
+        <div className="mt-3 flex flex-wrap justify-center gap-2">
+          {pool.map((item) => <button key={item.index} type="button" className="rounded-full bg-white px-4 py-2 text-lg font-extrabold" disabled={correct || reveal} onClick={() => setPlaced((current) => [...current, item.index])}>{item.token}</button>)}
+        </div>
+        {correct ? (
+          <div className="mt-4 rounded-2xl bg-white px-3 py-3">
+            <p className="hanzi text-2xl">{spoken}</p>
+            <p className="mt-1 font-bold text-jade">{pinyin}</p>
+            <p className="text-base">{vi}</p>
+            <button type="button" className="mx-auto mt-2 inline-flex items-center gap-2 rounded-full bg-[#fff1e4] px-4 py-2 font-extrabold" onClick={onSpeak}><Volume2 className="h-5 w-5" />{text("Nghe")}</button>
+          </div>
+        ) : null}
+        {correct ? <button type="button" className="mt-4 h-12 w-full rounded-full bg-cinnabar font-extrabold text-white" onClick={onContinue}>{text("Tiếp tục")}</button> : (
+          <button type="button" className="mt-4 h-12 w-full rounded-full bg-cinnabar font-extrabold text-white" disabled={placed.length === 0} onClick={() => {
+            const got = placed.map((index) => tokens[index]).join("");
+            if (got === answer) {
+              setCorrect(true);
+              setNote("");
+              return;
+            }
+            const nextMiss = misses + 1;
+            setMisses(nextMiss);
+            setPlaced([]);
+            if (nextMiss >= 2) {
+              setReveal(true);
+              setNote("");
+            } else setNote(text("Sai"));
+          }}>{text("Kiểm tra")}</button>
+        )}
       </div>
-      <div className="mt-3 flex flex-wrap justify-center gap-2">
-        {pool.map((item) => <button key={item.index} type="button" className="rounded-full bg-white px-3 py-2 font-extrabold" disabled={locked} onClick={() => setPlaced((current) => [...current, item.index])}>{item.token}</button>)}
+      {reveal ? (
+        <div className="fixed inset-x-0 bottom-0 z-40 bg-cinnabar px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 text-white">
+          <p className="text-lg font-extrabold">{text("Đáp án đúng là:")}</p>
+          <p className="hanzi mt-1 text-2xl">{spoken}</p>
+          <p className="mt-1 font-bold">{pinyin}</p>
+          <p>{vi}</p>
+          <button type="button" className="mt-2 inline-flex items-center gap-2 rounded-full bg-white/20 px-4 py-2 font-extrabold" onClick={onSpeak}><Volume2 className="h-5 w-5" />{text("Nghe")}</button>
+          <button type="button" className="mt-3 h-12 w-full rounded-full bg-white font-extrabold text-ink" onClick={onContinue}>{text("Tiếp tục")}</button>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function PairMeanings({ pairs, onContinue }: { pairs: { id: string; hanzi: string; vi: string; th: string }[]; onContinue: () => void }) {
+  const text = useText();
+  const left = pairs;
+  const right = shuffle(pairs, "vi-right");
+  const [pick, setPick] = useState<{ side: "l" | "r"; id: string } | null>(null);
+  const [locked, setLocked] = useState<string[]>([]);
+  const [flash, setFlash] = useState<string[]>([]);
+  function choose(side: "l" | "r", id: string) {
+    if (locked.includes(id)) return;
+    if (!pick) {
+      setPick({ side, id });
+      return;
+    }
+    if (pick.side === side) {
+      setPick({ side, id });
+      return;
+    }
+    if (pick.id === id) {
+      setLocked((current) => [...current, id]);
+      setPick(null);
+      return;
+    }
+    const wrong = [pick.id, id];
+    setFlash(wrong);
+    setPick(null);
+    window.setTimeout(() => setFlash([]), 380);
+  }
+  const done = locked.length === pairs.length;
+  return (
+    <div className="card px-4 py-6">
+      <p className="text-center text-sm font-extrabold text-[#c98412]">{text("Chọn cặp tương ứng")}</p>
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        <div className="grid gap-3">
+          {left.map((item) => <PairCard key={`l-${item.id}`} label={item.hanzi} han selected={pick?.side === "l" && pick.id === item.id} locked={locked.includes(item.id)} flash={flash.includes(item.id)} onClick={() => choose("l", item.id)} />)}
+        </div>
+        <div className="grid gap-3">
+          {right.map((item) => <PairCard key={`r-${item.id}`} label={text({ vi: item.vi, th: item.th })} selected={pick?.side === "r" && pick.id === item.id} locked={locked.includes(item.id)} flash={flash.includes(item.id)} onClick={() => choose("r", item.id)} />)}
+        </div>
       </div>
-      <button type="button" className="mt-4 h-12 w-full rounded-full bg-cinnabar font-extrabold text-white" disabled={locked || placed.length === 0} onClick={() => onAnswer(placed.map((index) => tokens[index]).join("") === answer, `${answer}。`)}>{text("Kiểm tra")}</button>
+      {done ? <button type="button" className="mt-4 h-12 w-full rounded-full bg-cinnabar font-extrabold text-white" onClick={onContinue}>{text("Tiếp tục")}</button> : null}
     </div>
   );
+}
+
+function PairCard({ label, han, selected, locked, flash, onClick }: { label: string; han?: boolean; selected: boolean; locked: boolean; flash: boolean; onClick: () => void }) {
+  const tone = locked ? "bg-jade text-white" : flash ? "pair-flash bg-[#ffd5d0]" : selected ? "bg-[#ffd7a8]" : "bg-white";
+  return <button type="button" className={`rounded-3xl px-3 py-4 text-xl font-extrabold ${han ? "hanzi" : ""} ${tone} ${flash ? "pair-shake" : ""}`} onClick={onClick}>{label}</button>;
 }
 
 function wordOf(step: Step) {

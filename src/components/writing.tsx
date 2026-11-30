@@ -64,12 +64,14 @@ export function WritingHubFromQuery() {
 
 export function WritingFromQuery() {
   const code = useQueryParam("c");
+  const thin = useQueryParam("net") === "mong";
   if (!code) return <WritingHub />;
-  return <WritingPractice code={code} />;
+  return <WritingPractice code={code} thin={thin} />;
 }
 
-export function WritingPractice({ code }: { code: string }) {
-  const item = charByCode(code);
+export function WritingPractice({ code, thin = false }: { code: string; thin?: boolean }) {
+  const found = charByCode(code);
+  const item = found ?? (thin ? introChar(code) : null);
   const { premium, recordChar } = useLearning();
   if (!item) return <ScreenHeader title="Luyện viết" back="/viet/" />;
   if (!isCharUnlocked(item, premium)) {
@@ -80,10 +82,25 @@ export function WritingPractice({ code }: { code: string }) {
       </div>
     );
   }
-  return <HanziPad item={item} onClear={(misses) => recordChar(item.char, misses)} />;
+  return <HanziPad item={item} thin={thin} onClear={(misses) => recordChar(item.char, misses)} />;
 }
 
-function HanziPad({ item, onClear }: { item: PracticeChar; onClear: (misses: number) => void }) {
+function introChar(code: string): PracticeChar {
+  const char = String.fromCodePoint(Number.parseInt(code, 16));
+  return { char, code, pinyin: "", meaning: "Mở đầu", sample: char, topicSlug: "mo-dau", topicTitle: "Mở đầu", group: "daily", unlockedByFree: true };
+}
+
+function restyleThinStrokes(root: HTMLElement) {
+  const drawn = [...root.querySelectorAll("path")].filter((path) => path.getAttribute("stroke-dasharray"));
+  const guideCount = Math.floor(drawn.length / 3);
+  drawn.slice(guideCount).forEach((path) => {
+    path.setAttribute("stroke-width", "16");
+    path.setAttribute("stroke-linecap", "round");
+    path.setAttribute("stroke-linejoin", "round");
+  });
+}
+
+function HanziPad({ item, thin = false, onClear }: { item: PracticeChar; thin?: boolean; onClear: (misses: number) => void }) {
   const host = useRef<HTMLDivElement>(null);
   const writerRef = useRef<{ animateCharacter: () => void; quiz: (options?: object) => void; cancelQuiz: () => void } | null>(null);
   const [status, setStatus] = useState("Xem nét chạy, rồi tô lại.");
@@ -121,10 +138,19 @@ function HanziPad({ item, onClear }: { item: PracticeChar; onClear: (misses: num
           highlightColor: "#E23D2B",
           drawingColor: "#0F8F72",
           radicalColor: "#C98412",
+          drawingWidth: thin ? 14 : 4,
           charDataLoader: (_char, onLoad) => onLoad(data),
         });
         writerRef.current = writer;
-        setStatus(target.querySelector("svg") ? "Xem nét trước, rồi bấm Tập tô." : "Chưa vẽ được nét.");
+        if (thin) {
+          const watch = window.setInterval(() => {
+            if (!target.querySelector("path")) return;
+            restyleThinStrokes(target);
+            window.clearInterval(watch);
+          }, 40);
+          window.setTimeout(() => window.clearInterval(watch), 2000);
+        }
+        setStatus(target.querySelector("svg") ? "Xem nét trước, rồi bấm Tập tô." : "Đang tải nét chữ...");
       } catch (error) {
         console.error(error);
         if (!cancelled) setError(error instanceof Error ? error.message : "Chưa tải được nét chữ này.");
@@ -135,19 +161,19 @@ function HanziPad({ item, onClear }: { item: PracticeChar; onClear: (misses: num
       writerRef.current = null;
       target.innerHTML = "";
     };
-  }, [item.char]);
+  }, [item.char, thin]);
 
   return (
     <div>
-      <ScreenHeader title={item.topicTitle} back={`/viet/?bai=${item.topicSlug}`} />
+      <ScreenHeader title={item.topicTitle} back={thin ? "/doc/?id=l1-00&phan=1" : `/viet/?bai=${item.topicSlug}`} />
       <div className="px-4 text-center">
         <p className="text-sm font-bold text-soft">Trong từ {item.sample} · {item.meaning}</p>
         <p className="hanzi mt-1 text-5xl">{item.char}</p>
         <p className="font-extrabold text-jade">{item.pinyin}</p>
-        <div ref={host} className="hanzi-pad card mx-auto mt-3 aspect-square w-full max-w-[320px] cursor-crosshair overflow-hidden" />
+        <div ref={host} className={`hanzi-pad card mx-auto mt-3 aspect-square w-full max-w-[320px] cursor-crosshair overflow-hidden ${thin ? "thin" : ""}`} />
         <p className="mt-2 text-sm font-semibold text-soft">{error || status}{misses ? ` · sai ${misses} nét` : ""}</p>
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <Button variant="outline" onClick={() => { writerRef.current?.cancelQuiz(); void writerRef.current?.animateCharacter(); setStatus("Đang xem thứ tự nét."); }}>
+          <Button variant="outline" onClick={() => { writerRef.current?.cancelQuiz(); void writerRef.current?.animateCharacter(); if (thin && host.current) window.setTimeout(() => host.current && restyleThinStrokes(host.current), 30); setStatus("Đang xem thứ tự nét."); }}>
             Xem nét
           </Button>
           <Button variant="jade" onClick={() => {

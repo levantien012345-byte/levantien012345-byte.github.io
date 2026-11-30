@@ -440,6 +440,13 @@ const th: Record<string, string> = {
   "Sắp xếp câu": "เรียงประโยค",
   "Kiểm tra": "ตรวจ",
   "{score} điểm": "{score} คะแนน",
+  "Sai": "ผิด",
+  "Chọn cặp tương ứng": "จับคู่ที่ตรงกัน",
+  "Phân tích": "วิเคราะห์",
+  "Từ loại": "ชนิดคำ",
+  "Nghĩa trong câu": "ความหมายในประโยค",
+  "Cách dùng": "วิธีใช้",
+  "Ví dụ": "ตัวอย่าง",
   "Xong bài": "จบบท",
   "Về bài học": "กลับไปบทเรียน",
 };
