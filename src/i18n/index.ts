@@ -453,6 +453,8 @@ const th: Record<string, string> = {
   "Xong bài": "จบบท",
   "Về bài học": "กลับไปบทเรียน",
   "Gần được rồi": "เกือบได้แล้ว",
+  "Máy này không nhận được giọng nói. Bạn có thể bỏ qua thẻ này.": "เครื่องนี้ฟังเสียงไม่ได้ ข้ามใบนี้ได้",
+  "Chưa được dùng micro. Bạn có thể bỏ qua thẻ này.": "ยังใช้ไมโครโฟนไม่ได้ ข้ามใบนี้ได้",
   "Đọc lại": "อ่านอีกครั้ง",
   "Tuyệt quá!": "เยี่ยมมาก!",
   "Tốt lắm!": "ดีมาก!",

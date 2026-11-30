@@ -6,8 +6,9 @@ import { Mic, Pause, PenLine, Play, Star, Turtle, Volume2, X } from "lucide-reac
 import { useLesson, type CourseLine, type CourseWord, type RecycleTag } from "@/lib/level-store";
 import { useQueryParam } from "@/lib/query";
 import { useText } from "@/i18n/locale";
-import { speakChinese, startRecording } from "@/lib/speech";
-import { createPronunciationScorer, mockAssessment, mockPercentile, mockResultForScore, mockWrongIndexes, resultFromAssessment, takeIntroMockScore, type CharMark } from "@/lib/pronunciation";
+import { listenChinese, speakChinese, startRecording, stopSpeaking } from "@/lib/speech";
+import { createPronunciationScorer, mockAssessment, mockPercentile, mockWrongIndexes, resultFromAssessment, type CharMark } from "@/lib/pronunciation";
+import { scoreReading } from "@/lib/pinyin-score";
 import { scheduleReview, toggleStar, useStars, type MemoryCard } from "@/lib/memory";
 import { EmptyState, useLearning } from "./providers";
 import { lookupIntro, segmentIntro, type IntroGloss } from "@/lib/intro-lexicon";
@@ -104,7 +105,7 @@ function speakKey(step: Step) {
 }
 
 function emptyRead(): IntroRead {
-  return { tries: 0, reviewTries: 0, score: null, passed: false, flagged: false, reviewPassed: false, finalMiss: false, great: false, percentile: null };
+  return { tries: 0, reviewTries: 0, score: null, passed: false, flagged: false, reviewPassed: false, finalMiss: false, great: false, percentile: null, block: null };
 }
 
 function praise(score: number) {
@@ -112,6 +113,12 @@ function praise(score: number) {
   if (score >= 70) return "Tốt lắm!";
   if (score >= 40) return "Đạt rồi, cố thêm chút nhé";
   return "Gần được rồi";
+}
+
+function blockNote(read: IntroRead | undefined) {
+  if (read?.block === "denied") return "Chưa được dùng micro. Bạn có thể bỏ qua thẻ này.";
+  if (read?.block === "unsupported") return "Máy này không nhận được giọng nói. Bạn có thể bỏ qua thẻ này.";
+  return "";
 }
 
 export function LessonFlow() {
@@ -147,6 +154,7 @@ export function LessonFlow() {
   const [phase, setPhase] = useState<"learn" | "review" | "summary">("learn");
   const [reviewCursor, setReviewCursor] = useState(0);
   const [rewarded, setRewarded] = useState(false);
+  const [listening, setListening] = useState(false);
   const [bootFor, setBootFor] = useState<string | null>(null);
   const pendingScroll = useRef<number | null>(null);
   const seenCard = useRef<string | null>(null);
@@ -277,7 +285,7 @@ export function LessonFlow() {
   }
   const read = readKey ? reads[readKey] : undefined;
   const reviewing = intro && phase === "review";
-  const continueLocked = Boolean(readKey && !(reviewing ? (read?.reviewPassed || (read?.reviewTries ?? 0) >= 3) : (read?.passed || (read?.tries ?? 0) >= 3)));
+  const continueLocked = Boolean(readKey && !read?.block && !(reviewing ? (read?.reviewPassed || (read?.reviewTries ?? 0) >= 3) : (read?.passed || (read?.tries ?? 0) >= 3)));
   const attempted = reviewing ? (read?.reviewTries ?? 0) > 0 : (read?.tries ?? 0) > 0;
   const feedback = !read || read.score == null || !attempted ? null : { score: read.score, line: praise(read.score), bonus: read.great && read.score >= 90, percentile: read.percentile, burst: read.tries + read.reviewTries };
   const missCount = Object.values(reads).filter((item) => item.finalMiss).length;
@@ -328,14 +336,8 @@ export function LessonFlow() {
     setCursor((value) => Math.min(value + 1, order.length - 1));
   }
 
-  function gradeSpeak() {
-    if (step.type !== "word" && step.type !== "example") return;
-    const key = speakKey(step);
-    if (!key) return;
-    const target = step.type === "word" ? step.word.hanzi : step.line.hanzi;
-    const score = takeIntroMockScore();
-    const result = mockResultForScore(target, score);
-    setMarks(result.marks);
+  function applyScore(key: string, score: number, spokenMarks: CharMark[]) {
+    setMarks(spokenMarks);
     setReads((current) => {
       const prev = current[key] ?? emptyRead();
       const great = prev.great || score >= 90;
@@ -343,12 +345,40 @@ export function LessonFlow() {
       if (reviewing) {
         const reviewTries = prev.reviewTries + 1;
         const reviewPassed = prev.reviewPassed || score >= 40;
-        return { ...current, [key]: { ...prev, reviewTries, score, reviewPassed, finalMiss: prev.finalMiss || (!reviewPassed && reviewTries >= 3), great, percentile } };
+        return { ...current, [key]: { ...prev, reviewTries, score, reviewPassed, finalMiss: prev.finalMiss || (!reviewPassed && reviewTries >= 3), great, percentile, block: null } };
       }
       const tries = prev.tries + 1;
       const passed = prev.passed || score >= 40;
-      return { ...current, [key]: { ...prev, tries, score, passed, flagged: prev.flagged || (!passed && tries >= 3), great, percentile } };
+      return { ...current, [key]: { ...prev, tries, score, passed, flagged: prev.flagged || (!passed && tries >= 3), great, percentile, block: null } };
     });
+  }
+
+  function skipSpeak(key: string, block: "unsupported" | "denied") {
+    setReads((current) => {
+      const prev = current[key] ?? emptyRead();
+      if (reviewing) return { ...current, [key]: { ...prev, block, reviewTries: 3, finalMiss: true } };
+      return { ...current, [key]: { ...prev, block, tries: 3, flagged: true } };
+    });
+  }
+
+  async function gradeSpeak() {
+    if (listening || (step.type !== "word" && step.type !== "example")) return;
+    const key = speakKey(step);
+    if (!key) return;
+    const target = step.type === "word" ? step.word.hanzi : step.line.hanzi;
+    stopSpeaking();
+    setListening(true);
+    try {
+      const heard = await listenChinese();
+      if (!heard.ok) {
+        skipSpeak(key, heard.reason);
+        return;
+      }
+      const result = scoreReading(target, heard.alternatives);
+      applyScore(key, result.score, result.marks);
+    } finally {
+      setListening(false);
+    }
   }
 
   async function grade(target: string, word?: CourseWord) {
@@ -387,8 +417,8 @@ export function LessonFlow() {
       </header>
       <div className="px-4 pt-3">
         {reviewing ? <p className="mb-3 text-center text-lg font-extrabold text-cinnabar">{text("Đọc lại")}</p> : null}
-        {step.type === "word" ? <WordCard key={readKey ?? step.word.id} word={step.word} showPinyin={showPinyin} showMeaning={showMeaning} marks={intro ? (feedback ? marks : null) : marks} note={note} thinWrite={intro} hideSlow={intro} feedback={intro ? feedback : null} onSpeak={(rate) => speakChinese(step.word.hanzi, progress.muted, rate)} onMic={() => intro ? gradeSpeak() : void grade(step.word.hanzi, step.word)} /> : null}
-        {step.type === "example" ? <ExampleCard key={readKey ?? step.line.id} word={step.word} line={step.line} showPinyin={showPinyin} showMeaning={showMeaning} hint={hint} onHint={setHint} onSpeak={(rate) => speakChinese(step.line.hanzi, progress.muted, rate)} onMic={() => intro ? gradeSpeak() : void grade(step.line.hanzi, step.word)} scoreMode={intro} gated={intro} gate={intro ? feedback : null} gateMarks={intro && feedback ? marks : null} /> : null}
+        {step.type === "word" ? <WordCard key={readKey ?? step.word.id} word={step.word} showPinyin={showPinyin} showMeaning={showMeaning} marks={intro ? (feedback ? marks : null) : marks} note={blockNote(read) || note} thinWrite={intro} hideSlow={intro} feedback={intro ? feedback : null} listening={intro && listening} onSpeak={(rate) => speakChinese(step.word.hanzi, progress.muted, rate)} onMic={() => intro ? void gradeSpeak() : void grade(step.word.hanzi, step.word)} /> : null}
+        {step.type === "example" ? <ExampleCard key={readKey ?? step.line.id} word={step.word} line={step.line} showPinyin={showPinyin} showMeaning={showMeaning} hint={hint} onHint={setHint} onSpeak={(rate) => speakChinese(step.line.hanzi, progress.muted, rate)} onMic={() => intro ? void gradeSpeak() : void grade(step.line.hanzi, step.word)} scoreMode={intro} gated={intro} gate={intro ? feedback : null} gateMarks={intro && feedback ? marks : null} listening={intro && listening} blockNote={blockNote(read)} /> : null}
         {step.type === "exercise" ? <ExerciseCard intro={intro} exercise={step.exercise} showPinyin={showPinyin} picked={picked} matched={matched} leftPick={leftPick} onPick={setPicked} onLeft={setLeftPick} onMatch={setMatched} onSpeak={() => speakChinese(step.exercise.kind === "listen-picture" || step.exercise.kind === "picture" ? step.exercise.word.hanzi : step.exercise.kind === "reply" ? step.exercise.prompt : step.exercise.kind === "arrange" ? step.exercise.answer : "", progress.muted)} onAnswer={(ok, answer) => answerExercise(ok, answer, "word" in step.exercise ? step.exercise.word : undefined)} onContinue={next} locked={Boolean(sheet)} /> : null}
         {step.type === "summary" ? (
           <div className="card px-4 py-6 text-center">
@@ -454,7 +484,7 @@ function SpeakResult({ feedback }: { feedback: SpeakFeedback }) {
   );
 }
 
-function WordCard({ word, showPinyin, showMeaning, marks, note, thinWrite, hideSlow, feedback, onSpeak, onMic }: { word: CourseWord; showPinyin: boolean; showMeaning: boolean; marks: CharMark[] | null; note: string; thinWrite: boolean; hideSlow: boolean; feedback: SpeakFeedback | null; onSpeak: (rate?: number) => void; onMic: () => void }) {
+function WordCard({ word, showPinyin, showMeaning, marks, note, thinWrite, hideSlow, feedback, listening, onSpeak, onMic }: { word: CourseWord; showPinyin: boolean; showMeaning: boolean; marks: CharMark[] | null; note: string; thinWrite: boolean; hideSlow: boolean; feedback: SpeakFeedback | null; listening: boolean; onSpeak: (rate?: number) => void; onMic: () => void }) {
   const text = useText();
   const code = word.hanzi.codePointAt(0)?.toString(16) ?? "";
   const writeHref = thinWrite ? `/viet/luyen/?c=${code}&net=mong` : `/viet/luyen/?c=${code}`;
@@ -470,7 +500,7 @@ function WordCard({ word, showPinyin, showMeaning, marks, note, thinWrite, hideS
         {hideSlow ? (
           <>
             <IconButton label={text("Nghe")} tone="h-14 w-14 bg-white" onClick={() => onSpeak(0.86)}><Volume2 className="h-7 w-7" /></IconButton>
-            <IconButton label={text("Mic")} tone="h-14 w-14 bg-jade text-white" onClick={onMic}><Mic className="h-7 w-7" /></IconButton>
+            <IconButton label={text("Mic")} tone={`h-14 w-14 text-white ${listening ? "animate-pulse bg-cinnabar" : "bg-jade"}`} disabled={listening} onClick={onMic}><Mic className="h-7 w-7" /></IconButton>
             <Link href={writeHref} aria-label={text("Viết")} className="grid h-14 w-14 place-items-center rounded-full bg-white shadow-sm" onClick={() => { if (thinWrite) flushIntroScroll(); }}><PenLine className="h-7 w-7" /></Link>
           </>
         ) : (
@@ -482,13 +512,14 @@ function WordCard({ word, showPinyin, showMeaning, marks, note, thinWrite, hideS
           </>
         )}
       </div>
-      {note ? <p className="mt-3 text-sm text-soft">{note}</p> : null}
+      {listening ? <p className="mt-3 text-base font-extrabold text-cinnabar">{text("Đang nghe...")}</p> : null}
+      {note ? <p className="mt-3 text-sm font-bold text-cinnabar">{note}</p> : null}
       {feedback ? <SpeakResult feedback={feedback} /> : null}
     </div>
   );
 }
 
-function ExampleCard({ word, line, showPinyin, showMeaning, hint, onHint, onSpeak, onMic, scoreMode, gated, gate, gateMarks }: { word: CourseWord; line: CourseLine; showPinyin: boolean; showMeaning: boolean; hint: string; onHint: (value: string) => void; onSpeak: (rate?: number) => void; onMic: () => void; scoreMode: boolean; gated: boolean; gate: SpeakFeedback | null; gateMarks: CharMark[] | null }) {
+function ExampleCard({ word, line, showPinyin, showMeaning, hint, onHint, onSpeak, onMic, scoreMode, gated, gate, gateMarks, listening, blockNote: blocked }: { word: CourseWord; line: CourseLine; showPinyin: boolean; showMeaning: boolean; hint: string; onHint: (value: string) => void; onSpeak: (rate?: number) => void; onMic: () => void; scoreMode: boolean; gated: boolean; gate: SpeakFeedback | null; gateMarks: CharMark[] | null; listening: boolean; blockNote: string }) {
   const text = useText();
   const [marks, setMarks] = useState<CharMark[] | null>(null);
   const [score, setScore] = useState<number | null>(null);
@@ -536,13 +567,15 @@ function ExampleCard({ word, line, showPinyin, showMeaning, hint, onHint, onSpea
       {showPinyin ? <p className="mt-2 text-sm font-bold text-jade">{line.pinyin}</p> : null}
       {showMeaning ? <p className="mt-1 text-soft">{text(line.meaning)}</p> : null}
       {hint ? <p className="mt-2 text-xs font-bold text-[#c98412]">{hint}</p> : null}
+      {listening ? <p className="mt-3 text-base font-extrabold text-cinnabar">{text("Đang nghe...")}</p> : null}
+      {blocked ? <p className="mt-3 text-sm font-bold text-cinnabar">{text(blocked)}</p> : null}
       {gated ? (gate ? <SpeakResult feedback={gate} /> : null) : scoreMode && shownScore != null ? <p className="mt-3 text-lg font-extrabold">{text("{score} điểm", { score: shownScore })}</p> : null}
       <div className="mt-4 flex items-center justify-center gap-3">
         {scoreMode ? (
           <>
             <IconButton label={text("Nghe")} tone="h-14 w-14 bg-white" onClick={() => onSpeak(0.86)}><Volume2 className="h-7 w-7" /></IconButton>
             {hanCount(line.hanzi) > 5 ? <IconButton label={text("Nghe chậm")} tone="h-12 w-12 bg-[#f5a623] text-white" onClick={() => onSpeak(0.6)}><Turtle className="h-6 w-6" /></IconButton> : null}
-            <IconButton label={text("Mic")} tone="h-14 w-14 bg-jade text-white" disabled={busy} onClick={() => void (gated ? onMic() : gradeSentence())}><Mic className="h-7 w-7" /></IconButton>
+            <IconButton label={text("Mic")} tone={`h-14 w-14 text-white ${listening ? "animate-pulse bg-cinnabar" : "bg-jade"}`} disabled={busy || listening} onClick={() => void (gated ? onMic() : gradeSentence())}><Mic className="h-7 w-7" /></IconButton>
           </>
         ) : (
           <>

@@ -92,6 +92,68 @@ export function playChime(kind: "ok" | "bad" | "xp", muted: boolean) {
   });
 }
 
+export type ListenOutcome =
+  | { ok: true; alternatives: string[] }
+  | { ok: false; reason: "unsupported" | "denied" };
+
+type HeardHook = string | string[] | "silence" | "denied" | "unsupported";
+
+function forcedHeard(): ListenOutcome | null {
+  if (typeof window === "undefined") return null;
+  const hook = (window as Window & { __introHeard?: HeardHook }).__introHeard;
+  if (hook == null) return null;
+  if (hook === "denied") return { ok: false, reason: "denied" };
+  if (hook === "unsupported") return { ok: false, reason: "unsupported" };
+  if (hook === "silence") return { ok: true, alternatives: [] };
+  return { ok: true, alternatives: (Array.isArray(hook) ? hook : [hook]).map((item) => item.trim()).filter(Boolean) };
+}
+
+/** Listen once for Mandarin. Starts synchronously so iOS Safari keeps the user gesture. */
+export function listenChinese(timeoutMs = 8000): Promise<ListenOutcome> {
+  const forced = forcedHeard();
+  if (forced) return Promise.resolve(forced);
+  const Ctor = recognitionCtor();
+  if (!Ctor) return Promise.resolve({ ok: false, reason: "unsupported" });
+  return new Promise((resolve) => {
+    const recognition = new Ctor();
+    let settled = false;
+    let alternatives: string[] = [];
+    const finish = (value: ListenOutcome) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      try { recognition.abort(); } catch { /* already stopped */ }
+      resolve(value);
+    };
+    const timer = window.setTimeout(() => finish({ ok: true, alternatives }), timeoutMs);
+    recognition.lang = "zh-CN";
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 5;
+    recognition.onresult = (event) => {
+      const latest = event.results[event.results.length - 1];
+      const next: string[] = [];
+      if (latest) {
+        for (let index = 0; index < latest.length; index += 1) {
+          const transcript = latest[index]?.transcript?.trim();
+          if (transcript) next.push(transcript);
+        }
+      }
+      if (next.length) alternatives = next;
+    };
+    recognition.onerror = (event) => {
+      const code = event.error || "";
+      if (code === "not-allowed" || code === "service-not-allowed") finish({ ok: false, reason: "denied" });
+      else if (code === "no-speech") finish({ ok: true, alternatives: [] });
+    };
+    recognition.onend = () => finish({ ok: true, alternatives });
+    try {
+      recognition.start();
+    } catch {
+      finish({ ok: false, reason: "unsupported" });
+    }
+  });
+}
+
 export function listenOnce(timeoutMs = 8000) {
   const Ctor = recognitionCtor();
   if (!Ctor) return Promise.reject(new Error("unsupported"));

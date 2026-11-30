@@ -14,6 +14,7 @@ export type IntroRead = {
   finalMiss: boolean;
   great: boolean;
   percentile: number | null;
+  block?: "unsupported" | "denied" | null;
 };
 
 export type IntroRun = {
