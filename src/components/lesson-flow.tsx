@@ -7,11 +7,12 @@ import { useLesson, type CourseLine, type CourseWord, type RecycleTag } from "@/
 import { useQueryParam } from "@/lib/query";
 import { useText } from "@/i18n/locale";
 import { speakChinese, startRecording } from "@/lib/speech";
-import { createPronunciationScorer, mockAssessment, mockWrongIndexes, resultFromAssessment, type CharMark } from "@/lib/pronunciation";
+import { createPronunciationScorer, mockAssessment, mockPercentile, mockResultForScore, mockWrongIndexes, resultFromAssessment, takeIntroMockScore, type CharMark } from "@/lib/pronunciation";
 import { scheduleReview, toggleStar, useStars, type MemoryCard } from "@/lib/memory";
 import { EmptyState, useLearning } from "./providers";
 import { lookupIntro, segmentIntro, type IntroGloss } from "@/lib/intro-lexicon";
-import { clearIntroRun, flushIntroScroll, loadIntroRun, publishIntroRun, useIntroDrill } from "@/lib/intro-session";
+import { clearIntroRun, flushIntroScroll, loadIntroRun, publishIntroRun, useIntroDrill, type IntroRead } from "@/lib/intro-session";
+import { INTRO_GREAT_XU, INTRO_LESSON_XU, INTRO_MISS_XU } from "@/lib/economy";
 
 type Exercise =
   | { id: string; kind: "meaning"; word: CourseWord; options: { vi: string; th: string }[] }
@@ -96,13 +97,30 @@ function shuffle<T>(list: T[], seed: string) {
   return copy;
 }
 
+function speakKey(step: Step) {
+  if (step.type === "word") return `w:${step.word.id}`;
+  if (step.type === "example") return `e:${step.line.id}`;
+  return null;
+}
+
+function emptyRead(): IntroRead {
+  return { tries: 0, reviewTries: 0, score: null, passed: false, flagged: false, reviewPassed: false, finalMiss: false, great: false, percentile: null };
+}
+
+function praise(score: number) {
+  if (score >= 90) return "Tuyệt quá!";
+  if (score >= 70) return "Tốt lắm!";
+  if (score >= 40) return "Đạt rồi, cố thêm chút nhé";
+  return "Đọc lại nhé";
+}
+
 export function LessonFlow() {
   const text = useText();
   const id = useQueryParam("id");
   const part = useQueryParam("phan");
   const view = useLesson(id);
   const lesson = view.status === "ready" ? view.lesson : null;
-  const { progress } = useLearning();
+  const { progress, grantXu } = useLearning();
   const stars = useStars();
   const partIndex = Math.max(0, (Number(part) || 1) - 1);
   const words = useMemo(() => {
@@ -125,6 +143,10 @@ export function LessonFlow() {
   const [note, setNote] = useState("");
   const [weak, setWeak] = useState<string[]>([]);
   const [hint, setHint] = useState("");
+  const [reads, setReads] = useState<Record<string, IntroRead>>({});
+  const [phase, setPhase] = useState<"learn" | "review" | "summary">("learn");
+  const [reviewCursor, setReviewCursor] = useState(0);
+  const [rewarded, setRewarded] = useState(false);
   const [bootFor, setBootFor] = useState<string | null>(null);
   const pendingScroll = useRef<number | null>(null);
 
@@ -157,6 +179,10 @@ export function LessonFlow() {
         setNote(run.note);
         setWeak(run.weak);
         setHint(run.hint);
+        setReads(run.reads ?? {});
+        setPhase(run.phase ?? "learn");
+        setReviewCursor(run.reviewCursor ?? 0);
+        setRewarded(run.rewarded ?? false);
         pendingScroll.current = run.scroll;
       } else {
         setCursor(Number(step) || 0);
@@ -181,6 +207,10 @@ export function LessonFlow() {
       note,
       weak,
       hint,
+      reads,
+      phase,
+      reviewCursor,
+      rewarded,
       scroll: pendingScroll.current ?? window.scrollY,
     });
     const url = new URL(window.location.href);
@@ -189,7 +219,7 @@ export function LessonFlow() {
       url.searchParams.set("buoc", String(cursor));
       window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
     }
-  }, [intro, bootFor, id, cursor, queue, showPinyin, showMeaning, sheet, picked, matched, leftPick, note, weak, hint]);
+  }, [intro, bootFor, id, cursor, queue, showPinyin, showMeaning, sheet, picked, matched, leftPick, note, weak, hint, reads, phase, reviewCursor, rewarded]);
 
   useEffect(() => {
     if (!intro || bootFor !== id) return;
@@ -215,6 +245,17 @@ export function LessonFlow() {
     };
   }, [intro, bootFor, id]);
 
+  const granted = useRef(false);
+  useEffect(() => {
+    if (!intro || phase !== "summary" || rewarded || granted.current) return;
+    granted.current = true;
+    const misses = Object.values(reads).filter((item) => item.finalMiss).length;
+    const greats = Object.values(reads).filter((item) => item.great).length;
+    const payout = Math.max(1, INTRO_LESSON_XU + greats * INTRO_GREAT_XU - misses * INTRO_MISS_XU);
+    grantXu(payout);
+    setRewarded(true);
+  }, [intro, phase, rewarded, reads, grantXu]);
+
   if (id === null || view.status === "loading") return <p className="px-4 pt-16 text-center font-bold">{text("Đang mở bài...")}</p>;
   if (view.status === "unready") return <EmptyState title="Bài này chưa có nội dung" body="Chủ đề đã được duyệt. Bản này chưa có thẻ đọc." />;
   if (!lesson || steps.length === 0) return <EmptyState title="Không có thẻ" body="Bài này chưa có câu để đọc." />;
@@ -222,7 +263,21 @@ export function LessonFlow() {
   if (intro && bootFor !== id) return <p className="px-4 pt-16 text-center font-bold">{text("Đang mở bài...")}</p>;
 
   const order = queue.length ? queue : steps.map((_, index) => index);
-  const step = steps[order[cursor] ?? 0];
+  const reviewItems = intro ? steps.filter((item) => {
+    const key = speakKey(item);
+    return key != null && reads[key]?.flagged;
+  }) : [];
+  const learnStep = steps[order[cursor] ?? 0];
+  const step = phase === "review" ? (reviewItems[reviewCursor] ?? learnStep) : learnStep;
+  const readKey = intro ? speakKey(step) : null;
+  const read = readKey ? reads[readKey] : undefined;
+  const reviewing = intro && phase === "review";
+  const continueLocked = Boolean(readKey && !(reviewing ? (read?.reviewPassed || (read?.reviewTries ?? 0) >= 3) : (read?.passed || (read?.tries ?? 0) >= 3)));
+  const attempted = reviewing ? (read?.reviewTries ?? 0) > 0 : (read?.tries ?? 0) > 0;
+  const feedback = !read || read.score == null || !attempted ? null : { score: read.score, line: praise(read.score), bonus: read.great && read.score >= 90, percentile: read.percentile, burst: read.tries + read.reviewTries };
+  const missCount = Object.values(reads).filter((item) => item.finalMiss).length;
+  const greatCount = Object.values(reads).filter((item) => item.great).length;
+  const payout = Math.max(1, INTRO_LESSON_XU + greatCount * INTRO_GREAT_XU - missCount * INTRO_MISS_XU);
   const code = lesson.index === 0 ? "Mở đầu" : `L${lesson.level}-${lesson.index}`;
   const currentWord = wordOf(step) ?? (step.type === "summary" ? words[0] : undefined);
   const saved = currentWord ? stars.some((item) => item.id === currentWord.id) : false;
@@ -246,7 +301,49 @@ export function LessonFlow() {
     setMarks(null);
     setNote("");
     setHint("");
+    if (intro && phase === "learn") {
+      const upcoming = steps[order[Math.min(cursor + 1, order.length - 1)]];
+      if (upcoming?.type === "summary" && reviewItems.length > 0) {
+        setPhase("review");
+        setReviewCursor(0);
+        return;
+      }
+      if (upcoming?.type === "summary") setPhase("summary");
+    }
     setCursor((value) => Math.min(value + 1, order.length - 1));
+  }
+
+  function advanceReview() {
+    setMarks(null);
+    if (reviewCursor + 1 < reviewItems.length) {
+      setReviewCursor((value) => value + 1);
+      return;
+    }
+    setPhase("summary");
+    setCursor((value) => Math.min(value + 1, order.length - 1));
+  }
+
+  function gradeSpeak() {
+    if (step.type !== "word" && step.type !== "example") return;
+    const key = speakKey(step);
+    if (!key) return;
+    const target = step.type === "word" ? step.word.hanzi : step.line.hanzi;
+    const score = takeIntroMockScore();
+    const result = mockResultForScore(target, score);
+    setMarks(result.marks);
+    setReads((current) => {
+      const prev = current[key] ?? emptyRead();
+      const great = prev.great || score >= 90;
+      const percentile = score >= 90 ? mockPercentile(score) : prev.percentile;
+      if (reviewing) {
+        const reviewTries = prev.reviewTries + 1;
+        const reviewPassed = prev.reviewPassed || score >= 40;
+        return { ...current, [key]: { ...prev, reviewTries, score, reviewPassed, finalMiss: prev.finalMiss || (!reviewPassed && reviewTries >= 3), great, percentile } };
+      }
+      const tries = prev.tries + 1;
+      const passed = prev.passed || score >= 40;
+      return { ...current, [key]: { ...prev, tries, score, passed, flagged: prev.flagged || (!passed && tries >= 3), great, percentile } };
+    });
   }
 
   async function grade(target: string, word?: CourseWord) {
@@ -277,24 +374,28 @@ export function LessonFlow() {
     <div className={`min-h-dvh bg-[#fff6ea] pb-28 ${intro ? "intro-large" : ""}`}>
       <header className="sticky top-0 z-20 flex items-center gap-2 bg-paper/95 px-3 pt-[max(0.6rem,env(safe-area-inset-top))] pb-2 backdrop-blur">
         <Link href={`/bai/hoc/?id=${lesson.id}`} className="grid h-10 w-10 place-items-center rounded-full bg-white" aria-label={text("Quay lại")} onClick={() => { if (intro) clearIntroRun(); }}>←</Link>
-        <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#f3e0d0]"><div className="h-full bg-cinnabar" style={{ width: `${((cursor + 1) / order.length) * 100}%` }} /></div>
+        <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#f3e0d0]"><div className="h-full bg-cinnabar" style={{ width: `${reviewing && reviewItems.length ? ((reviewCursor + 1) / reviewItems.length) * 100 : ((cursor + 1) / order.length) * 100}%` }} /></div>
         <button type="button" className="grid h-10 w-10 place-items-center rounded-full bg-white" aria-label={text("Tạm dừng")} onClick={() => setPaused(true)}><Pause className="h-4 w-4" /></button>
         <button type="button" className="grid h-10 w-10 place-items-center rounded-full bg-white" aria-pressed={saved} aria-label={text("Lưu từ")} onClick={() => currentWord && toggleStar(cardOf(currentWord, code))}><Star className={`h-4 w-4 ${saved ? "fill-gold text-gold-deep" : ""}`} /></button>
         <button type="button" className={`grid h-10 w-10 place-items-center rounded-full text-xs font-extrabold ${showMeaning ? "bg-ink text-white" : "bg-white"}`} aria-pressed={showMeaning} aria-label={showMeaning ? text("Ẩn nghĩa") : text("Hiện nghĩa")} onClick={() => setShowMeaning((value) => !value)}>中A</button>
         <button type="button" className={`grid h-10 w-10 place-items-center rounded-full text-xs font-extrabold ${showPinyin ? "bg-ink text-white" : "bg-white"}`} aria-pressed={showPinyin} aria-label={showPinyin ? text("Ẩn phiên âm") : text("Hiện phiên âm")} onClick={() => setShowPinyin((value) => !value)}>pī</button>
       </header>
       <div className="px-4 pt-3">
-        {step.type === "word" ? <WordCard word={step.word} showPinyin={showPinyin} showMeaning={showMeaning} marks={marks} note={note} thinWrite={intro} hideSlow={intro} onSpeak={(rate) => speakChinese(step.word.hanzi, progress.muted, rate)} onMic={() => void grade(step.word.hanzi, step.word)} /> : null}
-        {step.type === "example" ? <ExampleCard word={step.word} line={step.line} showPinyin={showPinyin} showMeaning={showMeaning} hint={hint} onHint={setHint} onSpeak={(rate) => speakChinese(step.line.hanzi, progress.muted, rate)} onMic={() => void grade(step.line.hanzi, step.word)} scoreMode={intro} /> : null}
+        {reviewing ? <p className="mb-3 text-center text-lg font-extrabold text-cinnabar">{text("Đọc lại")}</p> : null}
+        {step.type === "word" ? <WordCard word={step.word} showPinyin={showPinyin} showMeaning={showMeaning} marks={marks} note={note} thinWrite={intro} hideSlow={intro} feedback={intro ? feedback : null} onSpeak={(rate) => speakChinese(step.word.hanzi, progress.muted, rate)} onMic={() => intro ? gradeSpeak() : void grade(step.word.hanzi, step.word)} /> : null}
+        {step.type === "example" ? <ExampleCard word={step.word} line={step.line} showPinyin={showPinyin} showMeaning={showMeaning} hint={hint} onHint={setHint} onSpeak={(rate) => speakChinese(step.line.hanzi, progress.muted, rate)} onMic={() => intro ? gradeSpeak() : void grade(step.line.hanzi, step.word)} scoreMode={intro} gated={intro} gate={intro ? feedback : null} gateMarks={intro ? marks : null} /> : null}
         {step.type === "exercise" ? <ExerciseCard intro={intro} exercise={step.exercise} showPinyin={showPinyin} picked={picked} matched={matched} leftPick={leftPick} onPick={setPicked} onLeft={setLeftPick} onMatch={setMatched} onSpeak={() => speakChinese(step.exercise.kind === "listen-picture" || step.exercise.kind === "picture" ? step.exercise.word.hanzi : step.exercise.kind === "reply" ? step.exercise.prompt : step.exercise.kind === "arrange" ? step.exercise.answer : "", progress.muted)} onAnswer={(ok, answer) => answerExercise(ok, answer, "word" in step.exercise ? step.exercise.word : undefined)} onContinue={next} locked={Boolean(sheet)} /> : null}
         {step.type === "summary" ? (
           <div className="card px-4 py-6 text-center">
             <p className="text-lg font-extrabold">{text("Từ còn yếu")}</p>
             {weak.length ? <ul className="mt-3 space-y-2 text-left">{weak.map((item) => <li key={item} className="rounded-2xl bg-white px-3 py-2 font-bold">{intro ? <DictSentence text={item} className="hanzi text-2xl" /> : item}</li>)}</ul> : <p className="mt-3 text-sm text-soft">{text("Xong bài")}</p>}
+            {intro && missCount > 0 ? <p className="mt-3 font-extrabold text-cinnabar">{text("Đọc chưa đạt {n} thẻ: -{xu} xu", { n: missCount, xu: missCount * INTRO_MISS_XU })}</p> : null}
+            {intro && greatCount > 0 ? <p className="mt-1 font-extrabold text-[#c98412]">{text("Tuyệt quá {n} thẻ: +{xu} xu", { n: greatCount, xu: greatCount * INTRO_GREAT_XU })}</p> : null}
+            {intro ? <p className="mt-2 text-xl font-extrabold text-jade">{text("Nhận {n} xu", { n: payout })}</p> : null}
             <Link href={`/bai/hoc/?id=${lesson.id}`} className="mt-4 inline-flex h-12 items-center rounded-full bg-cinnabar px-5 font-extrabold text-white" onClick={() => { if (intro) clearIntroRun(); }}>{text("Về bài học")}</Link>
           </div>
         ) : null}
-        {step.type !== "exercise" && step.type !== "summary" ? <button type="button" className="mt-4 h-12 w-full rounded-full bg-cinnabar font-extrabold text-white" onClick={next}>{text("Tiếp tục")}</button> : null}
+        {step.type !== "exercise" && step.type !== "summary" ? <button type="button" disabled={continueLocked} className={`mt-4 h-12 w-full rounded-full bg-cinnabar font-extrabold text-white ${continueLocked ? "opacity-40" : ""}`} onClick={reviewing ? advanceReview : next}>{text("Tiếp tục")}</button> : null}
       </div>
       {sheet ? (
         <div className={`fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 text-white ${sheet.ok ? "bg-jade" : "bg-cinnabar"}`}>
@@ -312,12 +413,49 @@ export function LessonFlow() {
   );
 }
 
-function WordCard({ word, showPinyin, showMeaning, marks, note, thinWrite, hideSlow, onSpeak, onMic }: { word: CourseWord; showPinyin: boolean; showMeaning: boolean; marks: CharMark[] | null; note: string; thinWrite: boolean; hideSlow: boolean; onSpeak: (rate?: number) => void; onMic: () => void }) {
+type SpeakFeedback = { score: number; line: string; bonus: boolean; percentile: number | null; burst: number };
+
+function Confetti({ burst }: { burst: number }) {
+  const bits = Array.from({ length: 14 }, (_, index) => index);
+  return (
+    <span key={burst} className="pointer-events-none absolute inset-0" aria-hidden>
+      {bits.map((index) => (
+        <span
+          key={index}
+          className="confetti-bit"
+          style={{
+            left: `${18 + (index * 37) % 64}%`,
+            top: "42%",
+            background: ["#E23D2B", "#F0B429", "#0F8F72", "#F5A623", "#fff"][index % 5],
+            ["--dx" as string]: `${(index % 2 ? 1 : -1) * (16 + (index % 5) * 12)}px`,
+            ["--dy" as string]: `${-28 - (index % 6) * 14}px`,
+            animationDelay: `${(index % 5) * 40}ms`,
+          }}
+        />
+      ))}
+    </span>
+  );
+}
+
+function SpeakResult({ feedback }: { feedback: SpeakFeedback }) {
+  const text = useText();
+  return (
+    <div className="mt-3">
+      <p className="text-lg font-extrabold">{text("{score} điểm", { score: feedback.score })}</p>
+      <p className={`text-base font-extrabold ${feedback.score < 40 ? "text-cinnabar" : "text-jade"}`}>{text(feedback.line)}</p>
+      {feedback.score >= 90 && feedback.percentile != null ? <p className="mt-1 text-sm font-bold text-soft">{text("Bạn phát âm chuẩn hơn {n}% người chơi khác", { n: feedback.percentile })}</p> : null}
+      {feedback.bonus ? <p className="mt-1 text-base font-extrabold text-[#c98412]">{text("+1 xu")}</p> : null}
+    </div>
+  );
+}
+
+function WordCard({ word, showPinyin, showMeaning, marks, note, thinWrite, hideSlow, feedback, onSpeak, onMic }: { word: CourseWord; showPinyin: boolean; showMeaning: boolean; marks: CharMark[] | null; note: string; thinWrite: boolean; hideSlow: boolean; feedback: SpeakFeedback | null; onSpeak: (rate?: number) => void; onMic: () => void }) {
   const text = useText();
   const code = word.hanzi.codePointAt(0)?.toString(16) ?? "";
   const writeHref = thinWrite ? `/viet/luyen/?c=${code}&net=mong` : `/viet/luyen/?c=${code}`;
   return (
-    <div className="card px-4 py-6 text-center">
+    <div className="card relative px-4 py-6 text-center">
+      {feedback && feedback.score >= 90 ? <Confetti burst={feedback.burst} /> : null}
       {word.image ? <Twemoji code={word.image} className="mx-auto h-24 w-24" /> : null}
       <p className="mt-2 text-xs font-extrabold text-[#c98412]">{text(word.pos)}</p>
       {hideSlow ? <button type="button" data-dict-word={word.hanzi} className="hanzi mt-1 text-5xl" {...holdOpen(() => { const entry = lookupIntro(word.hanzi); if (entry) openWordPopup(entry); })}>{paint(word.hanzi, marks)}</button> : <p className="hanzi mt-1 text-5xl">{paint(word.hanzi, marks)}</p>}
@@ -340,11 +478,12 @@ function WordCard({ word, showPinyin, showMeaning, marks, note, thinWrite, hideS
         )}
       </div>
       {note ? <p className="mt-3 text-sm text-soft">{note}</p> : null}
+      {feedback ? <SpeakResult feedback={feedback} /> : null}
     </div>
   );
 }
 
-function ExampleCard({ word, line, showPinyin, showMeaning, hint, onHint, onSpeak, onMic, scoreMode }: { word: CourseWord; line: CourseLine; showPinyin: boolean; showMeaning: boolean; hint: string; onHint: (value: string) => void; onSpeak: (rate?: number) => void; onMic: () => void; scoreMode: boolean }) {
+function ExampleCard({ word, line, showPinyin, showMeaning, hint, onHint, onSpeak, onMic, scoreMode, gated, gate, gateMarks }: { word: CourseWord; line: CourseLine; showPinyin: boolean; showMeaning: boolean; hint: string; onHint: (value: string) => void; onSpeak: (rate?: number) => void; onMic: () => void; scoreMode: boolean; gated: boolean; gate: SpeakFeedback | null; gateMarks: CharMark[] | null }) {
   const text = useText();
   const [marks, setMarks] = useState<CharMark[] | null>(null);
   const [score, setScore] = useState<number | null>(null);
@@ -378,20 +517,23 @@ function ExampleCard({ word, line, showPinyin, showMeaning, hint, onHint, onSpea
     }
   }
 
+  const shownScore = gate ? gate.score : score;
+  const shownMarks = gate ? gateMarks : marks;
   return (
-    <div className="card px-4 py-6 text-center">
+    <div className="card relative px-4 py-6 text-center">
+      {gate && gate.score >= 90 ? <Confetti burst={gate.burst} /> : null}
       {word.image ? <Twemoji code={word.image} className="mx-auto h-16 w-16" /> : null}
-      <SentenceLine word={word} line={line} marks={scoreMode ? marks : null} onHint={onHint} tapWords={scoreMode} />
+      <SentenceLine word={word} line={line} marks={scoreMode ? shownMarks : null} onHint={onHint} tapWords={scoreMode} />
       {showPinyin ? <p className="mt-2 text-sm font-bold text-jade">{line.pinyin}</p> : null}
       {showMeaning ? <p className="mt-1 text-soft">{text(line.meaning)}</p> : null}
       {hint ? <p className="mt-2 text-xs font-bold text-[#c98412]">{hint}</p> : null}
-      {scoreMode && score != null ? <p className="mt-3 text-lg font-extrabold">{text("{score} điểm", { score })}</p> : null}
+      {gate ? <SpeakResult feedback={gate} /> : scoreMode && shownScore != null ? <p className="mt-3 text-lg font-extrabold">{text("{score} điểm", { score: shownScore })}</p> : null}
       <div className="mt-4 flex items-center justify-center gap-3">
         {scoreMode ? (
           <>
             <IconButton label={text("Nghe")} tone="h-14 w-14 bg-white" onClick={() => onSpeak(0.86)}><Volume2 className="h-7 w-7" /></IconButton>
             {hanCount(line.hanzi) > 5 ? <IconButton label={text("Nghe chậm")} tone="h-12 w-12 bg-[#f5a623] text-white" onClick={() => onSpeak(0.6)}><Turtle className="h-6 w-6" /></IconButton> : null}
-            <IconButton label={text("Mic")} tone="h-14 w-14 bg-jade text-white" disabled={busy} onClick={() => void gradeSentence()}><Mic className="h-7 w-7" /></IconButton>
+            <IconButton label={text("Mic")} tone="h-14 w-14 bg-jade text-white" disabled={busy} onClick={() => void (gated ? onMic() : gradeSentence())}><Mic className="h-7 w-7" /></IconButton>
           </>
         ) : (
           <>
@@ -400,7 +542,7 @@ function ExampleCard({ word, line, showPinyin, showMeaning, hint, onHint, onSpea
             <button type="button" className="rounded-full bg-jade px-3 py-2 text-sm font-extrabold text-white" disabled={busy} onClick={onMic}>{text("Mic")}</button>
           </>
         )}
-        {scoreMode && score != null ? <button type="button" className="rounded-full bg-white px-3 py-2 text-sm font-extrabold" onClick={() => void gradeSentence()}>{text("Thử lại")}</button> : null}
+        {scoreMode && !gated && shownScore != null ? <button type="button" className="rounded-full bg-white px-3 py-2 text-sm font-extrabold" onClick={() => void gradeSentence()}>{text("Thử lại")}</button> : null}
       </div>
     </div>
   );

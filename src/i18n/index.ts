@@ -452,6 +452,16 @@ const th: Record<string, string> = {
   "Ví dụ": "ตัวอย่าง",
   "Xong bài": "จบบท",
   "Về bài học": "กลับไปบทเรียน",
+  "Đọc lại nhé": "อ่านอีกครั้งนะ",
+  "Đọc lại": "อ่านอีกครั้ง",
+  "Tuyệt quá!": "เยี่ยมมาก!",
+  "Tốt lắm!": "ดีมาก!",
+  "Đạt rồi, cố thêm chút nhé": "ผ่านแล้ว พยายามอีกนิด",
+  "Bạn phát âm chuẩn hơn {n}% người chơi khác": "คุณออกเสียงดีกว่าผู้เล่นคนอื่น {n}%",
+  "+1 xu": "+1 เหรียญ",
+  "Đọc chưa đạt {n} thẻ: -{xu} xu": "อ่านยังไม่ผ่าน {n} ใบ: -{xu} เหรียญ",
+  "Tuyệt quá {n} thẻ: +{xu} xu": "เยี่ยมมาก {n} ใบ: +{xu} เหรียญ",
+  "Nhận {n} xu": "ได้รับ {n} เหรียญ",
 };
 
 const UI: Record<Exclude<Locale, "vi">, Record<string, string>> = { th };

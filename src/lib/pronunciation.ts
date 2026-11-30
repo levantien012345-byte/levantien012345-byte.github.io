@@ -98,6 +98,39 @@ export function resultFromAssessment(assessment: AzurePronunciationAssessment, e
   };
 }
 
+const INTRO_MOCK_CYCLE = [28, 36, 22, 84, 92];
+let introMockTurn = 0;
+
+/** Cycles through failing and passing scores so an intro reading can be tested both ways. */
+export function takeIntroMockScore() {
+  if (typeof window !== "undefined") {
+    const forced = (window as Window & { __introMockScore?: number }).__introMockScore;
+    if (typeof forced === "number") return forced;
+  }
+  const score = INTRO_MOCK_CYCLE[introMockTurn % INTRO_MOCK_CYCLE.length];
+  introMockTurn += 1;
+  return score;
+}
+
+/** Mock result whose headline score is the given number. A fail marks every character. */
+export function mockResultForScore(target: string, score: number): ScoreResult {
+  const chars = hanChars(target);
+  const assessment = mockAssessment(target, score < 40 ? chars.map((_, index) => index) : []);
+  assessment.NBest[0].AccuracyScore = score;
+  assessment.NBest[0].PronScore = score;
+  return resultFromAssessment(assessment, "mock");
+}
+
+/**
+ * Mock percentile for the intro line "better than X% of other players".
+ * Not a real leaderboard: a score of 90 starts near 30 and 100 reaches the mid-90s.
+ */
+export function mockPercentile(score: number) {
+  const start = 30 + Math.round(((Math.min(100, Math.max(90, score)) - 90) / 10) * 45);
+  const jitter = Math.floor(Math.random() * 16);
+  return Math.min(95, Math.max(30, start + jitter));
+}
+
 /** Tester switch: which characters the mock marks wrong. */
 export function mockWrongIndexes(target: string, mode: "alternate" | "second" | "none") {
   const total = hanChars(target).length;

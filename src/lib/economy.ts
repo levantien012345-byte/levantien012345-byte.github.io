@@ -10,6 +10,10 @@ export const DAILY_SHARE_LIMIT = 2;
 export const LIFETIME_AD_REWARDS = 10;
 export const LIFETIME_SHARE_REWARDS = 10;
 export const PASS_SCORE = 40;
+/** Intro lesson completion bonus, before pronunciation misses and 90+ bonuses. */
+export const INTRO_LESSON_XU = 10;
+export const INTRO_MISS_XU = 5;
+export const INTRO_GREAT_XU = 1;
 
 export const PACKAGES = [
   { id: "thang", title: "1 tháng", priceLabel: "150.000đ", days: 30, blurb: "Mở mọi cấp trong 30 ngày." },

@@ -4,6 +4,18 @@ import { useCallback, useState } from "react";
 
 const KEY = "tieulong.intro-run.v1";
 
+export type IntroRead = {
+  tries: number;
+  reviewTries: number;
+  score: number | null;
+  passed: boolean;
+  flagged: boolean;
+  reviewPassed: boolean;
+  finalMiss: boolean;
+  great: boolean;
+  percentile: number | null;
+};
+
 export type IntroRun = {
   lessonId: string;
   cursor: number;
@@ -19,6 +31,10 @@ export type IntroRun = {
   hint: string;
   scroll: number;
   drills: Record<string, unknown>;
+  reads: Record<string, IntroRead>;
+  phase: "learn" | "review" | "summary";
+  reviewCursor: number;
+  rewarded: boolean;
 };
 
 let live: IntroRun | null = null;
@@ -39,6 +55,10 @@ function empty(lessonId: string): IntroRun {
     hint: "",
     scroll: 0,
     drills: {},
+    reads: {},
+    phase: "learn",
+    reviewCursor: 0,
+    rewarded: false,
   };
 }
 

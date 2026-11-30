@@ -71,6 +71,7 @@ type LearningContextValue = {
   recordSpeak: (itemId: string, score: number) => number;
   passSentence: (sentenceId: string, score: number) => number;
   passWord: (wordId: string, score: number) => void;
+  grantXu: (amount: number) => number;
   watchAd: () => string;
   shareReward: () => string;
   unlockLevel2: (cost: number) => string;
@@ -241,6 +242,17 @@ export function Providers({ children }: { children: ReactNode }) {
       passWord: (wordId, score) => {
         const result = awardWord(readProgressSnapshot(), wordId, score);
         commitProgress(addStudySeconds(result.state, today, 15));
+      },
+      grantXu: (amount) => {
+        if (amount <= 0) return 0;
+        const current = readProgressSnapshot();
+        const next = capXu(
+          { ...current, xu: current.xu + amount, xuEarned: current.xuEarned + amount },
+          maxFreeXu(LEVEL1_SENTENCES),
+          entitlement.premium,
+        );
+        commitProgress(next);
+        return next.xu - current.xu;
       },
       watchAd: () => {
         const current = readProgressSnapshot();
