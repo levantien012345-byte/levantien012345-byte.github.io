@@ -45,7 +45,7 @@ import {
   type Entitlement,
   type PurchaseProvider,
 } from "@/lib/purchase";
-import { playChime, primeAudio, stopSpeaking } from "@/lib/speech";
+import { playChime, primeAudio, setAudioMuted, setMutedNotice, stopSpeaking } from "@/lib/speech";
 import { Mascot } from "./mascot";
 
 const PROGRESS_KEY = "tieulong.progress.v1";
@@ -192,6 +192,19 @@ export function Providers({ children }: { children: ReactNode }) {
   useEffect(() => {
     stopSpeaking();
   }, [pathname]);
+
+  useEffect(() => {
+    setAudioMuted(progress.muted);
+    if (progress.muted) stopSpeaking();
+  }, [progress.muted]);
+
+  useEffect(() => {
+    setMutedNotice(() => {
+      setToast("Đang tắt âm thanh");
+      window.setTimeout(() => setToast(null), 1200);
+    });
+    return () => setMutedNotice(null);
+  }, []);
 
   useEffect(() => {
     const prime = () => primeAudio();

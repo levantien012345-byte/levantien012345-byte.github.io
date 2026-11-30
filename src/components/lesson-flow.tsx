@@ -404,6 +404,19 @@ export function LessonFlow() {
     }
   }
 
+  function skipReading() {
+    if (step.type !== "word" && step.type !== "example") return;
+    const key = speakKey(step);
+    if (!key) return;
+    setReads((current) => {
+      const prev = current[key] ?? emptyRead();
+      if (reviewing) return { ...current, [key]: { ...prev, reviewPassed: true } };
+      return { ...current, [key]: { ...prev, passed: true } };
+    });
+    if (reviewing) advanceReview();
+    else next();
+  }
+
   function answerExercise(ok: boolean, answer: string, word?: CourseWord) {
     setSheet({ ok, answer });
     if (!ok) rememberWrong(word, answer);
@@ -422,8 +435,8 @@ export function LessonFlow() {
       </header>
       <div className="px-4 pt-3">
         {reviewing ? <p className="mb-3 text-center text-lg font-extrabold text-cinnabar">{text("Đọc lại")}</p> : null}
-        {step.type === "word" ? <WordCard key={readKey ?? step.word.id} word={step.word} showPinyin={showPinyin} showMeaning={showMeaning} marks={intro ? (feedback ? marks : null) : marks} note={blockNote(read) || note} thinWrite={intro} hideSlow={intro} feedback={intro ? feedback : null} listening={intro && listening} onSpeak={(rate) => speakChinese(step.word.hanzi, progress.muted, rate)} onMic={() => intro ? void gradeSpeak() : void grade(step.word.hanzi, step.word)} /> : null}
-        {step.type === "example" ? <ExampleCard key={readKey ?? step.line.id} word={step.word} line={step.line} showPinyin={showPinyin} showMeaning={showMeaning} hint={hint} onHint={setHint} onSpeak={(rate) => speakChinese(step.line.hanzi, progress.muted, rate)} onMic={() => intro ? void gradeSpeak() : void grade(step.line.hanzi, step.word)} scoreMode={intro} gated={intro} gate={intro ? feedback : null} gateMarks={intro && feedback ? marks : null} listening={intro && listening} blockNote={blockNote(read)} /> : null}
+        {step.type === "word" ? <WordCard key={readKey ?? step.word.id} word={step.word} showPinyin={showPinyin} showMeaning={showMeaning} marks={intro ? (feedback ? marks : null) : marks} note={blockNote(read) || note} thinWrite={intro} hideSlow={intro} feedback={intro ? feedback : null} listening={intro && listening} onSpeak={(rate) => speakChinese(step.word.hanzi, progress.muted, rate)} onMic={() => intro ? void gradeSpeak() : void grade(step.word.hanzi, step.word)} onSkip={intro ? skipReading : undefined} /> : null}
+        {step.type === "example" ? <ExampleCard key={readKey ?? step.line.id} word={step.word} line={step.line} showPinyin={showPinyin} showMeaning={showMeaning} hint={hint} onHint={setHint} onSpeak={(rate) => speakChinese(step.line.hanzi, progress.muted, rate)} onMic={() => intro ? void gradeSpeak() : void grade(step.line.hanzi, step.word)} scoreMode={intro} gated={intro} gate={intro ? feedback : null} gateMarks={intro && feedback ? marks : null} listening={intro && listening} blockNote={blockNote(read)} onSkip={intro ? skipReading : undefined} /> : null}
         {step.type === "exercise" ? <ExerciseCard intro={intro} exercise={step.exercise} showPinyin={showPinyin} picked={picked} matched={matched} leftPick={leftPick} onPick={setPicked} onLeft={setLeftPick} onMatch={setMatched} onSpeak={() => speakChinese(step.exercise.kind === "listen-picture" || step.exercise.kind === "picture" ? step.exercise.word.hanzi : step.exercise.kind === "reply" ? step.exercise.prompt : step.exercise.kind === "arrange" ? step.exercise.answer : "", progress.muted)} onAnswer={(ok, answer) => answerExercise(ok, answer, "word" in step.exercise ? step.exercise.word : undefined)} onContinue={next} locked={Boolean(sheet)} /> : null}
         {step.type === "summary" ? (
           <div className="card px-4 py-6 text-center">
@@ -489,7 +502,7 @@ function SpeakResult({ feedback }: { feedback: SpeakFeedback }) {
   );
 }
 
-function WordCard({ word, showPinyin, showMeaning, marks, note, thinWrite, hideSlow, feedback, listening, onSpeak, onMic }: { word: CourseWord; showPinyin: boolean; showMeaning: boolean; marks: CharMark[] | null; note: string; thinWrite: boolean; hideSlow: boolean; feedback: SpeakFeedback | null; listening: boolean; onSpeak: (rate?: number) => void; onMic: () => void }) {
+function WordCard({ word, showPinyin, showMeaning, marks, note, thinWrite, hideSlow, feedback, listening, onSpeak, onMic, onSkip }: { word: CourseWord; showPinyin: boolean; showMeaning: boolean; marks: CharMark[] | null; note: string; thinWrite: boolean; hideSlow: boolean; feedback: SpeakFeedback | null; listening: boolean; onSpeak: (rate?: number) => void; onMic: () => void; onSkip?: () => void }) {
   const text = useText();
   const code = word.hanzi.codePointAt(0)?.toString(16) ?? "";
   const writeHref = thinWrite ? `/viet/luyen/?c=${code}&net=mong` : `/viet/luyen/?c=${code}`;
@@ -520,11 +533,12 @@ function WordCard({ word, showPinyin, showMeaning, marks, note, thinWrite, hideS
       {listening ? <p className="mt-3 text-base font-extrabold text-cinnabar">{text("Đang nghe...")}</p> : null}
       {note ? <p className="mt-3 text-sm font-bold text-cinnabar">{note}</p> : null}
       {feedback ? <SpeakResult feedback={feedback} /> : null}
+      {onSkip ? <button type="button" className="mt-4 h-11 w-full rounded-full bg-white font-extrabold text-ink" onClick={onSkip}>{text("Bỏ qua")}</button> : null}
     </div>
   );
 }
 
-function ExampleCard({ word, line, showPinyin, showMeaning, hint, onHint, onSpeak, onMic, scoreMode, gated, gate, gateMarks, listening, blockNote: blocked }: { word: CourseWord; line: CourseLine; showPinyin: boolean; showMeaning: boolean; hint: string; onHint: (value: string) => void; onSpeak: (rate?: number) => void; onMic: () => void; scoreMode: boolean; gated: boolean; gate: SpeakFeedback | null; gateMarks: CharMark[] | null; listening: boolean; blockNote: string }) {
+function ExampleCard({ word, line, showPinyin, showMeaning, hint, onHint, onSpeak, onMic, scoreMode, gated, gate, gateMarks, listening, blockNote: blocked, onSkip }: { word: CourseWord; line: CourseLine; showPinyin: boolean; showMeaning: boolean; hint: string; onHint: (value: string) => void; onSpeak: (rate?: number) => void; onMic: () => void; scoreMode: boolean; gated: boolean; gate: SpeakFeedback | null; gateMarks: CharMark[] | null; listening: boolean; blockNote: string; onSkip?: () => void }) {
   const text = useText();
   const [marks, setMarks] = useState<CharMark[] | null>(null);
   const [score, setScore] = useState<number | null>(null);
@@ -592,6 +606,7 @@ function ExampleCard({ word, line, showPinyin, showMeaning, hint, onHint, onSpea
         )}
         {scoreMode && !gated && shownScore != null ? <button type="button" className="rounded-full bg-white px-3 py-2 text-sm font-extrabold" onClick={() => void gradeSentence()}>{text("Thử lại")}</button> : null}
       </div>
+      {onSkip ? <button type="button" className="mt-4 h-11 w-full rounded-full bg-white font-extrabold text-ink" onClick={onSkip}>{text("Bỏ qua")}</button> : null}
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
+import { Volume2, VolumeX } from "lucide-react";
 import { rankFor } from "@/lib/economy";
 import { recentDays, studyMinutesToday, studyMinutesTotal, wordsLearned } from "@/lib/learn";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
@@ -150,10 +151,10 @@ export function ProfileScreen() {
         ) : null}
       </section>
 
-      <label className="mt-4 flex items-center justify-between rounded-3xl bg-white px-4 py-3">
-        <span className="font-extrabold">{text("Tắt âm thanh")}</span>
-        <input type="checkbox" checked={progress.muted} onChange={(event) => setMuted(event.target.checked)} />
-      </label>
+      <button type="button" className="mt-4 flex w-full items-center justify-between rounded-3xl bg-white px-4 py-3" aria-pressed={progress.muted} onClick={() => setMuted(!progress.muted)}>
+        <span className="font-extrabold">{text(progress.muted ? "Đang tắt âm thanh" : "Tắt âm thanh")}</span>
+        <span className="grid h-10 w-10 place-items-center rounded-full bg-[#fff1e4]">{progress.muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}</span>
+      </button>
       <section className="card mt-4 p-4">
         <h2 className="font-extrabold">{text("Ngôn ngữ")}</h2>
         <div className="mt-3 grid grid-cols-2 gap-2">

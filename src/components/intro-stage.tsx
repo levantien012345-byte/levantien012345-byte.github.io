@@ -149,6 +149,7 @@ export function IntroDialogue({ onDone }: { onDone: () => void }) {
     playClip(next, rateRef.current);
     stop.current = speakLine(spoken.hanzi, {
       muted: mutedRef.current,
+      notice: !advance,
       rate: rateRef.current,
       onReveal: setHighlight,
       onEnd: () => {
@@ -269,6 +270,7 @@ export function IntroDialogue({ onDone }: { onDone: () => void }) {
                   <button type="button" aria-label={text("Mic")} disabled={listening} className={`mx-auto mt-2 grid h-14 w-14 place-items-center rounded-full text-white ${listening ? "animate-pulse bg-cinnabar" : "bg-jade"}`} onClick={() => void gradeRole()}>
                     <Mic className="h-7 w-7" />
                   </button>
+                  <button type="button" className="mt-3 h-11 w-full rounded-full bg-white font-extrabold text-ink" onClick={() => { if (index + 1 < DIALOGUE.length) playAt(index + 1); }}>{text("Bỏ qua")}</button>
                   {praise ? <p className="mt-2 text-sm font-extrabold">{score != null ? `${text("{score} điểm", { score })} · ` : ""}{text(praise)}</p> : null}
                 </div>
               ) : null}
@@ -570,7 +572,7 @@ function PairQuestion({ item, locked, onMismatch, onDone }: { item: Extract<Quiz
         if (next.length === item.pairs.length) onDone(mistakes.current);
       };
       if (progress.muted || !word) show();
-      else speakLine(word, { muted: false, onEnd: show });
+      else speakLine(word, { muted: progress.muted, onEnd: show });
       return;
     }
     mistakes.current += 1;

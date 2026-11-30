@@ -40,8 +40,37 @@ function pickChineseVoice() {
   return matches.find((voice) => /zh[-_]CN/i.test(voice.lang)) ?? matches[0] ?? null;
 }
 
+let audioMuted = false;
+let mutedNotice: (() => void) | null = null;
+let noticedAt = 0;
+
+/** App-wide mute. Web Audio ignores the iPhone ring switch, so this is the switch that actually stops sound. */
+export function setAudioMuted(muted: boolean) {
+  audioMuted = muted;
+  if (muted) stopSpeaking();
+}
+
+export function setMutedNotice(notice: (() => void) | null) {
+  mutedNotice = notice;
+}
+
+function noteMuted() {
+  const now = Date.now();
+  if (!mutedNotice || now - noticedAt < 1500) return;
+  noticedAt = now;
+  mutedNotice();
+}
+
+export function soundsMuted(muted = false) {
+  return audioMuted || muted;
+}
+
 /** Must be called from a tap. iOS Safari drops speech that waits on a promise. */
 export function speakChinese(text: string, muted = false, rate = 0.86) {
+  if (audioMuted) {
+    noteMuted();
+    return false;
+  }
   if (muted || !speakSupported() || !text.trim()) return false;
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = "zh-CN";
@@ -66,7 +95,7 @@ export function stopSpeaking() {
  */
 export function speakLine(
   text: string,
-  options: { muted?: boolean; rate?: number; onReveal?: (count: number) => void; onEnd?: () => void },
+  options: { muted?: boolean; rate?: number; onReveal?: (count: number) => void; onEnd?: () => void; notice?: boolean },
 ) {
   const hanAt: number[] = [];
   [...text].forEach((char, index) => {
@@ -105,7 +134,8 @@ export function speakLine(
     window.clearTimeout(cap);
     stopSpeaking();
   };
-  if (!options.muted && speakSupported() && text.trim()) {
+  if (audioMuted && options.notice) noteMuted();
+  if (!audioMuted && !options.muted && speakSupported() && text.trim()) {
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "zh-CN";
     utterance.rate = rate;
@@ -162,7 +192,7 @@ function tone(freq: number, start: number, duration: number, volume: number, typ
 
 /** Short cues synthesized in the browser. Call after primeAudio() from a tap so iOS Safari can play them. */
 export function playCue(kind: "ting" | "soft" | "jingle" | "celebrate", muted: boolean) {
-  if (muted) return;
+  if (audioMuted || muted) return;
   primeAudio();
   if (!audioCtx) return;
   const run = () => {
@@ -188,7 +218,7 @@ export function playCue(kind: "ting" | "soft" | "jingle" | "celebrate", muted: b
 }
 
 export function playChime(kind: "ok" | "bad" | "xp", muted: boolean) {
-  if (muted || !audioCtx) return;
+  if (audioMuted || muted || !audioCtx) return;
   const notes = kind === "bad" ? [196] : kind === "xp" ? [523, 659, 784] : [494, 659];
   notes.forEach((freq, index) => {
     const osc = audioCtx!.createOscillator();
