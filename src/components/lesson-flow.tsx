@@ -191,7 +191,7 @@ export function LessonFlow() {
         <button type="button" className={`grid h-10 w-10 place-items-center rounded-full text-xs font-extrabold ${showPinyin ? "bg-ink text-white" : "bg-white"}`} aria-pressed={showPinyin} aria-label={showPinyin ? text("Ẩn phiên âm") : text("Hiện phiên âm")} onClick={() => setShowPinyin((value) => !value)}>pī</button>
       </header>
       <div className="px-4 pt-3">
-        {step.type === "word" ? <WordCard word={step.word} showPinyin={showPinyin} showMeaning={showMeaning} marks={marks} note={note} thinWrite={intro} onSpeak={(rate) => speakChinese(step.word.hanzi, progress.muted, rate)} onMic={() => void grade(step.word.hanzi, step.word)} /> : null}
+        {step.type === "word" ? <WordCard word={step.word} showPinyin={showPinyin} showMeaning={showMeaning} marks={marks} note={note} thinWrite={intro} hideSlow={intro} onSpeak={(rate) => speakChinese(step.word.hanzi, progress.muted, rate)} onMic={() => void grade(step.word.hanzi, step.word)} /> : null}
         {step.type === "example" ? <ExampleCard word={step.word} line={step.line} showPinyin={showPinyin} showMeaning={showMeaning} hint={hint} onHint={setHint} onSpeak={(rate) => speakChinese(step.line.hanzi, progress.muted, rate)} onChar={(char) => speakChinese(char, progress.muted)} onMic={() => void grade(step.line.hanzi, step.word)} scoreMode={intro} /> : null}
         {step.type === "exercise" ? <ExerciseCard exercise={step.exercise} showPinyin={showPinyin} picked={picked} matched={matched} leftPick={leftPick} onPick={setPicked} onLeft={setLeftPick} onMatch={setMatched} onSpeak={() => speakChinese(step.exercise.kind === "listen-picture" || step.exercise.kind === "picture" ? step.exercise.word.hanzi : step.exercise.kind === "reply" ? step.exercise.prompt : step.exercise.kind === "arrange" ? step.exercise.answer : "", progress.muted)} onAnswer={(ok, answer) => answerExercise(ok, answer, "word" in step.exercise ? step.exercise.word : undefined)} onContinue={next} locked={Boolean(sheet)} /> : null}
         {step.type === "summary" ? (
@@ -219,7 +219,7 @@ export function LessonFlow() {
   );
 }
 
-function WordCard({ word, showPinyin, showMeaning, marks, note, thinWrite, onSpeak, onMic }: { word: CourseWord; showPinyin: boolean; showMeaning: boolean; marks: CharMark[] | null; note: string; thinWrite: boolean; onSpeak: (rate?: number) => void; onMic: () => void }) {
+function WordCard({ word, showPinyin, showMeaning, marks, note, thinWrite, hideSlow, onSpeak, onMic }: { word: CourseWord; showPinyin: boolean; showMeaning: boolean; marks: CharMark[] | null; note: string; thinWrite: boolean; hideSlow: boolean; onSpeak: (rate?: number) => void; onMic: () => void }) {
   const text = useText();
   const code = word.hanzi.codePointAt(0)?.toString(16) ?? "";
   const writeHref = thinWrite ? `/viet/luyen/?c=${code}&net=mong` : `/viet/luyen/?c=${code}`;
@@ -232,7 +232,7 @@ function WordCard({ word, showPinyin, showMeaning, marks, note, thinWrite, onSpe
       {showMeaning ? <p className="mt-1 text-soft">{text(word.meaning)}</p> : null}
       <div className="mt-4 flex justify-center gap-2">
         <button type="button" className="rounded-full bg-white px-3 py-2 text-sm font-extrabold" onClick={() => onSpeak(0.86)}>{text("Nghe")}</button>
-        <button type="button" className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-2 text-sm font-extrabold" onClick={() => onSpeak(0.55)} aria-label={text("Nghe chậm")}><Turtle className="h-4 w-4" />{text("Rùa")}</button>
+        {hideSlow ? null : <button type="button" className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-2 text-sm font-extrabold" onClick={() => onSpeak(0.55)} aria-label={text("Nghe chậm")}><Turtle className="h-4 w-4" />{text("Rùa")}</button>}
         <button type="button" className="rounded-full bg-jade px-3 py-2 text-sm font-extrabold text-white" onClick={onMic}>{text("Mic")}</button>
         <Link href={writeHref} className="rounded-full bg-white px-3 py-2 text-sm font-extrabold">{text("Viết")}</Link>
       </div>
