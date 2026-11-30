@@ -111,7 +111,18 @@ export function flushIntroScroll() {
   sessionStorage.setItem(KEY, JSON.stringify(prev));
 }
 
+const RETURN_KEY = "tieulong.intro-return.v1";
+
+export function setIntroReturn(href: string) {
+  if (typeof window === "undefined") return;
+  sessionStorage.setItem(RETURN_KEY, href);
+}
+
 export function introLessonHref() {
+  if (typeof window !== "undefined") {
+    const saved = sessionStorage.getItem(RETURN_KEY);
+    if (saved) return saved;
+  }
   const step = loadIntroRun()?.cursor ?? 0;
   return `/doc/?id=l1-00&phan=1&buoc=${step}`;
 }

@@ -73,6 +73,48 @@ export function primeAudio() {
   void audioCtx.resume().catch(() => undefined);
 }
 
+function tone(freq: number, start: number, duration: number, volume: number, type: OscillatorType = "sine") {
+  if (!audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.exponentialRampToValueAtTime(volume, start + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+  osc.start(start);
+  osc.stop(start + duration + 0.02);
+}
+
+/** Short cues synthesized in the browser. Call after primeAudio() from a tap so iOS Safari can play them. */
+export function playCue(kind: "ting" | "soft" | "jingle" | "celebrate", muted: boolean) {
+  if (muted) return;
+  primeAudio();
+  if (!audioCtx) return;
+  const run = () => {
+    if (!audioCtx) return;
+    try {
+      const t = audioCtx.currentTime + 0.02;
+      if (kind === "ting") {
+        tone(880, t, 0.12, 0.07);
+        tone(1320, t + 0.09, 0.18, 0.05);
+      } else if (kind === "soft") {
+        tone(311, t, 0.28, 0.035, "triangle");
+      } else if (kind === "jingle") {
+        [523, 659, 784, 1046].forEach((freq, index) => tone(freq, t + index * 0.09, 0.22, 0.06));
+      } else {
+        [523, 659, 784, 1046, 784, 1174].forEach((freq, index) => tone(freq, t + index * 0.13, 0.28, 0.06));
+      }
+    } catch {
+      // A browser without an audio device rejects playback. The lesson still continues.
+    }
+  };
+  if (audioCtx.state === "suspended") void audioCtx.resume().then(run).catch(run);
+  else run();
+}
+
 export function playChime(kind: "ok" | "bad" | "xp", muted: boolean) {
   if (muted || !audioCtx) return;
   const notes = kind === "bad" ? [196] : kind === "xp" ? [523, 659, 784] : [494, 659];

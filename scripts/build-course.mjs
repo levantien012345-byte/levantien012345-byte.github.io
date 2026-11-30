@@ -96,6 +96,7 @@ function compileLesson(level, raw) {
         pinyin: example.pinyin,
         meaning: { vi: example.vi, th: example.th || example.vi },
         recycle: findRecycled(example.hanzi, word.hanzi),
+        ...(example.image ? { image: example.image } : {}),
       };
     });
     knownWords.push({ hanzi: word.hanzi, code: raw.code ?? `L${level}-${raw.index}` });

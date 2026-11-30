@@ -209,6 +209,19 @@ export const INTRO_LEXICON: IntroGloss[] = [
   { hanzi: "吧", pinyin: "ba", pos: "trợ từ", vi: "nhé", th: "เถอะ", inSentence: "Làm câu nhẹ hơn, như lời mời.", usage: "Cuối câu cầu khiến.", examples: [{ hanzi: "你说吧。", pinyin: "Nǐ shuō ba.", vi: "Bạn nói đi." }, { hanzi: "下楼吧。", pinyin: "Xiàlóu ba.", vi: "Xuống lầu đi." }] },
   { hanzi: "吗", pinyin: "ma", pos: "trợ từ", vi: "không", th: "ไหม", inSentence: "Đổi câu thành câu hỏi có-không.", usage: "Cuối câu trần thuật.", examples: [{ hanzi: "吃早饭了吗？", pinyin: "Chī zǎofàn le ma?", vi: "Ăn sáng chưa?" }, { hanzi: "你好吗？", pinyin: "Nǐ hǎo ma?", vi: "Bạn khỏe không?" }] },
   { hanzi: "请", pinyin: "qǐng", pos: "động từ", vi: "mời", th: "เชิญ", inSentence: "Lời mời lịch sự.", usage: "请 + động từ.", examples: [{ hanzi: "请坐。", pinyin: "Qǐng zuò.", vi: "Mời ngồi." }, { hanzi: "请看。", pinyin: "Qǐng kàn.", vi: "Mời xem." }] },
+  { hanzi: "汉语", pinyin: "hànyǔ", pos: "danh từ", vi: "tiếng Trung", th: "ภาษาจีน", inSentence: "Tiếng Trung có bốn thanh điệu.", usage: "汉语 là tên ngôn ngữ.", examples: [{ hanzi: "汉语有四个声调。", pinyin: "Hànyǔ yǒu sì ge shēngdiào.", vi: "Tiếng Trung có bốn thanh điệu." }] },
+  { hanzi: "有", pinyin: "yǒu", pos: "động từ", vi: "có", th: "มี", inSentence: "Có bốn thanh điệu.", usage: "有 + danh từ.", examples: [{ hanzi: "有四个声调。", pinyin: "Yǒu sì ge shēngdiào.", vi: "Có bốn thanh điệu." }] },
+  { hanzi: "四个", pinyin: "sì ge", pos: "số lượng", vi: "bốn cái", th: "สี่อัน", inSentence: "Bốn thanh điệu.", usage: "四 + 个.", examples: [{ hanzi: "四个声调。", pinyin: "Sì ge shēngdiào.", vi: "Bốn thanh điệu." }] },
+  { hanzi: "声调", pinyin: "shēngdiào", pos: "danh từ", vi: "thanh điệu", th: "วรรณยุกต์", inSentence: "Bốn thanh điệu của tiếng Trung.", usage: "Nói về thanh 1 đến 4.", examples: [{ hanzi: "四个声调。", pinyin: "Sì ge shēngdiào.", vi: "Bốn thanh điệu." }] },
+  { hanzi: "第一", pinyin: "dì-yī", pos: "số thứ tự", vi: "thứ nhất", th: "ที่หนึ่ง", inSentence: "Thanh thứ nhất.", usage: "第 + số.", examples: [{ hanzi: "第一声。", pinyin: "Dì-yī shēng.", vi: "Thanh thứ nhất." }] },
+  { hanzi: "声", pinyin: "shēng", pos: "danh từ", vi: "thanh", th: "เสียง", inSentence: "Thanh thứ nhất.", usage: "第一声 là thanh 1.", examples: [{ hanzi: "第一声高而平。", pinyin: "Dì-yī shēng gāo ér píng.", vi: "Thanh thứ nhất cao và bằng." }] },
+  { hanzi: "高", pinyin: "gāo", pos: "tính từ", vi: "cao", th: "สูง", inSentence: "Thanh cao và bằng.", usage: "Mô tả độ cao của thanh.", examples: [{ hanzi: "高而平。", pinyin: "Gāo ér píng.", vi: "Cao mà bằng." }] },
+  { hanzi: "而", pinyin: "ér", pos: "liên từ", vi: "mà", th: "และ", inSentence: "Cao mà bằng.", usage: "Nối hai tính chất.", examples: [{ hanzi: "高而平。", pinyin: "Gāo ér píng.", vi: "Cao mà bằng." }] },
+  { hanzi: "平", pinyin: "píng", pos: "tính từ", vi: "bằng", th: "ราบ", inSentence: "Thanh bằng, không lên không xuống.", usage: "Thanh 1 là cao và bằng.", examples: [{ hanzi: "高而平。", pinyin: "Gāo ér píng.", vi: "Cao mà bằng." }] },
+  { hanzi: "写", pinyin: "xiě", pos: "động từ", vi: "viết", th: "เขียน", inSentence: "Viết chữ Hán.", usage: "写 + chữ.", examples: [{ hanzi: "写汉字。", pinyin: "Xiě hànzì.", vi: "Viết chữ Hán." }] },
+  { hanzi: "汉字", pinyin: "hànzì", pos: "danh từ", vi: "chữ Hán", th: "ตัวอักษรจีน", inSentence: "Viết chữ Hán phải xem nét.", usage: "汉字 là chữ viết.", examples: [{ hanzi: "写汉字要看笔画。", pinyin: "Xiě hànzì yào kàn bǐhuà.", vi: "Viết chữ Hán phải xem nét bút." }] },
+  { hanzi: "要", pinyin: "yào", pos: "động từ", vi: "phải", th: "ต้อง", inSentence: "Phải xem nét bút.", usage: "要 + động từ.", examples: [{ hanzi: "要看笔画。", pinyin: "Yào kàn bǐhuà.", vi: "Phải xem nét bút." }] },
+  { hanzi: "笔画", pinyin: "bǐhuà", pos: "danh từ", vi: "nét bút", th: "เส้นขีด", inSentence: "Xem nét khi viết.", usage: "笔画 là các nét của chữ.", examples: [{ hanzi: "看笔画。", pinyin: "Kàn bǐhuà.", vi: "Xem nét bút." }] },
 ];
 
 const BY_HANZI = new Map(INTRO_LEXICON.map((item) => [item.hanzi, item]));

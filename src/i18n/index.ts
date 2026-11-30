@@ -170,6 +170,7 @@ const th: Record<string, string> = {
   "Mua gói học": "ซื้อแพ็กเกจเรียน",
   "Đóng gói thử trên máy này": "ปิดแพ็กเกจทดลองบนเครื่องนี้",
   "Tắt âm thanh": "ปิดเสียง",
+  "Bật âm thanh": "เปิดเสียง",
   "Bảng xếp hạng": "ตารางอันดับ",
   "Nhiệm vụ và xu": "ภารกิจและเหรียญ",
   "Xóa tiến độ học": "ลบความคืบหน้า",

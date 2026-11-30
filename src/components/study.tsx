@@ -10,8 +10,11 @@ import { useLesson } from "@/lib/level-store";
 import { UNLOCK_ALL } from "@/lib/unlock";
 import { buildQuiz, isTopicUnlocked, knownInTopic, type QuizQuestion } from "@/lib/learn";
 import type { Topic, Word } from "@/lib/types";
+import { lookupIntro } from "@/lib/intro-lexicon";
+import { playCue } from "@/lib/speech";
 import { Mascot } from "./mascot";
 import { Paywall } from "./paywall";
+import { openWordPopup, SoundToggle } from "./lesson-flow";
 import { EmptyState, ScreenHeader, useLearning } from "./providers";
 import { SpeakButton } from "./speak-box";
 import { useText } from "@/i18n/locale";
@@ -207,6 +210,8 @@ export function QuizSession({
   const [correct, setCorrect] = useState(0);
   const [done, setDone] = useState(false);
   const text = useText();
+  const { progress } = useLearning();
+  const gloss = seed === "l1-00";
   const [gained, setGained] = useState(0);
   const finished = useRef(false);
   const question = questions[index];
@@ -214,7 +219,9 @@ export function QuizSession({
   function choose(optionId: string) {
     if (picked || !question) return;
     setPicked(optionId);
-    if (optionId === question.answerId) setCorrect((count) => count + 1);
+    const right = optionId === question.answerId;
+    if (right) setCorrect((count) => count + 1);
+    if (gloss) playCue(right ? "ting" : "soft", progress.muted);
   }
 
   function next() {
@@ -257,9 +264,12 @@ export function QuizSession({
     <div>
       <ScreenHeader title={title} back={back} />
       <div className="px-4">
-        <p className="text-sm font-bold text-soft">{text("Câu {n}/{total}", { n: index + 1, total: questions.length })}</p>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm font-bold text-soft">{text("Câu {n}/{total}", { n: index + 1, total: questions.length })}</p>
+          {gloss ? <SoundToggle /> : null}
+        </div>
         <Progress className="mt-2" value={(index / questions.length) * 100} />
-        <QuestionCard question={question} picked={picked} onChoose={choose} />
+        <QuestionCard question={question} picked={picked} onChoose={choose} gloss={gloss} />
         {picked ? (
           <Button className="mt-3 w-full" onClick={next}>{index + 1 === questions.length ? text("Xem kết quả") : text("Tiếp")}</Button>
         ) : null}
@@ -272,13 +282,16 @@ function QuestionCard({
   question,
   picked,
   onChoose,
+  gloss,
 }: {
   question: QuizQuestion;
   picked: string | null;
   onChoose: (id: string) => void;
+  gloss: boolean;
 }) {
   const text = useText();
   const right = picked === question.answerId;
+  const prompt = lookupIntro(question.word.hanzi);
   return (
     <div className="card mt-4 p-4">
       <p className="text-xs font-extrabold tracking-wide text-soft uppercase">
@@ -290,8 +303,10 @@ function QuestionCard({
         </div>
       ) : (
         <div className="mt-2 text-center">
-          <p className="hanzi text-5xl">{question.word.hanzi}</p>
-          <p className="mt-1 text-lg font-extrabold text-jade">{question.word.pinyin}</p>
+          {gloss && prompt ? (
+            <button type="button" data-dict-word={prompt.hanzi} className="hanzi text-5xl" onClick={() => openWordPopup(prompt)}>{question.word.hanzi}</button>
+          ) : <p className="hanzi text-5xl">{question.word.hanzi}</p>}
+          {gloss ? null : <p className="mt-1 text-lg font-extrabold text-jade">{question.word.pinyin}</p>}
         </div>
       )}
       <div className="mt-4 grid gap-2">
@@ -299,12 +314,17 @@ function QuestionCard({
           const chosen = picked === option.id;
           const answer = option.id === question.answerId;
           const tone = !picked ? "bg-white" : answer ? "bg-[#e7f6f1] border-jade" : chosen ? "bg-[#ffe4de] border-cinnabar" : "bg-white opacity-70";
+          const entry = gloss && question.kind === "listen" ? lookupIntro(option.label) : null;
           return (
             <button
               key={option.id}
               type="button"
-              disabled={picked !== null}
-              onClick={() => onChoose(option.id)}
+              data-dict-word={entry?.hanzi}
+              disabled={gloss ? false : picked !== null}
+              onClick={() => {
+                if (entry) openWordPopup(entry);
+                if (picked === null) onChoose(option.id);
+              }}
               className={`min-h-14 rounded-2xl border border-line px-4 py-3 text-left text-base font-bold ${tone} ${question.kind === "listen" ? "hanzi text-2xl" : ""}`}
             >
               {option.label}

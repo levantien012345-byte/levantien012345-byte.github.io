@@ -5,7 +5,7 @@ import type { Gloss } from "@/i18n";
 import { lessonMeta } from "./course";
 
 export type RecycleTag = { hanzi: string; code: string };
-export type CourseLine = { id: string; hanzi: string; pinyin: string; meaning: Gloss; recycle?: RecycleTag[] };
+export type CourseLine = { id: string; hanzi: string; pinyin: string; meaning: Gloss; recycle?: RecycleTag[]; image?: string };
 export type CourseWord = CourseLine & { pos: string; image?: string; examples?: CourseLine[] };
 export type CoursePart = { words: CourseWord[]; sentences: CourseLine[] };
 export type CourseLesson = {

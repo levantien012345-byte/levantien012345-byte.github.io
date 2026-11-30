@@ -10,7 +10,10 @@ for (const file of readdirSync(join(root, "public/course"))) {
   const data = JSON.parse(readFileSync(join(root, "public/course", file), "utf8"));
   for (const lesson of data.lessons ?? []) {
     for (const part of lesson.parts ?? []) {
-      for (const word of part.words ?? []) if (word.image) codes.add(word.image);
+      for (const word of part.words ?? []) {
+        if (word.image) codes.add(word.image);
+        for (const example of word.examples ?? []) if (example.image) codes.add(example.image);
+      }
     }
   }
 }

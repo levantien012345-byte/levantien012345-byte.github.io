@@ -1,14 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Mic, Turtle, Volume2 } from "lucide-react";
 import { useLesson, type CourseWord, type CourseLine } from "@/lib/level-store";
 import { PASS_SCORE } from "@/lib/economy";
-import { createPronunciationScorer, mockAssessment, mockWrongIndexes, resultFromAssessment, type CharMark } from "@/lib/pronunciation";
+import { createPronunciationScorer, mockAssessment, mockPercentile, mockWrongIndexes, resultFromAssessment, type CharMark } from "@/lib/pronunciation";
+import { scoreReading } from "@/lib/pinyin-score";
+import { segmentIntro } from "@/lib/intro-lexicon";
+import { setIntroReturn } from "@/lib/intro-session";
 import { useQueryParam } from "@/lib/query";
-import { speakChinese, startRecording } from "@/lib/speech";
+import { listenChinese, playCue, primeAudio, speakChinese, startRecording, stopSpeaking } from "@/lib/speech";
 import type { Gloss } from "@/i18n";
 import { useText } from "@/i18n/locale";
+import { openWordPopup, SoundToggle } from "./lesson-flow";
 import { EmptyState, ScreenHeader, useLearning } from "./providers";
 
 type Item = { kind: "word" | "sentence"; id: string; hanzi: string; pinyin: string; meaning: Gloss | string; pos?: string; image?: string };
@@ -44,6 +49,9 @@ export function ReadAlong() {
   if (id === null || view.status === "loading") return <p className="px-4 pt-16 text-center font-bold">Đang mở bài...</p>;
   if (view.status === "unready") return <EmptyState title="Bài này chưa có nội dung" body="Chủ đề đã được duyệt. Bản này chưa có thẻ đọc." />;
   if (!lesson || !item) return <EmptyState title="Không có thẻ" body="Bài này chưa có câu để đọc." />;
+  if (lesson.level === 1 && lesson.index === 0 && part === "cau") {
+    return <IntroSentenceDeck sentences={lesson.parts.flatMap((entry) => entry.sentences)} />;
+  }
 
   const passedCount = sentences.filter((sentence) => (progress.passed[sentence.id] ?? 0) >= PASS_SCORE).length;
 
@@ -181,4 +189,197 @@ function colorText(text: string, marks: CharMark[] | null, onBad: (char: string)
     const color = mark === "good" ? "text-jade" : "text-ink";
     return <span key={key} className={color}>{char}</span>;
   });
+}
+
+const DECK_KEY = "tieulong.intro-cau.v1";
+
+type DeckRead = {
+  tries: number;
+  score: number | null;
+  passed: boolean;
+  flagged: boolean;
+  percentile: number | null;
+  block: "unsupported" | "denied" | null;
+  marks: CharMark[] | null;
+};
+
+function loadDeck() {
+  if (typeof window === "undefined") return { cursor: 0, reads: {} as Record<string, DeckRead> };
+  try {
+    const raw = sessionStorage.getItem(DECK_KEY);
+    if (!raw) return { cursor: 0, reads: {} as Record<string, DeckRead> };
+    return JSON.parse(raw) as { cursor: number; reads: Record<string, DeckRead> };
+  } catch {
+    return { cursor: 0, reads: {} as Record<string, DeckRead> };
+  }
+}
+
+function deckPraise(score: number) {
+  if (score >= 90) return "Tuyệt quá!";
+  if (score >= 70) return "Tốt lắm!";
+  if (score >= 40) return "Đạt rồi, cố thêm chút nhé";
+  return "Gần được rồi";
+}
+
+function IntroSentenceDeck({ sentences }: { sentences: CourseLine[] }) {
+  const text = useText();
+  const { progress } = useLearning();
+  const [booted, setBooted] = useState(false);
+  const [cursor, setCursor] = useState(0);
+  const [reads, setReads] = useState<Record<string, DeckRead>>({});
+  const [listening, setListening] = useState(false);
+  const [burst, setBurst] = useState(0);
+  const line = sentences[cursor];
+
+  useEffect(() => {
+    const saved = loadDeck();
+    const step = Number(new URLSearchParams(window.location.search).get("buoc"));
+    setCursor(Number.isFinite(step) && step >= 0 ? Math.min(step, Math.max(0, sentences.length - 1)) : saved.cursor);
+    setReads(saved.reads ?? {});
+    setBooted(true);
+  }, [sentences.length]);
+
+  useEffect(() => {
+    if (!booted) return;
+    sessionStorage.setItem(DECK_KEY, JSON.stringify({ cursor, reads }));
+    setIntroReturn(`/doc/?id=l1-00&phan=cau&buoc=${cursor}`);
+  }, [booted, cursor, reads]);
+
+  if (!booted || !line) return <p className="px-4 pt-16 text-center font-bold">{text("Đang mở bài...")}</p>;
+
+  const read = reads[line.id];
+  const unlocked = Boolean(read && (read.passed || read.flagged || read.block));
+  const slow = [...line.hanzi].filter((char) => /[\u3400-\u9fff]/.test(char)).length > 5;
+
+  async function grade() {
+    if (listening) return;
+    primeAudio();
+    stopSpeaking();
+    setListening(true);
+    try {
+      const heard = await listenChinese();
+      if (!heard.ok) {
+        setReads((current) => ({
+          ...current,
+          [line.id]: { tries: 3, score: null, passed: false, flagged: true, percentile: null, block: heard.reason, marks: null },
+        }));
+        return;
+      }
+      const result = scoreReading(line.hanzi, heard.alternatives);
+      const percentile = result.score >= 90 ? mockPercentile(result.score) : null;
+      setReads((current) => {
+        const prev = current[line.id];
+        const tries = (prev?.tries ?? 0) + 1;
+        return {
+          ...current,
+          [line.id]: {
+            tries,
+            score: result.score,
+            passed: Boolean(prev?.passed) || result.score >= 40,
+            flagged: Boolean(prev?.flagged) || (result.score < 40 && tries >= 3),
+            percentile: percentile ?? prev?.percentile ?? null,
+            block: null,
+            marks: result.marks,
+          },
+        };
+      });
+      if (result.score >= 90) setBurst((value) => value + 1);
+      playCue(result.score >= 90 ? "jingle" : result.score >= 40 ? "ting" : "soft", progress.muted);
+    } finally {
+      setListening(false);
+    }
+  }
+
+  function next() {
+    if (cursor + 1 >= sentences.length) {
+      window.location.assign("/bai/hoc/?id=l1-00");
+      return;
+    }
+    setCursor((value) => value + 1);
+  }
+
+  const blocked = read?.block === "denied"
+    ? "Chưa được dùng micro. Bạn có thể bỏ qua thẻ này."
+    : read?.block === "unsupported"
+      ? "Máy này không nhận được giọng nói. Bạn có thể bỏ qua thẻ này."
+      : "";
+
+  return (
+    <div className="intro-large min-h-dvh bg-[#fff6ea] pb-28">
+      <header className="sticky top-0 z-20 flex items-center gap-2 bg-paper/95 px-3 pt-[max(0.6rem,env(safe-area-inset-top))] pb-2 backdrop-blur">
+        <Link href="/bai/hoc/?id=l1-00" className="grid h-10 w-10 place-items-center rounded-full bg-white" aria-label={text("Quay lại")}>←</Link>
+        <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#f3e0d0]"><div className="h-full bg-cinnabar" style={{ width: `${((cursor + 1) / sentences.length) * 100}%` }} /></div>
+        <SoundToggle />
+      </header>
+      <div className="px-4 pt-3">
+        <p className="text-center text-xs font-bold text-soft">{text("Thẻ câu")} · {cursor + 1}/{sentences.length}</p>
+        <div className="card relative mt-3 px-4 py-6 text-center">
+          {read && read.score != null && read.score >= 90 ? <DeckConfetti burst={burst} /> : null}
+          <GlossLine hanzi={line.hanzi} marks={read?.marks ?? null} />
+          <p className="mt-2 text-sm font-bold text-jade">{line.pinyin}</p>
+          <p className="mt-1 text-soft">{text(line.meaning)}</p>
+          {listening ? <p className="mt-3 text-base font-extrabold text-cinnabar">{text("Đang nghe...")}</p> : null}
+          {blocked ? <p className="mt-3 text-sm font-bold text-cinnabar">{text(blocked)}</p> : null}
+          {read && read.score != null ? (
+            <div className="mt-3">
+              <p className="text-lg font-extrabold">{text("{score} điểm", { score: read.score })}</p>
+              <p className={`text-base font-extrabold ${read.score < 40 ? "text-cinnabar" : "text-jade"}`}>{text(deckPraise(read.score))}</p>
+              {read.score >= 90 && read.percentile != null ? <p className="mt-1 text-sm font-bold text-soft">{text("Bạn phát âm chuẩn hơn {n}% người chơi khác", { n: read.percentile })}</p> : null}
+            </div>
+          ) : null}
+          <div className="mt-4 flex items-center justify-center gap-3">
+            <button type="button" aria-label={text("Nghe")} className="grid h-14 w-14 place-items-center rounded-full bg-white shadow-sm" onClick={() => speakChinese(line.hanzi, progress.muted, 0.86)}><Volume2 className="h-7 w-7" /></button>
+            {slow ? <button type="button" aria-label={text("Nghe chậm")} className="grid h-12 w-12 place-items-center rounded-full bg-[#f5a623] text-white shadow-sm" onClick={() => speakChinese(line.hanzi, progress.muted, 0.6)}><Turtle className="h-6 w-6" /></button> : null}
+            <button type="button" aria-label={text("Mic")} disabled={listening} className={`grid h-14 w-14 place-items-center rounded-full text-white shadow-sm ${listening ? "animate-pulse bg-cinnabar" : "bg-jade"}`} onClick={() => void grade()}><Mic className="h-7 w-7" /></button>
+          </div>
+        </div>
+        <button type="button" disabled={!unlocked} className={`mt-4 h-12 w-full rounded-full bg-cinnabar font-extrabold text-white ${unlocked ? "" : "opacity-40"}`} onClick={next}>{text("Tiếp tục")}</button>
+      </div>
+    </div>
+  );
+}
+
+function GlossLine({ hanzi, marks }: { hanzi: string; marks: CharMark[] | null }) {
+  let han = 0;
+  return (
+    <p className="hanzi text-3xl leading-snug">
+      {segmentIntro(hanzi).map((part, index) => {
+        const body = [...part.text].map((char, charIndex) => {
+          if (!/[\u3400-\u9fff]/.test(char)) return <span key={charIndex}>{char}</span>;
+          const mark = marks?.[han] ?? null;
+          han += 1;
+          const tone = mark === "good" ? "text-jade" : mark === "bad" ? "text-cinnabar" : "";
+          return <span key={charIndex} className={tone}>{char}</span>;
+        });
+        if (!part.gloss) return <span key={index}>{body}</span>;
+        return (
+          <button key={index} type="button" data-dict-word={part.gloss.hanzi} className="rounded px-0.5 underline decoration-dotted underline-offset-4" onClick={() => openWordPopup(part.gloss!)}>
+            {body}
+          </button>
+        );
+      })}
+    </p>
+  );
+}
+
+function DeckConfetti({ burst }: { burst: number }) {
+  const bits = Array.from({ length: 14 }, (_, index) => index);
+  return (
+    <span key={burst} className="pointer-events-none absolute inset-0" aria-hidden>
+      {bits.map((index) => (
+        <span
+          key={index}
+          className="confetti-bit"
+          style={{
+            left: `${18 + (index * 37) % 64}%`,
+            top: "42%",
+            background: ["#E23D2B", "#F0B429", "#0F8F72", "#F5A623", "#fff"][index % 5],
+            ["--dx" as string]: `${(index % 2 ? 1 : -1) * (16 + (index % 5) * 12)}px`,
+            ["--dy" as string]: `${-28 - (index % 6) * 14}px`,
+            animationDelay: `${(index % 5) * 40}ms`,
+          }}
+        />
+      ))}
+    </span>
+  );
 }
