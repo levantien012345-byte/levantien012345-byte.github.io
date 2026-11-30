@@ -68,6 +68,14 @@ select {
   min-height: 100dvh;
 }
 
+.dict-popup {
+  position: fixed;
+  z-index: 50;
+  bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  left: calc((100vw - min(100vw, 480px)) / 2 + 1rem);
+  right: calc((100vw - min(100vw, 480px)) / 2 + 1rem);
+}
+
 .app-frame {
   width: min(100%, 480px);
   min-height: 100dvh;
@@ -129,6 +137,12 @@ select {
     width: min(920px, calc(100vw - 280px));
     margin-left: calc(220px + (100vw - 220px - min(920px, 100vw - 280px)) / 2);
     margin-right: auto;
+  }
+
+  .dict-popup {
+    left: calc(220px + (100vw - 220px - min(920px, 100vw - 280px)) / 2 + 1rem);
+    right: auto;
+    width: calc(min(920px, 100vw - 280px) - 2rem);
   }
 
   .lesson-map {

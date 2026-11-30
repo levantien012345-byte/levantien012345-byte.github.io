@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Mic, Pause, PenLine, Play, Star, Turtle, Volume2 } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Mic, Pause, PenLine, Play, Star, Turtle, Volume2, X } from "lucide-react";
 import { useLesson, type CourseLine, type CourseWord, type RecycleTag } from "@/lib/level-store";
 import { useQueryParam } from "@/lib/query";
 import { useText } from "@/i18n/locale";
@@ -314,14 +314,13 @@ export function LessonFlow() {
 
 function WordCard({ word, showPinyin, showMeaning, marks, note, thinWrite, hideSlow, onSpeak, onMic }: { word: CourseWord; showPinyin: boolean; showMeaning: boolean; marks: CharMark[] | null; note: string; thinWrite: boolean; hideSlow: boolean; onSpeak: (rate?: number) => void; onMic: () => void }) {
   const text = useText();
-  const [gloss, setGloss] = useState<IntroGloss | null>(null);
   const code = word.hanzi.codePointAt(0)?.toString(16) ?? "";
   const writeHref = thinWrite ? `/viet/luyen/?c=${code}&net=mong` : `/viet/luyen/?c=${code}`;
   return (
     <div className="card px-4 py-6 text-center">
       {word.image ? <Twemoji code={word.image} className="mx-auto h-24 w-24" /> : null}
       <p className="mt-2 text-xs font-extrabold text-[#c98412]">{text(word.pos)}</p>
-      {hideSlow ? <button type="button" className="hanzi mt-1 text-5xl" {...holdOpen(() => setGloss(lookupIntro(word.hanzi)))}>{paint(word.hanzi, marks)}</button> : <p className="hanzi mt-1 text-5xl">{paint(word.hanzi, marks)}</p>}
+      {hideSlow ? <button type="button" className="hanzi mt-1 text-5xl" {...holdOpen(() => { const entry = lookupIntro(word.hanzi); if (entry) openWordPopup(entry); })}>{paint(word.hanzi, marks)}</button> : <p className="hanzi mt-1 text-5xl">{paint(word.hanzi, marks)}</p>}
       {showPinyin ? <p className="mt-2 font-bold text-jade">{word.pinyin}</p> : null}
       {showMeaning ? <p className="mt-1 text-soft">{text(word.meaning)}</p> : null}
       <div className="mt-4 flex justify-center gap-3">
@@ -341,7 +340,6 @@ function WordCard({ word, showPinyin, showMeaning, marks, note, thinWrite, hideS
         )}
       </div>
       {note ? <p className="mt-3 text-sm text-soft">{note}</p> : null}
-      {gloss ? <WordPopup gloss={gloss} /> : null}
     </div>
   );
 }
@@ -410,7 +408,7 @@ function ExampleCard({ word, line, showPinyin, showMeaning, hint, onHint, onSpea
 
 function SentenceLine({ word, line, marks, onHint, tapWords }: { word: CourseWord; line: CourseLine; marks: CharMark[] | null; onHint: (value: string) => void; tapWords: boolean }) {
   const text = useText();
-  const [picked, setPicked] = useState<IntroGloss | null>(null);
+  const picked = useWordPopup();
   if (marks) {
     let hanIndex = 0;
     return (
@@ -425,10 +423,9 @@ function SentenceLine({ word, line, marks, onHint, tapWords }: { word: CourseWor
               return <span key={`${char}-${hanIndex}`} className={color}>{char}</span>;
             });
             if (!part.gloss) return <span key={index}>{chars}</span>;
-            return <button key={index} type="button" className="rounded px-0.5" {...holdOpen(() => setPicked(part.gloss))}>{chars}</button>;
+            return <button key={index} type="button" className="rounded px-0.5" {...holdOpen(() => { if (part.gloss) openWordPopup(part.gloss); })}>{chars}</button>;
           })}
         </p>
-        {picked ? <WordPopup gloss={picked} /> : null}
       </>
     );
   }
@@ -439,28 +436,84 @@ function SentenceLine({ word, line, marks, onHint, tapWords }: { word: CourseWor
     <>
       <p className="hanzi mt-3 text-2xl leading-9">
         {segmentIntro(line.hanzi).map((part, index) => part.gloss ? (
-          <button key={`${part.text}-${index}`} type="button" className={`rounded-md px-0.5 ${picked?.hanzi === part.text ? "bg-[#ffd7a8]" : part.text === word.hanzi ? "text-[#e07a00]" : "underline decoration-dotted underline-offset-4"}`} {...holdOpen(() => setPicked(part.gloss))}>{part.text}</button>
+          <button key={`${part.text}-${index}`} type="button" className={`rounded-md px-0.5 ${picked?.hanzi === part.text ? "bg-[#ffd7a8]" : part.text === word.hanzi ? "text-[#e07a00]" : "underline decoration-dotted underline-offset-4"}`} {...holdOpen(() => { if (part.gloss) openWordPopup(part.gloss); })}>{part.text}</button>
         ) : <span key={`${part.text}-${index}`}>{part.text}</span>)}
       </p>
-      {picked ? <WordPopup gloss={picked} /> : null}
     </>
   );
 }
 
-function WordPopup({ gloss }: { gloss: IntroGloss }) {
+let wordPopup: IntroGloss | null = null;
+const wordPopupListeners = new Set<() => void>();
+
+function emitWordPopup() {
+  wordPopupListeners.forEach((listener) => listener());
+}
+
+function openWordPopup(gloss: IntroGloss) {
+  wordPopup = gloss;
+  emitWordPopup();
+}
+
+function closeWordPopup() {
+  if (!wordPopup) return;
+  wordPopup = null;
+  emitWordPopup();
+}
+
+function useWordPopup() {
+  return useSyncExternalStore(
+    (listener) => {
+      wordPopupListeners.add(listener);
+      return () => wordPopupListeners.delete(listener);
+    },
+    () => wordPopup,
+    () => null,
+  );
+}
+
+export function WordPopupHost() {
+  const gloss = useWordPopup();
+  if (!gloss) return null;
+  return <WordPopup gloss={gloss} onClose={closeWordPopup} />;
+}
+
+function WordPopup({ gloss, onClose }: { gloss: IntroGloss; onClose: () => void }) {
   const text = useText();
   const stars = useStars();
+  const panel = useRef<HTMLDivElement>(null);
   const saved = stars.some((item) => item.hanzi === gloss.hanzi && item.code === "Mở đầu");
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") onClose();
+    }
+    function onPointerDown(event: PointerEvent) {
+      const target = event.target;
+      if (target instanceof Node && panel.current?.contains(target)) return;
+      onClose();
+    }
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, [onClose]);
   return (
-    <div className="fixed inset-x-4 bottom-24 z-50 rounded-3xl bg-ink px-4 py-4 text-left text-white shadow-xl">
+    <div ref={panel} role="dialog" aria-label={gloss.hanzi} className="dict-popup rounded-3xl bg-ink px-4 py-4 text-left text-white shadow-xl">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-sm font-bold text-jade">{gloss.pinyin}</p>
           <p className="hanzi mt-1 text-3xl">{gloss.hanzi}</p>
         </div>
-        <button type="button" aria-label={text("Nghe")} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white text-ink" onClick={() => speakChinese(gloss.hanzi)}>
-          <Volume2 className="h-6 w-6" />
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <button type="button" aria-label={text("Nghe")} className="grid h-12 w-12 place-items-center rounded-full bg-white text-ink" onClick={() => speakChinese(gloss.hanzi)}>
+            <Volume2 className="h-6 w-6" />
+          </button>
+          <button type="button" aria-label={text("Đóng")} className="grid h-12 w-12 place-items-center rounded-full bg-white text-ink" onClick={onClose}>
+            <X className="h-6 w-6" />
+          </button>
+        </div>
       </div>
       <p className="mt-1 text-base">{text({ vi: gloss.vi, th: gloss.th })}</p>
       <div className="mt-3 flex items-center justify-between gap-2">
@@ -474,16 +527,12 @@ function WordPopup({ gloss }: { gloss: IntroGloss }) {
 }
 
 export function DictSentence({ text: value, className }: { text: string; className?: string }) {
-  const [picked, setPicked] = useState<IntroGloss | null>(null);
   return (
-    <>
-      <p className={className}>
-        {segmentIntro(value).map((part, index) => part.gloss ? (
-          <button key={`${part.text}-${index}`} type="button" className="rounded px-0.5 underline decoration-dotted underline-offset-4" {...holdOpen(() => setPicked(part.gloss))}>{part.text}</button>
-        ) : <span key={`${part.text}-${index}`}>{part.text}</span>)}
-      </p>
-      {picked ? <WordPopup gloss={picked} /> : null}
-    </>
+    <p className={className}>
+      {segmentIntro(value).map((part, index) => part.gloss ? (
+        <button key={`${part.text}-${index}`} type="button" className="rounded px-0.5 underline decoration-dotted underline-offset-4" {...holdOpen(() => { if (part.gloss) openWordPopup(part.gloss); })}>{part.text}</button>
+      ) : <span key={`${part.text}-${index}`}>{part.text}</span>)}
+    </p>
   );
 }
 
@@ -492,15 +541,9 @@ function IconButton({ label, onClick, disabled, tone = "bg-white", children }: {
 }
 
 function HanziButton({ hanzi, className }: { hanzi: string; className: string }) {
-  const [gloss, setGloss] = useState<IntroGloss | null>(null);
   const entry = lookupIntro(hanzi);
   if (!entry) return <p className={className}>{hanzi}</p>;
-  return (
-    <>
-      <button type="button" className={className} {...holdOpen(() => setGloss(entry))}>{hanzi}</button>
-      {gloss ? <WordPopup gloss={gloss} /> : null}
-    </>
-  );
+  return <button type="button" className={className} {...holdOpen(() => openWordPopup(entry))}>{hanzi}</button>;
 }
 
 function PressWord({ hanzi, className, disabled, onTap, detail, onDetail, children }: { hanzi: string; className?: string; disabled?: boolean; onTap: () => void; detail?: boolean; onDetail?: () => void; children: ReactNode }) {
@@ -508,14 +551,13 @@ function PressWord({ hanzi, className, disabled, onTap, detail, onDetail, childr
   const { progress } = useLearning();
   const held = useRef(false);
   const timer = useRef(0);
-  const [gloss, setGloss] = useState<IntroGloss | null>(null);
   const [localDetail, setLocalDetail] = useState(false);
   const entry = lookupIntro(hanzi);
   const chip = typeof children === "string" && entry != null;
   const shown = (detail ?? localDetail) && entry != null;
   const onJade = className?.includes("bg-jade");
   function open() {
-    if (entry) setGloss(entry);
+    if (entry) openWordPopup(entry);
   }
   function reveal() {
     setLocalDetail(true);
@@ -551,7 +593,6 @@ function PressWord({ hanzi, className, disabled, onTap, detail, onDetail, childr
     return (
       <>
         <button type="button" className={className} {...press}>{children}</button>
-        {gloss ? <WordPopup gloss={gloss} /> : null}
       </>
     );
   }
@@ -581,7 +622,6 @@ function PressWord({ hanzi, className, disabled, onTap, detail, onDetail, childr
           <Volume2 className="h-3.5 w-3.5" />
         </button>
       </div>
-      {gloss ? <WordPopup gloss={gloss} /> : null}
     </>
   );
 }

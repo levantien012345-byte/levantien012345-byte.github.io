@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { WordPopupHost } from "@/components/lesson-flow";
 import { Providers } from "@/components/providers";
 import "./globals.css";
 
@@ -36,7 +37,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="vi" className="h-full antialiased">
       <body>
-        <Providers>{children}</Providers>
+        <Providers>
+          {children}
+          <WordPopupHost />
+        </Providers>
       </body>
     </html>
   );
