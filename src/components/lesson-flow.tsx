@@ -320,7 +320,7 @@ function WordCard({ word, showPinyin, showMeaning, marks, note, thinWrite, hideS
     <div className="card px-4 py-6 text-center">
       {word.image ? <Twemoji code={word.image} className="mx-auto h-24 w-24" /> : null}
       <p className="mt-2 text-xs font-extrabold text-[#c98412]">{text(word.pos)}</p>
-      {hideSlow ? <button type="button" className="hanzi mt-1 text-5xl" {...holdOpen(() => { const entry = lookupIntro(word.hanzi); if (entry) openWordPopup(entry); })}>{paint(word.hanzi, marks)}</button> : <p className="hanzi mt-1 text-5xl">{paint(word.hanzi, marks)}</p>}
+      {hideSlow ? <button type="button" data-dict-word={word.hanzi} className="hanzi mt-1 text-5xl" {...holdOpen(() => { const entry = lookupIntro(word.hanzi); if (entry) openWordPopup(entry); })}>{paint(word.hanzi, marks)}</button> : <p className="hanzi mt-1 text-5xl">{paint(word.hanzi, marks)}</p>}
       {showPinyin ? <p className="mt-2 font-bold text-jade">{word.pinyin}</p> : null}
       {showMeaning ? <p className="mt-1 text-soft">{text(word.meaning)}</p> : null}
       <div className="mt-4 flex justify-center gap-3">
@@ -423,7 +423,7 @@ function SentenceLine({ word, line, marks, onHint, tapWords }: { word: CourseWor
               return <span key={`${char}-${hanIndex}`} className={color}>{char}</span>;
             });
             if (!part.gloss) return <span key={index}>{chars}</span>;
-            return <button key={index} type="button" className="rounded px-0.5" {...holdOpen(() => { if (part.gloss) openWordPopup(part.gloss); })}>{chars}</button>;
+            return <button key={index} type="button" data-dict-word={part.gloss.hanzi} className="rounded px-0.5" {...holdOpen(() => openWordPopup(part.gloss!))}>{chars}</button>;
           })}
         </p>
       </>
@@ -436,7 +436,7 @@ function SentenceLine({ word, line, marks, onHint, tapWords }: { word: CourseWor
     <>
       <p className="hanzi mt-3 text-2xl leading-9">
         {segmentIntro(line.hanzi).map((part, index) => part.gloss ? (
-          <button key={`${part.text}-${index}`} type="button" className={`rounded-md px-0.5 ${picked?.hanzi === part.text ? "bg-[#ffd7a8]" : part.text === word.hanzi ? "text-[#e07a00]" : "underline decoration-dotted underline-offset-4"}`} {...holdOpen(() => { if (part.gloss) openWordPopup(part.gloss); })}>{part.text}</button>
+          <button key={`${part.text}-${index}`} type="button" data-dict-word={part.gloss.hanzi} className={`rounded-md px-0.5 ${picked?.hanzi === part.text ? "bg-[#ffd7a8]" : part.text === word.hanzi ? "text-[#e07a00]" : "underline decoration-dotted underline-offset-4"}`} {...holdOpen(() => openWordPopup(part.gloss!))}>{part.text}</button>
         ) : <span key={`${part.text}-${index}`}>{part.text}</span>)}
       </p>
     </>
@@ -451,7 +451,7 @@ function emitWordPopup() {
 }
 
 function openWordPopup(gloss: IntroGloss) {
-  wordPopup = gloss;
+  wordPopup = wordPopup?.hanzi === gloss.hanzi ? null : gloss;
   emitWordPopup();
 }
 
@@ -472,7 +472,50 @@ function useWordPopup() {
   );
 }
 
+let chipGlossId: string | null = null;
+const chipGlossListeners = new Set<() => void>();
+
+function emitChipGloss() {
+  chipGlossListeners.forEach((listener) => listener());
+}
+
+function toggleChipGloss(id: string) {
+  chipGlossId = chipGlossId === id ? null : id;
+  emitChipGloss();
+}
+
+function hideChipGloss() {
+  if (!chipGlossId) return;
+  chipGlossId = null;
+  emitChipGloss();
+}
+
+function useChipGloss() {
+  return useSyncExternalStore(
+    (listener) => {
+      chipGlossListeners.add(listener);
+      return () => chipGlossListeners.delete(listener);
+    },
+    () => chipGlossId,
+    () => null,
+  );
+}
+
 export function WordPopupHost() {
+  useEffect(() => {
+    function onPointerDown(event: PointerEvent) {
+      const target = event.target;
+      if (!(target instanceof Element)) {
+        hideChipGloss();
+        return;
+      }
+      const owner = target.closest("[data-chip-gloss]");
+      if (owner?.getAttribute("data-chip-gloss") === chipGlossId) return;
+      hideChipGloss();
+    }
+    document.addEventListener("pointerdown", onPointerDown, true);
+    return () => document.removeEventListener("pointerdown", onPointerDown, true);
+  }, []);
   const gloss = useWordPopup();
   if (!gloss) return null;
   return <WordPopup gloss={gloss} onClose={closeWordPopup} />;
@@ -490,6 +533,7 @@ function WordPopup({ gloss, onClose }: { gloss: IntroGloss; onClose: () => void 
     function onPointerDown(event: PointerEvent) {
       const target = event.target;
       if (target instanceof Node && panel.current?.contains(target)) return;
+      if (target instanceof Element && target.closest("[data-dict-word]")) return;
       onClose();
     }
     document.addEventListener("keydown", onKey);
@@ -530,7 +574,7 @@ export function DictSentence({ text: value, className }: { text: string; classNa
   return (
     <p className={className}>
       {segmentIntro(value).map((part, index) => part.gloss ? (
-        <button key={`${part.text}-${index}`} type="button" className="rounded px-0.5 underline decoration-dotted underline-offset-4" {...holdOpen(() => { if (part.gloss) openWordPopup(part.gloss); })}>{part.text}</button>
+        <button key={`${part.text}-${index}`} type="button" data-dict-word={part.gloss.hanzi} className="rounded px-0.5 underline decoration-dotted underline-offset-4" {...holdOpen(() => openWordPopup(part.gloss!))}>{part.text}</button>
       ) : <span key={`${part.text}-${index}`}>{part.text}</span>)}
     </p>
   );
@@ -543,25 +587,24 @@ function IconButton({ label, onClick, disabled, tone = "bg-white", children }: {
 function HanziButton({ hanzi, className }: { hanzi: string; className: string }) {
   const entry = lookupIntro(hanzi);
   if (!entry) return <p className={className}>{hanzi}</p>;
-  return <button type="button" className={className} {...holdOpen(() => openWordPopup(entry))}>{hanzi}</button>;
+  return <button type="button" data-dict-word={entry.hanzi} className={className} {...holdOpen(() => openWordPopup(entry))}>{hanzi}</button>;
 }
 
-function PressWord({ hanzi, className, disabled, onTap, detail, onDetail, children }: { hanzi: string; className?: string; disabled?: boolean; onTap: () => void; detail?: boolean; onDetail?: () => void; children: ReactNode }) {
+function PressWord({ hanzi, className, disabled, onTap, children }: { hanzi: string; className?: string; disabled?: boolean; onTap: () => void; children: ReactNode }) {
   const text = useText();
   const { progress } = useLearning();
   const held = useRef(false);
   const timer = useRef(0);
-  const [localDetail, setLocalDetail] = useState(false);
   const entry = lookupIntro(hanzi);
   const chip = typeof children === "string" && entry != null;
-  const shown = (detail ?? localDetail) && entry != null;
+  const glossKey = hanzi;
+  const shown = useChipGloss() === glossKey && entry != null;
   const onJade = className?.includes("bg-jade");
   function open() {
     if (entry) openWordPopup(entry);
   }
   function reveal() {
-    setLocalDetail(true);
-    onDetail?.();
+    toggleChipGloss(glossKey);
   }
   const press = {
     disabled,
@@ -600,7 +643,7 @@ function PressWord({ hanzi, className, disabled, onTap, detail, onDetail, childr
   return (
     <>
       <div className={`relative ${pill ? "inline-block" : "w-full"} ${className ?? ""}`}>
-        <button type="button" className="block w-full pr-7 text-inherit" {...press}>
+        <button type="button" data-chip-gloss={glossKey} className="block w-full pr-7 text-inherit" {...press}>
           <span className="hanzi block text-center">{children}</span>
           {shown ? (
             <span className="mt-1 block text-center">
@@ -832,7 +875,6 @@ function ArrangeExercise({ drillId, tokens, answer, pinyin, vi, onContinue, onSp
   const text = useText();
   const { progress } = useLearning();
   const [placed, setPlaced] = useIntroDrill<number[]>(`${drillId}:placed`, []);
-  const [details, setDetails] = useIntroDrill<number[]>(`${drillId}:detail`, []);
   const [misses, setMisses] = useIntroDrill<number>(`${drillId}:misses`, 0);
   const [note, setNote] = useIntroDrill(`${drillId}:note`, "");
   const [correct, setCorrect] = useIntroDrill(`${drillId}:correct`, false);
@@ -856,11 +898,11 @@ function ArrangeExercise({ drillId, tokens, answer, pinyin, vi, onContinue, onSp
         </div>
         <p className="mt-4 text-lg font-bold">{vi}</p>
         <div className="mt-4 flex min-h-16 flex-wrap justify-center gap-2 rounded-2xl bg-white px-3 py-3">
-          {placed.map((index) => <PressWord key={index} hanzi={tokens[index]} detail={details.includes(index)} onDetail={() => setDetails((current) => current.includes(index) ? current : [...current, index])} className="rounded-full bg-[#fff1e4] px-3 py-2 text-lg font-extrabold" onTap={() => setPlaced((current) => current.filter((item) => item !== index))}>{tokens[index]}</PressWord>)}
+          {placed.map((index) => <PressWord key={index} hanzi={tokens[index]} className="rounded-full bg-[#fff1e4] px-3 py-2 text-lg font-extrabold" onTap={() => setPlaced((current) => current.filter((item) => item !== index))}>{tokens[index]}</PressWord>)}
         </div>
         {note ? <p className="mt-2 text-base font-extrabold text-cinnabar">{note}</p> : null}
         <div className="mt-3 flex flex-wrap justify-center gap-2">
-          {pool.map((item) => <PressWord key={item.index} hanzi={item.token} detail={details.includes(item.index)} onDetail={() => setDetails((current) => current.includes(item.index) ? current : [...current, item.index])} className="rounded-full bg-white px-4 py-2 text-lg font-extrabold" disabled={correct || reveal} onTap={() => setPlaced((current) => [...current, item.index])}>{item.token}</PressWord>)}
+          {pool.map((item) => <PressWord key={item.index} hanzi={item.token} className="rounded-full bg-white px-4 py-2 text-lg font-extrabold" disabled={correct || reveal} onTap={() => setPlaced((current) => [...current, item.index])}>{item.token}</PressWord>)}
         </div>
         {correct ? (
           <div className="mt-4 rounded-2xl bg-white px-3 py-3">
@@ -922,6 +964,7 @@ function PairMeanings({ pairs, drillId, onContinue }: { pairs: { id: string; han
     if (pick.id === id) {
       setLocked((current) => [...current, id]);
       setPick(null);
+      hideChipGloss();
       return;
     }
     const wrong = [pick.id, id];
@@ -961,6 +1004,7 @@ function PictureMatch({ pairs, drillId, onContinue }: { pairs: CourseWord[]; dri
     if (pick.id === id) {
       setLocked((current) => [...current, id]);
       setPick(null);
+      hideChipGloss();
       return;
     }
     setFlash([pick.id, id]);
@@ -1021,6 +1065,7 @@ function IntroChoice({ drillId, title, prompt, options, correctId, answer, onCon
     if (id === correctId) {
       setCorrect(true);
       setNotice("");
+      hideChipGloss();
       return;
     }
     const next = [...wrong, id];
@@ -1032,7 +1077,7 @@ function IntroChoice({ drillId, title, prompt, options, correctId, answer, onCon
   }
 }
 
-function AnswerSheet({ title, answer, onContinue, tone }: { title: string; answer?: { hanzi: string; pinyin: string; vi: string }; onContinue: () => void; tone: string }) {
+function AnswerSheet({ title, answer, onContinue, tone, showGloss = true }: { title: string; answer?: { hanzi: string; pinyin: string; vi: string }; onContinue: () => void; tone: string; showGloss?: boolean }) {
   const text = useText();
   const { progress } = useLearning();
   return (
@@ -1041,8 +1086,8 @@ function AnswerSheet({ title, answer, onContinue, tone }: { title: string; answe
       {answer ? (
         <>
           <DictSentence text={answer.hanzi} className="hanzi mt-1 text-2xl text-white" />
-          {answer.pinyin ? <p className="mt-1 font-bold">{answer.pinyin}</p> : null}
-          {answer.vi ? <p>{answer.vi}</p> : null}
+          {showGloss && answer.pinyin ? <p className="mt-1 font-bold">{answer.pinyin}</p> : null}
+          {showGloss && answer.vi ? <p>{answer.vi}</p> : null}
           <button type="button" aria-label={text("Nghe")} className="mt-2 inline-flex items-center gap-2 rounded-full bg-white/20 px-4 py-2 font-extrabold" onClick={() => speakChinese(answer.hanzi, progress.muted)}>
             <Volume2 className="h-5 w-5" />{text("Nghe")}
           </button>
@@ -1055,7 +1100,7 @@ function AnswerSheet({ title, answer, onContinue, tone }: { title: string; answe
 
 function SuccessBar({ onContinue, answer }: { onContinue: () => void; answer?: { hanzi: string; pinyin: string; vi: string } }) {
   const text = useText();
-  return <AnswerSheet title={text("Trả lời đúng")} answer={answer} onContinue={onContinue} tone="bg-jade" />;
+  return <AnswerSheet title={text("Trả lời đúng")} answer={answer} onContinue={onContinue} tone="bg-jade" showGloss={false} />;
 }
 
 function IntroBlank({ drillId, sentence, answer, chips, image, full, pinyin, vi, onContinue }: { drillId: string; sentence: string; answer: string; chips: string[]; image?: string; full: string; pinyin: string; vi: string; onContinue: () => void }) {
@@ -1071,6 +1116,7 @@ function IntroBlank({ drillId, sentence, answer, chips, image, full, pinyin, vi,
     if (chip === answer) {
       setCorrect(true);
       setNotice("");
+      hideChipGloss();
       return;
     }
     const next = [...wrong, chip];
