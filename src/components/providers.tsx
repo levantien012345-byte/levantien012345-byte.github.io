@@ -2,7 +2,7 @@
 
 import { Compass, House, MessageCircle, Mic, UserRound } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { allTopics } from "@/lib/content";
 import { LEVEL1_SENTENCES } from "@/data/course-stats";
@@ -405,13 +405,24 @@ function PwaRegister() {
   return null;
 }
 
-export function ScreenHeader({ title, back }: { title: string; back: string }) {
+export function ScreenHeader({ title, back, historyBack = false }: { title: string; back: string; historyBack?: boolean }) {
   const text = useText();
+  const router = useRouter();
+  const className = "grid h-11 w-11 place-items-center rounded-full bg-white shadow-sm";
   return (
     <header className="sticky top-0 z-20 flex items-center gap-2 bg-paper/90 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur">
-      <Link href={back} className="grid h-11 w-11 place-items-center rounded-full bg-white shadow-sm" aria-label={text("Quay lại")}>
-        <span className="text-xl leading-none">←</span>
-      </Link>
+      {historyBack ? (
+        <button type="button" className={className} aria-label={text("Quay lại")} onClick={() => {
+          if (window.history.length > 1) router.back();
+          else window.location.assign(back);
+        }}>
+          <span className="text-xl leading-none">←</span>
+        </button>
+      ) : (
+        <Link href={back} className={className} aria-label={text("Quay lại")}>
+          <span className="text-xl leading-none">←</span>
+        </Link>
+      )}
       <h1 className="min-w-0 flex-1 truncate text-lg font-extrabold">{text(title)}</h1>
     </header>
   );

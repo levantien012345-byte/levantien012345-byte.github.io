@@ -4,6 +4,7 @@ import { DictSentence } from "@/components/lesson-flow";
 import { ScreenHeader } from "@/components/providers";
 import { useText } from "@/i18n/locale";
 import { lookupIntro } from "@/lib/intro-lexicon";
+import { introLessonHref } from "@/lib/intro-session";
 import { useQueryParam } from "@/lib/query";
 import { speakChinese } from "@/lib/speech";
 import { Volume2 } from "lucide-react";
@@ -14,7 +15,7 @@ export default function Page() {
   const gloss = hanzi ? lookupIntro(hanzi) : null;
   return (
     <div className="intro-large">
-      <ScreenHeader title={text("Phân tích")} back="/doc/?id=l1-00&phan=1" />
+      <ScreenHeader title={text("Phân tích")} back={introLessonHref()} historyBack />
       {!gloss ? <p className="px-4 text-base text-soft">{text("Đang mở bài...")}</p> : (
         <article className="space-y-3 px-4 pb-16">
           <div className="card px-4 py-5 text-center">
