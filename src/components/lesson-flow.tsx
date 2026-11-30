@@ -16,7 +16,8 @@ type Exercise =
   | { id: string; kind: "picture" | "listen-picture"; word: CourseWord; options: CourseWord[] }
   | { id: string; kind: "match"; pairs: CourseWord[] }
   | { id: string; kind: "blank"; sentence: string; image?: string; answer: string; chips: string[] }
-  | { id: string; kind: "reply"; prompt: string; options: string[]; answer: string };
+  | { id: string; kind: "reply"; prompt: string; options: string[]; answer: string }
+  | { id: string; kind: "arrange"; tokens: string[]; answer: string };
 
 type Step =
   | { type: "word"; word: CourseWord }
@@ -28,13 +29,16 @@ function cardOf(word: CourseWord, code: string): MemoryCard {
   return { id: word.id, hanzi: word.hanzi, pinyin: word.pinyin, vi: word.meaning.vi, th: word.meaning.th, image: word.image, pos: word.pos, code };
 }
 
-function buildSteps(words: CourseWord[]): Step[] {
+function buildSteps(words: CourseWord[], intro = false): Step[] {
   const steps: Step[] = [];
-  for (const word of words) {
+  words.forEach((word, index) => {
     steps.push({ type: "word", word });
     const lines = word.examples?.length ? word.examples : [];
     for (const line of lines) steps.push({ type: "example", word, line });
-  }
+    if (intro && index === 1) {
+      steps.push({ type: "exercise", exercise: { id: "arrange-mid", kind: "arrange", tokens: ["手麻", "妈", "说"], answer: "妈说手麻" } });
+    }
+  });
   const focus = words[0];
   if (focus) {
     const options = [focus.meaning, ...words.filter((item) => item.id !== focus.id).slice(0, 2).map((item) => item.meaning)].slice(0, 3);
@@ -61,6 +65,7 @@ function buildSteps(words: CourseWord[]): Step[] {
     const options = shuffle([answer, ...lines.map((item) => item.line.hanzi).filter((line) => line !== answer && line !== question.line.hanzi)], "reply").slice(0, 3);
     steps.push({ type: "exercise", exercise: { id: "reply", kind: "reply", prompt: question.line.hanzi, options, answer } });
   }
+  if (intro) steps.push({ type: "exercise", exercise: { id: "arrange-end", kind: "arrange", tokens: ["马", "他", "那匹", "骂了"], answer: "他骂了那匹马" } });
   steps.push({ type: "summary" });
   return steps;
 }
@@ -91,7 +96,8 @@ export function LessonFlow() {
     if (part === "cau") return [];
     return (lesson.parts[partIndex] ?? lesson.parts[0])?.words ?? [];
   }, [lesson, part, partIndex]);
-  const steps = useMemo(() => buildSteps(words), [words]);
+  const intro = Boolean(lesson && lesson.level === 1 && lesson.index === 0);
+  const steps = useMemo(() => buildSteps(words, intro), [words, intro]);
   const [cursor, setCursor] = useState(0);
   const [queue, setQueue] = useState<number[]>([]);
   const [paused, setPaused] = useState(false);
@@ -174,7 +180,7 @@ export function LessonFlow() {
       </header>
       <div className="px-4 pt-3">
         {step.type === "word" ? <WordCard word={step.word} showPinyin={showPinyin} showMeaning={showMeaning} marks={marks} note={note} onSpeak={(rate) => speakChinese(step.word.hanzi, progress.muted, rate)} onMic={() => void grade(step.word.hanzi, step.word)} /> : null}
-        {step.type === "example" ? <ExampleCard word={step.word} line={step.line} showPinyin={showPinyin} showMeaning={showMeaning} hint={hint} onHint={setHint} onSpeak={(rate) => speakChinese(step.line.hanzi, progress.muted, rate)} onMic={() => void grade(step.line.hanzi, step.word)} /> : null}
+        {step.type === "example" ? <ExampleCard word={step.word} line={step.line} showPinyin={showPinyin} showMeaning={showMeaning} hint={hint} onHint={setHint} onSpeak={(rate) => speakChinese(step.line.hanzi, progress.muted, rate)} onChar={(char) => speakChinese(char, progress.muted)} onMic={() => void grade(step.line.hanzi, step.word)} scoreMode={intro} /> : null}
         {step.type === "exercise" ? <ExerciseCard exercise={step.exercise} showPinyin={showPinyin} picked={picked} matched={matched} leftPick={leftPick} onPick={setPicked} onLeft={setLeftPick} onMatch={setMatched} onSpeak={() => speakChinese(step.exercise.kind === "listen-picture" || step.exercise.kind === "picture" ? step.exercise.word.hanzi : step.exercise.kind === "reply" ? step.exercise.prompt : "", progress.muted)} onAnswer={(ok, answer) => answerExercise(ok, answer, "word" in step.exercise ? step.exercise.word : undefined)} locked={Boolean(sheet)} /> : null}
         {step.type === "summary" ? (
           <div className="card px-4 py-6 text-center">
@@ -222,19 +228,55 @@ function WordCard({ word, showPinyin, showMeaning, marks, note, onSpeak, onMic }
   );
 }
 
-function ExampleCard({ word, line, showPinyin, showMeaning, hint, onHint, onSpeak, onMic }: { word: CourseWord; line: CourseLine; showPinyin: boolean; showMeaning: boolean; hint: string; onHint: (value: string) => void; onSpeak: (rate?: number) => void; onMic: () => void }) {
+function ExampleCard({ word, line, showPinyin, showMeaning, hint, onHint, onSpeak, onChar, onMic, scoreMode }: { word: CourseWord; line: CourseLine; showPinyin: boolean; showMeaning: boolean; hint: string; onHint: (value: string) => void; onSpeak: (rate?: number) => void; onChar: (char: string) => void; onMic: () => void; scoreMode: boolean }) {
   const text = useText();
+  const [marks, setMarks] = useState<CharMark[] | null>(null);
+  const [score, setScore] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function gradeSentence() {
+    setBusy(true);
+    try {
+      const scorer = createPronunciationScorer();
+      if (scorer.available()) {
+        const result = await scorer.score(line.hanzi);
+        setMarks(result.marks);
+        setScore(result.score);
+      } else {
+        try {
+          const recording = await startRecording();
+          await new Promise((resolve) => setTimeout(resolve, 1600));
+          await recording.stop();
+        } catch {
+          // The mic can be blocked. The mock score still colors the sentence.
+        }
+        const result = resultFromAssessment(mockAssessment(line.hanzi, mockWrongIndexes(line.hanzi, "second")), "mock");
+        setMarks(result.marks);
+        setScore(result.score);
+      }
+    } catch {
+      setMarks(null);
+      setScore(null);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="card px-4 py-6 text-center">
       {word.image ? <Twemoji code={word.image} className="mx-auto h-16 w-16" /> : null}
-      <p className="hanzi mt-3 text-2xl leading-9">{highlight(line.hanzi, word.hanzi, line.recycle ?? [], (code) => onHint(text("Từ đã học · bài {code}", { code })))}</p>
+      <p className="hanzi mt-3 text-2xl leading-9">
+        {scoreMode && marks ? paintSentence(line.hanzi, marks, onChar) : highlight(line.hanzi, word.hanzi, line.recycle ?? [], (code) => onHint(text("Từ đã học · bài {code}", { code })))}
+      </p>
       {showPinyin ? <p className="mt-2 text-sm font-bold text-jade">{line.pinyin}</p> : null}
       {showMeaning ? <p className="mt-1 text-soft">{text(line.meaning)}</p> : null}
       {hint ? <p className="mt-2 text-xs font-bold text-[#c98412]">{hint}</p> : null}
+      {scoreMode && score != null ? <p className="mt-3 text-lg font-extrabold">{text("{score} điểm", { score })}</p> : null}
       <div className="mt-4 flex justify-center gap-2">
         <button type="button" className="rounded-full bg-white px-3 py-2 text-sm font-extrabold" onClick={() => onSpeak(0.86)}>{text("Nghe")}</button>
         <button type="button" className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-2 text-sm font-extrabold" onClick={() => onSpeak(0.55)}><Turtle className="h-4 w-4" />{text("Rùa")}</button>
-        <button type="button" className="rounded-full bg-jade px-3 py-2 text-sm font-extrabold text-white" onClick={onMic}>{text("Mic")}</button>
+        <button type="button" className="rounded-full bg-jade px-3 py-2 text-sm font-extrabold text-white" disabled={busy} onClick={() => { if (scoreMode) void gradeSentence(); else onMic(); }}>{text("Mic")}</button>
+        {scoreMode && score != null ? <button type="button" className="rounded-full bg-white px-3 py-2 text-sm font-extrabold" onClick={() => void gradeSentence()}>{text("Thử lại")}</button> : null}
       </div>
     </div>
   );
@@ -259,6 +301,18 @@ function highlight(sentence: string, focus: string, recycle: RecycleTag[], onHin
     key += 1;
   }
   return nodes;
+}
+
+function paintSentence(sentence: string, marks: CharMark[], onBad: (char: string) => void) {
+  let index = 0;
+  return [...sentence].map((char, key) => {
+    if (!/[\u3400-\u9fff]/.test(char)) return <span key={key}>{char}</span>;
+    const mark = marks[index] ?? "unknown";
+    index += 1;
+    if (mark === "bad") return <button key={key} type="button" className="text-cinnabar" onClick={() => onBad(char)}>{char}</button>;
+    if (mark === "good") return <span key={key} className="text-jade">{char}</span>;
+    return <span key={key}>{char}</span>;
+  });
 }
 
 function paint(text: string, marks: CharMark[] | null) {
@@ -351,6 +405,7 @@ function ExerciseCard(props: {
       </div>
     );
   }
+  if (exercise.kind === "arrange") return <ArrangeExercise tokens={exercise.tokens} answer={exercise.answer} locked={props.locked} onAnswer={props.onAnswer} />;
   if (exercise.kind !== "reply") return null;
   return (
     <div className="card px-4 py-6 text-center">
@@ -360,6 +415,24 @@ function ExerciseCard(props: {
       <div className="mt-4 grid gap-2">
         {exercise.options.map((option) => <button key={option} type="button" className="rounded-2xl bg-white px-3 py-3 text-sm font-extrabold" disabled={props.locked} onClick={() => props.onAnswer(option === exercise.answer, exercise.answer)}>{option}</button>)}
       </div>
+    </div>
+  );
+}
+
+function ArrangeExercise({ tokens, answer, locked, onAnswer }: { tokens: string[]; answer: string; locked: boolean; onAnswer: (ok: boolean, answer: string) => void }) {
+  const text = useText();
+  const [placed, setPlaced] = useState<number[]>([]);
+  const pool = tokens.map((token, index) => ({ token, index })).filter((item) => !placed.includes(item.index));
+  return (
+    <div className="card px-4 py-6 text-center">
+      <p className="text-xs font-extrabold text-[#c98412]">{text("Sắp xếp câu")}</p>
+      <div className="mt-4 flex min-h-14 flex-wrap justify-center gap-2 rounded-2xl bg-white px-3 py-3">
+        {placed.map((index) => <button key={index} type="button" className="rounded-full bg-[#fff1e4] px-3 py-2 font-extrabold" onClick={() => setPlaced((current) => current.filter((item) => item !== index))}>{tokens[index]}</button>)}
+      </div>
+      <div className="mt-3 flex flex-wrap justify-center gap-2">
+        {pool.map((item) => <button key={item.index} type="button" className="rounded-full bg-white px-3 py-2 font-extrabold" disabled={locked} onClick={() => setPlaced((current) => [...current, item.index])}>{item.token}</button>)}
+      </div>
+      <button type="button" className="mt-4 h-12 w-full rounded-full bg-cinnabar font-extrabold text-white" disabled={locked || placed.length === 0} onClick={() => onAnswer(placed.map((index) => tokens[index]).join("") === answer, `${answer}。`)}>{text("Kiểm tra")}</button>
     </div>
   );
 }

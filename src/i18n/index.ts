@@ -437,6 +437,9 @@ const th: Record<string, string> = {
   "Điền từ": "เติมคำ",
   "Chọn câu trả lời": "เลือกคำตอบ",
   "Chọn nghĩa": "เลือกความหมาย",
+  "Sắp xếp câu": "เรียงประโยค",
+  "Kiểm tra": "ตรวจ",
+  "{score} điểm": "{score} คะแนน",
   "Xong bài": "จบบท",
   "Về bài học": "กลับไปบทเรียน",
 };
