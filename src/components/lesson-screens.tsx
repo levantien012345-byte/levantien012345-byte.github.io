@@ -12,6 +12,7 @@ import { Paywall } from "./paywall";
 import { EmptyState, ScreenHeader, useLearning } from "./providers";
 import { useText } from "@/i18n/locale";
 import { Button } from "./ui/button";
+import { IntroDialogue, IntroGrammar } from "./intro-stage";
 
 function useGate(id: string | null) {
   const view = useLesson(id);
@@ -170,6 +171,9 @@ export function GrammarScreen() {
   const extra = lesson;
   const { finishQuiz, progress, premium } = useLearning();
   if (!lesson || !extra || !slug) return node;
+  if (slug === "l1-00") {
+    return <IntroGrammar onDone={() => { finishQuiz(`grammar:${slug}`, 100); window.location.assign("/bai/hoc/?id=l1-00"); }} />;
+  }
   const done = Boolean(progress.lessons[`grammar:${slug}`]);
   const trial = !UNLOCK_ALL && lesson.level > 1 && !premium && !(lesson.level === 2 && progress.level2Unlocked);
   return (
@@ -212,6 +216,9 @@ export function ReadingScreen() {
         <Paywall topicTitle={text(lesson.titles)} blurb={text(lesson.reading.title)} />
       </div>
     );
+  }
+  if (slug === "l1-00") {
+    return <IntroDialogue onDone={() => { finishQuiz(`reading:${slug}`, 100); window.location.assign("/bai/hoc/?id=l1-00"); }} />;
   }
   const done = Boolean(progress.lessons[`reading:${slug}`]);
   return (

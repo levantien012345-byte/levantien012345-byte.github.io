@@ -58,6 +58,62 @@ export function stopSpeaking() {
   if (speakSupported()) window.speechSynthesis.cancel();
 }
 
+/** Speak one line and report the character being said. The returned function stops it without firing onEnd. */
+export function speakLine(
+  text: string,
+  options: { muted?: boolean; rate?: number; onIndex?: (index: number) => void; onEnd?: () => void },
+) {
+  const hanAt: number[] = [];
+  [...text].forEach((char, index) => {
+    if (/[\u3400-\u9fff]/.test(char)) hanAt.push(index);
+  });
+  let ended = false;
+  let timer = 0;
+  const finish = () => {
+    if (ended) return;
+    ended = true;
+    window.clearInterval(timer);
+    options.onEnd?.();
+  };
+  const cancel = () => {
+    ended = true;
+    window.clearInterval(timer);
+    stopSpeaking();
+  };
+  const per = Math.max(150, Math.round(300 / (options.rate || 0.86)));
+  let step = 0;
+  const tick = () => {
+    if (ended || step >= hanAt.length) return;
+    options.onIndex?.(hanAt[step]);
+    step += 1;
+  };
+  tick();
+  timer = window.setInterval(() => {
+    if (step >= hanAt.length) {
+      window.clearInterval(timer);
+      return;
+    }
+    tick();
+  }, per);
+  if (!options.muted && speakSupported() && text.trim()) {
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "zh-CN";
+    utterance.rate = options.rate || 0.86;
+    const voice = pickChineseVoice();
+    if (voice) utterance.voice = voice;
+    utterance.onboundary = (event) => {
+      if (!ended && event.charIndex >= 0) options.onIndex?.(event.charIndex);
+    };
+    utterance.onend = finish;
+    utterance.onerror = finish;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utterance);
+  } else {
+    window.setTimeout(finish, per * (hanAt.length + 1));
+  }
+  return cancel;
+}
+
 let audioCtx: AudioContext | null = null;
 
 export function primeSpeech() {

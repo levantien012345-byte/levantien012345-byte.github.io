@@ -15,6 +15,7 @@ import { playCue } from "@/lib/speech";
 import { Mascot } from "./mascot";
 import { Paywall } from "./paywall";
 import { openWordPopup, SoundToggle } from "./lesson-flow";
+import { IntroQuiz } from "./intro-stage";
 import { EmptyState, ScreenHeader, useLearning } from "./providers";
 import { SpeakButton } from "./speak-box";
 import { useText } from "@/i18n/locale";
@@ -381,6 +382,9 @@ export function QuizRoute() {
         example: sample ? { hanzi: sample.hanzi, pinyin: sample.pinyin, meaning: text(sample.meaning) } : { hanzi: word.hanzi, pinyin: word.pinyin, meaning: text(word.meaning) },
       };
     });
+    if (lesson.id === "l1-00") {
+      return <IntroQuiz words={lesson.parts.flatMap((part) => part.words)} onFinish={(score) => finishQuiz(lesson.id, score)} />;
+    }
     return (
       <QuizSession
         title={text("Quiz · {title}", { title: text(lesson.titles) })}

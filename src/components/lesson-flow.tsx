@@ -1183,7 +1183,7 @@ function PairMeanings({ pairs, drillId, onContinue }: { pairs: { id: string; han
       <p className="text-center text-sm font-extrabold text-[#c98412]">{text("Chọn cặp tương ứng")}</p>
       <div className="mt-4 grid grid-cols-2 gap-3">
         <div className="grid gap-3">
-          {left.map((item) => <PairCard key={`l-${item.id}`} pressHanzi={item.hanzi} selected={pick?.side === "l" && pick.id === item.id} locked={locked.includes(item.id)} flash={flash.includes(item.id)} onClick={() => choose("l", item.id)}>{item.hanzi}</PairCard>)}
+          {left.map((item) => <MatchHanCard key={`l-${item.id}`} hanzi={item.hanzi} pinyin={item.pinyin} meaning={text({ vi: item.vi, th: item.th })} selected={pick?.side === "l" && pick.id === item.id} locked={locked.includes(item.id)} flash={flash.includes(item.id)} onClick={() => choose("l", item.id)} />)}
         </div>
         <div className="grid gap-3">
           {right.map((item) => <PairCard key={`r-${item.id}`} label={text({ vi: item.vi, th: item.th })} selected={pick?.side === "r" && pick.id === item.id} locked={locked.includes(item.id)} flash={flash.includes(item.id)} onClick={() => choose("r", item.id)} />)}
@@ -1225,11 +1225,11 @@ function PictureMatch({ pairs, drillId, onContinue }: { pairs: CourseWord[]; dri
       <p className="text-center text-sm font-extrabold text-[#c98412]">{text("Ghép từ với hình")}</p>
       <div className="mt-4 grid grid-cols-2 gap-3">
         <div className="grid gap-3">
-          {pairs.map((word) => <PairCard key={`l-${word.id}`} pressHanzi={word.hanzi} selected={pick?.side === "l" && pick.id === word.id} locked={locked.includes(word.id)} flash={flash.includes(word.id)} onClick={() => choose("l", word.id)}>{word.hanzi}</PairCard>)}
+          {pairs.map((word) => <MatchHanCard key={`l-${word.id}`} hanzi={word.hanzi} pinyin={word.pinyin} meaning={text(word.meaning)} selected={pick?.side === "l" && pick.id === word.id} locked={locked.includes(word.id)} flash={flash.includes(word.id)} onClick={() => choose("l", word.id)} />)}
         </div>
         <div className="grid gap-3">
           {right.map((word) => (
-            <PairCard key={`r-${word.id}`} pressHanzi={word.hanzi} selected={pick?.side === "r" && pick.id === word.id} locked={locked.includes(word.id)} flash={flash.includes(word.id)} onClick={() => choose("r", word.id)}>
+            <PairCard key={`r-${word.id}`} selected={pick?.side === "r" && pick.id === word.id} locked={locked.includes(word.id)} flash={flash.includes(word.id)} onClick={() => choose("r", word.id)}>
               {word.image ? <Twemoji code={word.image} className="mx-auto h-12 w-12" /> : word.hanzi}
             </PairCard>
           ))}
@@ -1357,6 +1357,30 @@ function IntroBlank({ drillId, sentence, answer, chips, image, full, pinyin, vi,
       {correct ? <SuccessBar onContinue={onContinue} answer={result} /> : null}
       {reveal ? <AnswerSheet title={text("Đáp án đúng là:")} answer={result} onContinue={onContinue} tone="bg-cinnabar" /> : null}
     </>
+  );
+}
+
+function MatchHanCard({ hanzi, pinyin, meaning, selected, locked, flash, onClick }: { hanzi: string; pinyin: string; meaning: string; selected: boolean; locked: boolean; flash: boolean; onClick: () => void }) {
+  const text = useText();
+  const { progress } = useLearning();
+  const shown = useChipGloss() === hanzi;
+  const tone = locked ? "bg-jade text-white" : flash ? "bg-[#ffd5d0]" : selected ? "bg-[#ffd7a8]" : "bg-white";
+  return (
+    <div className={`rounded-3xl px-2 py-3 text-center ${tone} ${flash ? "pair-shake" : ""}`}>
+      <button type="button" className="hanzi block w-full text-2xl font-extrabold" onClick={onClick}>{hanzi}</button>
+      {shown ? (
+        <>
+          <p className={`mt-1 text-sm font-bold ${locked ? "text-white" : "text-jade"}`}>{pinyin}</p>
+          <p className="text-sm font-semibold">{meaning}</p>
+        </>
+      ) : null}
+      <div className="mt-2 flex items-center justify-center gap-2">
+        <button type="button" aria-label={`${text("Nghe")} ${hanzi}`} className={`grid h-8 w-8 place-items-center rounded-full ${locked ? "bg-white/25 text-white" : "bg-[#fff1e4]"}`} onClick={() => speakChinese(hanzi, progress.muted)}>
+          <Volume2 className="h-4 w-4" />
+        </button>
+        <button type="button" data-chip-gloss={hanzi} aria-pressed={shown} aria-label={text("dịch")} className={`h-8 rounded-full px-2 text-xs font-extrabold ${locked ? "bg-white/25 text-white" : "bg-[#fff1e4]"}`} onClick={() => toggleChipGloss(hanzi)}>{text("dịch")}</button>
+      </div>
+    </div>
   );
 }
 

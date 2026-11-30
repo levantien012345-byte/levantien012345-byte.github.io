@@ -297,6 +297,53 @@ select {
   animation: toast-pop 1.4s ease forwards;
 }
 
+.karaoke-on {
+  background: #ffd7a8;
+  color: #E23D2B;
+  border-radius: 0.35rem;
+  box-shadow: inset 0 -0.18em 0 #f5a623;
+}
+
+.fly-in {
+  animation: fly-in 0.28s ease;
+}
+
+@keyframes fly-in {
+  from { transform: translateY(24px) scale(0.85); opacity: 0.35; }
+  to { transform: none; opacity: 1; }
+}
+
+.combo-pop {
+  animation: combo-pop 0.9s ease forwards;
+}
+
+@keyframes combo-pop {
+  0% { transform: translate(-50%, 8px) scale(0.8); opacity: 0; }
+  20% { transform: translate(-50%, 0) scale(1.08); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translate(-50%, -16px) scale(1); opacity: 0; }
+}
+
+.actor-blink {
+  transform-origin: center;
+  animation: actor-blink 4.2s infinite;
+}
+
+.actor-talk {
+  transform-origin: center;
+  animation: actor-talk 0.18s ease-in-out infinite;
+}
+
+@keyframes actor-blink {
+  0%, 42%, 48%, 100% { transform: scaleY(1); }
+  45% { transform: scaleY(0.1); }
+}
+
+@keyframes actor-talk {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+
 @keyframes toast-pop {
   0% { transform: translate(-50%, 8px); opacity: 0; }
   12% { transform: translate(-50%, 0); opacity: 1; }
