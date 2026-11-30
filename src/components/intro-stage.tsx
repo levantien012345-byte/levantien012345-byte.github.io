@@ -51,7 +51,6 @@ export function IntroDialogue({ onDone }: { onDone: () => void }) {
   const text = useText();
   const { progress } = useLearning();
   const [index, setIndex] = useState(0);
-  const [active, setActive] = useState(-1);
   const [paused, setPaused] = useState(true);
   const [showPinyin, setShowPinyin] = useState(false);
   const [showVi, setShowVi] = useState(true);
@@ -61,6 +60,9 @@ export function IntroDialogue({ onDone }: { onDone: () => void }) {
   const [tries, setTries] = useState(0);
   const [score, setScore] = useState<number | null>(null);
   const [praise, setPraise] = useState("");
+  const [revealed, setRevealed] = useState(0);
+  const [lineDone, setLineDone] = useState(false);
+  const [log, setLog] = useState<DialogueLine[]>([]);
   const stop = useRef<(() => void) | null>(null);
   const token = useRef(0);
   const pausedRef = useRef(true);
@@ -86,21 +88,25 @@ export function IntroDialogue({ onDone }: { onDone: () => void }) {
       return;
     }
     setIndex(next);
-    setActive(-1);
+    setRevealed(0);
+    setLineDone(false);
     setTries(0);
     setScore(null);
     setPraise("");
+    if (next > 0) setLog((current) => current[current.length - 1]?.hanzi === DIALOGUE[next - 1].hanzi ? current : [...current, DIALOGUE[next - 1]]);
     stopAudio();
     if (roleRef.current && spoken.speaker === roleRef.current) return;
     if (pausedRef.current) return;
     stop.current = speakLine(spoken.hanzi, {
       muted: mutedRef.current,
       rate: rateRef.current,
-      onIndex: setActive,
+      onReveal: setRevealed,
       onEnd: () => {
+        if (token.current !== run) return;
+        setLineDone(true);
         window.setTimeout(() => {
           if (token.current === run && !pausedRef.current) playAt(next + 1);
-        }, 420);
+        }, 1100);
       },
     });
   }
@@ -175,10 +181,17 @@ export function IntroDialogue({ onDone }: { onDone: () => void }) {
       </div>
       <Scene talking={paused || mine ? null : line.speaker} />
       <div className="px-4 pt-3 text-center">
+        {log.length ? (
+          <div className="mb-3 max-h-24 space-y-1 overflow-y-auto text-left">
+            {log.map((item) => (
+              <p key={item.hanzi} className="text-sm leading-5 text-soft"><span className="hanzi text-ink">{item.hanzi}</span> {showVi ? text({ vi: item.vi, th: item.th }) : ""}</p>
+            ))}
+          </div>
+        ) : null}
         <p className="text-xs font-extrabold text-[#c98412]">{line.speaker === "mom" ? "妈" : "小孩"} · {index + 1}/{DIALOGUE.length}</p>
-        <Karaoke text={line.hanzi} active={active} />
-        {showPinyin ? <p className="mt-2 font-bold text-jade">{line.pinyin}</p> : null}
-        {showVi ? <p className="mt-1 text-soft">{text({ vi: line.vi, th: line.th })}</p> : null}
+        <Karaoke text={line.hanzi} revealed={mine ? 99 : revealed} />
+        {showPinyin && (lineDone || mine) ? <p className="mt-2 font-bold text-jade">{line.pinyin}</p> : null}
+        {showVi && (lineDone || mine) ? <p className="mt-1 text-soft">{text({ vi: line.vi, th: line.th })}</p> : null}
         {mine ? (
           <div className="mt-4">
             <p className="text-sm font-extrabold text-cinnabar">{text("Đến lượt bạn")}</p>
@@ -194,17 +207,19 @@ export function IntroDialogue({ onDone }: { onDone: () => void }) {
   );
 }
 
-function Karaoke({ text: value, active }: { text: string; active: number }) {
-  let cursor = 0;
+function Karaoke({ text: value, revealed }: { text: string; revealed: number }) {
+  let seen = 0;
   return (
-    <p className="hanzi mt-3 text-3xl leading-snug">
+    <p className="hanzi mt-3 min-h-12 text-3xl leading-snug">
       {segmentIntro(value).map((part, index) => {
         const body = [...part.text].map((char) => {
-          const here = cursor;
-          cursor += 1;
           const han = /[\u3400-\u9fff]/.test(char);
-          return <span key={here} className={han && here === active ? "karaoke-on" : ""}>{char}</span>;
+          if (han) seen += 1;
+          const gate = seen;
+          if (gate === 0 || gate > revealed) return null;
+          return <span key={`${index}-${char}-${gate}`} className={han && gate === revealed ? "karaoke-on" : ""}>{char}</span>;
         });
+        if (body.every((node) => node == null)) return null;
         if (!part.gloss) return <span key={index}>{body}</span>;
         return (
           <button key={index} type="button" data-dict-word={part.gloss.hanzi} className="rounded px-0.5" onClick={() => openWordPopup(part.gloss!)}>{body}</button>
@@ -360,6 +375,7 @@ export function IntroQuiz({ words, onFinish }: { words: CourseWord[]; onFinish: 
   const [wrong, setWrong] = useState<Miss[]>([]);
   const [done, setDone] = useState(false);
   const [gained, setGained] = useState(0);
+  const [pairsReady, setPairsReady] = useState(false);
   const paid = useRef(false);
   const item = items[cursor];
 
@@ -408,6 +424,7 @@ export function IntroQuiz({ words, onFinish }: { words: CourseWord[]; onFinish: 
     setMisses(0);
     setNotice("");
     setSolved(false);
+    setPairsReady(false);
   }
 
   if (done) {
@@ -436,12 +453,12 @@ export function IntroQuiz({ words, onFinish }: { words: CourseWord[]; onFinish: 
   }
 
   if (!item) return null;
-  const sheet = solved ? (
+  const sheet = solved && item.kind !== "pairs" ? (
     <QuizSheet
-      hanzi={item.kind === "blank" ? item.full : item.kind === "choose" ? item.answer : item.pairs.map((pair) => pair.hanzi).join(" ")}
-      vi={item.kind === "pairs" ? item.pairs.map((pair) => pair.vi).join(" · ") : item.vi}
-      th={item.kind === "pairs" ? item.pairs.map((pair) => pair.th).join(" · ") : item.th}
-      image={item.kind === "blank" ? item.image : item.kind === "choose" ? item.image : item.pairs[0]?.image}
+      hanzi={item.kind === "blank" ? item.full : item.answer}
+      vi={item.vi}
+      th={item.th}
+      image={item.image}
       onNext={next}
     />
   ) : null;
@@ -451,7 +468,14 @@ export function IntroQuiz({ words, onFinish }: { words: CourseWord[]; onFinish: 
       <ScreenHeader title={text("Bài kiểm tra")} back="/bai/hoc/?id=l1-00" />
       <div className="px-4">
         <p className="text-sm font-bold text-soft">{text("Câu {n}/{total}", { n: cursor + 1, total: items.length })}</p>
-        {item.kind === "pairs" ? <PairQuestion key={item.id} item={item} locked={solved} onWrong={() => failOnce({ hanzi: item.pairs.map((pair) => pair.hanzi).join(" "), vi: item.pairs.map((pair) => pair.vi).join(" · "), th: item.pairs.map((pair) => pair.th).join(" · ") })} onDone={() => succeed()} /> : null}
+        {item.kind === "pairs" ? <PairQuestion key={item.id} item={item} locked={pairsReady} onMismatch={() => playCue("soft", progress.muted)} onDone={() => {
+          const nextCombo = combo + 1;
+          setCombo(nextCombo);
+          setCorrectCount((count) => count + 1);
+          if (nextCombo >= 2) setShowCombo(nextCombo);
+          setPairsReady(true);
+        }} /> : null}
+        {item.kind === "pairs" && pairsReady ? <button type="button" className="mt-4 h-12 w-full rounded-full bg-cinnabar font-extrabold text-white" onClick={next}>{text("Tiếp tục")}</button> : null}
         {item.kind === "choose" ? <ChooseQuestion key={item.id} item={item} locked={solved} notice={notice} onPick={(ok) => ok ? succeed() : failOnce({ hanzi: item.answer, vi: item.vi, th: item.th })} /> : null}
         {item.kind === "blank" ? <BlankQuestion key={item.id} item={item} locked={solved} notice={notice} onResult={(ok) => ok ? succeed() : failOnce({ hanzi: item.full, vi: item.vi, th: item.th })} /> : null}
       </div>
@@ -461,12 +485,12 @@ export function IntroQuiz({ words, onFinish }: { words: CourseWord[]; onFinish: 
   );
 }
 
-function PairQuestion({ item, locked, onWrong, onDone }: { item: Extract<QuizItem, { kind: "pairs" }>; locked: boolean; onWrong: () => void; onDone: () => void }) {
+function PairQuestion({ item, locked, onMismatch, onDone }: { item: Extract<QuizItem, { kind: "pairs" }>; locked: boolean; onMismatch: () => void; onDone: () => void }) {
   const text = useText();
   const { progress } = useLearning();
   const [pick, setPick] = useState<{ side: "l" | "r"; id: string } | null>(null);
   const [gone, setGone] = useState<string[]>([]);
-  const [flash, setFlash] = useState<string[]>([]);
+  const [flash, setFlash] = useState<{ side: "l" | "r"; id: string }[]>([]);
   const right = [...item.pairs].reverse();
   function choose(side: "l" | "r", id: string) {
     if (locked || gone.includes(id)) return;
@@ -483,9 +507,9 @@ function PairQuestion({ item, locked, onWrong, onDone }: { item: Extract<QuizIte
       if (next.length === item.pairs.length) onDone();
       return;
     }
-    setFlash([pick.id, id]);
+    setFlash([{ side: pick.side, id: pick.id }, { side, id }]);
     setPick(null);
-    onWrong();
+    onMismatch();
     window.setTimeout(() => setFlash([]), 380);
   }
   return (
@@ -494,14 +518,14 @@ function PairQuestion({ item, locked, onWrong, onDone }: { item: Extract<QuizIte
       <div className="mt-4 grid grid-cols-2 gap-3">
         <div className="grid gap-3">
           {item.pairs.filter((pair) => !gone.includes(pair.id)).map((pair) => (
-            <button key={pair.id} type="button" className={`min-h-16 rounded-3xl px-3 py-3 font-extrabold ${flash.includes(pair.id) ? "pair-shake bg-[#ffd5d0]" : pick?.side === "l" && pick.id === pair.id ? "bg-[#ffd7a8]" : "bg-white"}`} onClick={() => choose("l", pair.id)}>
+            <button key={pair.id} type="button" className={`min-h-16 rounded-3xl px-3 py-3 font-extrabold ${flash.some((item) => item.side === "l" && item.id === pair.id) ? "pair-shake bg-[#ffd5d0]" : pick?.side === "l" && pick.id === pair.id ? "bg-[#ffd7a8]" : "bg-white"}`} onClick={() => choose("l", pair.id)}>
               {item.mode === "audio" ? <Volume2 className="mx-auto h-7 w-7" /> : <span className="hanzi text-2xl">{pair.hanzi}</span>}
             </button>
           ))}
         </div>
         <div className="grid gap-3">
           {right.filter((pair) => !gone.includes(pair.id)).map((pair) => (
-            <button key={pair.id} type="button" className={`min-h-16 rounded-3xl px-3 py-3 font-extrabold ${flash.includes(pair.id) ? "pair-shake bg-[#ffd5d0]" : pick?.side === "r" && pick.id === pair.id ? "bg-[#ffd7a8]" : "bg-white"}`} onClick={() => choose("r", pair.id)}>
+            <button key={pair.id} type="button" className={`min-h-16 rounded-3xl px-3 py-3 font-extrabold ${flash.some((item) => item.side === "r" && item.id === pair.id) ? "pair-shake bg-[#ffd5d0]" : pick?.side === "r" && pick.id === pair.id ? "bg-[#ffd7a8]" : "bg-white"}`} onClick={() => choose("r", pair.id)}>
               {item.mode === "picture" && pair.image ? <img src={`/icons/twemoji/${pair.image}.svg`} alt="" className="mx-auto h-12 w-12" /> : text({ vi: pair.vi, th: pair.th })}
             </button>
           ))}

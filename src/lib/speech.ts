@@ -58,59 +58,75 @@ export function stopSpeaking() {
   if (speakSupported()) window.speechSynthesis.cancel();
 }
 
-/** Speak one line and report the character being said. The returned function stops it without firing onEnd. */
+/**
+ * Speak one line and reveal hanzi one at a time.
+ * Nothing is revealed at the start. iOS Safari often emits a single boundary at the
+ * end of the utterance, so that event is ignored and a clock drives the reveal instead.
+ * Orderly per-character boundaries, when the browser actually sends them, pull the reveal forward.
+ */
 export function speakLine(
   text: string,
-  options: { muted?: boolean; rate?: number; onIndex?: (index: number) => void; onEnd?: () => void },
+  options: { muted?: boolean; rate?: number; onReveal?: (count: number) => void; onEnd?: () => void },
 ) {
   const hanAt: number[] = [];
   [...text].forEach((char, index) => {
     if (/[\u3400-\u9fff]/.test(char)) hanAt.push(index);
   });
+  const rate = options.rate || 0.86;
+  const per = Math.max(170, Math.round(280 / rate));
   let ended = false;
-  let timer = 0;
+  let revealed = 0;
+  let raf = 0;
+  let cap = 0;
+  const started = performance.now();
+  const revealTo = (count: number) => {
+    const next = Math.max(revealed, Math.min(hanAt.length, count));
+    if (next === revealed) return;
+    revealed = next;
+    options.onReveal?.(next);
+  };
+  const frame = (now: number) => {
+    if (ended) return;
+    revealTo(Math.floor((now - started) / per));
+    if (revealed < hanAt.length) raf = requestAnimationFrame(frame);
+  };
+  raf = requestAnimationFrame(frame);
   const finish = () => {
     if (ended) return;
     ended = true;
-    window.clearInterval(timer);
+    cancelAnimationFrame(raf);
+    window.clearTimeout(cap);
+    revealTo(hanAt.length);
     options.onEnd?.();
   };
   const cancel = () => {
     ended = true;
-    window.clearInterval(timer);
+    cancelAnimationFrame(raf);
+    window.clearTimeout(cap);
     stopSpeaking();
   };
-  const per = Math.max(150, Math.round(300 / (options.rate || 0.86)));
-  let step = 0;
-  const tick = () => {
-    if (ended || step >= hanAt.length) return;
-    options.onIndex?.(hanAt[step]);
-    step += 1;
-  };
-  tick();
-  timer = window.setInterval(() => {
-    if (step >= hanAt.length) {
-      window.clearInterval(timer);
-      return;
-    }
-    tick();
-  }, per);
   if (!options.muted && speakSupported() && text.trim()) {
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "zh-CN";
-    utterance.rate = options.rate || 0.86;
+    utterance.rate = rate;
     const voice = pickChineseVoice();
     if (voice) utterance.voice = voice;
     utterance.onboundary = (event) => {
-      if (!ended && event.charIndex >= 0) options.onIndex?.(event.charIndex);
+      if (ended) return;
+      const at = event.charIndex;
+      if (typeof at !== "number" || at < 0) return;
+      const count = hanAt.filter((index) => index <= at).length;
+      const elapsed = performance.now() - started;
+      // Safari reports the end index immediately. A real boundary cannot be that far ahead of the clock.
+      if (elapsed < 50 || count - revealed > 1) return;
+      if (elapsed < (count - 1) * per * 0.4) return;
+      revealTo(count);
     };
     utterance.onend = finish;
-    utterance.onerror = finish;
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(utterance);
-  } else {
-    window.setTimeout(finish, per * (hanAt.length + 1));
   }
+  cap = window.setTimeout(finish, per * hanAt.length + 900);
   return cancel;
 }
 
