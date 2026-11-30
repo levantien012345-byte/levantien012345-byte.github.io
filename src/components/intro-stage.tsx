@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { Mic, Pause, Play, Volume2 } from "lucide-react";
 import { useText } from "@/i18n/locale";
 import { lookupIntro, segmentIntro } from "@/lib/intro-lexicon";
@@ -33,6 +33,7 @@ const DIALOGUE: DialogueLine[] = [
 ];
 
 const RATES = [0.75, 1, 1.25];
+const CLIPS = Array.from({ length: 8 }, (_, index) => `/bai-khoa/line-${String(index + 1).padStart(2, "0")}.mp4`);
 
 function toneOf(hanzi: string) {
   const entry = lookupIntro(hanzi);
@@ -63,6 +64,9 @@ export function IntroDialogue({ onDone }: { onDone: () => void }) {
   const [highlight, setHighlight] = useState(0);
   const [talking, setTalking] = useState<Speaker | null>(null);
   const stop = useRef<(() => void) | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const preloadRef = useRef<HTMLVideoElement>(null);
+  const clipPlaying = useRef(false);
   const token = useRef(0);
   const pausedRef = useRef(true);
   const roleRef = useRef<Speaker | null>(null);
@@ -72,10 +76,31 @@ export function IntroDialogue({ onDone }: { onDone: () => void }) {
   const line = DIALOGUE[index];
   const mine = role != null && line.speaker === role && !paused;
 
+  function showFrame(clip: number) {
+    const video = videoRef.current;
+    if (!video) return;
+    const src = CLIPS[clip] ?? CLIPS[0];
+    if (!video.src.endsWith(src)) video.src = src;
+    video.pause();
+    try { video.currentTime = 0; } catch { /* not loaded yet */ }
+  }
+
+  function playClip(clip: number, rate: number) {
+    const video = videoRef.current;
+    if (!video) return;
+    const src = CLIPS[clip] ?? CLIPS[0];
+    if (!video.src.endsWith(src)) video.src = src;
+    video.playbackRate = rate;
+    try { video.currentTime = 0; } catch { /* play() still unlocks iOS */ }
+    void video.play().catch(() => undefined);
+  }
+
   function stopAudio() {
     stop.current?.();
     stop.current = null;
     stopSpeaking();
+    clipPlaying.current = false;
+    showFrame(index);
     setTalking(null);
     setHighlight(0);
   }
@@ -97,22 +122,33 @@ export function IntroDialogue({ onDone }: { onDone: () => void }) {
     stop.current = null;
     stopSpeaking();
     if (roleRef.current && spoken.speaker === roleRef.current && advance) {
+      clipPlaying.current = false;
+      showFrame(next);
       setTalking(null);
       return;
     }
     if (pausedRef.current && advance) {
+      clipPlaying.current = false;
+      showFrame(next);
       setTalking(null);
       return;
     }
     setTalking(spoken.speaker);
+    clipPlaying.current = true;
+    playClip(next, rateRef.current);
+    const ahead = preloadRef.current;
+    if (ahead && next + 1 < CLIPS.length) ahead.src = CLIPS[next + 1];
     stop.current = speakLine(spoken.hanzi, {
       muted: mutedRef.current,
       rate: rateRef.current,
       onReveal: setHighlight,
       onEnd: () => {
         if (token.current !== run) return;
+        clipPlaying.current = false;
         setHighlight(0);
         setTalking(null);
+        const video = videoRef.current;
+        if (video?.ended) showFrame(next);
       },
     });
   }
@@ -194,7 +230,7 @@ export function IntroDialogue({ onDone }: { onDone: () => void }) {
         }}>{role == null ? text("Đóng vai") : role === "mom" ? "妈" : "小孩"}</button>
         <SoundToggle />
       </div>
-      <Scene speaker={talking} />
+      <Scene videoRef={videoRef} preloadRef={preloadRef} onEnded={() => { if (!clipPlaying.current) showFrame(index); }} />
       <div className="space-y-2 px-4 pt-3">
         {DIALOGUE.map((item, itemIndex) => {
           const current = itemIndex === index && (!paused || talking != null);
@@ -245,20 +281,22 @@ function LineHanzi({ text: value, active }: { text: string; active: number }) {
   );
 }
 
-function Scene({ speaker }: { speaker: Speaker | null }) {
+function Scene({ videoRef, preloadRef, onEnded }: { videoRef: RefObject<HTMLVideoElement | null>; preloadRef: RefObject<HTMLVideoElement | null>; onEnded: () => void }) {
   return (
-    <div className="relative mx-4 mt-3 aspect-video overflow-hidden rounded-3xl">
-      <img src="/bai-khoa/scene.webp" alt="" className="h-full w-full object-cover" />
-      {speaker ? <SpeakerMark who={speaker} /> : null}
+    <div className="relative mx-4 mt-3 aspect-video overflow-hidden rounded-3xl bg-[#d7f3e8]">
+      <video
+        ref={videoRef}
+        muted
+        playsInline
+        preload="auto"
+        poster="/bai-khoa/scene.webp"
+        src={CLIPS[0]}
+        onEnded={onEnded}
+        className="h-full w-full object-cover"
+        webkit-playsinline="true"
+      />
+      <video ref={preloadRef} muted playsInline preload="auto" src={CLIPS[1]} className="hidden" webkit-playsinline="true" />
     </div>
-  );
-}
-
-function SpeakerMark({ who }: { who: Speaker }) {
-  return (
-    <span className="speaker-bob pointer-events-none absolute z-10" style={{ left: who === "mom" ? "40%" : "62%", top: who === "mom" ? "1%" : "14%" }} aria-hidden>
-      <span className="block h-8 w-8 rounded-2xl bg-white text-center text-lg leading-8 shadow-md">💬</span>
-    </span>
   );
 }
 
