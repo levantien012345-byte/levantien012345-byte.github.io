@@ -212,6 +212,13 @@ select {
   padding: 1.4rem 1.2rem;
 }
 
+.intro-large .hanzi,
+.intro-large .hanzi button {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
 .intro-large .hanzi {
   font-size: 2.35rem;
   line-height: 1.35;

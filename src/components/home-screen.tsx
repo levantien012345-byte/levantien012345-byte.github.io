@@ -11,7 +11,8 @@ import {
   type NodeVisual,
 } from "@/lib/course";
 import { useText } from "@/i18n/locale";
-import { DAILY_GOAL_MINUTES, studyMinutesToday } from "@/lib/learn";
+import { DAILY_GOAL_MINUTES, studyMinutesToday, wordsLearnedInLevel } from "@/lib/learn";
+import { WORD_COUNTS } from "@/data/course-stats";
 import { Mascot } from "./mascot";
 import { useLearning } from "./providers";
 
@@ -47,9 +48,14 @@ export function HomeScreen() {
     <div className="relative" style={{ background: "linear-gradient(180deg, #c9eef2 0%, #e7f7ef 28%, #fff6ea 58%, #fff3e4 100%)" }}>
       <LanternGarden />
       <header className="pointer-events-none sticky top-0 z-20 flex items-start justify-between px-3 pt-[max(0.55rem,env(safe-area-inset-top))]">
-        <button type="button" className="pointer-events-auto grid h-12 w-12 place-items-center rounded-full bg-white text-sm font-extrabold text-cinnabar shadow-md ring-4 ring-white/70" onClick={() => setMapLevel((levelNo) => (levelNo % 7) + 1)} aria-label={text("Đổi cấp")}>
-          L{mapLevel}
-        </button>
+        <div className="pointer-events-auto flex items-center gap-1.5">
+          <button type="button" className="grid h-12 w-12 place-items-center rounded-full bg-white text-sm font-extrabold text-cinnabar shadow-md ring-4 ring-white/70" onClick={() => setMapLevel((levelNo) => (levelNo % 7) + 1)} aria-label={text("Đổi cấp")}>
+            L{mapLevel}
+          </button>
+          <span className="rounded-full bg-white px-2.5 py-1 text-xs font-extrabold text-ink shadow-md">
+            {text("L{level} · {learned}/{total} từ", { level: mapLevel, learned: wordsLearnedInLevel(progress, mapLevel), total: WORD_COUNTS[mapLevel] ?? 0 })}
+          </span>
+        </div>
         <div className="pointer-events-auto grid h-11 w-11 place-items-center rounded-full bg-[#f6c453] text-xs font-extrabold text-ink shadow-md ring-4 ring-[#ffe7a3]" title={level.name}>
           {level.level}
         </div>

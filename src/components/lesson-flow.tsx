@@ -10,7 +10,7 @@ import { speakChinese, startRecording } from "@/lib/speech";
 import { createPronunciationScorer, mockAssessment, mockWrongIndexes, resultFromAssessment, type CharMark } from "@/lib/pronunciation";
 import { scheduleReview, toggleStar, useStars, type MemoryCard } from "@/lib/memory";
 import { EmptyState, useLearning } from "./providers";
-import { segmentIntro, type IntroGloss } from "@/lib/intro-lexicon";
+import { lookupIntro, segmentIntro, type IntroGloss } from "@/lib/intro-lexicon";
 
 type Exercise =
   | { id: string; kind: "meaning"; word: CourseWord; options: { vi: string; th: string }[] }
@@ -221,13 +221,14 @@ export function LessonFlow() {
 
 function WordCard({ word, showPinyin, showMeaning, marks, note, thinWrite, hideSlow, onSpeak, onMic }: { word: CourseWord; showPinyin: boolean; showMeaning: boolean; marks: CharMark[] | null; note: string; thinWrite: boolean; hideSlow: boolean; onSpeak: (rate?: number) => void; onMic: () => void }) {
   const text = useText();
+  const [gloss, setGloss] = useState<IntroGloss | null>(null);
   const code = word.hanzi.codePointAt(0)?.toString(16) ?? "";
   const writeHref = thinWrite ? `/viet/luyen/?c=${code}&net=mong` : `/viet/luyen/?c=${code}`;
   return (
     <div className="card px-4 py-6 text-center">
       {word.image ? <Twemoji code={word.image} className="mx-auto h-24 w-24" /> : null}
       <p className="mt-2 text-xs font-extrabold text-[#c98412]">{text(word.pos)}</p>
-      <p className="hanzi mt-1 text-5xl">{paint(word.hanzi, marks)}</p>
+      {hideSlow ? <button type="button" className="hanzi mt-1 text-5xl" {...holdOpen(() => setGloss(lookupIntro(word.hanzi)))}>{paint(word.hanzi, marks)}</button> : <p className="hanzi mt-1 text-5xl">{paint(word.hanzi, marks)}</p>}
       {showPinyin ? <p className="mt-2 font-bold text-jade">{word.pinyin}</p> : null}
       {showMeaning ? <p className="mt-1 text-soft">{text(word.meaning)}</p> : null}
       <div className="mt-4 flex justify-center gap-2">
@@ -237,6 +238,7 @@ function WordCard({ word, showPinyin, showMeaning, marks, note, thinWrite, hideS
         <Link href={writeHref} className="rounded-full bg-white px-3 py-2 text-sm font-extrabold">{text("Viết")}</Link>
       </div>
       {note ? <p className="mt-3 text-sm text-soft">{note}</p> : null}
+      {gloss ? <WordPopup gloss={gloss} /> : null}
     </div>
   );
 }
@@ -296,36 +298,57 @@ function ExampleCard({ word, line, showPinyin, showMeaning, hint, onHint, onSpea
 function SentenceLine({ word, line, marks, onChar, onHint, tapWords }: { word: CourseWord; line: CourseLine; marks: CharMark[] | null; onChar: (char: string) => void; onHint: (value: string) => void; tapWords: boolean }) {
   const text = useText();
   const [picked, setPicked] = useState<IntroGloss | null>(null);
-  const stars = useStars();
   if (marks) {
     return <p className="hanzi mt-3 text-2xl leading-9">{paintSentence(line.hanzi, marks, onChar)}</p>;
   }
   if (!tapWords) {
     return <p className="hanzi mt-3 text-2xl leading-9">{highlight(line.hanzi, word.hanzi, line.recycle ?? [], (code) => onHint(text("Từ đã học · bài {code}", { code })))}</p>;
   }
-  const saved = picked ? stars.some((item) => item.hanzi === picked.hanzi && item.code === "Mở đầu") : false;
   return (
     <>
       <p className="hanzi mt-3 text-2xl leading-9">
         {segmentIntro(line.hanzi).map((part, index) => part.gloss ? (
-          <button key={`${part.text}-${index}`} type="button" className={`rounded-md px-0.5 ${picked?.hanzi === part.text ? "bg-[#ffd7a8]" : part.text === word.hanzi ? "text-[#e07a00]" : "underline decoration-dotted underline-offset-4"}`} onClick={() => setPicked(part.gloss)}>{part.text}</button>
+          <button key={`${part.text}-${index}`} type="button" className={`rounded-md px-0.5 ${picked?.hanzi === part.text ? "bg-[#ffd7a8]" : part.text === word.hanzi ? "text-[#e07a00]" : "underline decoration-dotted underline-offset-4"}`} {...holdOpen(() => setPicked(part.gloss))}>{part.text}</button>
         ) : <span key={`${part.text}-${index}`}>{part.text}</span>)}
       </p>
-      {picked ? (
-        <div className="fixed inset-x-4 bottom-24 z-40 rounded-3xl bg-ink px-4 py-4 text-left text-white shadow-xl">
-          <p className="text-sm font-bold text-jade">{picked.pinyin}</p>
-          <p className="hanzi mt-1 text-3xl">{picked.hanzi}</p>
-          <p className="mt-1 text-base">{text({ vi: picked.vi, th: picked.th })}</p>
-          <div className="mt-3 flex items-center justify-between gap-2">
-            <button type="button" className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-2 text-sm font-extrabold" onClick={() => toggleStar({ id: `intro-${picked.hanzi}`, hanzi: picked.hanzi, pinyin: picked.pinyin, vi: picked.vi, th: picked.th, pos: picked.pos, code: "Mở đầu" })}>
-              <Star className={`h-4 w-4 ${saved ? "fill-gold text-gold" : ""}`} />{text("Lưu từ")}
-            </button>
-            <Link href={`/phan-tich/?tu=${encodeURIComponent(picked.hanzi)}`} className="rounded-full bg-white px-3 py-2 text-sm font-extrabold text-ink">{text("Phân tích")}</Link>
-          </div>
-        </div>
-      ) : null}
+      {picked ? <WordPopup gloss={picked} /> : null}
     </>
   );
+}
+
+function WordPopup({ gloss }: { gloss: IntroGloss }) {
+  const text = useText();
+  const stars = useStars();
+  const saved = stars.some((item) => item.hanzi === gloss.hanzi && item.code === "Mở đầu");
+  return (
+    <div className="fixed inset-x-4 bottom-24 z-40 rounded-3xl bg-ink px-4 py-4 text-left text-white shadow-xl">
+      <p className="text-sm font-bold text-jade">{gloss.pinyin}</p>
+      <p className="hanzi mt-1 text-3xl">{gloss.hanzi}</p>
+      <p className="mt-1 text-base">{text({ vi: gloss.vi, th: gloss.th })}</p>
+      <div className="mt-3 flex items-center justify-between gap-2">
+        <button type="button" className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-2 text-sm font-extrabold" onClick={() => toggleStar({ id: `intro-${gloss.hanzi}`, hanzi: gloss.hanzi, pinyin: gloss.pinyin, vi: gloss.vi, th: gloss.th, pos: gloss.pos, code: "Mở đầu" })}>
+          <Star className={`h-4 w-4 ${saved ? "fill-gold text-gold" : ""}`} />{text("Lưu từ")}
+        </button>
+        <Link href={`/phan-tich/?tu=${encodeURIComponent(gloss.hanzi)}`} className="rounded-full bg-white px-3 py-2 text-sm font-extrabold text-ink">{text("Phân tích")}</Link>
+      </div>
+    </div>
+  );
+}
+
+function holdOpen(open: () => void) {
+  let timer = 0;
+  return {
+    onClick: open,
+    onContextMenu: (event: { preventDefault: () => void }) => {
+      event.preventDefault();
+      open();
+    },
+    onTouchStart: () => {
+      timer = window.setTimeout(open, 450);
+    },
+    onTouchEnd: () => window.clearTimeout(timer),
+    onTouchMove: () => window.clearTimeout(timer),
+  };
 }
 
 function highlight(sentence: string, focus: string, recycle: RecycleTag[], onHint: (code: string) => void) {

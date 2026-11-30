@@ -333,6 +333,15 @@ export function wordsLearned(state: Progress) {
   return Object.entries(state.passed).filter(([id, score]) => /-w\d+$/.test(id) && score >= 40).length;
 }
 
+export function wordsLearnedInLevel(state: Progress, level: number) {
+  const prefix = `l${level}-`;
+  return Object.entries(state.passed).filter(([id, score]) => {
+    if (score < 40 || !id.startsWith(prefix) || !/-w\d+$/.test(id)) return false;
+    const lesson = id.slice(prefix.length).split("-")[0];
+    return lesson !== "00";
+  }).length;
+}
+
 export function addStudySeconds(state: Progress, today: string, seconds: number) {
   const current = state.studySeconds[today] ?? 0;
   return {

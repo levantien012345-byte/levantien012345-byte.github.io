@@ -22,6 +22,7 @@ const th: Record<string, string> = {
   "{done}/{goal} phút": "{done}/{goal} นาที",
   "Ôn tập": "ทบทวน",
   "Đổi cấp": "เปลี่ยนระดับ",
+  "L{level} · {learned}/{total} từ": "L{level} · {learned}/{total} คำ",
   "Đi theo lối đèn lồng. Làm xong một bài thì bài sau mở.": "เดินตามทางโคมไฟ เรียนจบบทหนึ่ง บทถัดไปจะเปิด",
   "Cúp cấp {level}": "ถ้วยระดับ {level}",
   "Hết bài sẽ nhận cúp": "เรียนจบจะได้ถ้วย",
