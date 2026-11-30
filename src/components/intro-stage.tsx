@@ -113,10 +113,6 @@ export function IntroDialogue({ onDone }: { onDone: () => void }) {
         if (token.current !== run) return;
         setHighlight(0);
         setTalking(null);
-        if (!advance) return;
-        window.setTimeout(() => {
-          if (token.current === run && !pausedRef.current) playLine(next + 1, true);
-        }, 700);
       },
     });
   }
@@ -157,7 +153,7 @@ export function IntroDialogue({ onDone }: { onDone: () => void }) {
       const heard = await listenChinese();
       if (!heard.ok) {
         setPraise(heard.reason === "denied" ? "Chưa được dùng micro. Bạn có thể bỏ qua thẻ này." : "Máy này không nhận được giọng nói. Bạn có thể bỏ qua thẻ này.");
-        playAt(index + 1);
+        if (index + 1 < DIALOGUE.length) playAt(index + 1);
         return;
       }
       const result = scoreReading(line.hanzi, heard.alternatives);
@@ -166,7 +162,7 @@ export function IntroDialogue({ onDone }: { onDone: () => void }) {
       setScore(result.score);
       setPraise(result.score >= 90 ? "Tuyệt quá!" : result.score >= 70 ? "Tốt lắm!" : result.score >= 40 ? "Đạt rồi, cố thêm chút nhé" : "Gần được rồi");
       playCue(result.score >= 90 ? "jingle" : result.score >= 40 ? "ting" : "soft", progress.muted);
-      if (result.score >= 40 || nextTries >= 3) {
+      if ((result.score >= 40 || nextTries >= 3) && index + 1 < DIALOGUE.length) {
         const run = token.current;
         window.setTimeout(() => {
           if (token.current === run) playAt(index + 1);
@@ -389,6 +385,7 @@ export function IntroQuiz({ words, onFinish }: { words: CourseWord[]; onFinish: 
   const text = useText();
   const { progress, grantXu } = useLearning();
   const items = quizItems(words);
+  rememberQuizWords(words);
   const [cursor, setCursor] = useState(0);
   const [combo, setCombo] = useState(0);
   const [showCombo, setShowCombo] = useState(0);
@@ -480,7 +477,7 @@ export function IntroQuiz({ words, onFinish }: { words: CourseWord[]; onFinish: 
         {item.kind === "blank" ? <BlankQuestion key={item.id} item={item} locked={solved} onMiss={() => playCue("soft", progress.muted)} onCorrect={(mistakes) => complete(mistakes, mistakes ? review : undefined)} /> : null}
       </div>
       {showCombo >= 2 ? <p key={showCombo} className="combo-pop pointer-events-none fixed top-24 left-1/2 z-50 rounded-full bg-[#f5a623] px-4 py-2 text-lg font-extrabold text-white">{text("Combo x{n}", { n: showCombo })}</p> : null}
-      {solved ? <CorrectBar mistakes={barMistakes} onNext={next} /> : null}
+      {solved ? <CorrectBar mistakes={barMistakes} replay={item.kind === "blank" ? item.full : item.kind === "choose" ? item.answer : item.pairs.map((pair) => pair.hanzi).join("，")} onNext={next} /> : null}
     </div>
   );
 }
@@ -493,6 +490,7 @@ function PairQuestion({ item, locked, onMismatch, onDone }: { item: Extract<Quiz
   const [flash, setFlash] = useState<{ side: "l" | "r"; id: string }[]>([]);
   const mistakes = useRef(0);
   const right = [...item.pairs].reverse();
+  const done = matched.length === item.pairs.length;
   function tone(side: "l" | "r", id: string) {
     if (matched.includes(id)) return "bg-jade text-white";
     if (flash.some((entry) => entry.side === side && entry.id === id)) return "pair-shake bg-[#ffd5d0]";
@@ -503,14 +501,19 @@ function PairQuestion({ item, locked, onMismatch, onDone }: { item: Extract<Quiz
     if (locked || matched.includes(id)) return;
     if (!pick || pick.side === side) {
       setPick({ side, id });
-      if (item.mode === "audio" && side === "l") speakChinese(item.pairs.find((pair) => pair.id === id)?.hanzi ?? "", progress.muted);
+      if (side === "l") speakChinese(item.pairs.find((pair) => pair.id === id)?.hanzi ?? "", progress.muted);
       return;
     }
     if (pick.id === id) {
       const next = [...matched, id];
-      setMatched(next);
+      const word = item.pairs.find((pair) => pair.id === id)?.hanzi ?? "";
       setPick(null);
-      if (next.length === item.pairs.length) onDone(mistakes.current);
+      const show = () => {
+        setMatched(next);
+        if (next.length === item.pairs.length) onDone(mistakes.current);
+      };
+      if (progress.muted || !word) show();
+      else speakLine(word, { muted: false, onEnd: show });
       return;
     }
     mistakes.current += 1;
@@ -527,6 +530,7 @@ function PairQuestion({ item, locked, onMismatch, onDone }: { item: Extract<Quiz
           {item.pairs.map((pair) => (
             <button key={pair.id} type="button" className={`relative min-h-16 rounded-3xl px-3 py-3 font-extrabold ${tone("l", pair.id)}`} onClick={() => choose("l", pair.id)}>
               {item.mode === "audio" ? <Volume2 className="mx-auto h-7 w-7" /> : <span className="hanzi text-2xl">{pair.hanzi}</span>}
+              {done ? <OptionGloss hanzi={pair.hanzi} light={matched.includes(pair.id)} /> : null}
               {matched.includes(pair.id) ? <span className="absolute top-1 right-2 text-sm">✓</span> : null}
             </button>
           ))}
@@ -546,6 +550,7 @@ function PairQuestion({ item, locked, onMismatch, onDone }: { item: Extract<Quiz
 
 function ChooseQuestion({ item, locked, onMiss, onCorrect }: { item: Extract<QuizItem, { kind: "choose" }>; locked: boolean; onMiss: () => void; onCorrect: (mistakes: number) => void }) {
   const text = useText();
+  const { progress } = useLearning();
   const [dead, setDead] = useState<string[]>([]);
   const [shake, setShake] = useState<string | null>(null);
   const [won, setWon] = useState<string | null>(null);
@@ -565,13 +570,21 @@ function ChooseQuestion({ item, locked, onMiss, onCorrect }: { item: Extract<Qui
   }
   return (
     <div className="card mt-3 px-4 py-6 text-center">
-      <p className="text-sm font-extrabold text-[#c98412]">{text(item.title)}</p>
+      <div className="flex items-center justify-center gap-2">
+        <p className="text-sm font-extrabold text-[#c98412]">{text(item.title)}</p>
+        <button type="button" aria-label={text("Nghe")} className="grid h-8 w-8 place-items-center rounded-full bg-white" onClick={() => speakChinese(item.options.join("，"), progress.muted)}><Volume2 className="h-4 w-4" /></button>
+      </div>
       <p className="mt-3 text-xl font-extrabold">{text(item.prompt)}</p>
       <div className="mt-4 grid grid-cols-2 gap-2">
         {item.options.map((option) => {
-          const faded = dead.includes(option);
+          const faded = dead.includes(option) && !won;
           const className = won === option ? "bg-jade text-white" : shake === option ? "pair-shake bg-[#ffd5d0] text-cinnabar" : faded ? "bg-white opacity-30" : "bg-white";
-          return <button key={option} type="button" disabled={locked || faded || won != null} className={`hanzi rounded-2xl py-4 text-3xl font-extrabold ${className}`} onClick={() => pick(option)}>{option}</button>;
+          return (
+            <button key={option} type="button" disabled={locked || faded || won != null} className={`rounded-2xl px-2 py-3 font-extrabold ${className}`} onClick={() => pick(option)}>
+              <span className="hanzi block text-3xl">{option}</span>
+              {won ? <OptionGloss hanzi={option} light={won === option} /> : null}
+            </button>
+          );
         })}
       </div>
     </div>
@@ -580,15 +593,20 @@ function ChooseQuestion({ item, locked, onMiss, onCorrect }: { item: Extract<Qui
 
 function BlankQuestion({ item, locked, onMiss, onCorrect }: { item: Extract<QuizItem, { kind: "blank" }>; locked: boolean; onMiss: () => void; onCorrect: (mistakes: number) => void }) {
   const text = useText();
+  const { progress } = useLearning();
   const [filled, setFilled] = useState<string[]>([]);
   const [dead, setDead] = useState<string[]>([]);
   const [shake, setShake] = useState<string | null>(null);
+  const done = filled.length === item.blanks.length;
   function place(word: string) {
     if (locked || dead.includes(word) || filled.includes(word) || filled.length >= item.blanks.length) return;
     if (word === item.blanks[filled.length]) {
       const next = [...filled, word];
       setFilled(next);
-      if (next.length === item.blanks.length) onCorrect(dead.length);
+      if (next.length === item.blanks.length) {
+        speakChinese(item.full, progress.muted);
+        onCorrect(dead.length);
+      }
       return;
     }
     setShake(word);
@@ -602,29 +620,72 @@ function BlankQuestion({ item, locked, onMiss, onCorrect }: { item: Extract<Quiz
     <div className="card mt-3 px-4 py-6 text-center">
       <p className="text-sm font-extrabold text-[#c98412]">{text(item.title)}</p>
       <img src={`/icons/twemoji/${item.image}.svg`} alt="" className="mx-auto mt-3 h-16 w-16" />
-      <p className="hanzi mt-3 text-2xl leading-snug">
-        {item.before}
-        {item.blanks.map((answer, index) => <span key={answer} className={`mx-1 inline-block min-w-10 rounded-lg px-2 ${filled[index] ? "fly-in bg-[#e7f6f1]" : "bg-white"}`}>{filled[index] ?? "____"}</span>)}
-        {item.after}
-      </p>
+      <div className="mt-3 flex items-center justify-center gap-2">
+        <p className="hanzi text-2xl leading-snug">
+          {item.before}
+          {item.blanks.map((answer, index) => <span key={answer} className={`mx-1 inline-block min-w-10 rounded-lg px-2 ${filled[index] ? "fly-in bg-[#e7f6f1]" : "bg-white"}`}>{filled[index] ?? "____"}</span>)}
+          {item.after}
+        </p>
+        <button type="button" aria-label={text("Nghe")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white" onClick={() => speakChinese(`${item.before}${item.after}`, progress.muted)}><Volume2 className="h-5 w-5" /></button>
+      </div>
       <p className="mt-2 text-soft">{text({ vi: item.vi, th: item.th })}</p>
       <div className="mt-4 flex flex-wrap justify-center gap-2">
         {item.bank.map((word) => {
-          const faded = dead.includes(word) || filled.includes(word);
-          const className = shake === word ? "pair-shake bg-[#ffd5d0] text-cinnabar" : faded ? "bg-white opacity-30" : "bg-white";
-          return <button key={word} type="button" disabled={locked || faded} className={`hanzi rounded-full px-4 py-2 text-2xl font-extrabold ${className}`} onClick={() => place(word)}>{word}</button>;
+          const used = dead.includes(word) || filled.includes(word);
+          const className = shake === word ? "pair-shake bg-[#ffd5d0] text-cinnabar" : used && !done ? "bg-white opacity-30" : "bg-white";
+          return (
+            <button key={word} type="button" disabled={locked || (used && !done)} className={`rounded-full px-4 py-2 font-extrabold ${className}`} onClick={() => place(word)}>
+              <span className="hanzi text-2xl">{word}</span>
+              {done ? <OptionGloss hanzi={word} /> : null}
+            </button>
+          );
         })}
       </div>
     </div>
   );
 }
 
-function CorrectBar({ mistakes, onNext }: { mistakes: number; onNext: () => void }) {
+const quizGloss = new Map<string, { py: string; vi: string; th: string }>();
+
+function rememberQuizWords(words: CourseWord[]) {
+  quizGloss.clear();
+  for (const word of words) {
+    quizGloss.set(word.hanzi, {
+      py: word.pinyin,
+      vi: word.meaning.vi.replace(/\s*\([^)]*\)/g, "").trim(),
+      th: word.meaning.th.replace(/\s*\([^)]*\)/g, "").trim(),
+    });
+  }
+}
+
+function OptionGloss({ hanzi, light = false }: { hanzi: string; light?: boolean }) {
   const text = useText();
+  const entry = lookupIntro(hanzi);
+  const lesson = quizGloss.get(hanzi);
+  const py = lesson?.py || entry?.pinyin;
+  const vi = lesson?.vi || entry?.vi;
+  const th = lesson?.th || entry?.th;
+  if (!py || !vi) return null;
+  return (
+    <span className={`mt-1 block text-xs font-bold leading-tight ${light ? "text-white" : "text-jade"}`}>
+      {py}
+      <span className={`block font-semibold ${light ? "text-white" : "text-ink"}`}>{text({ vi, th: th || vi })}</span>
+    </span>
+  );
+}
+
+function CorrectBar({ mistakes, replay, onNext }: { mistakes: number; replay: string; onNext: () => void }) {
+  const text = useText();
+  const { progress } = useLearning();
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 bg-jade px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-white">
-      <p className="text-lg font-extrabold">{text("Chính xác! 🎉")}</p>
-      {mistakes > 0 ? <p className="mt-1 font-bold">{text("Sai {n} lần", { n: mistakes })}</p> : null}
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <p className="text-lg font-extrabold">{text("Chính xác! 🎉")}</p>
+          {mistakes > 0 ? <p className="mt-1 font-bold">{text("Sai {n} lần", { n: mistakes })}</p> : null}
+        </div>
+        <button type="button" aria-label={text("Nghe")} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white/20" onClick={() => speakChinese(replay, progress.muted)}><Volume2 className="h-6 w-6" /></button>
+      </div>
       <button type="button" className="mt-3 h-12 w-full rounded-full bg-white font-extrabold text-ink" onClick={onNext}>{text("Tiếp tục")}</button>
     </div>
   );
