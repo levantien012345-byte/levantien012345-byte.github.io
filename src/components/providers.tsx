@@ -419,12 +419,12 @@ function PwaRegister() {
   return null;
 }
 
-export function ScreenHeader({ title, back, historyBack = false }: { title: string; back: string; historyBack?: boolean }) {
+export function ScreenHeader({ title, back, historyBack = false, sticky = true }: { title: string; back: string; historyBack?: boolean; sticky?: boolean }) {
   const text = useText();
   const router = useRouter();
   const className = "grid h-11 w-11 place-items-center rounded-full bg-white shadow-sm";
   return (
-    <header className="sticky top-0 z-20 flex items-center gap-2 bg-paper/90 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur">
+    <header className={`${sticky ? "sticky top-0 z-20" : ""} flex items-center gap-2 bg-paper/90 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur`}>
       {historyBack ? (
         <button type="button" className={className} aria-label={text("Quay lại")} onClick={() => {
           if (window.history.length > 1) router.back();
