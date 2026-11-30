@@ -503,43 +503,84 @@ function HanziButton({ hanzi, className }: { hanzi: string; className: string })
   );
 }
 
-function PressWord({ hanzi, className, disabled, onTap, children }: { hanzi: string; className?: string; disabled?: boolean; onTap: () => void; children: ReactNode }) {
+function PressWord({ hanzi, className, disabled, onTap, detail, onDetail, children }: { hanzi: string; className?: string; disabled?: boolean; onTap: () => void; detail?: boolean; onDetail?: () => void; children: ReactNode }) {
+  const text = useText();
+  const { progress } = useLearning();
   const held = useRef(false);
   const timer = useRef(0);
   const [gloss, setGloss] = useState<IntroGloss | null>(null);
+  const [localDetail, setLocalDetail] = useState(false);
+  const entry = lookupIntro(hanzi);
+  const chip = typeof children === "string" && entry != null;
+  const shown = (detail ?? localDetail) && entry != null;
+  const onJade = className?.includes("bg-jade");
   function open() {
-    const entry = lookupIntro(hanzi);
     if (entry) setGloss(entry);
   }
+  function reveal() {
+    setLocalDetail(true);
+    onDetail?.();
+  }
+  const press = {
+    disabled,
+    onClick: () => {
+      if (held.current) {
+        held.current = false;
+        return;
+      }
+      if (chip) reveal();
+      onTap();
+    },
+    onPointerDown: () => {
+      held.current = false;
+      window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => {
+        held.current = true;
+        open();
+      }, 400);
+    },
+    onPointerUp: () => window.clearTimeout(timer.current),
+    onPointerLeave: () => window.clearTimeout(timer.current),
+    onContextMenu: (event: { preventDefault: () => void }) => {
+      event.preventDefault();
+      held.current = true;
+      open();
+    },
+  };
+  if (!chip || !entry) {
+    return (
+      <>
+        <button type="button" className={className} {...press}>{children}</button>
+        {gloss ? <WordPopup gloss={gloss} /> : null}
+      </>
+    );
+  }
+  const pill = className?.includes("rounded-full");
   return (
     <>
-      <button
-        type="button"
-        className={className}
-        disabled={disabled}
-        onClick={() => {
-          if (held.current) {
-            held.current = false;
-            return;
-          }
-          onTap();
-        }}
-        onPointerDown={() => {
-          held.current = false;
-          window.clearTimeout(timer.current);
-          timer.current = window.setTimeout(() => {
-            held.current = true;
-            open();
-          }, 400);
-        }}
-        onPointerUp={() => window.clearTimeout(timer.current)}
-        onPointerLeave={() => window.clearTimeout(timer.current)}
-        onContextMenu={(event) => {
-          event.preventDefault();
-          held.current = true;
-          open();
-        }}
-      >{children}</button>
+      <div className={`relative ${pill ? "inline-block" : "w-full"} ${className ?? ""}`}>
+        <button type="button" className="block w-full pr-7 text-inherit" {...press}>
+          <span className="hanzi block text-center">{children}</span>
+          {shown ? (
+            <span className="mt-1 block text-center">
+              <span className={`block text-sm font-bold leading-tight ${onJade ? "text-white" : "text-jade"}`}>{entry.pinyin}</span>
+              <span className={`block text-sm font-semibold leading-tight ${onJade ? "text-white" : ""}`}>{text({ vi: entry.vi, th: entry.th })}</span>
+            </span>
+          ) : null}
+        </button>
+        <button
+          type="button"
+          aria-label={`${text("Nghe")} ${hanzi}`}
+          className={`absolute right-1 top-1 z-10 grid h-7 w-7 place-items-center rounded-full ${onJade ? "bg-white/25 text-white" : "bg-[#fff1e4] text-ink"}`}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={(event) => {
+            event.stopPropagation();
+            speakChinese(entry.hanzi, progress.muted);
+          }}
+        >
+          <Volume2 className="h-3.5 w-3.5" />
+        </button>
+      </div>
       {gloss ? <WordPopup gloss={gloss} /> : null}
     </>
   );
@@ -751,6 +792,7 @@ function ArrangeExercise({ drillId, tokens, answer, pinyin, vi, onContinue, onSp
   const text = useText();
   const { progress } = useLearning();
   const [placed, setPlaced] = useIntroDrill<number[]>(`${drillId}:placed`, []);
+  const [details, setDetails] = useIntroDrill<number[]>(`${drillId}:detail`, []);
   const [misses, setMisses] = useIntroDrill<number>(`${drillId}:misses`, 0);
   const [note, setNote] = useIntroDrill(`${drillId}:note`, "");
   const [correct, setCorrect] = useIntroDrill(`${drillId}:correct`, false);
@@ -774,11 +816,11 @@ function ArrangeExercise({ drillId, tokens, answer, pinyin, vi, onContinue, onSp
         </div>
         <p className="mt-4 text-lg font-bold">{vi}</p>
         <div className="mt-4 flex min-h-16 flex-wrap justify-center gap-2 rounded-2xl bg-white px-3 py-3">
-          {placed.map((index) => <PressWord key={index} hanzi={tokens[index]} className="rounded-full bg-[#fff1e4] px-3 py-2 text-lg font-extrabold" onTap={() => setPlaced((current) => current.filter((item) => item !== index))}>{tokens[index]}</PressWord>)}
+          {placed.map((index) => <PressWord key={index} hanzi={tokens[index]} detail={details.includes(index)} onDetail={() => setDetails((current) => current.includes(index) ? current : [...current, index])} className="rounded-full bg-[#fff1e4] px-3 py-2 text-lg font-extrabold" onTap={() => setPlaced((current) => current.filter((item) => item !== index))}>{tokens[index]}</PressWord>)}
         </div>
         {note ? <p className="mt-2 text-base font-extrabold text-cinnabar">{note}</p> : null}
         <div className="mt-3 flex flex-wrap justify-center gap-2">
-          {pool.map((item) => <PressWord key={item.index} hanzi={item.token} className="rounded-full bg-white px-4 py-2 text-lg font-extrabold" disabled={correct || reveal} onTap={() => setPlaced((current) => [...current, item.index])}>{item.token}</PressWord>)}
+          {pool.map((item) => <PressWord key={item.index} hanzi={item.token} detail={details.includes(item.index)} onDetail={() => setDetails((current) => current.includes(item.index) ? current : [...current, item.index])} className="rounded-full bg-white px-4 py-2 text-lg font-extrabold" disabled={correct || reveal} onTap={() => setPlaced((current) => [...current, item.index])}>{item.token}</PressWord>)}
         </div>
         {correct ? (
           <div className="mt-4 rounded-2xl bg-white px-3 py-3">
@@ -822,12 +864,10 @@ function ArrangeExercise({ drillId, tokens, answer, pinyin, vi, onContinue, onSp
 
 function PairMeanings({ pairs, drillId, onContinue }: { pairs: { id: string; hanzi: string; pinyin: string; vi: string; th: string }[]; drillId: string; onContinue: () => void }) {
   const text = useText();
-  const { progress } = useLearning();
   const left = pairs;
   const right = shuffle(pairs, "vi-right");
   const [pick, setPick] = useIntroDrill<{ side: "l" | "r"; id: string } | null>(`${drillId}:pick`, null);
   const [locked, setLocked] = useIntroDrill<string[]>(`${drillId}:locked`, []);
-  const [heard, setHeard] = useIntroDrill<string[]>(`${drillId}:heard`, []);
   const [flash, setFlash] = useState<string[]>([]);
   function choose(side: "l" | "r", id: string) {
     if (locked.includes(id)) return;
@@ -855,14 +895,7 @@ function PairMeanings({ pairs, drillId, onContinue }: { pairs: { id: string; han
       <p className="text-center text-sm font-extrabold text-[#c98412]">{text("Chọn cặp tương ứng")}</p>
       <div className="mt-4 grid grid-cols-2 gap-3">
         <div className="grid gap-3">
-          {left.map((item) => {
-            const matched = locked.includes(item.id);
-            return (
-              <PairCard key={`l-${item.id}`} pressHanzi={item.hanzi} selected={pick?.side === "l" && pick.id === item.id} locked={matched} flash={flash.includes(item.id)} onClick={() => { setHeard((current) => current.includes(item.id) ? current : [...current, item.id]); speakChinese(item.hanzi, progress.muted); choose("l", item.id); }}>
-                <HanziFace hanzi={item.hanzi} pinyin={item.pinyin} meaning={text({ vi: item.vi, th: item.th })} showPinyin={matched || heard.includes(item.id)} showMeaning={matched} locked={matched} />
-              </PairCard>
-            );
-          })}
+          {left.map((item) => <PairCard key={`l-${item.id}`} pressHanzi={item.hanzi} selected={pick?.side === "l" && pick.id === item.id} locked={locked.includes(item.id)} flash={flash.includes(item.id)} onClick={() => choose("l", item.id)}>{item.hanzi}</PairCard>)}
         </div>
         <div className="grid gap-3">
           {right.map((item) => <PairCard key={`r-${item.id}`} label={text({ vi: item.vi, th: item.th })} selected={pick?.side === "r" && pick.id === item.id} locked={locked.includes(item.id)} flash={flash.includes(item.id)} onClick={() => choose("r", item.id)} />)}
@@ -875,11 +908,9 @@ function PairMeanings({ pairs, drillId, onContinue }: { pairs: { id: string; han
 
 function PictureMatch({ pairs, drillId, onContinue }: { pairs: CourseWord[]; drillId: string; onContinue: () => void }) {
   const text = useText();
-  const { progress } = useLearning();
   const right = shuffle(pairs, "pic-right");
   const [pick, setPick] = useIntroDrill<{ side: "l" | "r"; id: string } | null>(`${drillId}:pick`, null);
   const [locked, setLocked] = useIntroDrill<string[]>(`${drillId}:locked`, []);
-  const [heard, setHeard] = useIntroDrill<string[]>(`${drillId}:heard`, []);
   const [flash, setFlash] = useState<string[]>([]);
   function choose(side: "l" | "r", id: string) {
     if (locked.includes(id)) return;
@@ -902,14 +933,7 @@ function PictureMatch({ pairs, drillId, onContinue }: { pairs: CourseWord[]; dri
       <p className="text-center text-sm font-extrabold text-[#c98412]">{text("Ghép từ với hình")}</p>
       <div className="mt-4 grid grid-cols-2 gap-3">
         <div className="grid gap-3">
-          {pairs.map((word) => {
-            const matched = locked.includes(word.id);
-            return (
-              <PairCard key={`l-${word.id}`} pressHanzi={word.hanzi} selected={pick?.side === "l" && pick.id === word.id} locked={matched} flash={flash.includes(word.id)} onClick={() => { setHeard((current) => current.includes(word.id) ? current : [...current, word.id]); speakChinese(word.hanzi, progress.muted); choose("l", word.id); }}>
-                <HanziFace hanzi={word.hanzi} pinyin={word.pinyin} meaning={text(word.meaning)} showPinyin={matched || heard.includes(word.id)} showMeaning={matched} locked={matched} />
-              </PairCard>
-            );
-          })}
+          {pairs.map((word) => <PairCard key={`l-${word.id}`} pressHanzi={word.hanzi} selected={pick?.side === "l" && pick.id === word.id} locked={locked.includes(word.id)} flash={flash.includes(word.id)} onClick={() => choose("l", word.id)}>{word.hanzi}</PairCard>)}
         </div>
         <div className="grid gap-3">
           {right.map((word) => (
@@ -1033,16 +1057,6 @@ function IntroBlank({ drillId, sentence, answer, chips, image, full, pinyin, vi,
       {correct ? <SuccessBar onContinue={onContinue} answer={result} /> : null}
       {reveal ? <AnswerSheet title={text("Đáp án đúng là:")} answer={result} onContinue={onContinue} tone="bg-cinnabar" /> : null}
     </>
-  );
-}
-
-function HanziFace({ hanzi, pinyin, meaning, showPinyin, showMeaning, locked }: { hanzi: string; pinyin: string; meaning: string; showPinyin: boolean; showMeaning: boolean; locked: boolean }) {
-  return (
-    <span className="block text-center">
-      <span className="hanzi block text-3xl leading-none">{hanzi}</span>
-      {showPinyin ? <span className={`mt-1 block text-sm font-bold leading-tight ${locked ? "text-white" : "text-jade"}`}>{pinyin}</span> : null}
-      {showMeaning ? <span className={`mt-0.5 block text-sm font-semibold leading-tight ${locked ? "text-white" : "text-ink"}`}>{meaning}</span> : null}
-    </span>
   );
 }
 
