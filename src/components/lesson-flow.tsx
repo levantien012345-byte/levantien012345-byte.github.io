@@ -14,6 +14,7 @@ import { EmptyState, useLearning } from "./providers";
 import { lookupIntro, segmentIntro, type IntroGloss } from "@/lib/intro-lexicon";
 import { clearIntroRun, flushIntroScroll, loadIntroRun, publishIntroRun, setIntroReturn, useIntroDrill, type IntroRead } from "@/lib/intro-session";
 import { addPractice, clearPractice, loadPractice, removePractice, type PracticeItem } from "@/lib/intro-practice";
+import { isStudioLesson, studioPack } from "@/lib/studio-pack";
 import { INTRO_GREAT_XU, INTRO_LESSON_XU, INTRO_MISS_XU } from "@/lib/economy";
 
 type Exercise =
@@ -46,6 +47,10 @@ function buildSteps(words: CourseWord[], intro = false, lessonId = "l1-00"): Ste
     }
     if (intro && lessonId === "l1-01" && index === 1) {
       steps.push({ type: "exercise", exercise: { id: "arrange-mid", kind: "arrange", tokens: ["名字", "什么", "你", "叫"], answer: "你叫什么名字", pinyin: "Nǐ jiào shénme míngzi?", vi: "Bạn tên là gì?" } });
+    }
+    const arrangeMid = studioPack(lessonId)?.arrangeMid;
+    if (intro && arrangeMid && index === 1) {
+      steps.push({ type: "exercise", exercise: { id: "arrange-mid", kind: "arrange", ...arrangeMid } });
     }
   });
   const focus = words[0];
@@ -102,9 +107,12 @@ function buildSteps(words: CourseWord[], intro = false, lessonId = "l1-00"): Ste
         pairs: words.slice(0, 4).map((word) => ({ id: word.id, hanzi: word.hanzi, pinyin: word.pinyin, vi: word.meaning.vi, th: word.meaning.th })),
       },
     });
+    const arrangeEnd = studioPack(lessonId)?.arrangeEnd;
     if (lessonId === "l1-01") {
       steps.push({ type: "exercise", exercise: { id: "arrange-end", kind: "arrange", tokens: ["小兰", "叫", "我"], answer: "我叫小兰", pinyin: "Wǒ jiào Xiǎo Lán.", vi: "Tôi tên là Tiểu Lan." } });
-    } else {
+    } else if (arrangeEnd) {
+      steps.push({ type: "exercise", exercise: { id: "arrange-end", kind: "arrange", ...arrangeEnd } });
+    } else if (lessonId === "l1-00") {
       steps.push({ type: "exercise", exercise: { id: "arrange-end", kind: "arrange", tokens: ["马", "很少", "妈妈", "骂"], answer: "妈妈很少骂马", pinyin: "Māma hěn shǎo mà mǎ.", vi: "Mẹ hiếm khi mắng ngựa." } });
     }
   }
@@ -167,7 +175,7 @@ export function LessonFlow() {
     if (part === "cau") return [];
     return (lesson.parts[partIndex] ?? lesson.parts[0])?.words ?? [];
   }, [lesson, part, partIndex]);
-  const intro = Boolean(lesson && (lesson.id === "l1-00" || lesson.id === "l1-01"));
+  const intro = Boolean(lesson && isStudioLesson(lesson.id));
   const steps = useMemo(() => buildSteps(words, intro, lesson?.id ?? "l1-00"), [words, intro, lesson?.id]);
   const [cursor, setCursor] = useState(0);
   const [queue, setQueue] = useState<number[]>([]);

@@ -9,6 +9,7 @@ import { loadHanziChar } from "@/lib/hanzi";
 import { useLesson, type CourseWord } from "@/lib/level-store";
 import { addPractice, removePractice } from "@/lib/intro-practice";
 import { unlockLessonAudio } from "@/lib/speech";
+import { isStudioLesson } from "@/lib/studio-pack";
 import { Paywall } from "./paywall";
 import { ScreenHeader, useLearning } from "./providers";
 import { DictSentence, PointHint, useModelAudio, usePointHint } from "./lesson-flow";
@@ -67,7 +68,7 @@ export function WritingHub({ topicSlug }: { topicSlug?: string }) {
 export function WritingHubFromQuery() {
   const bai = useQueryParam("bai") ?? undefined;
   const part = useQueryParam("phan");
-  if ((bai === "l1-00" || bai === "l1-01") && part === "bai") return <LessonWriteDeck lessonId={bai} />;
+  if (bai && isStudioLesson(bai) && part === "bai") return <LessonWriteDeck lessonId={bai} />;
   return <WritingHub topicSlug={bai} />;
 }
 

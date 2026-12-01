@@ -9,6 +9,7 @@ import { scoreReading } from "@/lib/pinyin-score";
 import { segmentIntro } from "@/lib/intro-lexicon";
 import { setIntroReturn } from "@/lib/intro-session";
 import { addPractice, removePractice } from "@/lib/intro-practice";
+import { isStudioLesson } from "@/lib/studio-pack";
 import { useQueryParam } from "@/lib/query";
 import { listenChinese, playCue, primeAudio, speakChinese, startRecording, stopSpeaking, unlockLessonAudio } from "@/lib/speech";
 import type { Gloss } from "@/i18n";
@@ -49,7 +50,7 @@ export function ReadAlong() {
   if (id === null || view.status === "loading") return <p className="px-4 pt-16 text-center font-bold">Đang mở bài...</p>;
   if (view.status === "unready") return <EmptyState title="Bài này chưa có nội dung" body="Chủ đề đã được duyệt. Bản này chưa có thẻ đọc." />;
   if (!lesson || !item) return <EmptyState title="Không có thẻ" body="Bài này chưa có câu để đọc." />;
-  if ((lesson.id === "l1-00" || lesson.id === "l1-01") && part === "cau") {
+  if (isStudioLesson(lesson.id) && part === "cau") {
     return <IntroSentenceDeck lessonId={lesson.id} sentences={lesson.parts.flatMap((entry) => entry.sentences)} />;
   }
 

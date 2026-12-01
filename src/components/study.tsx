@@ -15,6 +15,7 @@ import { playCue } from "@/lib/speech";
 import { Mascot } from "./mascot";
 import { Paywall } from "./paywall";
 import { openWordPopup, SoundToggle } from "./lesson-flow";
+import { isStudioLesson } from "@/lib/studio-pack";
 import { IntroQuiz } from "./intro-stage";
 import { EmptyState, ScreenHeader, useLearning } from "./providers";
 import { SpeakButton } from "./speak-box";
@@ -382,7 +383,7 @@ export function QuizRoute() {
         example: sample ? { hanzi: sample.hanzi, pinyin: sample.pinyin, meaning: text(sample.meaning) } : { hanzi: word.hanzi, pinyin: word.pinyin, meaning: text(word.meaning) },
       };
     });
-    if (lesson.id === "l1-00" || lesson.id === "l1-01") {
+    if (isStudioLesson(lesson.id)) {
       return <IntroQuiz lessonId={lesson.id} words={lesson.parts.flatMap((part) => part.words)} onFinish={(score) => finishQuiz(lesson.id, score)} />;
     }
     return (

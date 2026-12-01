@@ -8,6 +8,7 @@ import { lookupIntro, segmentIntro } from "@/lib/intro-lexicon";
 import { scoreReading, splitPinyin } from "@/lib/pinyin-score";
 import type { CourseWord } from "@/lib/level-store";
 import { addPractice, removePractice } from "@/lib/intro-practice";
+import { studioPack } from "@/lib/studio-pack";
 import { listenChinese, playCue, primeAudio, speakChinese, speakLine, stopSpeaking } from "@/lib/speech";
 import { openWordPopup, PointHint, SoundToggle, usePointHint } from "./lesson-flow";
 import { ScreenHeader, useLearning } from "./providers";
@@ -45,7 +46,8 @@ const SELF_LINES: DialogueLine[] = [
 ];
 
 function scriptFor(lessonId: string) {
-  return lessonId === "l1-01" ? SELF_LINES : DIALOGUE;
+  if (lessonId === "l1-01") return SELF_LINES;
+  return studioPack(lessonId)?.lines ?? DIALOGUE;
 }
 
 function speakerLabel(speaker: string) {
@@ -435,7 +437,8 @@ export function IntroGrammar({ onDone, lessonId = "l1-00" }: { onDone: () => voi
   const text = useText();
   const { progress } = useLearning();
   const [index, setIndex] = useState(0);
-  const examples = lessonId === "l1-01" ? SELF_GRAMMAR : GRAMMAR;
+  const pack = studioPack(lessonId);
+  const examples = pack?.grammar ?? (lessonId === "l1-01" ? SELF_GRAMMAR : GRAMMAR);
   const example = examples[index];
   return (
     <div className="min-h-dvh bg-[#fff6ea] pb-28">
@@ -443,7 +446,7 @@ export function IntroGrammar({ onDone, lessonId = "l1-00" }: { onDone: () => voi
       <div className="px-4">
         <p className="text-sm font-extrabold text-[#c98412]">{text("Cấu trúc")}</p>
         <div className="mt-2 flex flex-wrap gap-2">
-          {lessonId === "l1-01" ? SELF_CHIPS.map((chip) => (
+          {(pack?.chips ?? (lessonId === "l1-01" ? SELF_CHIPS : null)) ? (pack?.chips ?? SELF_CHIPS).map((chip) => (
             <span key={chip.label} className="rounded-full px-3 py-2 text-sm font-extrabold text-white" style={{ background: chip.color }}>
               {chip.label} · {text(chip.hint)}
             </span>
@@ -532,6 +535,39 @@ type QuizItem =
   | { id: string; kind: "blank"; title: string; before: string; after: string; blanks: string[]; bank: string[]; image: string; vi: string; th: string; full: string };
 
 function quizItems(words: CourseWord[], lessonId = "l1-00"): QuizItem[] {
+  if (studioPack(lessonId)) {
+    const pairs = words.filter((word) => word.image).slice(0, 4).map((word) => ({ id: word.id, hanzi: word.hanzi, vi: word.meaning.vi, th: word.meaning.th, image: word.image }));
+    const choice = (word: CourseWord, shift: number) => {
+      const all = words.map((item) => item.hanzi);
+      const start = Math.max(0, all.indexOf(word.hanzi));
+      const options = [0, 1, 2, 3].map((step) => all[(start + shift + step) % all.length]);
+      return { id: `choose-${word.id}`, kind: "choose" as const, title: "Chọn bản dịch đúng", prompt: { vi: word.meaning.vi, th: word.meaning.th }, options, answer: word.hanzi, image: word.image, vi: word.meaning.vi, th: word.meaning.th };
+    };
+    const host = words.find((word) => word.examples?.[0]?.hanzi.includes(word.hanzi)) ?? words[0];
+    const sample = host?.examples?.[0];
+    const at = sample ? sample.hanzi.indexOf(host.hanzi) : -1;
+    const bank = words.slice(0, 4).map((word) => word.hanzi);
+    const blank = sample && at >= 0 && host ? {
+      id: "blank",
+      kind: "blank" as const,
+      title: "Chọn từ điền vào chỗ trống",
+      before: sample.hanzi.slice(0, at),
+      after: sample.hanzi.slice(at + host.hanzi.length),
+      blanks: [host.hanzi],
+      bank: bank.includes(host.hanzi) ? bank : [host.hanzi, ...bank].slice(0, 4),
+      image: host.image || "1f4ac",
+      vi: sample.meaning.vi,
+      th: sample.meaning.th,
+      full: sample.hanzi,
+    } : null;
+    return [
+      { id: "pic", kind: "pairs", mode: "picture", title: "Chọn cặp tương ứng", pairs, speak: pairs.map((item) => item.hanzi).join("") },
+      { id: "audio", kind: "pairs", mode: "audio", title: "Chọn cặp tương ứng", pairs, speak: pairs.map((item) => item.hanzi).join("") },
+      ...(words[0] ? [choice(words[0], 0)] : []),
+      ...(words[1] ? [choice(words[1], 1)] : []),
+      ...(blank ? [blank] : []),
+    ];
+  }
   if (lessonId === "l1-01") {
     const pairs = words.filter((word) => word.image).slice(0, 4).map((word) => ({ id: word.id, hanzi: word.hanzi, vi: word.meaning.vi, th: word.meaning.th, image: word.image }));
     return [

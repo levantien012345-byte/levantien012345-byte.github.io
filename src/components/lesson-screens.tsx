@@ -13,6 +13,7 @@ import { EmptyState, ScreenHeader, useLearning } from "./providers";
 import { useText } from "@/i18n/locale";
 import { Button } from "./ui/button";
 import { unlockLessonAudio } from "@/lib/speech";
+import { isStudioLesson } from "@/lib/studio-pack";
 import { IntroDialogue, IntroGrammar } from "./intro-stage";
 
 function useGate(id: string | null) {
@@ -71,7 +72,7 @@ export function LessonIntro() {
           {text("Bài khác")}
         </Link>
         <Button asChild className="h-12 flex-1 bg-[#f0b429] text-ink shadow-none">
-          <Link href={`/bai/hoc/?id=${lesson.id}`} onClick={() => { if (lesson.id === "l1-00" || lesson.id === "l1-01") unlockLessonAudio(); }}>{text("Bắt đầu")}</Link>
+          <Link href={`/bai/hoc/?id=${lesson.id}`} onClick={() => { if (isStudioLesson(lesson.id)) unlockLessonAudio(); }}>{text("Bắt đầu")}</Link>
         </Button>
       </div>
     </div>
@@ -107,7 +108,7 @@ export function LessonDetail() {
     trial: false,
     tone: "bg-[#ffe8c2]",
   }));
-  const studio = slug === "l1-00" || slug === "l1-01";
+  const studio = isStudioLesson(slug);
   const writeChars = studio ? [...new Set(pack.words.flatMap((word) => [...word.hanzi].filter((char) => /\p{Script=Han}/u.test(char))))] : [];
   const written = writeChars.filter((char) => (progress.chars[char]?.clears ?? 0) > 0).length;
   const rows = [
@@ -165,7 +166,7 @@ export function LessonDetail() {
                 {row.locked ? (
                   <Link href="/mua-goi/" className="card flex items-center gap-3 px-3 py-3">{inner}</Link>
                 ) : (
-                  <Link href={row.href} className="card flex items-center gap-3 px-3 py-3" onClick={() => { if (slug === "l1-00" || slug === "l1-01") unlockLessonAudio(); }}>{inner}</Link>
+                  <Link href={row.href} className="card flex items-center gap-3 px-3 py-3" onClick={() => { if (isStudioLesson(slug)) unlockLessonAudio(); }}>{inner}</Link>
                 )}
               </li>
             );
@@ -187,7 +188,7 @@ export function GrammarScreen() {
   const extra = lesson;
   const { finishQuiz, progress, premium } = useLearning();
   if (!lesson || !extra || !slug) return node;
-  if (slug === "l1-00" || slug === "l1-01") {
+  if (isStudioLesson(slug)) {
     return <IntroGrammar lessonId={slug} onDone={() => { finishQuiz(`grammar:${slug}`, 100); window.location.assign(`/bai/hoc/?id=${slug}`); }} />;
   }
   const done = Boolean(progress.lessons[`grammar:${slug}`]);
@@ -233,7 +234,7 @@ export function ReadingScreen() {
       </div>
     );
   }
-  if (slug === "l1-00" || slug === "l1-01") {
+  if (isStudioLesson(slug)) {
     return <IntroDialogue lessonId={slug} onDone={() => { finishQuiz(`reading:${slug}`, 100); window.location.assign(`/bai/hoc/?id=${slug}`); }} />;
   }
   const done = Boolean(progress.lessons[`reading:${slug}`]);
