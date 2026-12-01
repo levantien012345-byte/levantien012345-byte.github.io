@@ -33,8 +33,9 @@ export type IntroRun = {
   scroll: number;
   drills: Record<string, unknown>;
   reads: Record<string, IntroRead>;
-  phase: "learn" | "review" | "summary";
+  phase: "learn" | "review" | "summary" | "practice";
   reviewCursor: number;
+  practiceCursor: number;
   rewarded: boolean;
 };
 
@@ -59,6 +60,7 @@ function empty(lessonId: string): IntroRun {
     reads: {},
     phase: "learn",
     reviewCursor: 0,
+    practiceCursor: 0,
     rewarded: false,
   };
 }
