@@ -62,6 +62,7 @@ const th: Record<string, string> = {
   "Bài khóa": "บทอ่าน",
   "Phần {n}": "ส่วนที่ {n}",
   "Từ vựng": "คำศัพท์",
+  "Tập viết": "ฝึกเขียน",
   "Chủ đề đã được duyệt. Bản này chưa viết từ vựng cho bài này.": "หัวข้ออนุมัติแล้ว รุ่นนี้ยังไม่ได้เขียนคำศัพท์ของบทนี้",
   "Không thấy bài": "ไม่พบบท",
   "Quay lại bản đồ và chọn bài khác.": "กลับไปที่แผนที่แล้วเลือกบทอื่น",

@@ -107,8 +107,23 @@ export function LessonDetail() {
     trial: false,
     tone: "bg-[#ffe8c2]",
   }));
+  const studio = slug === "l1-00" || slug === "l1-01";
+  const writeChars = studio ? [...new Set(pack.words.flatMap((word) => [...word.hanzi].filter((char) => /\p{Script=Han}/u.test(char))))] : [];
+  const written = writeChars.filter((char) => (progress.chars[char]?.clears ?? 0) > 0).length;
   const rows = [
     ...partRows,
+    ...(studio ? [{
+      title: text("Tập viết"),
+      icon: "写",
+      subtitle: writeChars.join(" "),
+      href: `/viet/?bai=${slug}&phan=bai`,
+      percent: writeChars.length ? Math.round((written / writeChars.length) * 100) : 0,
+      done: writeChars.length > 0 && written >= writeChars.length,
+      locked: false,
+      plus: false,
+      trial: false,
+      tone: "bg-[#ffe8d6]",
+    }] : []),
     { title: text("Ngữ pháp"), icon: "语", subtitle: text(topic.grammar.title), href: `/ngu-phap/?id=${slug}`, percent: grammarDone ? 100 : 0, done: grammarDone, locked: false, plus: false, trial: !unlocked, tone: "bg-[#efe4ff]" },
     { title: text("Bài khóa"), icon: "读", subtitle: text(topic.reading.title), href: `/bai-khoa/?id=${slug}`, percent: readingDone ? 100 : 0, done: readingDone, locked: !unlocked, plus: lesson.level > 1, trial: false, tone: "bg-[#d9f3ea]" },
     { title: text("Bài kiểm tra"), icon: "试", subtitle: text("Củng cố từ vừa học"), href: `/quiz/?bai=${slug}`, percent: quizScore, done: quizScore >= 60, locked: !unlocked, plus: lesson.level > 1, trial: false, tone: "bg-[#dce8ff]" },

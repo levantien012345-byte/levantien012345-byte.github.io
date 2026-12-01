@@ -2,16 +2,21 @@
 
 import Link from "next/link";
 import { useQueryParam } from "@/lib/query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { charByCode, isCharUnlocked, practiceCharacters, type PracticeChar } from "@/lib/content";
+import { isHan } from "@/lib/learn";
 import { loadHanziChar } from "@/lib/hanzi";
+import { useLesson, type CourseWord } from "@/lib/level-store";
+import { addPractice, removePractice } from "@/lib/intro-practice";
+import { unlockLessonAudio } from "@/lib/speech";
 import { Paywall } from "./paywall";
 import { ScreenHeader, useLearning } from "./providers";
-import { DictSentence } from "./lesson-flow";
+import { DictSentence, PointHint, useModelAudio, usePointHint } from "./lesson-flow";
 import { introLessonHref } from "@/lib/intro-session";
 import { SpeakButton } from "./speak-box";
 import { useText } from "@/i18n/locale";
 import { Button } from "./ui/button";
+import { Volume2 } from "lucide-react";
 
 export function WritingHub({ topicSlug }: { topicSlug?: string }) {
   const text = useText();
@@ -61,6 +66,8 @@ export function WritingHub({ topicSlug }: { topicSlug?: string }) {
 
 export function WritingHubFromQuery() {
   const bai = useQueryParam("bai") ?? undefined;
+  const part = useQueryParam("phan");
+  if ((bai === "l1-00" || bai === "l1-01") && part === "bai") return <LessonWriteDeck lessonId={bai} />;
   return <WritingHub topicSlug={bai} />;
 }
 
@@ -85,6 +92,95 @@ export function WritingPractice({ code, thin = false }: { code: string; thin?: b
     );
   }
   return <HanziPad item={item} thin={thin} onClear={(misses) => recordChar(item.char, misses)} />;
+}
+
+function lessonChars(words: CourseWord[]) {
+  const seen = new Set<string>();
+  const list: { char: string; code: string; pinyin: string; vi: string; sample: string }[] = [];
+  for (const word of words) {
+    const chars = [...word.hanzi].filter(isHan);
+    chars.forEach((char) => {
+      if (seen.has(char)) return;
+      seen.add(char);
+      list.push({
+        char,
+        code: char.codePointAt(0)!.toString(16),
+        pinyin: word.pinyin,
+        vi: word.meaning.vi,
+        sample: word.hanzi,
+      });
+    });
+  }
+  return list;
+}
+
+export function LessonWriteDeck({ lessonId }: { lessonId: string }) {
+  const text = useText();
+  const view = useLesson(lessonId);
+  const chars = useMemo(() => (view.status === "ready" ? lessonChars(view.lesson.parts.flatMap((part) => part.words)) : []), [view]);
+  const [cursor, setCursor] = useState(0);
+  const current = chars[cursor];
+  const audio = useModelAudio(current?.char ?? null);
+  const pointHint = usePointHint();
+  const charged = useRef<string | null>(null);
+  const { recordChar } = useLearning();
+  if (view.status !== "ready") return <p className="px-4 pt-16 text-center font-bold">{text("Đang mở bài...")}</p>;
+  if (cursor >= chars.length) {
+    return (
+      <div>
+        <ScreenHeader title={text("Tập viết")} back={`/bai/hoc/?id=${lessonId}`} />
+        <div className="px-4 pt-8 text-center">
+          <p className="text-lg font-extrabold">{text("Xong bài")}</p>
+          <Link href={`/bai/hoc/?id=${lessonId}`} className="mt-4 inline-flex h-12 items-center rounded-full bg-cinnabar px-5 font-extrabold text-white">{text("Về bài học")}</Link>
+        </div>
+      </div>
+    );
+  }
+  if (!current) return <ScreenHeader title={text("Tập viết")} back={`/bai/hoc/?id=${lessonId}`} />;
+  const practiceId = `write:${lessonId}:${current.char}`;
+  const item: PracticeChar = {
+    char: current.char,
+    code: current.code,
+    pinyin: current.pinyin,
+    meaning: current.vi,
+    sample: current.sample,
+    topicSlug: lessonId,
+    topicTitle: text("Tập viết"),
+    group: "daily",
+    unlockedByFree: true,
+  };
+
+  function charge() {
+    if (charged.current === current.char) return;
+    charged.current = current.char;
+    if (addPractice({ id: practiceId, hanzi: current.char, pinyin: current.pinyin, vi: current.vi })) pointHint.flash();
+  }
+
+  function advance() {
+    unlockLessonAudio();
+    setCursor((value) => Math.min(value + 1, chars.length));
+  }
+
+  return (
+    <div>
+      <HanziPad
+        key={current.char}
+        item={item}
+        thin
+        hideNav
+        backHref={`/bai/hoc/?id=${lessonId}`}
+        onStrokeMiss={(count) => { if (count === 3) charge(); }}
+        onClear={(misses) => { recordChar(current.char, misses); removePractice(practiceId); }}
+      />
+      <div className="px-4 pb-10 text-center">
+        <p className="text-sm font-bold text-soft">{cursor + 1}/{chars.length}</p>
+        <button type="button" aria-label={text("Nghe")} className="mx-auto mt-3 grid h-14 w-14 place-items-center rounded-full bg-white shadow-sm" onClick={() => audio.replay()}><Volume2 className="h-7 w-7" /></button>
+        {audio.hint ? <button type="button" className="mt-3 h-11 w-full rounded-full bg-[#fff1e4] font-extrabold text-ink" onClick={() => audio.replay()}>{text("Chạm để nghe")}</button> : null}
+        <button type="button" className="mt-4 h-11 w-full rounded-full bg-white font-extrabold text-ink" onClick={() => { charge(); advance(); }}>{text("Bỏ qua")}</button>
+        <PointHint show={pointHint.show} />
+      </div>
+    </div>
+  );
 }
 
 function introChar(code: string): PracticeChar {
@@ -113,7 +209,7 @@ function fadeWrongStroke(root: HTMLElement) {
   window.setTimeout(() => ghost.remove(), 420);
 }
 
-function HanziPad({ item, thin = false, onClear }: { item: PracticeChar; thin?: boolean; onClear: (misses: number) => void }) {
+function HanziPad({ item, thin = false, onClear, onStrokeMiss, hideNav = false, backHref }: { item: PracticeChar; thin?: boolean; onClear: (misses: number) => void; onStrokeMiss?: (count: number) => void; hideNav?: boolean; backHref?: string }) {
   const host = useRef<HTMLDivElement>(null);
   const writerRef = useRef<{ animateCharacter: () => void; quiz: (options?: object) => void; cancelQuiz: () => void } | null>(null);
   const [status, setStatus] = useState("Xem nét chạy, rồi tô lại.");
@@ -172,7 +268,7 @@ function HanziPad({ item, thin = false, onClear }: { item: PracticeChar; thin?: 
 
   return (
     <div>
-      <ScreenHeader title={item.topicTitle} back={thin ? introLessonHref() : `/viet/?bai=${item.topicSlug}`} historyBack={thin} />
+      <ScreenHeader title={item.topicTitle} back={backHref ?? (thin ? introLessonHref() : `/viet/?bai=${item.topicSlug}`)} historyBack={thin && !backHref} />
       <div className="px-4 text-center">
         <div className="text-sm font-bold text-soft">Trong từ {thin ? <DictSentence text={item.sample} className="inline hanzi" /> : item.sample} · {item.meaning}</div>
         {thin ? <DictSentence text={item.char} className="hanzi mt-1 text-5xl" /> : <p className="hanzi mt-1 text-5xl">{item.char}</p>}
@@ -189,7 +285,11 @@ function HanziPad({ item, thin = false, onClear }: { item: PracticeChar; thin?: 
             writerRef.current?.quiz({
               showHintAfterMisses: 2,
               onMistake: () => {
-                setMisses((count) => count + 1);
+                setMisses((count) => {
+                  const next = count + 1;
+                  onStrokeMiss?.(next);
+                  return next;
+                });
                 if (thin && host.current) fadeWrongStroke(host.current);
               },
               onCorrectStroke: () => setStatus("Đúng nét."),
@@ -203,10 +303,12 @@ function HanziPad({ item, thin = false, onClear }: { item: PracticeChar; thin?: 
           </Button>
         </div>
         <div className="mt-3 flex justify-center"><SpeakButton text={item.char} label="Nghe chữ" /></div>
-        <div className="mt-4 flex justify-between text-sm font-extrabold">
-          {previous ? <Link href={`/viet/luyen/?c=${previous.code}`}>← {previous.char}</Link> : <span />}
-          {next ? <Link href={`/viet/luyen/?c=${next.code}`}>{next.char} →</Link> : <span />}
-        </div>
+        {hideNav ? null : (
+          <div className="mt-4 flex justify-between text-sm font-extrabold">
+            {previous ? <Link href={`/viet/luyen/?c=${previous.code}`}>← {previous.char}</Link> : <span />}
+            {next ? <Link href={`/viet/luyen/?c=${next.code}`}>{next.char} →</Link> : <span />}
+          </div>
+        )}
       </div>
     </div>
   );
