@@ -22,7 +22,7 @@ type Exercise =
   | { id: string; kind: "match"; pairs: CourseWord[] }
   | { id: string; kind: "pair-meanings"; pairs: { id: string; hanzi: string; pinyin: string; vi: string; th: string }[] }
   | { id: string; kind: "blank"; sentence: string; image?: string; answer: string; chips: string[]; full?: string; pinyin?: string; vi?: string }
-  | { id: string; kind: "reply"; prompt: string; options: string[]; answer: string; pinyin?: string; vi?: string }
+  | { id: string; kind: "reply"; prompt: string; promptPinyin?: string; promptVi?: string; options: string[]; answer: string; pinyin?: string; vi?: string }
   | { id: string; kind: "arrange"; tokens: string[]; answer: string; pinyin: string; vi: string };
 
 type Step =
@@ -67,13 +67,31 @@ function buildSteps(words: CourseWord[], intro = false, lessonId = "l1-00"): Ste
     steps.push({ type: "exercise", exercise: { id: "blank", kind: "blank", sentence, image: blank.image, answer: blank.hanzi, chips, full: line.hanzi, pinyin: line.pinyin, vi: line.meaning.vi } });
   }
   const lines = words.flatMap((word) => (word.examples ?? []).map((line) => ({ word, line })));
-  const question = lines.find((item) => item.line.hanzi.includes("？") || item.line.hanzi.includes("吗"));
+  const asks = (hanzi: string) => hanzi.includes("？") || hanzi.includes("吗");
+  const question = lines.find((item) => asks(item.line.hanzi));
   if (question) {
-    const replyLine = lines.find((item) => item.word.id === question.word.id && item.line.hanzi !== question.line.hanzi)?.line
-      ?? lines.find((item) => item.line.hanzi !== question.line.hanzi)?.line;
-    const answer = replyLine?.hanzi ?? "好的。";
-    const options = shuffle([answer, ...lines.map((item) => item.line.hanzi).filter((line) => line !== answer && line !== question.line.hanzi)], "reply").slice(0, 3);
-    steps.push({ type: "exercise", exercise: { id: "reply", kind: "reply", prompt: question.line.hanzi, options, answer, pinyin: replyLine?.pinyin, vi: replyLine ? replyLine.meaning.vi : "Được." } });
+    const replies = lines.filter((item) => !asks(item.line.hanzi));
+    const reply = replies.find((item) => item.line.hanzi.startsWith("我")) ?? replies[0];
+    if (reply) {
+      const answer = reply.line.hanzi;
+      const pool = replies.map((item) => item.line.hanzi).filter((hanzi) => hanzi !== answer);
+      const options = shuffle([answer, ...pool], "reply").slice(0, 3);
+      if (!options.includes(answer)) options[options.length - 1] = answer;
+      steps.push({
+        type: "exercise",
+        exercise: {
+          id: "reply",
+          kind: "reply",
+          prompt: question.line.hanzi,
+          promptPinyin: question.line.pinyin,
+          promptVi: question.line.meaning.vi,
+          options,
+          answer,
+          pinyin: reply.line.pinyin,
+          vi: reply.line.meaning.vi,
+        },
+      });
+    }
   }
   if (intro && words.length >= 4) {
     steps.push({
@@ -1310,6 +1328,7 @@ function ExerciseCard(props: {
         prompt={<DictSentence text={exercise.prompt} className="hanzi mt-2 text-xl" />}
         options={exercise.options.map((option) => ({ id: option, label: option, hanzi: option }))}
         correctId={exercise.answer}
+        question={{ hanzi: exercise.prompt, pinyin: exercise.promptPinyin ?? "", vi: exercise.promptVi ?? "" }}
         answer={{ hanzi: exercise.answer, pinyin: exercise.pinyin ?? "", vi: exercise.vi ?? "" }}
         onContinue={props.onContinue}
       />
@@ -1501,7 +1520,7 @@ function PictureMatch({ pairs, drillId, onContinue }: { pairs: CourseWord[]; dri
   );
 }
 
-function IntroChoice({ drillId, title, prompt, options, correctId, answer, onContinue }: { drillId: string; title: string; prompt: ReactNode; options: { id: string; label: ReactNode; hanzi?: string }[]; correctId: string; answer: { hanzi: string; pinyin: string; vi: string }; onContinue: () => void }) {
+function IntroChoice({ drillId, title, prompt, options, correctId, question, answer, onContinue }: { drillId: string; title: string; prompt: ReactNode; options: { id: string; label: ReactNode; hanzi?: string }[]; correctId: string; question?: { hanzi: string; pinyin: string; vi: string }; answer: { hanzi: string; pinyin: string; vi: string }; onContinue: () => void }) {
   const text = useText();
   const { progress } = useLearning();
   const [wrong, setWrong] = useIntroDrill<string[]>(`${drillId}:wrong`, []);
@@ -1527,7 +1546,7 @@ function IntroChoice({ drillId, title, prompt, options, correctId, answer, onCon
         </div>
       </div>
       {correct ? <SuccessBar onContinue={onContinue} answer={answer} /> : null}
-      {reveal ? <AnswerSheet title={text("Đáp án đúng là:")} answer={answer} onContinue={onContinue} tone="bg-cinnabar" /> : null}
+      {reveal ? <AnswerSheet title={text("Đáp án đúng là:")} question={question} answer={answer} onContinue={onContinue} tone="bg-cinnabar" /> : null}
     </>
   );
   function choose(id: string) {
@@ -1549,22 +1568,28 @@ function IntroChoice({ drillId, title, prompt, options, correctId, answer, onCon
   }
 }
 
-function AnswerSheet({ title, answer, onContinue, tone, showGloss = true }: { title: string; answer?: { hanzi: string; pinyin: string; vi: string }; onContinue: () => void; tone: string; showGloss?: boolean }) {
+function SheetLine({ line, showGloss }: { line: { hanzi: string; pinyin: string; vi: string }; showGloss: boolean }) {
   const text = useText();
   const { progress } = useLearning();
   return (
+    <div className="mt-2">
+      <DictSentence text={line.hanzi} className="hanzi text-2xl text-white" />
+      {showGloss && line.pinyin ? <p className="mt-1 font-bold">{line.pinyin}</p> : null}
+      {showGloss && line.vi ? <p>{line.vi}</p> : null}
+      <button type="button" aria-label={text("Nghe")} className="mt-2 inline-flex items-center gap-2 rounded-full bg-white/20 px-4 py-2 font-extrabold" onClick={() => speakChinese(line.hanzi, progress.muted)}>
+        <Volume2 className="h-5 w-5" />{text("Nghe")}
+      </button>
+    </div>
+  );
+}
+
+function AnswerSheet({ title, question, answer, onContinue, tone, showGloss = true }: { title: string; question?: { hanzi: string; pinyin: string; vi: string }; answer?: { hanzi: string; pinyin: string; vi: string }; onContinue: () => void; tone: string; showGloss?: boolean }) {
+  const text = useText();
+  return (
     <div className={`fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 text-white ${tone}`}>
       <p className="text-lg font-extrabold">{title}</p>
-      {answer ? (
-        <>
-          <DictSentence text={answer.hanzi} className="hanzi mt-1 text-2xl text-white" />
-          {showGloss && answer.pinyin ? <p className="mt-1 font-bold">{answer.pinyin}</p> : null}
-          {showGloss && answer.vi ? <p>{answer.vi}</p> : null}
-          <button type="button" aria-label={text("Nghe")} className="mt-2 inline-flex items-center gap-2 rounded-full bg-white/20 px-4 py-2 font-extrabold" onClick={() => speakChinese(answer.hanzi, progress.muted)}>
-            <Volume2 className="h-5 w-5" />{text("Nghe")}
-          </button>
-        </>
-      ) : null}
+      {question?.hanzi ? <SheetLine line={question} showGloss={showGloss} /> : null}
+      {answer ? <SheetLine line={answer} showGloss={showGloss} /> : null}
       <button type="button" className="mt-3 h-12 w-full rounded-full bg-white font-extrabold text-ink" onClick={onContinue}>{text("Tiếp tục")}</button>
     </div>
   );
