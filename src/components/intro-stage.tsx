@@ -56,12 +56,24 @@ function speakerLabel(speaker: string) {
 
 const RATES = [0.75, 1, 1.25];
 
-function clipStill(index: number) {
-  return `/bai-khoa/line-${String(index + 1).padStart(2, "0")}-still.webp`;
+// Bài khóa art for every lesson: public/bai-khoa/<lessonId>/line-01.webp … line-08.webp
+// (looping animated WebP, 480px, 12fps) and line-01-still.webp … (first frame).
+// Idle shows the still. Play-all and a line speaker swap in line-NN.webp?r=<token>
+// so the animation restarts at frame 1. l1-00 keeps its files at public/bai-khoa/.
+function clipDir(lessonId: string) {
+  return lessonId === "l1-00" ? "/bai-khoa" : `/bai-khoa/${lessonId}`;
 }
 
-function clipMotion(index: number, run: number) {
-  return `/bai-khoa/line-${String(index + 1).padStart(2, "0")}.webp?r=${run}`;
+function clipFile(lessonId: string, index: number) {
+  return `${clipDir(lessonId)}/line-${String(index + 1).padStart(2, "0")}`;
+}
+
+function clipStill(lessonId: string, index: number) {
+  return `${clipFile(lessonId, index)}-still.webp`;
+}
+
+function clipMotion(lessonId: string, index: number, run: number) {
+  return `${clipFile(lessonId, index)}.webp?r=${run}`;
 }
 
 function toneOf(hanzi: string) {
@@ -82,7 +94,6 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
   const { progress } = useLearning();
   const script = scriptFor(lessonId);
   const speakers = [...new Set(script.map((item) => item.speaker))];
-  const animated = lessonId !== "l1-01";
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(true);
   const [showPinyin, setShowPinyin] = useState(false);
@@ -255,7 +266,7 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
         }}>{role == null ? text("Đóng vai") : speakerLabel(role)}</button>
         <SoundToggle />
       </div>
-      <Scene index={index} run={animated ? clipRun : null} still={animated ? undefined : "/bai-khoa/l1-01-scene.webp"} animated={animated} />
+      <Scene lessonId={lessonId} index={index} run={clipRun} />
       </div>
       <div className="space-y-2 px-4 pt-3">
         {script.map((item, itemIndex) => {
@@ -313,8 +324,8 @@ function LineHanzi({ text: value, active }: { text: string; active: number }) {
   );
 }
 
-function Scene({ index, run, still, animated = true }: { index: number; run: number | null; still?: string; animated?: boolean }) {
-  const src = animated ? (run == null ? clipStill(index) : clipMotion(index, run)) : (still ?? clipStill(index));
+function Scene({ lessonId, index, run }: { lessonId: string; index: number; run: number | null }) {
+  const src = run == null ? clipStill(lessonId, index) : clipMotion(lessonId, index, run);
   return (
     <div className="relative mx-4 mt-2 aspect-video overflow-hidden rounded-3xl bg-[#d7f3e8]">
       <img key={src} src={src} alt="" className="h-full w-full object-cover" />

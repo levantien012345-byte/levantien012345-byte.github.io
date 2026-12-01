@@ -24,6 +24,10 @@ npm run build
 
 Bản tĩnh nằm trong `out/`.
 
+## Bài khóa
+
+Mỗi bài có hội thoại dùng ảnh động, không dùng video. Đặt file trong `public/bai-khoa/<id-bài>/`: `line-01.webp` … `line-08.webp` là WebP động, lặp, rộng 480px, khoảng 12 khung/giây, một file cho một câu theo đúng thứ tự hội thoại. `line-01-still.webp` … là khung đầu của từng clip. Lúc nghỉ, thẻ dính hiện khung đứng. Bấm phát cả bài hoặc loa của một câu thì đổi sang ảnh động và thêm `?r=` để chạy lại từ khung đầu. Bài `l1-00` giữ file ngay trong `public/bai-khoa/`. Bài sau làm giống `l1-01`.
+
 ## Trên iPhone
 
 Safari → Chia sẻ → Thêm vào Màn hình chính. Nếu máy không đọc tiếng Trung: Cài đặt → Trợ năng → Nội dung được đọc → Giọng nói → tải giọng Trung Quốc.
