@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Mic, Pause, Play, Volume2 } from "lucide-react";
 import { useText } from "@/i18n/locale";
 import { lookupIntro, segmentIntro } from "@/lib/intro-lexicon";
@@ -34,7 +34,14 @@ const DIALOGUE: DialogueLine[] = [
 ];
 
 const RATES = [0.75, 1, 1.25];
-const CLIPS = Array.from({ length: 8 }, (_, index) => `/bai-khoa/line-${String(index + 1).padStart(2, "0")}.mp4`);
+
+function clipStill(index: number) {
+  return `/bai-khoa/line-${String(index + 1).padStart(2, "0")}-still.webp`;
+}
+
+function clipMotion(index: number, run: number) {
+  return `/bai-khoa/line-${String(index + 1).padStart(2, "0")}.webp?r=${run}`;
+}
 
 function toneOf(hanzi: string) {
   const entry = lookupIntro(hanzi);
@@ -66,10 +73,9 @@ export function IntroDialogue({ onDone }: { onDone: () => void }) {
   const [highlight, setHighlight] = useState(0);
   const [talking, setTalking] = useState<Speaker | null>(null);
   const stop = useRef<(() => void) | null>(null);
-  const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
+  const [clipRun, setClipRun] = useState<number | null>(null);
+  const clipToken = useRef(0);
   const stickyRef = useRef<HTMLDivElement>(null);
-  const primed = useRef(false);
-  const clipLive = useRef(false);
   const token = useRef(0);
   const pausedRef = useRef(true);
   const roleRef = useRef<Speaker | null>(null);
@@ -79,41 +85,16 @@ export function IntroDialogue({ onDone }: { onDone: () => void }) {
   const line = DIALOGUE[index];
   const mine = role != null && line.speaker === role && !paused;
 
-  function playClip(clip: number, rate: number) {
-    videoRefs.current.forEach((video, item) => {
-      if (!video) return;
-      video.muted = true;
-      video.defaultMuted = true;
-      video.playsInline = true;
-      video.setAttribute("playsinline", "true");
-      video.setAttribute("webkit-playsinline", "true");
-      video.playbackRate = rate;
-      if (item === clip) return;
-      if (!primed.current) {
-        try {
-          const pending = video.play();
-          video.pause();
-          try { video.currentTime = 0; } catch { /* still loading */ }
-          if (pending) pending.catch(() => undefined);
-        } catch { /* retried when a later line starts */ }
-      } else {
-        video.pause();
-      }
-    });
-    primed.current = true;
-    const video = videoRefs.current[clip];
-    if (!video) return;
-    try { video.currentTime = 0; } catch { /* play() stays inside the tap */ }
-    const pending = video.play();
-    if (pending) pending.catch(() => undefined);
+  function playClip() {
+    clipToken.current += 1;
+    setClipRun(clipToken.current);
   }
 
   function stopAudio() {
     stop.current?.();
     stop.current = null;
     stopSpeaking();
-    clipLive.current = false;
-    videoRefs.current.forEach((video) => video?.pause());
+    setClipRun(null);
     setTalking(null);
     setHighlight(0);
   }
@@ -135,20 +116,17 @@ export function IntroDialogue({ onDone }: { onDone: () => void }) {
     stop.current = null;
     stopSpeaking();
     if (roleRef.current && spoken.speaker === roleRef.current && advance) {
-      clipLive.current = false;
-      videoRefs.current.forEach((video) => video?.pause());
+      setClipRun(null);
       setTalking(null);
       return;
     }
     if (pausedRef.current && advance) {
-      clipLive.current = false;
-      videoRefs.current.forEach((video) => video?.pause());
+      setClipRun(null);
       setTalking(null);
       return;
     }
     setTalking(spoken.speaker);
-    clipLive.current = true;
-    playClip(next, rateRef.current);
+    playClip();
     stop.current = speakLine(spoken.hanzi, {
       muted: mutedRef.current,
       notice: !advance,
@@ -156,7 +134,7 @@ export function IntroDialogue({ onDone }: { onDone: () => void }) {
       onReveal: setHighlight,
       onEnd: () => {
         if (token.current !== run) return;
-        clipLive.current = false;
+        setClipRun(null);
         setHighlight(0);
         setTalking(null);
         if (!advance || pausedRef.current || next + 1 >= DIALOGUE.length) return;
@@ -253,7 +231,7 @@ export function IntroDialogue({ onDone }: { onDone: () => void }) {
         }}>{role == null ? text("Đóng vai") : role === "mom" ? "妈" : "小孩"}</button>
         <SoundToggle />
       </div>
-      <Scene videosRef={videoRefs} active={index} />
+      <Scene index={index} run={clipRun} />
       </div>
       <div className="space-y-2 px-4 pt-3">
         {DIALOGUE.map((item, itemIndex) => {
@@ -311,22 +289,11 @@ function LineHanzi({ text: value, active }: { text: string; active: number }) {
   );
 }
 
-function Scene({ videosRef, active }: { videosRef: RefObject<(HTMLVideoElement | null)[]>; active: number }) {
+function Scene({ index, run }: { index: number; run: number | null }) {
+  const src = run == null ? clipStill(index) : clipMotion(index, run);
   return (
     <div className="relative mx-4 mt-2 aspect-video overflow-hidden rounded-3xl bg-[#d7f3e8]">
-      {CLIPS.map((src, clip) => (
-        <video
-          key={src}
-          ref={(node) => { videosRef.current[clip] = node; }}
-          muted
-          playsInline
-          preload="auto"
-          poster="/bai-khoa/scene.webp"
-          src={src}
-          className={`absolute inset-0 h-full w-full object-cover ${clip === active ? "opacity-100" : "pointer-events-none opacity-0"}`}
-          webkit-playsinline="true"
-        />
-      ))}
+      <img key={src} src={src} alt="" className="h-full w-full object-cover" />
     </div>
   );
 }
