@@ -15,6 +15,7 @@ import { lookupGloss, lookupIntro, segmentIntro, type IntroGloss } from "@/lib/i
 import { clearIntroRun, flushIntroScroll, loadIntroRun, publishIntroRun, setIntroReturn, useIntroDrill, type IntroRead } from "@/lib/intro-session";
 import { addPractice, clearPractice, loadPractice, removePractice, type PracticeItem } from "@/lib/intro-practice";
 import { isStudioLesson, studioPack } from "@/lib/studio-pack";
+import { fillLines } from "@/lib/fill-line";
 import { INTRO_GREAT_XU, INTRO_LESSON_XU, INTRO_MISS_XU } from "@/lib/economy";
 
 type Exercise =
@@ -22,8 +23,8 @@ type Exercise =
   | { id: string; kind: "picture" | "listen-picture"; word: CourseWord; options: CourseWord[]; withSpeaker?: boolean }
   | { id: string; kind: "match"; pairs: CourseWord[] }
   | { id: string; kind: "pair-meanings"; pairs: { id: string; hanzi: string; pinyin: string; vi: string; th: string }[] }
-  | { id: string; kind: "blank"; sentence: string; image?: string; answer: string; chips: string[]; full?: string; pinyin?: string; vi?: string }
-  | { id: string; kind: "reply"; prompt: string; promptPinyin?: string; promptVi?: string; options: string[]; answer: string; pinyin?: string; vi?: string }
+  | { id: string; kind: "blank"; sentence: string; image?: string; answer: string; chips: string[]; full?: string; pinyin?: string; vi?: string; th?: string; promptVi?: string; promptTh?: string }
+  | { id: string; kind: "reply"; prompt: string; promptPinyin?: string; promptVi?: string; promptTh?: string; options: string[]; answer: string; pinyin?: string; vi?: string }
   | { id: string; kind: "arrange"; tokens: string[]; answer: string; pinyin: string; vi: string };
 
 type Step =
@@ -69,7 +70,8 @@ function buildSteps(words: CourseWord[], intro = false, lessonId = "l1-00"): Ste
     const line = blank.examples[0];
     const sentence = line.hanzi.replace(blank.hanzi, "____");
     const chips = shuffle([blank.hanzi, ...words.filter((item) => item.id !== blank.id).slice(0, 3).map((item) => item.hanzi)], "blank").slice(0, 4);
-    steps.push({ type: "exercise", exercise: { id: "blank", kind: "blank", sentence, image: blank.image, answer: blank.hanzi, chips, full: line.hanzi, pinyin: line.pinyin, vi: line.meaning.vi } });
+    const spoken = fillLines(line.hanzi, blank.hanzi, line.meaning, blank.meaning);
+    steps.push({ type: "exercise", exercise: { id: "blank", kind: "blank", sentence, image: blank.image, answer: blank.hanzi, chips, full: line.hanzi, pinyin: line.pinyin, vi: spoken.full.vi, th: spoken.full.th, promptVi: spoken.prompt.vi, promptTh: spoken.prompt.th } });
   }
   const lines = words.flatMap((word) => (word.examples ?? []).map((line) => ({ word, line })));
   const asks = (hanzi: string) => hanzi.includes("？") || hanzi.includes("吗");
@@ -90,6 +92,7 @@ function buildSteps(words: CourseWord[], intro = false, lessonId = "l1-00"): Ste
           prompt: question.line.hanzi,
           promptPinyin: question.line.pinyin,
           promptVi: question.line.meaning.vi,
+          promptTh: question.line.meaning.th,
           options,
           answer,
           pinyin: reply.line.pinyin,
@@ -1338,7 +1341,7 @@ function ExerciseCard(props: {
     );
   }
   if (exercise.kind === "blank" && props.intro) {
-    return <IntroBlank drillId={exercise.id} sentence={exercise.sentence} answer={exercise.answer} chips={exercise.chips} image={exercise.image} full={exercise.full ?? exercise.sentence.replace("____", exercise.answer)} pinyin={exercise.pinyin ?? ""} vi={exercise.vi ?? ""} onContinue={props.onContinue} />;
+    return <IntroBlank drillId={exercise.id} sentence={exercise.sentence} answer={exercise.answer} chips={exercise.chips} image={exercise.image} full={exercise.full ?? exercise.sentence.replace("____", exercise.answer)} pinyin={exercise.pinyin ?? ""} vi={exercise.vi ?? ""} th={exercise.th} promptVi={exercise.promptVi} promptTh={exercise.promptTh} onContinue={props.onContinue} />;
   }
   if (exercise.kind === "blank") {
     return (
@@ -1363,7 +1366,7 @@ function ExerciseCard(props: {
       <IntroChoice
         drillId={exercise.id}
         title={text("Chọn câu trả lời")}
-        prompt={<DictSentence text={exercise.prompt} className="hanzi mt-2 text-xl" />}
+        prompt={<div><DictSentence text={exercise.prompt} className="hanzi mt-2 text-xl" />{exercise.promptVi ? <p className="mt-2 text-sm leading-snug text-soft">{text({ vi: exercise.promptVi, th: exercise.promptTh || exercise.promptVi })}</p> : null}</div>}
         options={exercise.options.map((option) => ({ id: option, label: option, hanzi: option }))}
         correctId={exercise.answer}
         question={{ hanzi: exercise.prompt, pinyin: exercise.promptPinyin ?? "", vi: exercise.promptVi ?? "" }}
@@ -1635,10 +1638,10 @@ function AnswerSheet({ title, question, answer, onContinue, tone, showGloss = tr
 
 function SuccessBar({ onContinue, answer }: { onContinue: () => void; answer?: { hanzi: string; pinyin: string; vi: string } }) {
   const text = useText();
-  return <AnswerSheet title={text("Trả lời đúng")} answer={answer} onContinue={onContinue} tone="bg-jade" showGloss={false} />;
+  return <AnswerSheet title={text("Trả lời đúng")} answer={answer} onContinue={onContinue} tone="bg-jade" />;
 }
 
-function IntroBlank({ drillId, sentence, answer, chips, image, full, pinyin, vi, onContinue }: { drillId: string; sentence: string; answer: string; chips: string[]; image?: string; full: string; pinyin: string; vi: string; onContinue: () => void }) {
+function IntroBlank({ drillId, sentence, answer, chips, image, full, pinyin, vi, th, promptVi, promptTh, onContinue }: { drillId: string; sentence: string; answer: string; chips: string[]; image?: string; full: string; pinyin: string; vi: string; th?: string; promptVi?: string; promptTh?: string; onContinue: () => void }) {
   const text = useText();
   const { progress } = useLearning();
   const [wrong, setWrong] = useIntroDrill<string[]>(`${drillId}:wrong`, []);
@@ -1670,6 +1673,7 @@ function IntroBlank({ drillId, sentence, answer, chips, image, full, pinyin, vi,
         <p className="text-xs font-extrabold text-[#c98412]">{text("Điền từ")}</p>
         {image ? <Twemoji code={image} className="mx-auto mt-2 h-16 w-16" /> : null}
         <DictSentence text={correct || reveal ? filled : sentence} className="hanzi mt-3 text-2xl" />
+        {vi ? <p className="mt-2 text-sm leading-snug text-soft">{text({ vi: correct || reveal ? vi : (promptVi || vi), th: correct || reveal ? (th || vi) : (promptTh || th || promptVi || vi) })}</p> : null}
         {notice ? <p className="mt-2 text-base font-extrabold text-cinnabar">{notice}</p> : null}
         <div className="mt-4 grid grid-cols-2 gap-2">
           {chips.map((chip) => {

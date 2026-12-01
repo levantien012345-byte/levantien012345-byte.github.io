@@ -11,6 +11,7 @@ import { addPractice, removePractice } from "@/lib/intro-practice";
 import { studioPack } from "@/lib/studio-pack";
 import { listenChinese, playCue, primeAudio, speakChinese, speakLine, stopSpeaking } from "@/lib/speech";
 import { dictPress, dictTone, DictInline, openWordPopup, PointHint, SoundToggle, Twemoji, usePointHint } from "./lesson-flow";
+import { fillLines } from "@/lib/fill-line";
 import { ScreenHeader, useLearning } from "./providers";
 
 type Speaker = string;
@@ -533,7 +534,7 @@ type Miss = { id: string; hanzi: string; vi: string; th: string };
 type QuizItem =
   | { id: string; kind: "pairs"; mode: "picture" | "audio"; title: string; pairs: { id: string; hanzi: string; vi: string; th: string; image?: string }[]; speak: string }
   | { id: string; kind: "choose"; title: string; prompt: { vi: string; th: string }; options: string[]; answer: string; image?: string; vi: string; th: string }
-  | { id: string; kind: "blank"; title: string; before: string; after: string; blanks: string[]; bank: string[]; image: string; vi: string; th: string; full: string };
+  | { id: string; kind: "blank"; title: string; before: string; after: string; blanks: string[]; bank: string[]; image: string; vi: string; th: string; promptVi: string; promptTh: string; full: string };
 
 function quizItems(words: CourseWord[], lessonId = "l1-00"): QuizItem[] {
   if (studioPack(lessonId)) {
@@ -548,7 +549,8 @@ function quizItems(words: CourseWord[], lessonId = "l1-00"): QuizItem[] {
     const sample = host?.examples?.[0];
     const at = sample ? sample.hanzi.indexOf(host.hanzi) : -1;
     const bank = words.slice(0, 4).map((word) => word.hanzi);
-    const blank = sample && at >= 0 && host ? {
+    const spoken = sample && host ? fillLines(sample.hanzi, host.hanzi, sample.meaning, host.meaning) : null;
+    const blank = sample && at >= 0 && host && spoken ? {
       id: "blank",
       kind: "blank" as const,
       title: "Chọn từ điền vào chỗ trống",
@@ -557,8 +559,10 @@ function quizItems(words: CourseWord[], lessonId = "l1-00"): QuizItem[] {
       blanks: [host.hanzi],
       bank: bank.includes(host.hanzi) ? bank : [host.hanzi, ...bank].slice(0, 4),
       image: host.image || "1f4ac",
-      vi: sample.meaning.vi,
-      th: sample.meaning.th,
+      vi: spoken.full.vi,
+      th: spoken.full.th,
+      promptVi: spoken.prompt.vi,
+      promptTh: spoken.prompt.th,
       full: sample.hanzi,
     } : null;
     return [
@@ -576,7 +580,7 @@ function quizItems(words: CourseWord[], lessonId = "l1-00"): QuizItem[] {
       { id: "audio", kind: "pairs", mode: "audio", title: "Chọn cặp tương ứng", pairs, speak: pairs.map((item) => item.hanzi).join("") },
       { id: "choose-wo", kind: "choose", title: "Chọn bản dịch đúng", prompt: { vi: "tôi", th: "ฉัน" }, options: ["我", "你", "他", "她"], answer: "我", image: words.find((word) => word.hanzi === "我")?.image, vi: "tôi", th: "ฉัน" },
       { id: "choose-name", kind: "choose", title: "Chọn bản dịch đúng", prompt: { vi: "tên", th: "ชื่อ" }, options: ["名字", "叫", "是", "你"], answer: "名字", image: "1f4dd", vi: "tên", th: "ชื่อ" },
-      { id: "blank", kind: "blank", title: "Chọn từ điền vào chỗ trống", before: "我", after: "小兰。", blanks: ["叫"], bank: ["叫", "是", "你", "名字"], image: "1f9d1", vi: "Tôi tên là Tiểu Lan.", th: "ฉันชื่อเสี่ยวหลาน", full: "我叫小兰。" },
+      { id: "blank", kind: "blank", title: "Chọn từ điền vào chỗ trống", before: "我", after: "小兰。", blanks: ["叫"], bank: ["叫", "是", "你", "名字"], image: "1f9d1", vi: "Tôi tên là Tiểu Lan.", th: "ฉันชื่อเสี่ยวหลาน", promptVi: "Tôi ____ Tiểu Lan.", promptTh: "ฉัน____เสี่ยวหลาน", full: "我叫小兰。" },
     ];
   }
   const pairs = words.slice(0, 4).map((word) => ({ id: word.id, hanzi: word.hanzi, vi: word.meaning.vi, th: word.meaning.th, image: word.image }));
@@ -586,7 +590,7 @@ function quizItems(words: CourseWord[], lessonId = "l1-00"): QuizItem[] {
     { id: "audio", kind: "pairs", mode: "audio", title: "Chọn cặp tương ứng", pairs, speak: pairs.map((item) => item.hanzi).join("") },
     { id: "choose-ma", kind: "choose", title: "Chọn bản dịch đúng", prompt: { vi: "mẹ (thanh 1)", th: "แม่ (เสียง 1)" }, options: ["妈", "麻", "马", "骂"], answer: "妈", image: byHan("妈")?.image, vi: "mẹ (thanh 1)", th: "แม่ (เสียง 1)" },
     { id: "choose-horse", kind: "choose", title: "Chọn bản dịch đúng", prompt: { vi: "ngựa (thanh 3)", th: "ม้า (เสียง 3)" }, options: ["骂", "马", "麻", "妈"], answer: "马", image: byHan("马")?.image, vi: "ngựa (thanh 3)", th: "ม้า (เสียง 3)" },
-    { id: "blank", kind: "blank", title: "Chọn từ điền vào chỗ trống", before: "妈不吃太", after: "的菜。", blanks: ["麻"], bank: ["马", "麻", "骂", "妈"], image: "1f336", vi: "Mẹ không ăn món quá cay tê.", th: "แม่ไม่กินกับข้าวที่เผ็ดชาเกินไป", full: "妈不吃太麻的菜。" },
+    { id: "blank", kind: "blank", title: "Chọn từ điền vào chỗ trống", before: "妈不吃太", after: "的菜。", blanks: ["麻"], bank: ["马", "麻", "骂", "妈"], image: "1f336", vi: "Mẹ không ăn món quá cay tê.", th: "แม่ไม่กินกับข้าวที่เผ็ดชาเกินไป", promptVi: "Mẹ không ăn món quá cay ____.", promptTh: "แม่ไม่กินกับข้าวที่เผ็ด____เกินไป", full: "妈不吃太麻的菜。" },
   ];
 }
 
@@ -686,7 +690,7 @@ export function IntroQuiz({ words, onFinish, lessonId = "l1-00" }: { words: Cour
         {item.kind === "blank" ? <BlankQuestion key={item.id} item={item} locked={solved} onMiss={() => playCue("soft", progress.muted)} onCorrect={(mistakes) => complete(mistakes, mistakes ? review : undefined)} /> : null}
       </div>
       {showCombo >= 2 ? <p key={showCombo} className="combo-pop pointer-events-none fixed top-24 left-1/2 z-50 rounded-full bg-[#f5a623] px-4 py-2 text-lg font-extrabold text-white">{text("Combo x{n}", { n: showCombo })}</p> : null}
-      {solved ? <CorrectBar mistakes={barMistakes} replay={item.kind === "blank" ? item.full : item.kind === "choose" ? item.answer : item.pairs.map((pair) => pair.hanzi).join("，")} onNext={next} /> : null}
+      {solved ? <CorrectBar mistakes={barMistakes} replay={item.kind === "blank" ? item.full : item.kind === "choose" ? item.answer : item.pairs.map((pair) => pair.hanzi).join("，")} line={item.kind === "blank" ? { hanzi: item.full, vi: item.vi, th: item.th } : item.kind === "choose" ? { hanzi: item.answer, vi: item.vi, th: item.th } : undefined} onNext={next} /> : null}
     </div>
   );
 }
@@ -837,7 +841,7 @@ function BlankQuestion({ item, locked, onMiss, onCorrect }: { item: Extract<Quiz
         </p>
         <button type="button" aria-label={text("Nghe")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white" onClick={() => speakChinese(`${item.before}${item.after}`, progress.muted)}><Volume2 className="h-5 w-5" /></button>
       </div>
-      <p className="mt-2 text-soft">{text({ vi: item.vi, th: item.th })}</p>
+      <p className="mt-2 text-sm leading-snug text-soft">{text(done ? { vi: item.vi, th: item.th } : { vi: item.promptVi, th: item.promptTh })}</p>
       <div className="mt-4 flex flex-wrap justify-center gap-2">
         {item.bank.map((word) => {
           const used = dead.includes(word) || filled.includes(word);
@@ -883,14 +887,16 @@ function OptionGloss({ hanzi, light = false }: { hanzi: string; light?: boolean 
   );
 }
 
-function CorrectBar({ mistakes, replay, onNext }: { mistakes: number; replay: string; onNext: () => void }) {
+function CorrectBar({ mistakes, replay, line, onNext }: { mistakes: number; replay: string; line?: { hanzi: string; vi: string; th: string }; onNext: () => void }) {
   const text = useText();
   const { progress } = useLearning();
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 bg-jade px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-white">
       <div className="flex items-center justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <p className="text-lg font-extrabold">{text("Chính xác! 🎉")}</p>
+          {line ? <p className="hanzi mt-1 text-2xl leading-snug">{line.hanzi}</p> : null}
+          {line ? <p className="mt-1 text-sm leading-snug">{text({ vi: line.vi, th: line.th })}</p> : null}
           {mistakes > 0 ? <p className="mt-1 font-bold">{text("Sai {n} lần", { n: mistakes })}</p> : null}
         </div>
         <button type="button" aria-label={text("Nghe")} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white/20" onClick={() => speakChinese(replay, progress.muted)}><Volume2 className="h-6 w-6" /></button>
