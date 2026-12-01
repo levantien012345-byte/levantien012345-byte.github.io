@@ -9,11 +9,12 @@ import { createPronunciationScorer, mockAssessment, mockPercentile, mockWrongInd
 import { scoreReading } from "@/lib/pinyin-score";
 import { segmentIntro } from "@/lib/intro-lexicon";
 import { setIntroReturn } from "@/lib/intro-session";
+import { addPractice, removePractice } from "@/lib/intro-practice";
 import { useQueryParam } from "@/lib/query";
 import { listenChinese, playCue, primeAudio, speakChinese, startRecording, stopSpeaking } from "@/lib/speech";
 import type { Gloss } from "@/i18n";
 import { useText } from "@/i18n/locale";
-import { openWordPopup, SoundToggle } from "./lesson-flow";
+import { openWordPopup, PointHint, SoundToggle, usePointHint } from "./lesson-flow";
 import { EmptyState, ScreenHeader, useLearning } from "./providers";
 
 type Item = { kind: "word" | "sentence"; id: string; hanzi: string; pinyin: string; meaning: Gloss | string; pos?: string; image?: string };
@@ -229,6 +230,7 @@ function IntroSentenceDeck({ sentences }: { sentences: CourseLine[] }) {
   const [reads, setReads] = useState<Record<string, DeckRead>>({});
   const [listening, setListening] = useState(false);
   const [burst, setBurst] = useState(0);
+  const pointHint = usePointHint();
   const line = sentences[cursor];
 
   useEffect(() => {
@@ -267,6 +269,12 @@ function IntroSentenceDeck({ sentences }: { sentences: CourseLine[] }) {
       }
       const result = scoreReading(line.hanzi, heard.alternatives);
       const percentile = result.score >= 90 ? mockPercentile(result.score) : null;
+      const prev = reads[line.id];
+      const tries = (prev?.tries ?? 0) + 1;
+      const passed = Boolean(prev?.passed) || result.score >= 40;
+      const deckItem = { id: `deck:${line.id}`, hanzi: line.hanzi, pinyin: line.pinyin, vi: line.meaning.vi };
+      if (passed) removePractice(deckItem.id);
+      else if (!prev?.passed && tries >= 3 && addPractice(deckItem)) pointHint.flash();
       setReads((current) => {
         const prev = current[line.id];
         const tries = (prev?.tries ?? 0) + 1;
@@ -296,6 +304,12 @@ function IntroSentenceDeck({ sentences }: { sentences: CourseLine[] }) {
       return;
     }
     setCursor((value) => value + 1);
+  }
+
+  function skipCard() {
+    const deckItem = { id: `deck:${line.id}`, hanzi: line.hanzi, pinyin: line.pinyin, vi: line.meaning.vi };
+    if (addPractice(deckItem)) pointHint.flash();
+    next();
   }
 
   const blocked = read?.block === "denied"
@@ -332,9 +346,10 @@ function IntroSentenceDeck({ sentences }: { sentences: CourseLine[] }) {
             {slow ? <button type="button" aria-label={text("Nghe chậm")} className="grid h-12 w-12 place-items-center rounded-full bg-[#f5a623] text-white shadow-sm" onClick={() => speakChinese(line.hanzi, progress.muted, 0.6)}><Turtle className="h-6 w-6" /></button> : null}
             <button type="button" aria-label={text("Mic")} disabled={listening} className={`grid h-14 w-14 place-items-center rounded-full text-white shadow-sm ${listening ? "animate-pulse bg-cinnabar" : "bg-jade"}`} onClick={() => void grade()}><Mic className="h-7 w-7" /></button>
           </div>
-          <button type="button" className="mt-4 h-11 w-full rounded-full bg-white font-extrabold text-ink" onClick={next}>{text("Bỏ qua")}</button>
+          <button type="button" className="mt-4 h-11 w-full rounded-full bg-white font-extrabold text-ink" onClick={skipCard}>{text("Bỏ qua")}</button>
         </div>
         <button type="button" disabled={!unlocked} className={`mt-4 h-12 w-full rounded-full bg-cinnabar font-extrabold text-white ${unlocked ? "" : "opacity-40"}`} onClick={next}>{text("Tiếp tục")}</button>
+        <PointHint show={pointHint.show} />
       </div>
     </div>
   );

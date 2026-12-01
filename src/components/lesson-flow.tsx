@@ -13,6 +13,7 @@ import { scheduleReview, toggleStar, useStars, type MemoryCard } from "@/lib/mem
 import { EmptyState, useLearning } from "./providers";
 import { lookupIntro, segmentIntro, type IntroGloss } from "@/lib/intro-lexicon";
 import { clearIntroRun, flushIntroScroll, loadIntroRun, publishIntroRun, setIntroReturn, useIntroDrill, type IntroRead } from "@/lib/intro-session";
+import { addPractice, clearPractice, loadPractice, removePractice, type PracticeItem } from "@/lib/intro-practice";
 import { INTRO_GREAT_XU, INTRO_LESSON_XU, INTRO_MISS_XU } from "@/lib/economy";
 
 type Exercise =
@@ -104,6 +105,12 @@ function speakKey(step: Step) {
   return null;
 }
 
+function practiceOf(step: Step): PracticeItem | null {
+  if (step.type === "word") return { id: `w:${step.word.id}`, hanzi: step.word.hanzi, pinyin: step.word.pinyin, vi: step.word.meaning.vi };
+  if (step.type === "example") return { id: `e:${step.line.id}`, hanzi: step.line.hanzi, pinyin: step.line.pinyin, vi: step.line.meaning.vi };
+  return null;
+}
+
 function emptyRead(): IntroRead {
   return { tries: 0, reviewTries: 0, score: null, passed: false, flagged: false, reviewPassed: false, finalMiss: false, great: false, percentile: null, block: null };
 }
@@ -151,8 +158,16 @@ export function LessonFlow() {
   const [weak, setWeak] = useState<string[]>([]);
   const [hint, setHint] = useState("");
   const [reads, setReads] = useState<Record<string, IntroRead>>({});
-  const [phase, setPhase] = useState<"learn" | "review" | "summary">("learn");
+  const [phase, setPhase] = useState<"learn" | "review" | "summary" | "practice">("learn");
   const [reviewCursor, setReviewCursor] = useState(0);
+  const [practice, setPractice] = useState<PracticeItem[]>([]);
+  const [practiceCursor, setPracticeCursor] = useState(0);
+  const [practiceTries, setPracticeTries] = useState(0);
+  const [practiceScore, setPracticeScore] = useState<number | null>(null);
+  const [practicePercentile, setPracticePercentile] = useState<number | null>(null);
+  const [practiceOpen, setPracticeOpen] = useState(false);
+  const [practiceNote, setPracticeNote] = useState("");
+  const pointHint = usePointHint();
   const [rewarded, setRewarded] = useState(false);
   const [listening, setListening] = useState(false);
   const [bootFor, setBootFor] = useState<string | null>(null);
@@ -164,6 +179,8 @@ export function LessonFlow() {
     const step = new URLSearchParams(window.location.search).get("buoc");
     if (step == null) {
       clearIntroRun();
+      clearPractice();
+      setPractice([]);
       setCursor(0);
       setQueue([]);
       setSheet(null);
@@ -191,6 +208,8 @@ export function LessonFlow() {
         setReads(run.reads ?? {});
         setPhase(run.phase ?? "learn");
         setReviewCursor(run.reviewCursor ?? 0);
+        setPracticeCursor(run.practiceCursor ?? 0);
+        setPractice(loadPractice());
         setRewarded(run.rewarded ?? false);
         pendingScroll.current = run.scroll;
       } else {
@@ -220,6 +239,7 @@ export function LessonFlow() {
       reads,
       phase,
       reviewCursor,
+      practiceCursor,
       rewarded,
       scroll: pendingScroll.current ?? window.scrollY,
     });
@@ -229,7 +249,7 @@ export function LessonFlow() {
       url.searchParams.set("buoc", String(cursor));
       window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
     }
-  }, [intro, bootFor, id, cursor, queue, showPinyin, showMeaning, sheet, picked, matched, leftPick, note, weak, hint, reads, phase, reviewCursor, rewarded]);
+  }, [intro, bootFor, id, cursor, queue, showPinyin, showMeaning, sheet, picked, matched, leftPick, note, weak, hint, reads, phase, reviewCursor, practiceCursor, rewarded]);
 
   useEffect(() => {
     if (!intro || bootFor !== id) return;
@@ -293,6 +313,10 @@ export function LessonFlow() {
   const missCount = Object.values(reads).filter((item) => item.finalMiss).length;
   const greatCount = Object.values(reads).filter((item) => item.great).length;
   const payout = Math.max(1, INTRO_LESSON_XU + greatCount * INTRO_GREAT_XU - missCount * INTRO_MISS_XU);
+  const speakCount = steps.filter((item) => item.type === "word" || item.type === "example").length;
+  const lessonScore = Math.max(0, speakCount - practice.length);
+  const practiceItem = practice[practiceCursor];
+  const practicing = intro && phase === "practice" && practiceItem != null;
   const code = lesson.index === 0 ? "Mở đầu" : `L${lesson.level}-${lesson.index}`;
   const currentWord = wordOf(step) ?? (step.type === "summary" ? words[0] : undefined);
   const saved = currentWord ? stars.some((item) => item.id === currentWord.id) : false;
@@ -338,20 +362,37 @@ export function LessonFlow() {
     setCursor((value) => Math.min(value + 1, order.length - 1));
   }
 
+  function missPoint(item: PracticeItem) {
+    if (!addPractice(item)) return;
+    setPractice(loadPractice());
+    pointHint.flash();
+  }
+
+  function dropPoint(id: string) {
+    removePractice(id);
+    setPractice(loadPractice());
+  }
+
   function applyScore(key: string, score: number, spokenMarks: CharMark[]) {
     setMarks(spokenMarks);
+    const prev = reads[key] ?? emptyRead();
+    const item = practiceOf(step);
+    const attempts = (reviewing ? prev.reviewTries : prev.tries) + 1;
+    const already = reviewing ? prev.reviewPassed : prev.passed;
+    if (item && score >= 40) dropPoint(item.id);
+    else if (item && score < 40 && !already && attempts >= 3) missPoint(item);
     setReads((current) => {
-      const prev = current[key] ?? emptyRead();
-      const great = prev.great || score >= 90;
-      const percentile = score >= 90 ? mockPercentile(score) : prev.percentile;
+      const prior = current[key] ?? emptyRead();
+      const great = prior.great || score >= 90;
+      const percentile = score >= 90 ? mockPercentile(score) : prior.percentile;
       if (reviewing) {
-        const reviewTries = prev.reviewTries + 1;
-        const reviewPassed = prev.reviewPassed || score >= 40;
-        return { ...current, [key]: { ...prev, reviewTries, score, reviewPassed, finalMiss: prev.finalMiss || (!reviewPassed && reviewTries >= 3), great, percentile, block: null } };
+        const reviewTries = prior.reviewTries + 1;
+        const reviewPassed = prior.reviewPassed || score >= 40;
+        return { ...current, [key]: { ...prior, reviewTries, score, reviewPassed, finalMiss: prior.finalMiss, great, percentile, block: null } };
       }
-      const tries = prev.tries + 1;
-      const passed = prev.passed || score >= 40;
-      return { ...current, [key]: { ...prev, tries, score, passed, flagged: prev.flagged || (!passed && tries >= 3), great, percentile, block: null } };
+      const tries = prior.tries + 1;
+      const passed = prior.passed || score >= 40;
+      return { ...current, [key]: { ...prior, tries, score, passed, flagged: prior.flagged, great, percentile, block: null } };
     });
     playCue(score >= 90 ? "jingle" : score >= 40 ? "ting" : "soft", progress.muted);
   }
@@ -365,6 +406,10 @@ export function LessonFlow() {
   }
 
   async function gradeSpeak() {
+    if (practicing && practiceItem) {
+      await gradePractice(practiceItem);
+      return;
+    }
     if (listening || (step.type !== "word" && step.type !== "example")) return;
     const key = speakKey(step);
     if (!key) return;
@@ -404,10 +449,75 @@ export function LessonFlow() {
     }
   }
 
+  function resetPracticeCard() {
+    setPracticeTries(0);
+    setPracticeScore(null);
+    setPracticePercentile(null);
+    setPracticeOpen(false);
+    setPracticeNote("");
+    setMarks(null);
+  }
+
+  function finishPractice(removed: boolean) {
+    const items = loadPractice();
+    setPractice(items);
+    resetPracticeCard();
+    const index = removed ? practiceCursor : practiceCursor + 1;
+    if (index >= items.length) {
+      setPhase("summary");
+      setPracticeCursor(0);
+      return;
+    }
+    setPracticeCursor(index);
+  }
+
+  function startPractice() {
+    const items = loadPractice();
+    setPractice(items);
+    if (!items.length) return;
+    setPracticeCursor(0);
+    resetPracticeCard();
+    setPhase("practice");
+  }
+
+  async function gradePractice(item: PracticeItem) {
+    if (listening) return;
+    primeAudio();
+    stopSpeaking();
+    setListening(true);
+    try {
+      const heard = await listenChinese();
+      if (!heard.ok) {
+        setPracticeNote(heard.reason === "denied" ? "Chưa được dùng micro. Bạn có thể bỏ qua thẻ này." : "Máy này không nhận được giọng nói. Bạn có thể bỏ qua thẻ này.");
+        setPracticeOpen(true);
+        return;
+      }
+      const result = scoreReading(item.hanzi, heard.alternatives);
+      const nextTries = practiceTries + 1;
+      setPracticeTries(nextTries);
+      setPracticeScore(result.score);
+      setPracticePercentile(result.score >= 90 ? mockPercentile(result.score) : null);
+      setMarks(result.marks);
+      playCue(result.score >= 90 ? "jingle" : result.score >= 40 ? "ting" : "soft", progress.muted);
+      if (result.score >= 40) {
+        removePractice(item.id);
+        setPracticeOpen(true);
+      } else if (nextTries >= 3) setPracticeOpen(true);
+    } finally {
+      setListening(false);
+    }
+  }
+
   function skipReading() {
+    if (practicing && practiceItem) {
+      finishPractice(false);
+      return;
+    }
     if (step.type !== "word" && step.type !== "example") return;
     const key = speakKey(step);
     if (!key) return;
+    const item = practiceOf(step);
+    if (item) missPoint(item);
     setReads((current) => {
       const prev = current[key] ?? emptyRead();
       if (reviewing) return { ...current, [key]: { ...prev, reviewPassed: true } };
@@ -425,8 +535,8 @@ export function LessonFlow() {
   return (
     <div className={`min-h-dvh bg-[#fff6ea] pb-28 ${intro ? "intro-large" : ""}`}>
       <header className="sticky top-0 z-20 flex items-center gap-2 bg-paper/95 px-3 pt-[max(0.6rem,env(safe-area-inset-top))] pb-2 backdrop-blur">
-        <Link href={`/bai/hoc/?id=${lesson.id}`} className="grid h-10 w-10 place-items-center rounded-full bg-white" aria-label={text("Quay lại")} onClick={() => { if (intro) clearIntroRun(); }}>←</Link>
-        <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#f3e0d0]"><div className="h-full bg-cinnabar" style={{ width: `${reviewing && reviewItems.length ? ((reviewCursor + 1) / reviewItems.length) * 100 : ((cursor + 1) / order.length) * 100}%` }} /></div>
+        <Link href={`/bai/hoc/?id=${lesson.id}`} className="grid h-10 w-10 place-items-center rounded-full bg-white" aria-label={text("Quay lại")} onClick={() => { if (intro) { clearIntroRun(); clearPractice(); } }}>←</Link>
+        <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#f3e0d0]"><div className="h-full bg-cinnabar" style={{ width: `${practicing ? ((practiceCursor + 1) / practice.length) * 100 : reviewing && reviewItems.length ? ((reviewCursor + 1) / reviewItems.length) * 100 : ((cursor + 1) / order.length) * 100}%` }} /></div>
         {intro ? <SoundToggle /> : null}
         <button type="button" className="grid h-10 w-10 place-items-center rounded-full bg-white" aria-label={text("Tạm dừng")} onClick={() => setPaused(true)}><Pause className="h-4 w-4" /></button>
         <button type="button" className="grid h-10 w-10 place-items-center rounded-full bg-white" aria-pressed={saved} aria-label={text("Lưu từ")} onClick={() => currentWord && toggleStar(cardOf(currentWord, code))}><Star className={`h-4 w-4 ${saved ? "fill-gold text-gold-deep" : ""}`} /></button>
@@ -434,21 +544,59 @@ export function LessonFlow() {
         <button type="button" className={`grid h-10 w-10 place-items-center rounded-full text-xs font-extrabold ${showPinyin ? "bg-ink text-white" : "bg-white"}`} aria-pressed={showPinyin} aria-label={showPinyin ? text("Ẩn phiên âm") : text("Hiện phiên âm")} onClick={() => setShowPinyin((value) => !value)}>pī</button>
       </header>
       <div className="px-4 pt-3">
-        {reviewing ? <p className="mb-3 text-center text-lg font-extrabold text-cinnabar">{text("Đọc lại")}</p> : null}
-        {step.type === "word" ? <WordCard key={readKey ?? step.word.id} word={step.word} showPinyin={showPinyin} showMeaning={showMeaning} marks={intro ? (feedback ? marks : null) : marks} note={blockNote(read) || note} thinWrite={intro} hideSlow={intro} feedback={intro ? feedback : null} listening={intro && listening} onSpeak={(rate) => speakChinese(step.word.hanzi, progress.muted, rate)} onMic={() => intro ? void gradeSpeak() : void grade(step.word.hanzi, step.word)} onSkip={intro ? skipReading : undefined} /> : null}
-        {step.type === "example" ? <ExampleCard key={readKey ?? step.line.id} word={step.word} line={step.line} showPinyin={showPinyin} showMeaning={showMeaning} hint={hint} onHint={setHint} onSpeak={(rate) => speakChinese(step.line.hanzi, progress.muted, rate)} onMic={() => intro ? void gradeSpeak() : void grade(step.line.hanzi, step.word)} scoreMode={intro} gated={intro} gate={intro ? feedback : null} gateMarks={intro && feedback ? marks : null} listening={intro && listening} blockNote={blockNote(read)} onSkip={intro ? skipReading : undefined} /> : null}
-        {step.type === "exercise" ? <ExerciseCard intro={intro} exercise={step.exercise} showPinyin={showPinyin} picked={picked} matched={matched} leftPick={leftPick} onPick={setPicked} onLeft={setLeftPick} onMatch={setMatched} onSpeak={() => speakChinese(step.exercise.kind === "listen-picture" || step.exercise.kind === "picture" ? step.exercise.word.hanzi : step.exercise.kind === "reply" ? step.exercise.prompt : step.exercise.kind === "arrange" ? step.exercise.answer : "", progress.muted)} onAnswer={(ok, answer) => answerExercise(ok, answer, "word" in step.exercise ? step.exercise.word : undefined)} onContinue={next} locked={Boolean(sheet)} /> : null}
-        {step.type === "summary" ? (
+        {practicing ? <p className="mb-3 text-center text-lg font-extrabold text-cinnabar">{text("Luyện lại")}</p> : null}
+        {reviewing && !practicing ? <p className="mb-3 text-center text-lg font-extrabold text-cinnabar">{text("Đọc lại")}</p> : null}
+        {practicing && practiceItem ? (
+          <div className="card relative px-4 py-6 text-center">
+            {practiceScore != null && practiceScore >= 90 ? <Confetti burst={practiceTries} /> : null}
+            <p className="hanzi text-5xl">{paint(practiceItem.hanzi, practiceScore != null ? marks : null)}</p>
+            <p className="mt-2 font-bold text-jade">{practiceItem.pinyin}</p>
+            <p className="mt-1 text-soft">{practiceItem.vi}</p>
+            <div className="mt-4 flex justify-center gap-3">
+              <IconButton label={text("Nghe")} tone="h-14 w-14 bg-white" onClick={() => speakChinese(practiceItem.hanzi, progress.muted, 0.86)}><Volume2 className="h-7 w-7" /></IconButton>
+              <IconButton label={text("Mic")} tone={`h-14 w-14 text-white ${listening ? "animate-pulse bg-cinnabar" : "bg-jade"}`} disabled={listening} onClick={() => void gradeSpeak()}><Mic className="h-7 w-7" /></IconButton>
+            </div>
+            {listening ? <p className="mt-3 text-base font-extrabold text-cinnabar">{text("Đang nghe...")}</p> : null}
+            {practiceNote ? <p className="mt-3 text-sm font-bold text-cinnabar">{text(practiceNote)}</p> : null}
+            {practiceScore != null ? <SpeakResult feedback={{ score: practiceScore, line: praise(practiceScore), bonus: false, percentile: practicePercentile, burst: practiceTries }} /> : null}
+            <button type="button" className="mt-4 h-11 w-full rounded-full bg-white font-extrabold text-ink" onClick={skipReading}>{text("Bỏ qua")}</button>
+          </div>
+        ) : null}
+        {!practicing && step.type === "word" ? <WordCard key={readKey ?? step.word.id} word={step.word} showPinyin={showPinyin} showMeaning={showMeaning} marks={intro ? (feedback ? marks : null) : marks} note={blockNote(read) || note} thinWrite={intro} hideSlow={intro} feedback={intro ? feedback : null} listening={intro && listening} onSpeak={(rate) => speakChinese(step.word.hanzi, progress.muted, rate)} onMic={() => intro ? void gradeSpeak() : void grade(step.word.hanzi, step.word)} onSkip={intro ? skipReading : undefined} /> : null}
+        {!practicing && step.type === "example" ? <ExampleCard key={readKey ?? step.line.id} word={step.word} line={step.line} showPinyin={showPinyin} showMeaning={showMeaning} hint={hint} onHint={setHint} onSpeak={(rate) => speakChinese(step.line.hanzi, progress.muted, rate)} onMic={() => intro ? void gradeSpeak() : void grade(step.line.hanzi, step.word)} scoreMode={intro} gated={intro} gate={intro ? feedback : null} gateMarks={intro && feedback ? marks : null} listening={intro && listening} blockNote={blockNote(read)} onSkip={intro ? skipReading : undefined} /> : null}
+        {!practicing && step.type === "exercise" ? <ExerciseCard intro={intro} exercise={step.exercise} showPinyin={showPinyin} picked={picked} matched={matched} leftPick={leftPick} onPick={setPicked} onLeft={setLeftPick} onMatch={setMatched} onSpeak={() => speakChinese(step.exercise.kind === "listen-picture" || step.exercise.kind === "picture" ? step.exercise.word.hanzi : step.exercise.kind === "reply" ? step.exercise.prompt : step.exercise.kind === "arrange" ? step.exercise.answer : "", progress.muted)} onAnswer={(ok, answer) => answerExercise(ok, answer, "word" in step.exercise ? step.exercise.word : undefined)} onContinue={next} locked={Boolean(sheet)} /> : null}
+        {!practicing && step.type === "summary" ? (
           <div className="card px-4 py-6 text-center">
             <p className="text-lg font-extrabold">{text("Từ còn yếu")}</p>
             {weak.length ? <ul className="mt-3 space-y-2 text-left">{weak.map((item) => <li key={item} className="rounded-2xl bg-white px-3 py-2 font-bold">{intro ? <DictSentence text={item} className="hanzi text-2xl" /> : item}</li>)}</ul> : <p className="mt-3 text-sm text-soft">{text("Xong bài")}</p>}
+            {intro ? <p className="mt-3 text-2xl font-extrabold">{text("Điểm: {n}", { n: lessonScore })}</p> : null}
+            {intro && practice.length > 0 ? (
+              <div className="mt-4 text-left">
+                <p className="text-center text-lg font-extrabold">{text("Cần luyện lại")}</p>
+                <ul className="mt-3 space-y-2">
+                  {practice.map((item) => (
+                    <li key={item.id} className="flex items-center gap-2 rounded-2xl bg-white px-3 py-2">
+                      <div className="min-w-0 flex-1">
+                        <p className="hanzi text-2xl leading-snug">{item.hanzi}</p>
+                        <p className="text-sm font-bold text-jade">{item.pinyin}</p>
+                        <p className="text-sm text-soft">{item.vi}</p>
+                      </div>
+                      <button type="button" aria-label={text("Nghe")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#fff1e4]" onClick={() => speakChinese(item.hanzi, progress.muted)}><Volume2 className="h-4 w-4" /></button>
+                    </li>
+                  ))}
+                </ul>
+                <button type="button" className="mt-3 h-12 w-full rounded-full bg-ink font-extrabold text-white" onClick={startPractice}>{text("Luyện lại các câu này")}</button>
+              </div>
+            ) : null}
             {intro && missCount > 0 ? <p className="mt-3 font-extrabold text-cinnabar">{text("Đọc chưa đạt {n} thẻ: -{xu} xu", { n: missCount, xu: missCount * INTRO_MISS_XU })}</p> : null}
             {intro && greatCount > 0 ? <p className="mt-1 font-extrabold text-[#c98412]">{text("Tuyệt quá {n} thẻ: +{xu} xu", { n: greatCount, xu: greatCount * INTRO_GREAT_XU })}</p> : null}
             {intro ? <p className="mt-2 text-xl font-extrabold text-jade">{text("Nhận {n} xu", { n: payout })}</p> : null}
-            <Link href={`/bai/hoc/?id=${lesson.id}`} className="mt-4 inline-flex h-12 items-center rounded-full bg-cinnabar px-5 font-extrabold text-white" onClick={() => { if (intro) clearIntroRun(); }}>{text("Về bài học")}</Link>
+            <Link href={`/bai/hoc/?id=${lesson.id}`} className="mt-4 inline-flex h-12 items-center rounded-full bg-cinnabar px-5 font-extrabold text-white" onClick={() => { if (intro) { clearIntroRun(); clearPractice(); } }}>{text("Về bài học")}</Link>
           </div>
         ) : null}
-        {step.type !== "exercise" && step.type !== "summary" ? <button type="button" disabled={continueLocked} className={`mt-4 h-12 w-full rounded-full bg-cinnabar font-extrabold text-white ${continueLocked ? "opacity-40" : ""}`} onClick={reviewing ? advanceReview : next}>{text("Tiếp tục")}</button> : null}
+        {practicing ? <button type="button" disabled={!practiceOpen} className={`mt-4 h-12 w-full rounded-full bg-cinnabar font-extrabold text-white ${practiceOpen ? "" : "opacity-40"}`} onClick={() => finishPractice(practiceScore != null && practiceScore >= 40)}>{text("Tiếp tục")}</button> : null}
+        {!practicing && step.type !== "exercise" && step.type !== "summary" ? <button type="button" disabled={continueLocked} className={`mt-4 h-12 w-full rounded-full bg-cinnabar font-extrabold text-white ${continueLocked ? "opacity-40" : ""}`} onClick={reviewing ? advanceReview : next}>{text("Tiếp tục")}</button> : null}
+        <PointHint show={pointHint.show} />
       </div>
       {sheet ? (
         <div className={`fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 text-white ${sheet.ok ? "bg-jade" : "bg-cinnabar"}`}>
@@ -783,6 +931,23 @@ export function DictSentence({ text: value, className }: { text: string; classNa
       ) : <span key={`${part.text}-${index}`}>{part.text}</span>)}
     </p>
   );
+}
+
+export function usePointHint() {
+  const [show, setShow] = useState(false);
+  const timer = useRef(0);
+  function flash() {
+    setShow(true);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setShow(false), 1400);
+  }
+  return { show, flash };
+}
+
+export function PointHint({ show }: { show: boolean }) {
+  const text = useText();
+  if (!show) return null;
+  return <div className="toast-pop pointer-events-none fixed bottom-28 left-1/2 z-40 -translate-x-1/2 rounded-full bg-ink px-4 py-2 text-sm font-extrabold text-gold">{text("-1 điểm")}</div>;
 }
 
 export function SoundToggle() {

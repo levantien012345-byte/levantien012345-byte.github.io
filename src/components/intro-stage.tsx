@@ -7,8 +7,9 @@ import { useText } from "@/i18n/locale";
 import { lookupIntro, segmentIntro } from "@/lib/intro-lexicon";
 import { scoreReading, splitPinyin } from "@/lib/pinyin-score";
 import type { CourseWord } from "@/lib/level-store";
+import { addPractice, removePractice } from "@/lib/intro-practice";
 import { listenChinese, playCue, primeAudio, speakChinese, speakLine, stopSpeaking } from "@/lib/speech";
-import { openWordPopup, SoundToggle } from "./lesson-flow";
+import { openWordPopup, PointHint, SoundToggle, usePointHint } from "./lesson-flow";
 import { ScreenHeader, useLearning } from "./providers";
 
 type Speaker = "mom" | "child";
@@ -61,6 +62,7 @@ export function IntroDialogue({ onDone }: { onDone: () => void }) {
   const [tries, setTries] = useState(0);
   const [score, setScore] = useState<number | null>(null);
   const [praise, setPraise] = useState("");
+  const pointHint = usePointHint();
   const [highlight, setHighlight] = useState(0);
   const [talking, setTalking] = useState<Speaker | null>(null);
   const stop = useRef<(() => void) | null>(null);
@@ -211,6 +213,9 @@ export function IntroDialogue({ onDone }: { onDone: () => void }) {
       }
       const result = scoreReading(line.hanzi, heard.alternatives);
       const nextTries = tries + 1;
+      const roleItem = { id: `role:${index}`, hanzi: line.hanzi, pinyin: line.pinyin, vi: line.vi };
+      if (result.score >= 40) removePractice(roleItem.id);
+      else if (nextTries >= 3 && addPractice(roleItem)) pointHint.flash();
       setTries(nextTries);
       setScore(result.score);
       setPraise(result.score >= 90 ? "Tuyệt quá!" : result.score >= 70 ? "Tốt lắm!" : result.score >= 40 ? "Đạt rồi, cố thêm chút nhé" : "Gần được rồi");
@@ -270,7 +275,11 @@ export function IntroDialogue({ onDone }: { onDone: () => void }) {
                   <button type="button" aria-label={text("Mic")} disabled={listening} className={`mx-auto mt-2 grid h-14 w-14 place-items-center rounded-full text-white ${listening ? "animate-pulse bg-cinnabar" : "bg-jade"}`} onClick={() => void gradeRole()}>
                     <Mic className="h-7 w-7" />
                   </button>
-                  <button type="button" className="mt-3 h-11 w-full rounded-full bg-white font-extrabold text-ink" onClick={() => { if (index + 1 < DIALOGUE.length) playAt(index + 1); }}>{text("Bỏ qua")}</button>
+                  <button type="button" className="mt-3 h-11 w-full rounded-full bg-white font-extrabold text-ink" onClick={() => {
+                    const roleItem = { id: `role:${index}`, hanzi: line.hanzi, pinyin: line.pinyin, vi: line.vi };
+                    if (addPractice(roleItem)) pointHint.flash();
+                    if (index + 1 < DIALOGUE.length) playAt(index + 1);
+                  }}>{text("Bỏ qua")}</button>
                   {praise ? <p className="mt-2 text-sm font-extrabold">{score != null ? `${text("{score} điểm", { score })} · ` : ""}{text(praise)}</p> : null}
                 </div>
               ) : null}
@@ -279,6 +288,7 @@ export function IntroDialogue({ onDone }: { onDone: () => void }) {
         })}
       </div>
       <button type="button" aria-label={text("Tiếp")} className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 grid h-14 w-14 place-items-center rounded-full bg-[#f5a623] text-2xl font-extrabold text-white shadow-md" onClick={() => { pausedRef.current = false; setPaused(false); playAt(index + 1); }}>›</button>
+      <PointHint show={pointHint.show} />
     </div>
   );
 }
