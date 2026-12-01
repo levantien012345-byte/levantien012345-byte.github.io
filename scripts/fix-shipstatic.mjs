@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const root = new URL("..", import.meta.url).pathname;
@@ -40,4 +40,13 @@ for (const path of walk(out)) {
   }
 }
 
-console.log(`shipstatic fix: ${patchedJs} scripts, ${patchedHtml} pages`);
+const emojiDir = join(out, "icons/twemoji");
+let droppedEmoji = 0;
+try {
+  droppedEmoji = readdirSync(emojiDir).length;
+  rmSync(emojiDir, { recursive: true, force: true });
+} catch {
+  droppedEmoji = 0;
+}
+
+console.log(`shipstatic fix: ${patchedJs} scripts, ${patchedHtml} pages, dropped ${droppedEmoji} emoji files`);

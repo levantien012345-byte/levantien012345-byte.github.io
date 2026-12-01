@@ -10,7 +10,7 @@ import type { CourseWord } from "@/lib/level-store";
 import { addPractice, removePractice } from "@/lib/intro-practice";
 import { studioPack } from "@/lib/studio-pack";
 import { listenChinese, playCue, primeAudio, speakChinese, speakLine, stopSpeaking } from "@/lib/speech";
-import { openWordPopup, PointHint, SoundToggle, usePointHint } from "./lesson-flow";
+import { openWordPopup, PointHint, SoundToggle, Twemoji, usePointHint } from "./lesson-flow";
 import { ScreenHeader, useLearning } from "./providers";
 
 type Speaker = string;
@@ -458,7 +458,7 @@ export function IntroGrammar({ onDone, lessonId = "l1-00" }: { onDone: () => voi
         </div>
         <p className="mt-5 text-sm font-extrabold text-[#c98412]">{text("Ví dụ")} · {index + 1}/{examples.length}</p>
         <div className="card mt-2 px-4 py-5 text-center">
-          <img src={`/icons/twemoji/${example.image}.svg`} alt="" width={72} height={72} className="mx-auto h-16 w-16" />
+          <Twemoji code={example.image} className="mx-auto h-16 w-16" />
           <ColoredSentence hanzi={example.hanzi} />
           <p className="mt-3 text-base">{text({ vi: example.vi, th: example.th })}</p>
           <button type="button" aria-label={text("Nghe")} className="mx-auto mt-3 grid h-12 w-12 place-items-center rounded-full bg-white shadow-sm" onClick={() => speakChinese(example.hanzi, progress.muted)}>
@@ -746,7 +746,7 @@ function PairQuestion({ item, locked, onMismatch, onDone }: { item: Extract<Quiz
         <div className="grid gap-3">
           {right.map((pair) => (
             <button key={pair.id} type="button" className={`relative min-h-16 rounded-3xl px-3 py-3 font-extrabold ${tone("r", pair.id)}`} onClick={() => choose("r", pair.id)}>
-              {item.mode === "picture" && pair.image ? <img src={`/icons/twemoji/${pair.image}.svg`} alt="" className="mx-auto h-12 w-12" /> : text({ vi: pair.vi, th: pair.th })}
+              {item.mode === "picture" && pair.image ? <Twemoji code={pair.image} className="mx-auto h-12 w-12" /> : text({ vi: pair.vi, th: pair.th })}
               {matched.includes(pair.id) ? <span className="absolute top-1 right-2 text-sm">✓</span> : null}
             </button>
           ))}
@@ -827,7 +827,7 @@ function BlankQuestion({ item, locked, onMiss, onCorrect }: { item: Extract<Quiz
   return (
     <div className="card mt-3 px-4 py-6 text-center">
       <p className="text-sm font-extrabold text-[#c98412]">{text(item.title)}</p>
-      <img src={`/icons/twemoji/${item.image}.svg`} alt="" className="mx-auto mt-3 h-16 w-16" />
+      <Twemoji code={item.image} className="mx-auto mt-3 h-16 w-16" />
       <div className="mt-3 flex items-center justify-center gap-2">
         <p className="hanzi text-2xl leading-snug">
           {item.before}

@@ -14,7 +14,7 @@ import { useQueryParam } from "@/lib/query";
 import { listenChinese, playCue, primeAudio, speakChinese, startRecording, stopSpeaking, unlockLessonAudio } from "@/lib/speech";
 import type { Gloss } from "@/i18n";
 import { useText } from "@/i18n/locale";
-import { ModelButtons, openWordPopup, PointHint, SoundToggle, usePointHint } from "./lesson-flow";
+import { ModelButtons, openWordPopup, PointHint, SoundToggle, Twemoji, usePointHint } from "./lesson-flow";
 import { EmptyState, ScreenHeader, useLearning } from "./providers";
 
 type Item = { kind: "word" | "sentence"; id: string; hanzi: string; pinyin: string; meaning: Gloss | string; pos?: string; image?: string };
@@ -137,7 +137,7 @@ export function ReadAlong() {
           {item.kind === "word" && item.image ? (
             // Twemoji SVG is already the shipped asset. next/image does not shrink it on a static export.
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={`/icons/twemoji/${item.image}.svg`} alt="" width={88} height={88} loading="lazy" decoding="async" className="mx-auto h-20 w-20" />
+            <Twemoji code={item.image} className="mx-auto h-20 w-20" />
           ) : (
             <div className="text-5xl">{lesson.icon}</div>
           )}

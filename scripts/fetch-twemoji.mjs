@@ -35,3 +35,13 @@ for (const code of codes) {
 console.log(`twemoji ${codes.size} codes, fetched ${fetched}, missing ${missing.length}`);
 if (missing.length) console.log(missing.join(" "));
 if (missing.length) process.exitCode = 1;
+
+const symbols = readdirSync(dir)
+  .filter((file) => file.endsWith(".svg"))
+  .map((file) => {
+    const id = file.slice(0, -4);
+    const raw = readFileSync(join(dir, file), "utf8");
+    const inner = raw.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
+    return `<symbol id="e-${id}" viewBox="0 0 36 36">${inner}</symbol>`;
+  });
+writeFileSync(join(root, "public/icons/twemoji.svg"), `<svg xmlns="http://www.w3.org/2000/svg">${symbols.join("")}</svg>`);

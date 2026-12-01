@@ -1718,10 +1718,11 @@ export function ReviewDeck({ cards, onDone }: { cards: MemoryCard[]; onDone: (id
   );
 }
 
-function Twemoji({ code, className }: { code: string; className: string }) {
+export function Twemoji({ code, className }: { code: string; className?: string }) {
+  const href = `/icons/twemoji.svg#e-${code}`;
   return (
-    // Twemoji SVG is a shipped asset. next/image is not used on the static export.
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={`/icons/twemoji/${code}.svg`} alt="" className={className} />
+    <svg viewBox="0 0 36 36" className={className} aria-hidden="true">
+      <use href={href} xlinkHref={href} />
+    </svg>
   );
 }
