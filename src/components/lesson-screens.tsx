@@ -171,8 +171,8 @@ export function GrammarScreen() {
   const extra = lesson;
   const { finishQuiz, progress, premium } = useLearning();
   if (!lesson || !extra || !slug) return node;
-  if (slug === "l1-00") {
-    return <IntroGrammar onDone={() => { finishQuiz(`grammar:${slug}`, 100); window.location.assign("/bai/hoc/?id=l1-00"); }} />;
+  if (slug === "l1-00" || slug === "l1-01") {
+    return <IntroGrammar lessonId={slug} onDone={() => { finishQuiz(`grammar:${slug}`, 100); window.location.assign(`/bai/hoc/?id=${slug}`); }} />;
   }
   const done = Boolean(progress.lessons[`grammar:${slug}`]);
   const trial = !UNLOCK_ALL && lesson.level > 1 && !premium && !(lesson.level === 2 && progress.level2Unlocked);
@@ -217,8 +217,8 @@ export function ReadingScreen() {
       </div>
     );
   }
-  if (slug === "l1-00") {
-    return <IntroDialogue onDone={() => { finishQuiz(`reading:${slug}`, 100); window.location.assign("/bai/hoc/?id=l1-00"); }} />;
+  if (slug === "l1-00" || slug === "l1-01") {
+    return <IntroDialogue lessonId={slug} onDone={() => { finishQuiz(`reading:${slug}`, 100); window.location.assign(`/bai/hoc/?id=${slug}`); }} />;
   }
   const done = Boolean(progress.lessons[`reading:${slug}`]);
   return (

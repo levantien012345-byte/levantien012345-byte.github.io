@@ -35,14 +35,17 @@ function cardOf(word: CourseWord, code: string): MemoryCard {
   return { id: word.id, hanzi: word.hanzi, pinyin: word.pinyin, vi: word.meaning.vi, th: word.meaning.th, image: word.image, pos: word.pos, code };
 }
 
-function buildSteps(words: CourseWord[], intro = false): Step[] {
+function buildSteps(words: CourseWord[], intro = false, lessonId = "l1-00"): Step[] {
   const steps: Step[] = [];
   words.forEach((word, index) => {
     steps.push({ type: "word", word });
     const lines = word.examples?.length ? word.examples : [];
     for (const line of lines) steps.push({ type: "example", word, line });
-    if (intro && index === 1) {
+    if (intro && lessonId === "l1-00" && index === 1) {
       steps.push({ type: "exercise", exercise: { id: "arrange-mid", kind: "arrange", tokens: ["手", "妈妈", "麻", "说"], answer: "妈妈说手麻", pinyin: "Māma shuō shǒu má.", vi: "Mẹ nói tay bị tê." } });
+    }
+    if (intro && lessonId === "l1-01" && index === 1) {
+      steps.push({ type: "exercise", exercise: { id: "arrange-mid", kind: "arrange", tokens: ["名字", "什么", "你", "叫"], answer: "你叫什么名字", pinyin: "Nǐ jiào shénme míngzi?", vi: "Bạn tên là gì?" } });
     }
   });
   const focus = words[0];
@@ -81,7 +84,11 @@ function buildSteps(words: CourseWord[], intro = false): Step[] {
         pairs: words.slice(0, 4).map((word) => ({ id: word.id, hanzi: word.hanzi, pinyin: word.pinyin, vi: word.meaning.vi, th: word.meaning.th })),
       },
     });
-    steps.push({ type: "exercise", exercise: { id: "arrange-end", kind: "arrange", tokens: ["马", "很少", "妈妈", "骂"], answer: "妈妈很少骂马", pinyin: "Māma hěn shǎo mà mǎ.", vi: "Mẹ hiếm khi mắng ngựa." } });
+    if (lessonId === "l1-01") {
+      steps.push({ type: "exercise", exercise: { id: "arrange-end", kind: "arrange", tokens: ["小兰", "叫", "我"], answer: "我叫小兰", pinyin: "Wǒ jiào Xiǎo Lán.", vi: "Tôi tên là Tiểu Lan." } });
+    } else {
+      steps.push({ type: "exercise", exercise: { id: "arrange-end", kind: "arrange", tokens: ["马", "很少", "妈妈", "骂"], answer: "妈妈很少骂马", pinyin: "Māma hěn shǎo mà mǎ.", vi: "Mẹ hiếm khi mắng ngựa." } });
+    }
   }
   steps.push({ type: "summary" });
   return steps;
@@ -142,8 +149,8 @@ export function LessonFlow() {
     if (part === "cau") return [];
     return (lesson.parts[partIndex] ?? lesson.parts[0])?.words ?? [];
   }, [lesson, part, partIndex]);
-  const intro = Boolean(lesson && lesson.level === 1 && lesson.index === 0);
-  const steps = useMemo(() => buildSteps(words, intro), [words, intro]);
+  const intro = Boolean(lesson && (lesson.id === "l1-00" || lesson.id === "l1-01"));
+  const steps = useMemo(() => buildSteps(words, intro, lesson?.id ?? "l1-00"), [words, intro, lesson?.id]);
   const [cursor, setCursor] = useState(0);
   const [queue, setQueue] = useState<number[]>([]);
   const [paused, setPaused] = useState(false);

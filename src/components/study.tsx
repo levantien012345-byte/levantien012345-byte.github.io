@@ -382,8 +382,8 @@ export function QuizRoute() {
         example: sample ? { hanzi: sample.hanzi, pinyin: sample.pinyin, meaning: text(sample.meaning) } : { hanzi: word.hanzi, pinyin: word.pinyin, meaning: text(word.meaning) },
       };
     });
-    if (lesson.id === "l1-00") {
-      return <IntroQuiz words={lesson.parts.flatMap((part) => part.words)} onFinish={(score) => finishQuiz(lesson.id, score)} />;
+    if (lesson.id === "l1-00" || lesson.id === "l1-01") {
+      return <IntroQuiz lessonId={lesson.id} words={lesson.parts.flatMap((part) => part.words)} onFinish={(score) => finishQuiz(lesson.id, score)} />;
     }
     return (
       <QuizSession

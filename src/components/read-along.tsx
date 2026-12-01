@@ -49,8 +49,8 @@ export function ReadAlong() {
   if (id === null || view.status === "loading") return <p className="px-4 pt-16 text-center font-bold">Đang mở bài...</p>;
   if (view.status === "unready") return <EmptyState title="Bài này chưa có nội dung" body="Chủ đề đã được duyệt. Bản này chưa có thẻ đọc." />;
   if (!lesson || !item) return <EmptyState title="Không có thẻ" body="Bài này chưa có câu để đọc." />;
-  if (lesson.level === 1 && lesson.index === 0 && part === "cau") {
-    return <IntroSentenceDeck sentences={lesson.parts.flatMap((entry) => entry.sentences)} />;
+  if ((lesson.id === "l1-00" || lesson.id === "l1-01") && part === "cau") {
+    return <IntroSentenceDeck lessonId={lesson.id} sentences={lesson.parts.flatMap((entry) => entry.sentences)} />;
   }
 
   const passedCount = sentences.filter((sentence) => (progress.passed[sentence.id] ?? 0) >= PASS_SCORE).length;
@@ -203,10 +203,10 @@ type DeckRead = {
   marks: CharMark[] | null;
 };
 
-function loadDeck() {
+function loadDeck(key = DECK_KEY) {
   if (typeof window === "undefined") return { cursor: 0, reads: {} as Record<string, DeckRead> };
   try {
-    const raw = sessionStorage.getItem(DECK_KEY);
+    const raw = sessionStorage.getItem(key);
     if (!raw) return { cursor: 0, reads: {} as Record<string, DeckRead> };
     return JSON.parse(raw) as { cursor: number; reads: Record<string, DeckRead> };
   } catch {
@@ -221,7 +221,7 @@ function deckPraise(score: number) {
   return "Gần được rồi";
 }
 
-function IntroSentenceDeck({ sentences }: { sentences: CourseLine[] }) {
+function IntroSentenceDeck({ sentences, lessonId }: { sentences: CourseLine[]; lessonId: string }) {
   const text = useText();
   const { progress } = useLearning();
   const [booted, setBooted] = useState(false);
@@ -230,21 +230,22 @@ function IntroSentenceDeck({ sentences }: { sentences: CourseLine[] }) {
   const [listening, setListening] = useState(false);
   const [burst, setBurst] = useState(0);
   const pointHint = usePointHint();
+  const deckKey = lessonId === "l1-00" ? DECK_KEY : `${DECK_KEY}:${lessonId}`;
   const line = sentences[cursor];
 
   useEffect(() => {
-    const saved = loadDeck();
+    const saved = loadDeck(deckKey);
     const step = Number(new URLSearchParams(window.location.search).get("buoc"));
     setCursor(Number.isFinite(step) && step >= 0 ? Math.min(step, Math.max(0, sentences.length - 1)) : saved.cursor);
     setReads(saved.reads ?? {});
     setBooted(true);
-  }, [sentences.length]);
+  }, [sentences.length, deckKey]);
 
   useEffect(() => {
     if (!booted) return;
-    sessionStorage.setItem(DECK_KEY, JSON.stringify({ cursor, reads }));
-    setIntroReturn(`/doc/?id=l1-00&phan=cau&buoc=${cursor}`);
-  }, [booted, cursor, reads]);
+    sessionStorage.setItem(deckKey, JSON.stringify({ cursor, reads }));
+    setIntroReturn(`/doc/?id=${lessonId}&phan=cau&buoc=${cursor}`);
+  }, [booted, cursor, reads, deckKey, lessonId]);
 
   if (!booted || !line) return <p className="px-4 pt-16 text-center font-bold">{text("Đang mở bài...")}</p>;
 
@@ -299,7 +300,7 @@ function IntroSentenceDeck({ sentences }: { sentences: CourseLine[] }) {
 
   function next() {
     if (cursor + 1 >= sentences.length) {
-      window.location.assign("/bai/hoc/?id=l1-00");
+      window.location.assign(`/bai/hoc/?id=${lessonId}`);
       return;
     }
     setCursor((value) => value + 1);
@@ -320,7 +321,7 @@ function IntroSentenceDeck({ sentences }: { sentences: CourseLine[] }) {
   return (
     <div className="intro-large min-h-dvh bg-[#fff6ea] pb-28">
       <header className="sticky top-0 z-20 flex items-center gap-2 bg-paper/95 px-3 pt-[max(0.6rem,env(safe-area-inset-top))] pb-2 backdrop-blur">
-        <Link href="/bai/hoc/?id=l1-00" className="grid h-10 w-10 place-items-center rounded-full bg-white" aria-label={text("Quay lại")}>←</Link>
+        <Link href={`/bai/hoc/?id=${lessonId}`} className="grid h-10 w-10 place-items-center rounded-full bg-white" aria-label={text("Quay lại")}>←</Link>
         <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#f3e0d0]"><div className="h-full bg-cinnabar" style={{ width: `${((cursor + 1) / sentences.length) * 100}%` }} /></div>
         <SoundToggle />
       </header>

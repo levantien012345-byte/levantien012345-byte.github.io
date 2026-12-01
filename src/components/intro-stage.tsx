@@ -12,7 +12,7 @@ import { listenChinese, playCue, primeAudio, speakChinese, speakLine, stopSpeaki
 import { openWordPopup, PointHint, SoundToggle, usePointHint } from "./lesson-flow";
 import { ScreenHeader, useLearning } from "./providers";
 
-type Speaker = "mom" | "child";
+type Speaker = string;
 
 type DialogueLine = {
   speaker: Speaker;
@@ -32,6 +32,27 @@ const DIALOGUE: DialogueLine[] = [
   { speaker: "child", hanzi: "妈很少骂我。", pinyin: "Mā hěn shǎo mà wǒ.", vi: "Mẹ hiếm khi mắng tôi.", th: "แม่ไม่ค่อยด่าฉัน" },
   { speaker: "mom", hanzi: "不要骂马。", pinyin: "Búyào mà mǎ.", vi: "Đừng mắng ngựa.", th: "อย่าด่าม้า" },
 ];
+
+const SELF_LINES: DialogueLine[] = [
+  { speaker: "小兰", hanzi: "你好！我叫小兰。", pinyin: "Nǐ hǎo! Wǒ jiào Xiǎo Lán.", vi: "Xin chào! Tôi tên là Tiểu Lan.", th: "สวัสดี! ฉันชื่อเสี่ยวหลาน" },
+  { speaker: "安", hanzi: "你叫什么名字？", pinyin: "Nǐ jiào shénme míngzi?", vi: "Bạn tên là gì?", th: "คุณชื่ออะไร" },
+  { speaker: "小兰", hanzi: "我叫小兰。你呢？", pinyin: "Wǒ jiào Xiǎo Lán. Nǐ ne?", vi: "Tôi tên là Tiểu Lan. Còn bạn?", th: "ฉันชื่อเสี่ยวหลาน แล้วคุณล่ะ" },
+  { speaker: "安", hanzi: "我叫安。", pinyin: "Wǒ jiào Ān.", vi: "Tôi tên là An.", th: "ฉันชื่ออัน" },
+  { speaker: "小兰", hanzi: "你是学生吗？", pinyin: "Nǐ shì xuésheng ma?", vi: "Bạn là học sinh phải không?", th: "คุณเป็นนักเรียนไหม" },
+  { speaker: "安", hanzi: "我是学生。他也是学生。", pinyin: "Wǒ shì xuésheng. Tā yě shì xuésheng.", vi: "Tôi là học sinh. Anh ấy cũng là học sinh.", th: "ฉันเป็นนักเรียน เขาก็เป็นนักเรียน" },
+  { speaker: "小兰", hanzi: "她叫明。", pinyin: "Tā jiào Míng.", vi: "Cô ấy tên là Minh.", th: "เธอชื่อหมิง" },
+  { speaker: "安", hanzi: "认识你很高兴。", pinyin: "Rènshi nǐ hěn gāoxìng.", vi: "Rất vui được làm quen với bạn.", th: "ดีใจที่ได้รู้จักคุณ" },
+];
+
+function scriptFor(lessonId: string) {
+  return lessonId === "l1-01" ? SELF_LINES : DIALOGUE;
+}
+
+function speakerLabel(speaker: string) {
+  if (speaker === "mom") return "妈";
+  if (speaker === "child") return "小孩";
+  return speaker;
+}
 
 const RATES = [0.75, 1, 1.25];
 
@@ -56,9 +77,12 @@ const TONE_COLOR: Record<number, string> = {
   4: "#7C5CBF",
 };
 
-export function IntroDialogue({ onDone }: { onDone: () => void }) {
+export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => void; lessonId?: string }) {
   const text = useText();
   const { progress } = useLearning();
+  const script = scriptFor(lessonId);
+  const speakers = [...new Set(script.map((item) => item.speaker))];
+  const animated = lessonId !== "l1-01";
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(true);
   const [showPinyin, setShowPinyin] = useState(false);
@@ -82,7 +106,7 @@ export function IntroDialogue({ onDone }: { onDone: () => void }) {
   const rateRef = useRef(RATES[1]);
   const mutedRef = useRef(progress.muted);
   mutedRef.current = progress.muted;
-  const line = DIALOGUE[index];
+  const line = script[index];
   const mine = role != null && line.speaker === role && !paused;
 
   function playClip() {
@@ -101,7 +125,7 @@ export function IntroDialogue({ onDone }: { onDone: () => void }) {
 
   function playLine(next: number, advance: boolean) {
     const run = ++token.current;
-    const spoken = DIALOGUE[next];
+    const spoken = script[next];
     if (!spoken) {
       stopAudio();
       onDone();
@@ -137,7 +161,7 @@ export function IntroDialogue({ onDone }: { onDone: () => void }) {
         setClipRun(null);
         setHighlight(0);
         setTalking(null);
-        if (!advance || pausedRef.current || next + 1 >= DIALOGUE.length) return;
+        if (!advance || pausedRef.current || next + 1 >= script.length) return;
         window.setTimeout(() => {
           if (token.current === run && !pausedRef.current) playLine(next + 1, true);
         }, 700);
@@ -186,19 +210,19 @@ export function IntroDialogue({ onDone }: { onDone: () => void }) {
       const heard = await listenChinese();
       if (!heard.ok) {
         setPraise(heard.reason === "denied" ? "Chưa được dùng micro. Bạn có thể bỏ qua thẻ này." : "Máy này không nhận được giọng nói. Bạn có thể bỏ qua thẻ này.");
-        if (index + 1 < DIALOGUE.length) playAt(index + 1);
+        if (index + 1 < script.length) playAt(index + 1);
         return;
       }
       const result = scoreReading(line.hanzi, heard.alternatives);
       const nextTries = tries + 1;
-      const roleItem = { id: `role:${index}`, hanzi: line.hanzi, pinyin: line.pinyin, vi: line.vi };
+      const roleItem = { id: `role:${lessonId}:${index}`, hanzi: line.hanzi, pinyin: line.pinyin, vi: line.vi };
       if (result.score >= 40) removePractice(roleItem.id);
       else if (nextTries >= 3 && addPractice(roleItem)) pointHint.flash();
       setTries(nextTries);
       setScore(result.score);
       setPraise(result.score >= 90 ? "Tuyệt quá!" : result.score >= 70 ? "Tốt lắm!" : result.score >= 40 ? "Đạt rồi, cố thêm chút nhé" : "Gần được rồi");
       playCue(result.score >= 90 ? "jingle" : result.score >= 40 ? "ting" : "soft", progress.muted);
-      if ((result.score >= 40 || nextTries >= 3) && index + 1 < DIALOGUE.length) {
+      if ((result.score >= 40 || nextTries >= 3) && index + 1 < script.length) {
         const run = token.current;
         window.setTimeout(() => {
           if (token.current === run) playAt(index + 1);
@@ -212,7 +236,7 @@ export function IntroDialogue({ onDone }: { onDone: () => void }) {
   return (
     <div className="min-h-dvh bg-[#fff6ea] pb-28">
       <div ref={stickyRef} className="sticky top-0 z-30 bg-[#fff6ea] pb-2">
-      <ScreenHeader title={text("Bài khóa")} back="/bai/hoc/?id=l1-00" sticky={false} />
+      <ScreenHeader title={text("Bài khóa")} back={`/bai/hoc/?id=${lessonId}`} sticky={false} />
       <div className="flex flex-wrap items-center justify-end gap-2 px-3">
         <button type="button" aria-label={paused ? text("Học tiếp") : text("Tạm dừng")} className="grid h-10 w-10 place-items-center rounded-full bg-white" onClick={() => (paused ? resume() : pause())}>{paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}</button>
         <button type="button" aria-pressed={showPinyin} aria-label={showPinyin ? text("Ẩn phiên âm") : text("Hiện phiên âm")} className={`grid h-10 w-10 place-items-center rounded-full text-xs font-extrabold ${showPinyin ? "bg-ink text-white" : "bg-white"}`} onClick={() => setShowPinyin((value) => !value)}>pī</button>
@@ -224,22 +248,22 @@ export function IntroDialogue({ onDone }: { onDone: () => void }) {
           if (!pausedRef.current) playAt(index);
         }}>{RATES[rateIndex]}x</button>
         <button type="button" aria-pressed={role != null} aria-label={text("Đóng vai")} className={`h-10 rounded-full px-3 text-xs font-extrabold ${role ? "bg-cinnabar text-white" : "bg-white"}`} onClick={() => {
-          const next = role == null ? "child" : role === "child" ? "mom" : null;
+          const next = role == null ? speakers[0] : role === speakers[0] ? speakers[1] ?? null : null;
           roleRef.current = next;
           setRole(next);
           if (!pausedRef.current) playAt(index);
-        }}>{role == null ? text("Đóng vai") : role === "mom" ? "妈" : "小孩"}</button>
+        }}>{role == null ? text("Đóng vai") : speakerLabel(role)}</button>
         <SoundToggle />
       </div>
-      <Scene index={index} run={clipRun} />
+      <Scene index={index} run={animated ? clipRun : null} still={animated ? undefined : "/bai-khoa/l1-01-scene.webp"} animated={animated} />
       </div>
       <div className="space-y-2 px-4 pt-3">
-        {DIALOGUE.map((item, itemIndex) => {
+        {script.map((item, itemIndex) => {
           const current = itemIndex === index && (!paused || talking != null);
           return (
             <article id={`dialogue-${itemIndex}`} key={item.hanzi} className={`rounded-2xl px-3 py-2 ${current ? "bg-white shadow-sm ring-2 ring-[#f5a623]" : ""}`}>
               <div className="flex items-center justify-between">
-                <p className="text-xs font-extrabold text-[#c98412]">{item.speaker === "mom" ? "妈" : "小孩"}</p>
+                <p className="text-xs font-extrabold text-[#c98412]">{speakerLabel(item.speaker)}</p>
                 <button type="button" aria-label={text("Nghe")} className="grid h-7 w-7 place-items-center rounded-full bg-[#fff1e4]" onClick={() => { primeAudio(); pausedRef.current = true; setPaused(true); playLine(itemIndex, false); }}>
                   <Volume2 className="h-3.5 w-3.5" />
                 </button>
@@ -254,9 +278,9 @@ export function IntroDialogue({ onDone }: { onDone: () => void }) {
                     <Mic className="h-7 w-7" />
                   </button>
                   <button type="button" className="mt-3 h-11 w-full rounded-full bg-white font-extrabold text-ink" onClick={() => {
-                    const roleItem = { id: `role:${index}`, hanzi: line.hanzi, pinyin: line.pinyin, vi: line.vi };
+                    const roleItem = { id: `role:${lessonId}:${index}`, hanzi: line.hanzi, pinyin: line.pinyin, vi: line.vi };
                     if (addPractice(roleItem)) pointHint.flash();
-                    if (index + 1 < DIALOGUE.length) playAt(index + 1);
+                    if (index + 1 < script.length) playAt(index + 1);
                   }}>{text("Bỏ qua")}</button>
                   {praise ? <p className="mt-2 text-sm font-extrabold">{score != null ? `${text("{score} điểm", { score })} · ` : ""}{text(praise)}</p> : null}
                 </div>
@@ -289,8 +313,8 @@ function LineHanzi({ text: value, active }: { text: string; active: number }) {
   );
 }
 
-function Scene({ index, run }: { index: number; run: number | null }) {
-  const src = run == null ? clipStill(index) : clipMotion(index, run);
+function Scene({ index, run, still, animated = true }: { index: number; run: number | null; still?: string; animated?: boolean }) {
+  const src = animated ? (run == null ? clipStill(index) : clipMotion(index, run)) : (still ?? clipStill(index));
   return (
     <div className="relative mx-4 mt-2 aspect-video overflow-hidden rounded-3xl bg-[#d7f3e8]">
       <img key={src} src={src} alt="" className="h-full w-full object-cover" />
@@ -310,24 +334,42 @@ const TONES = [
   { tone: 4, label: "Thanh 4", hint: "đi xuống" },
 ];
 
-export function IntroGrammar({ onDone }: { onDone: () => void }) {
+const SELF_GRAMMAR = [
+  { hanzi: "我叫小兰。", vi: "Tôi tên là Tiểu Lan.", th: "ฉันชื่อเสี่ยวหลาน", image: "1f9d1" },
+  { hanzi: "我的名字是兰。", vi: "Tên tôi là Lan.", th: "ชื่อของฉันคือหลาน", image: "1f4dd" },
+  { hanzi: "你是学生吗？", vi: "Bạn là học sinh phải không?", th: "คุณเป็นนักเรียนไหม", image: "1f393" },
+];
+
+const SELF_CHIPS = [
+  { label: "我叫", hint: "tôi tên là", color: "#E23D2B" },
+  { label: "是", hint: "là", color: "#C98412" },
+  { label: "的", hint: "của", color: "#0F8F72" },
+  { label: "吗", hint: "phải không", color: "#7C5CBF" },
+];
+
+export function IntroGrammar({ onDone, lessonId = "l1-00" }: { onDone: () => void; lessonId?: string }) {
   const text = useText();
   const { progress } = useLearning();
   const [index, setIndex] = useState(0);
-  const example = GRAMMAR[index];
+  const examples = lessonId === "l1-01" ? SELF_GRAMMAR : GRAMMAR;
+  const example = examples[index];
   return (
     <div className="min-h-dvh bg-[#fff6ea] pb-28">
-      <ScreenHeader title={text("Ngữ pháp")} back="/bai/hoc/?id=l1-00" />
+      <ScreenHeader title={text("Ngữ pháp")} back={`/bai/hoc/?id=${lessonId}`} />
       <div className="px-4">
         <p className="text-sm font-extrabold text-[#c98412]">{text("Cấu trúc")}</p>
         <div className="mt-2 flex flex-wrap gap-2">
-          {TONES.map((chip) => (
+          {lessonId === "l1-01" ? SELF_CHIPS.map((chip) => (
+            <span key={chip.label} className="rounded-full px-3 py-2 text-sm font-extrabold text-white" style={{ background: chip.color }}>
+              {chip.label} · {text(chip.hint)}
+            </span>
+          )) : TONES.map((chip) => (
             <span key={chip.tone} className="rounded-full px-3 py-2 text-sm font-extrabold text-white" style={{ background: TONE_COLOR[chip.tone] }}>
               {text(chip.label)} · {text(chip.hint)}
             </span>
           ))}
         </div>
-        <p className="mt-5 text-sm font-extrabold text-[#c98412]">{text("Ví dụ")} · {index + 1}/{GRAMMAR.length}</p>
+        <p className="mt-5 text-sm font-extrabold text-[#c98412]">{text("Ví dụ")} · {index + 1}/{examples.length}</p>
         <div className="card mt-2 px-4 py-5 text-center">
           <img src={`/icons/twemoji/${example.image}.svg`} alt="" width={72} height={72} className="mx-auto h-16 w-16" />
           <ColoredSentence hanzi={example.hanzi} />
@@ -338,7 +380,7 @@ export function IntroGrammar({ onDone }: { onDone: () => void }) {
         </div>
       </div>
       <button type="button" aria-label={text("Tiếp")} className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 grid h-14 w-14 place-items-center rounded-full bg-[#f5a623] text-2xl font-extrabold text-white shadow-md" onClick={() => {
-        if (index + 1 < GRAMMAR.length) setIndex(index + 1);
+        if (index + 1 < examples.length) setIndex(index + 1);
         else onDone();
       }}>›</button>
     </div>
@@ -405,7 +447,17 @@ type QuizItem =
   | { id: string; kind: "choose"; title: string; prompt: { vi: string; th: string }; options: string[]; answer: string; image?: string; vi: string; th: string }
   | { id: string; kind: "blank"; title: string; before: string; after: string; blanks: string[]; bank: string[]; image: string; vi: string; th: string; full: string };
 
-function quizItems(words: CourseWord[]): QuizItem[] {
+function quizItems(words: CourseWord[], lessonId = "l1-00"): QuizItem[] {
+  if (lessonId === "l1-01") {
+    const pairs = words.filter((word) => word.image).slice(0, 4).map((word) => ({ id: word.id, hanzi: word.hanzi, vi: word.meaning.vi, th: word.meaning.th, image: word.image }));
+    return [
+      { id: "pic", kind: "pairs", mode: "picture", title: "Chọn cặp tương ứng", pairs, speak: pairs.map((item) => item.hanzi).join("") },
+      { id: "audio", kind: "pairs", mode: "audio", title: "Chọn cặp tương ứng", pairs, speak: pairs.map((item) => item.hanzi).join("") },
+      { id: "choose-wo", kind: "choose", title: "Chọn bản dịch đúng", prompt: { vi: "tôi", th: "ฉัน" }, options: ["我", "你", "他", "她"], answer: "我", image: words.find((word) => word.hanzi === "我")?.image, vi: "tôi", th: "ฉัน" },
+      { id: "choose-name", kind: "choose", title: "Chọn bản dịch đúng", prompt: { vi: "tên", th: "ชื่อ" }, options: ["名字", "叫", "是", "你"], answer: "名字", image: "1f4dd", vi: "tên", th: "ชื่อ" },
+      { id: "blank", kind: "blank", title: "Chọn từ điền vào chỗ trống", before: "我", after: "小兰。", blanks: ["叫"], bank: ["叫", "是", "你", "名字"], image: "1f9d1", vi: "Tôi tên là Tiểu Lan.", th: "ฉันชื่อเสี่ยวหลาน", full: "我叫小兰。" },
+    ];
+  }
   const pairs = words.slice(0, 4).map((word) => ({ id: word.id, hanzi: word.hanzi, vi: word.meaning.vi, th: word.meaning.th, image: word.image }));
   const byHan = (hanzi: string) => words.find((word) => word.hanzi === hanzi);
   return [
@@ -417,10 +469,10 @@ function quizItems(words: CourseWord[]): QuizItem[] {
   ];
 }
 
-export function IntroQuiz({ words, onFinish }: { words: CourseWord[]; onFinish: (score: number) => number }) {
+export function IntroQuiz({ words, onFinish, lessonId = "l1-00" }: { words: CourseWord[]; onFinish: (score: number) => number; lessonId?: string }) {
   const text = useText();
   const { progress, grantXu } = useLearning();
-  const items = quizItems(words);
+  const items = quizItems(words, lessonId);
   rememberQuizWords(words);
   const [cursor, setCursor] = useState(0);
   const [combo, setCombo] = useState(0);
@@ -475,7 +527,7 @@ export function IntroQuiz({ words, onFinish }: { words: CourseWord[]; onFinish: 
     const score = Math.round((correctCount / items.length) * 100);
     return (
       <div>
-        <ScreenHeader title={text("Bài kiểm tra")} back="/bai/hoc/?id=l1-00" />
+        <ScreenHeader title={text("Bài kiểm tra")} back={`/bai/hoc/?id=${lessonId}`} />
         <div className="px-4 pt-4 text-center">
           <p className="text-5xl font-extrabold text-cinnabar">{score}</p>
           <p className="mt-1 font-extrabold">{text("Nhận {n} xu", { n: gained })}</p>
@@ -490,7 +542,7 @@ export function IntroQuiz({ words, onFinish }: { words: CourseWord[]; onFinish: 
               ))}
             </ul>
           )}
-          <Link href="/bai/hoc/?id=l1-00" className="mt-4 inline-flex h-12 items-center rounded-full bg-cinnabar px-5 font-extrabold text-white">{text("Về bài học")}</Link>
+          <Link href={`/bai/hoc/?id=${lessonId}`} className="mt-4 inline-flex h-12 items-center rounded-full bg-cinnabar px-5 font-extrabold text-white">{text("Về bài học")}</Link>
         </div>
       </div>
     );
@@ -505,7 +557,7 @@ export function IntroQuiz({ words, onFinish }: { words: CourseWord[]; onFinish: 
 
   return (
     <div className="min-h-dvh bg-[#fff6ea] pb-36">
-      <ScreenHeader title={text("Bài kiểm tra")} back="/bai/hoc/?id=l1-00" />
+      <ScreenHeader title={text("Bài kiểm tra")} back={`/bai/hoc/?id=${lessonId}`} />
       <div className="px-4">
         <p className="text-sm font-bold text-soft">{text("Câu {n}/{total}", { n: cursor + 1, total: items.length })}</p>
         {item.kind === "pairs" ? <PairQuestion key={item.id} item={item} locked={solved} onMismatch={() => playCue("soft", progress.muted)} onDone={(mistakes) => complete(mistakes, mistakes ? review : undefined)} /> : null}

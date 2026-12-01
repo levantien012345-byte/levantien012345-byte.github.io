@@ -1,0 +1,30 @@
+{
+  "我": [
+    { "hanzi": "我叫小兰。", "pinyin": "Wǒ jiào Xiǎo Lán.", "vi": "Tôi tên là Tiểu Lan.", "th": "ฉันชื่อเสี่ยวหลาน" },
+    { "hanzi": "我是学生。", "pinyin": "Wǒ shì xuésheng.", "vi": "Tôi là học sinh.", "th": "ฉันเป็นนักเรียน" }
+  ],
+  "你": [
+    { "hanzi": "你叫什么名字？", "pinyin": "Nǐ jiào shénme míngzi?", "vi": "Bạn tên là gì?", "th": "คุณชื่ออะไร" },
+    { "hanzi": "你是学生吗？", "pinyin": "Nǐ shì xuésheng ma?", "vi": "Bạn là học sinh phải không?", "th": "คุณเป็นนักเรียนไหม" }
+  ],
+  "他": [
+    { "hanzi": "他叫安。", "pinyin": "Tā jiào Ān.", "vi": "Anh ấy tên là An.", "th": "เขาชื่ออัน" },
+    { "hanzi": "他是学生。", "pinyin": "Tā shì xuésheng.", "vi": "Anh ấy là học sinh.", "th": "เขาเป็นนักเรียน" }
+  ],
+  "她": [
+    { "hanzi": "她叫明。", "pinyin": "Tā jiào Míng.", "vi": "Cô ấy tên là Minh.", "th": "เธอชื่อหมิง" },
+    { "hanzi": "她是学生。", "pinyin": "Tā shì xuésheng.", "vi": "Cô ấy là học sinh.", "th": "เธอเป็นนักเรียน" }
+  ],
+  "叫": [
+    { "hanzi": "我叫小兰。", "pinyin": "Wǒ jiào Xiǎo Lán.", "vi": "Tôi tên là Tiểu Lan.", "th": "ฉันชื่อเสี่ยวหลาน" },
+    { "hanzi": "你叫安吗？", "pinyin": "Nǐ jiào Ān ma?", "vi": "Bạn tên là An phải không?", "th": "คุณชื่ออันไหม" }
+  ],
+  "名字": [
+    { "hanzi": "我的名字是兰。", "pinyin": "Wǒ de míngzi shì Lán.", "vi": "Tên tôi là Lan.", "th": "ชื่อของฉันคือหลาน" },
+    { "hanzi": "你的名字是安。", "pinyin": "Nǐ de míngzi shì Ān.", "vi": "Tên của bạn là An.", "th": "ชื่อของคุณคืออัน" }
+  ],
+  "是": [
+    { "hanzi": "我是学生。", "pinyin": "Wǒ shì xuésheng.", "vi": "Tôi là học sinh.", "th": "ฉันเป็นนักเรียน" },
+    { "hanzi": "他是安。", "pinyin": "Tā shì Ān.", "vi": "Anh ấy là An.", "th": "เขาคืออัน" }
+  ]
+}
