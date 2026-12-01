@@ -58,8 +58,9 @@ const RATES = [0.75, 1, 1.25];
 
 // Bài khóa art for every lesson: public/bai-khoa/<lessonId>/line-01.webp … line-08.webp
 // (looping animated WebP, 480px, 12fps) and line-01-still.webp … (first frame).
-// Idle shows the still. Play-all and a line speaker swap in line-NN.webp?r=<token>
-// so the animation restarts at frame 1. l1-00 keeps its files at public/bai-khoa/.
+// On enter, fetch every file into a blob URL and decode it. Idle shows the still.
+// Playback remounts <img src={blob}> so the loop restarts at frame 1 without a
+// cache-busting query. l1-00 keeps its files at public/bai-khoa/.
 function clipDir(lessonId: string) {
   return lessonId === "l1-00" ? "/bai-khoa" : `/bai-khoa/${lessonId}`;
 }
@@ -72,8 +73,23 @@ function clipStill(lessonId: string, index: number) {
   return `${clipFile(lessonId, index)}-still.webp`;
 }
 
-function clipMotion(lessonId: string, index: number, run: number) {
-  return `${clipFile(lessonId, index)}.webp?r=${run}`;
+function clipMotion(lessonId: string, index: number) {
+  return `${clipFile(lessonId, index)}.webp`;
+}
+
+type CachedClip = { still: string; motion: string };
+
+async function cacheClip(url: string, keep: HTMLImageElement[]) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(url);
+  const blob = await response.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const image = new Image();
+  image.src = objectUrl;
+  keep.push(image);
+  if (image.decode) await image.decode().catch(() => undefined);
+  else await new Promise<void>((resolve) => { image.onload = () => resolve(); image.onerror = () => resolve(); });
+  return objectUrl;
 }
 
 function toneOf(hanzi: string) {
@@ -109,7 +125,11 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
   const [talking, setTalking] = useState<Speaker | null>(null);
   const stop = useRef<(() => void) | null>(null);
   const [clipRun, setClipRun] = useState<number | null>(null);
+  const [waiting, setWaiting] = useState(false);
+  const [clipTick, setClipTick] = useState(0);
   const clipToken = useRef(0);
+  const clipsRef = useRef<CachedClip[]>([]);
+  const waitRef = useRef({ timer: 0, poll: 0 });
   const stickyRef = useRef<HTMLDivElement>(null);
   const token = useRef(0);
   const pausedRef = useRef(true);
@@ -120,15 +140,19 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
   const line = script[index];
   const mine = role != null && line.speaker === role && !paused;
 
-  function playClip() {
-    clipToken.current += 1;
-    setClipRun(clipToken.current);
+  function cancelWait() {
+    window.clearTimeout(waitRef.current.timer);
+    window.clearInterval(waitRef.current.poll);
+    waitRef.current.timer = 0;
+    waitRef.current.poll = 0;
   }
 
   function stopAudio() {
+    cancelWait();
     stop.current?.();
     stop.current = null;
     stopSpeaking();
+    setWaiting(false);
     setClipRun(null);
     setTalking(null);
     setHighlight(0);
@@ -137,6 +161,7 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
   function playLine(next: number, advance: boolean) {
     const run = ++token.current;
     const spoken = script[next];
+    cancelWait();
     if (!spoken) {
       stopAudio();
       onDone();
@@ -151,43 +176,89 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
     stop.current = null;
     stopSpeaking();
     if (roleRef.current && spoken.speaker === roleRef.current && advance) {
+      setWaiting(false);
       setClipRun(null);
       setTalking(null);
       return;
     }
     if (pausedRef.current && advance) {
+      setWaiting(false);
       setClipRun(null);
       setTalking(null);
       return;
     }
-    setTalking(spoken.speaker);
-    playClip();
-    stop.current = speakLine(spoken.hanzi, {
-      muted: mutedRef.current,
-      notice: !advance,
-      rate: rateRef.current,
-      onReveal: setHighlight,
-      onEnd: () => {
-        if (token.current !== run) return;
-        setClipRun(null);
-        setHighlight(0);
-        setTalking(null);
-        if (!advance || pausedRef.current || next + 1 >= script.length) return;
-        window.setTimeout(() => {
-          if (token.current === run && !pausedRef.current) playLine(next + 1, true);
-        }, 700);
-      },
-    });
+    let started = false;
+    const start = () => {
+      if (started || token.current !== run) return;
+      started = true;
+      cancelWait();
+      setWaiting(false);
+      clipToken.current += 1;
+      setClipRun(clipToken.current);
+      setTalking(spoken.speaker);
+      stop.current = speakLine(spoken.hanzi, {
+        muted: mutedRef.current,
+        notice: !advance,
+        rate: rateRef.current,
+        onReveal: setHighlight,
+        onEnd: () => {
+          if (token.current !== run) return;
+          setClipRun(null);
+          setHighlight(0);
+          setTalking(null);
+          if (!advance || pausedRef.current || next + 1 >= script.length) return;
+          window.setTimeout(() => {
+            if (token.current === run && !pausedRef.current) playLine(next + 1, true);
+          }, 700);
+        },
+      });
+    };
+    if (clipsRef.current[next]?.motion) {
+      start();
+      return;
+    }
+    setWaiting(true);
+    setClipRun(null);
+    setTalking(null);
+    waitRef.current.poll = window.setInterval(() => {
+      if (clipsRef.current[next]?.motion) start();
+    }, 40);
+    waitRef.current.timer = window.setTimeout(start, 3000);
   }
 
   function playAt(next: number) {
     playLine(next, true);
   }
 
-  useEffect(() => () => {
-    stop.current?.();
-    stopSpeaking();
-  }, []);
+  useEffect(() => {
+    let dead = false;
+    const keep: HTMLImageElement[] = [];
+    const created: string[] = [];
+    clipsRef.current = [];
+    for (let item = 0; item < script.length; item += 1) {
+      const at = item;
+      void Promise.all([
+        cacheClip(clipStill(lessonId, at), keep),
+        cacheClip(clipMotion(lessonId, at), keep),
+      ]).then(([still, motion]) => {
+        if (dead) {
+          URL.revokeObjectURL(still);
+          URL.revokeObjectURL(motion);
+          return;
+        }
+        created.push(still, motion);
+        clipsRef.current[at] = { still, motion };
+        setClipTick((value) => value + 1);
+      }).catch(() => undefined);
+    }
+    return () => {
+      dead = true;
+      cancelWait();
+      created.forEach((url) => URL.revokeObjectURL(url));
+      stop.current?.();
+      stopSpeaking();
+    };
+  }, [lessonId, script.length]);
 
   useEffect(() => {
     if (paused && talking == null) return;
@@ -266,7 +337,7 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
         }}>{role == null ? text("Đóng vai") : speakerLabel(role)}</button>
         <SoundToggle />
       </div>
-      <Scene lessonId={lessonId} index={index} run={clipRun} />
+      <Scene still={clipsRef.current[index]?.still ?? clipStill(lessonId, index)} motion={clipsRef.current[index]?.motion ?? clipMotion(lessonId, index)} run={clipRun} waiting={waiting} tick={clipTick} />
       </div>
       <div className="space-y-2 px-4 pt-3">
         {script.map((item, itemIndex) => {
@@ -324,11 +395,13 @@ function LineHanzi({ text: value, active }: { text: string; active: number }) {
   );
 }
 
-function Scene({ lessonId, index, run }: { lessonId: string; index: number; run: number | null }) {
-  const src = run == null ? clipStill(lessonId, index) : clipMotion(lessonId, index, run);
+function Scene({ still, motion, run, waiting }: { still: string; motion: string; run: number | null; waiting: boolean; tick: number }) {
+  const text = useText();
+  const src = run == null ? still : motion;
   return (
     <div className="relative mx-4 mt-2 aspect-video overflow-hidden rounded-3xl bg-[#d7f3e8]">
-      <img key={src} src={src} alt="" className="h-full w-full object-cover" />
+      <img key={run == null ? `still-${src}` : `run-${run}`} src={src} alt="" className="h-full w-full object-cover" />
+      {waiting ? <p className="absolute inset-0 grid place-items-center bg-ink/35 text-sm font-extrabold text-white">{text("Đang tải hình…")}</p> : null}
     </div>
   );
 }

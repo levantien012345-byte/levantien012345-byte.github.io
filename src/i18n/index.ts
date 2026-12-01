@@ -323,6 +323,7 @@ const th: Record<string, string> = {
   "Chưa viết": "ยังไม่เขียน",
   "Xem nét chạy, rồi tô lại.": "ดูเส้นวิ่ง แล้วลากตาม",
   "Đang tải nét chữ...": "กำลังโหลดเส้นตัวอักษร...",
+  "Đang tải hình…": "กำลังโหลดรูป…",
   "Chưa tải được nét chữ này.": "ยังโหลดเส้นตัวนี้ไม่ได้",
   "Trong từ {sample} · {meaning}": "ในคำ {sample} · {meaning}",
   "Chữ {char} nằm trong bài khóa.": "ตัว {char} อยู่ในบทอ่าน",
