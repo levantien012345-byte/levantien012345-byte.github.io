@@ -65,6 +65,45 @@ export function soundsMuted(muted = false) {
   return audioMuted || muted;
 }
 
+const SILENT_WAV = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+let sharedAudio: HTMLAudioElement | null = null;
+
+function lessonAudio() {
+  if (typeof window === "undefined") return null;
+  if (!sharedAudio) {
+    sharedAudio = document.createElement("audio");
+    sharedAudio.setAttribute("playsinline", "true");
+    sharedAudio.setAttribute("webkit-playsinline", "true");
+    sharedAudio.preload = "auto";
+  }
+  return sharedAudio;
+}
+
+/**
+ * Call from the tap that enters the lesson. One AudioContext, one audio element,
+ * and one speechSynthesis warm-up stay unlocked for every later card.
+ */
+export function unlockLessonAudio() {
+  primeAudio();
+  const audio = lessonAudio();
+  if (audio) {
+    audio.src = SILENT_WAV;
+    const pending = audio.play();
+    if (pending) pending.catch(() => undefined);
+  }
+  if (!speakSupported()) return;
+  try {
+    if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+    const warm = new SpeechSynthesisUtterance(" ");
+    warm.lang = "zh-CN";
+    warm.volume = 0;
+    warm.rate = 2;
+    window.speechSynthesis.speak(warm);
+  } catch {
+    // The audio element play() above is the unlock if speech is refused.
+  }
+}
+
 /** Must be called from a tap. iOS Safari drops speech that waits on a promise. */
 export function speakChinese(text: string, muted = false, rate = 0.86) {
   if (audioMuted) {
@@ -85,39 +124,34 @@ export function speakChinese(text: string, muted = false, rate = 0.86) {
 
 export function stopSpeaking() {
   if (speakSupported()) window.speechSynthesis.cancel();
+  sharedAudio?.pause();
 }
 
 /**
- * Play the model line. Calls onEnd when it finishes, or onBlocked when the browser
- * refuses autoplay (iPhone Safari does this until the first tap). A muted call ends
- * immediately without speaking.
+ * Play the model line on the unlocked speech engine. A new utterance is required
+ * because the text changes; the synthesis object and the shared audio element stay
+ * the ones unlocked on the way into the lesson. onBlocked only when speak/play is
+ * actually refused. A muted call ends immediately without speaking.
  */
 export function playModel(
   text: string,
   options: { muted?: boolean; rate?: number; onEnd?: () => void; onBlocked?: () => void } = {},
 ) {
   let settled = false;
-  let started = false;
   let spokenAt = 0;
-  let watch = 0;
   let cap = 0;
   let arm = 0;
   const finish = (kind: "end" | "blocked") => {
     if (settled) return;
     settled = true;
-    window.clearTimeout(watch);
     window.clearTimeout(cap);
     window.clearTimeout(arm);
     if (kind === "end") options.onEnd?.();
-    else {
-      stopSpeaking();
-      options.onBlocked?.();
-    }
+    else options.onBlocked?.();
   };
   const cancel = () => {
     if (settled) return;
     settled = true;
-    window.clearTimeout(watch);
     window.clearTimeout(cap);
     window.clearTimeout(arm);
     stopSpeaking();
@@ -131,48 +165,36 @@ export function playModel(
     return cancel;
   }
   const rate = options.rate || 0.86;
+  const han = [...text].filter((char) => /[\u3400-\u9fff]/.test(char)).length || 1;
+  const per = Math.max(170, Math.round(320 / rate));
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = "zh-CN";
   utterance.rate = rate;
   const voice = pickChineseVoice();
   if (voice) utterance.voice = voice;
-  utterance.onstart = () => {
-    started = true;
-  };
   utterance.onend = () => {
-    // A play that ends before a syllable could have been heard was blocked, not spoken.
-    if (performance.now() - spokenAt < 280) finish("blocked");
-    else finish("end");
+    if (settled) return;
+    if (performance.now() - spokenAt < 250) return;
+    finish("end");
   };
   utterance.onerror = (event) => {
     if (settled) return;
     const error = event.error;
-    if (started && (error === "interrupted" || error === "canceled")) finish("end");
-    else finish("blocked");
+    if (error === "not-allowed" || error === "synthesis-unavailable" || error === "audio-busy") finish("blocked");
+    else if (error === "interrupted" || error === "canceled") return;
   };
-  const han = [...text].filter((char) => /[\u3400-\u9fff]/.test(char)).length || 1;
-  const per = Math.max(170, Math.round(320 / rate));
   arm = window.setTimeout(() => {
     if (settled) return;
     try {
       spokenAt = performance.now();
       if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+      window.speechSynthesis.cancel();
       window.speechSynthesis.speak(utterance);
     } catch {
       finish("blocked");
-      return;
     }
-    watch = window.setTimeout(() => {
-      if (settled || started) return;
-      const synth = window.speechSynthesis;
-      if (synth.speaking || synth.pending) return;
-      finish("blocked");
-    }, 800);
-  }, 40);
-  cap = window.setTimeout(() => {
-    if (settled) return;
-    finish(started ? "end" : "blocked");
-  }, per * han + 1400);
+  }, 0);
+  cap = window.setTimeout(() => finish("end"), per * han + 500);
   return cancel;
 }
 

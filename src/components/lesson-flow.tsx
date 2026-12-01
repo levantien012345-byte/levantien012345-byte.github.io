@@ -6,7 +6,7 @@ import { Mic, Pause, PenLine, Play, Star, Turtle, Volume2, VolumeX, X } from "lu
 import { useLesson, type CourseLine, type CourseWord, type RecycleTag } from "@/lib/level-store";
 import { useQueryParam } from "@/lib/query";
 import { useText } from "@/i18n/locale";
-import { listenChinese, playCue, playModel, primeAudio, speakChinese, startRecording, stopSpeaking } from "@/lib/speech";
+import { listenChinese, playCue, playModel, primeAudio, speakChinese, startRecording, stopSpeaking, unlockLessonAudio } from "@/lib/speech";
 import { createPronunciationScorer, mockAssessment, mockPercentile, mockWrongIndexes, resultFromAssessment, type CharMark } from "@/lib/pronunciation";
 import { scoreReading } from "@/lib/pinyin-score";
 import { scheduleReview, toggleStar, useStars, type MemoryCard } from "@/lib/memory";
@@ -358,6 +358,7 @@ export function LessonFlow() {
   }
 
   function next() {
+    if (intro) unlockLessonAudio();
     setSheet(null);
     setPicked(null);
     setMatched([]);
@@ -378,6 +379,7 @@ export function LessonFlow() {
   }
 
   function advanceReview() {
+    if (intro) unlockLessonAudio();
     setMarks(null);
     if (reviewCursor + 1 < reviewItems.length) {
       setReviewCursor((value) => value + 1);
@@ -534,6 +536,7 @@ export function LessonFlow() {
   }
 
   function skipReading() {
+    if (intro) unlockLessonAudio();
     if (practicing && practiceItem) {
       finishPractice(false);
       return;

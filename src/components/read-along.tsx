@@ -10,7 +10,7 @@ import { segmentIntro } from "@/lib/intro-lexicon";
 import { setIntroReturn } from "@/lib/intro-session";
 import { addPractice, removePractice } from "@/lib/intro-practice";
 import { useQueryParam } from "@/lib/query";
-import { listenChinese, playCue, primeAudio, speakChinese, startRecording, stopSpeaking } from "@/lib/speech";
+import { listenChinese, playCue, primeAudio, speakChinese, startRecording, stopSpeaking, unlockLessonAudio } from "@/lib/speech";
 import type { Gloss } from "@/i18n";
 import { useText } from "@/i18n/locale";
 import { ModelButtons, openWordPopup, PointHint, SoundToggle, usePointHint } from "./lesson-flow";
@@ -299,6 +299,7 @@ function IntroSentenceDeck({ sentences, lessonId }: { sentences: CourseLine[]; l
   }
 
   function next() {
+    unlockLessonAudio();
     if (cursor + 1 >= sentences.length) {
       window.location.assign(`/bai/hoc/?id=${lessonId}`);
       return;
@@ -307,6 +308,7 @@ function IntroSentenceDeck({ sentences, lessonId }: { sentences: CourseLine[]; l
   }
 
   function skipCard() {
+    unlockLessonAudio();
     const deckItem = { id: `deck:${line.id}`, hanzi: line.hanzi, pinyin: line.pinyin, vi: line.meaning.vi };
     if (addPractice(deckItem)) pointHint.flash();
     next();
