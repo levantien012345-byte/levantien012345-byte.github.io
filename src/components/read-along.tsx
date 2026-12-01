@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { Mic, Turtle, Volume2 } from "lucide-react";
 import { useLesson, type CourseWord, type CourseLine } from "@/lib/level-store";
 import { PASS_SCORE } from "@/lib/economy";
 import { createPronunciationScorer, mockAssessment, mockPercentile, mockWrongIndexes, resultFromAssessment, type CharMark } from "@/lib/pronunciation";
@@ -14,7 +13,7 @@ import { useQueryParam } from "@/lib/query";
 import { listenChinese, playCue, primeAudio, speakChinese, startRecording, stopSpeaking } from "@/lib/speech";
 import type { Gloss } from "@/i18n";
 import { useText } from "@/i18n/locale";
-import { openWordPopup, PointHint, SoundToggle, usePointHint } from "./lesson-flow";
+import { ModelButtons, openWordPopup, PointHint, SoundToggle, usePointHint } from "./lesson-flow";
 import { EmptyState, ScreenHeader, useLearning } from "./providers";
 
 type Item = { kind: "word" | "sentence"; id: string; hanzi: string; pinyin: string; meaning: Gloss | string; pos?: string; image?: string };
@@ -341,11 +340,7 @@ function IntroSentenceDeck({ sentences }: { sentences: CourseLine[] }) {
               {read.score >= 90 && read.percentile != null ? <p className="mt-1 text-sm font-bold text-soft">{text("Bạn phát âm chuẩn hơn {n}% người chơi khác", { n: read.percentile })}</p> : null}
             </div>
           ) : null}
-          <div className="mt-4 flex items-center justify-center gap-3">
-            <button type="button" aria-label={text("Nghe")} className="grid h-14 w-14 place-items-center rounded-full bg-white shadow-sm" onClick={() => speakChinese(line.hanzi, progress.muted, 0.86)}><Volume2 className="h-7 w-7" /></button>
-            {slow ? <button type="button" aria-label={text("Nghe chậm")} className="grid h-12 w-12 place-items-center rounded-full bg-[#f5a623] text-white shadow-sm" onClick={() => speakChinese(line.hanzi, progress.muted, 0.6)}><Turtle className="h-6 w-6" /></button> : null}
-            <button type="button" aria-label={text("Mic")} disabled={listening} className={`grid h-14 w-14 place-items-center rounded-full text-white shadow-sm ${listening ? "animate-pulse bg-cinnabar" : "bg-jade"}`} onClick={() => void grade()}><Mic className="h-7 w-7" /></button>
-          </div>
+          <ModelButtons line={line.hanzi} listening={listening} onMic={() => void grade()} slow={slow} />
           <button type="button" className="mt-4 h-11 w-full rounded-full bg-white font-extrabold text-ink" onClick={skipCard}>{text("Bỏ qua")}</button>
         </div>
         <button type="button" disabled={!unlocked} className={`mt-4 h-12 w-full rounded-full bg-cinnabar font-extrabold text-white ${unlocked ? "" : "opacity-40"}`} onClick={next}>{text("Tiếp tục")}</button>

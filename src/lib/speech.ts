@@ -88,6 +88,95 @@ export function stopSpeaking() {
 }
 
 /**
+ * Play the model line. Calls onEnd when it finishes, or onBlocked when the browser
+ * refuses autoplay (iPhone Safari does this until the first tap). A muted call ends
+ * immediately without speaking.
+ */
+export function playModel(
+  text: string,
+  options: { muted?: boolean; rate?: number; onEnd?: () => void; onBlocked?: () => void } = {},
+) {
+  let settled = false;
+  let started = false;
+  let spokenAt = 0;
+  let watch = 0;
+  let cap = 0;
+  let arm = 0;
+  const finish = (kind: "end" | "blocked") => {
+    if (settled) return;
+    settled = true;
+    window.clearTimeout(watch);
+    window.clearTimeout(cap);
+    window.clearTimeout(arm);
+    if (kind === "end") options.onEnd?.();
+    else {
+      stopSpeaking();
+      options.onBlocked?.();
+    }
+  };
+  const cancel = () => {
+    if (settled) return;
+    settled = true;
+    window.clearTimeout(watch);
+    window.clearTimeout(cap);
+    window.clearTimeout(arm);
+    stopSpeaking();
+  };
+  if (audioMuted || options.muted || !text.trim()) {
+    finish("end");
+    return cancel;
+  }
+  if (!speakSupported()) {
+    finish("blocked");
+    return cancel;
+  }
+  const rate = options.rate || 0.86;
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "zh-CN";
+  utterance.rate = rate;
+  const voice = pickChineseVoice();
+  if (voice) utterance.voice = voice;
+  utterance.onstart = () => {
+    started = true;
+  };
+  utterance.onend = () => {
+    // A play that ends before a syllable could have been heard was blocked, not spoken.
+    if (performance.now() - spokenAt < 280) finish("blocked");
+    else finish("end");
+  };
+  utterance.onerror = (event) => {
+    if (settled) return;
+    const error = event.error;
+    if (started && (error === "interrupted" || error === "canceled")) finish("end");
+    else finish("blocked");
+  };
+  const han = [...text].filter((char) => /[\u3400-\u9fff]/.test(char)).length || 1;
+  const per = Math.max(170, Math.round(320 / rate));
+  arm = window.setTimeout(() => {
+    if (settled) return;
+    try {
+      spokenAt = performance.now();
+      if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+      window.speechSynthesis.speak(utterance);
+    } catch {
+      finish("blocked");
+      return;
+    }
+    watch = window.setTimeout(() => {
+      if (settled || started) return;
+      const synth = window.speechSynthesis;
+      if (synth.speaking || synth.pending) return;
+      finish("blocked");
+    }, 800);
+  }, 40);
+  cap = window.setTimeout(() => {
+    if (settled) return;
+    finish(started ? "end" : "blocked");
+  }, per * han + 1400);
+  return cancel;
+}
+
+/**
  * Speak one line and reveal hanzi one at a time.
  * Nothing is revealed at the start. iOS Safari often emits a single boundary at the
  * end of the utterance, so that event is ignored and a clock drives the reveal instead.

@@ -6,7 +6,7 @@ import { Mic, Pause, PenLine, Play, Star, Turtle, Volume2, VolumeX, X } from "lu
 import { useLesson, type CourseLine, type CourseWord, type RecycleTag } from "@/lib/level-store";
 import { useQueryParam } from "@/lib/query";
 import { useText } from "@/i18n/locale";
-import { listenChinese, playCue, primeAudio, speakChinese, startRecording, stopSpeaking } from "@/lib/speech";
+import { listenChinese, playCue, playModel, primeAudio, speakChinese, startRecording, stopSpeaking } from "@/lib/speech";
 import { createPronunciationScorer, mockAssessment, mockPercentile, mockWrongIndexes, resultFromAssessment, type CharMark } from "@/lib/pronunciation";
 import { scoreReading } from "@/lib/pinyin-score";
 import { scheduleReview, toggleStar, useStars, type MemoryCard } from "@/lib/memory";
@@ -552,10 +552,7 @@ export function LessonFlow() {
             <p className="hanzi text-5xl">{paint(practiceItem.hanzi, practiceScore != null ? marks : null)}</p>
             <p className="mt-2 font-bold text-jade">{practiceItem.pinyin}</p>
             <p className="mt-1 text-soft">{practiceItem.vi}</p>
-            <div className="mt-4 flex justify-center gap-3">
-              <IconButton label={text("Nghe")} tone="h-14 w-14 bg-white" onClick={() => speakChinese(practiceItem.hanzi, progress.muted, 0.86)}><Volume2 className="h-7 w-7" /></IconButton>
-              <IconButton label={text("Mic")} tone={`h-14 w-14 text-white ${listening ? "animate-pulse bg-cinnabar" : "bg-jade"}`} disabled={listening} onClick={() => void gradeSpeak()}><Mic className="h-7 w-7" /></IconButton>
-            </div>
+            <ModelButtons line={practiceItem.hanzi} listening={listening} onMic={() => void gradeSpeak()} />
             {listening ? <p className="mt-3 text-base font-extrabold text-cinnabar">{text("Đang nghe...")}</p> : null}
             {practiceNote ? <p className="mt-3 text-sm font-bold text-cinnabar">{text(practiceNote)}</p> : null}
             {practiceScore != null ? <SpeakResult feedback={{ score: practiceScore, line: praise(practiceScore), bonus: false, percentile: practicePercentile, burst: practiceTries }} /> : null}
@@ -650,6 +647,89 @@ function SpeakResult({ feedback }: { feedback: SpeakFeedback }) {
   );
 }
 
+export function useModelAudio(line: string | null) {
+  const { progress } = useLearning();
+  const [ready, setReady] = useState(line == null);
+  const [hint, setHint] = useState(false);
+  const cancelRef = useRef<(() => void) | null>(null);
+  const mutedRef = useRef(progress.muted);
+  mutedRef.current = progress.muted;
+
+  useEffect(() => {
+    cancelRef.current?.();
+    cancelRef.current = null;
+    if (!line) {
+      setReady(true);
+      setHint(false);
+      return;
+    }
+    if (mutedRef.current) {
+      setReady(true);
+      setHint(false);
+      return;
+    }
+    setReady(false);
+    setHint(false);
+    cancelRef.current = playModel(line, {
+      onEnd: () => {
+        setReady(true);
+        setHint(false);
+      },
+      onBlocked: () => {
+        setReady(false);
+        setHint(true);
+      },
+    });
+    return () => {
+      cancelRef.current?.();
+      cancelRef.current = null;
+    };
+  }, [line]);
+
+  function replay(rate = 0.86) {
+    cancelRef.current?.();
+    cancelRef.current = null;
+    if (!line) return;
+    if (mutedRef.current) {
+      speakChinese(line, true, rate);
+      setReady(true);
+      setHint(false);
+      return;
+    }
+    setReady(false);
+    setHint(false);
+    cancelRef.current = playModel(line, {
+      rate,
+      onEnd: () => {
+        setReady(true);
+        setHint(false);
+      },
+      onBlocked: () => {
+        setReady(false);
+        setHint(true);
+      },
+    });
+  }
+
+  return { ready, hint, replay };
+}
+
+export function ModelButtons({ line, listening, onMic, slow, extra }: { line: string; listening: boolean; onMic: () => void; slow?: boolean; extra?: ReactNode }) {
+  const text = useText();
+  const audio = useModelAudio(line);
+  return (
+    <>
+      <div className="mt-4 flex items-center justify-center gap-3">
+        <IconButton label={text("Nghe")} tone="h-14 w-14 bg-white" onClick={() => audio.replay(0.86)}><Volume2 className="h-7 w-7" /></IconButton>
+        {slow ? <IconButton label={text("Nghe chậm")} tone="h-12 w-12 bg-[#f5a623] text-white" onClick={() => audio.replay(0.6)}><Turtle className="h-6 w-6" /></IconButton> : null}
+        <IconButton label={text("Mic")} tone={`h-14 w-14 text-white ${!audio.ready ? "bg-jade opacity-40" : listening ? "animate-pulse bg-cinnabar" : "bg-jade"}`} disabled={!audio.ready || listening} onClick={onMic}><Mic className="h-7 w-7" /></IconButton>
+        {extra}
+      </div>
+      {audio.hint ? <button type="button" className="mt-3 h-11 w-full rounded-full bg-[#fff1e4] font-extrabold text-ink" onClick={() => audio.replay()}>{text("Chạm để nghe")}</button> : null}
+    </>
+  );
+}
+
 function WordCard({ word, showPinyin, showMeaning, marks, note, thinWrite, hideSlow, feedback, listening, onSpeak, onMic, onSkip }: { word: CourseWord; showPinyin: boolean; showMeaning: boolean; marks: CharMark[] | null; note: string; thinWrite: boolean; hideSlow: boolean; feedback: SpeakFeedback | null; listening: boolean; onSpeak: (rate?: number) => void; onMic: () => void; onSkip?: () => void }) {
   const text = useText();
   const code = word.hanzi.codePointAt(0)?.toString(16) ?? "";
@@ -662,22 +742,16 @@ function WordCard({ word, showPinyin, showMeaning, marks, note, thinWrite, hideS
       {hideSlow ? <button type="button" data-dict-word={word.hanzi} className="hanzi mt-1 text-5xl" {...holdOpen(() => { const entry = lookupIntro(word.hanzi); if (entry) openWordPopup(entry); })}>{paint(word.hanzi, marks)}</button> : <p className="hanzi mt-1 text-5xl">{paint(word.hanzi, marks)}</p>}
       {showPinyin ? <p className="mt-2 font-bold text-jade">{word.pinyin}</p> : null}
       {showMeaning ? <p className="mt-1 text-soft">{text(word.meaning)}</p> : null}
-      <div className="mt-4 flex justify-center gap-3">
-        {hideSlow ? (
-          <>
-            <IconButton label={text("Nghe")} tone="h-14 w-14 bg-white" onClick={() => onSpeak(0.86)}><Volume2 className="h-7 w-7" /></IconButton>
-            <IconButton label={text("Mic")} tone={`h-14 w-14 text-white ${listening ? "animate-pulse bg-cinnabar" : "bg-jade"}`} disabled={listening} onClick={onMic}><Mic className="h-7 w-7" /></IconButton>
-            <Link href={writeHref} aria-label={text("Viết")} className="grid h-14 w-14 place-items-center rounded-full bg-white shadow-sm" onClick={() => { if (thinWrite) flushIntroScroll(); }}><PenLine className="h-7 w-7" /></Link>
-          </>
-        ) : (
-          <>
-            <button type="button" className="rounded-full bg-white px-3 py-2 text-sm font-extrabold" onClick={() => onSpeak(0.86)}>{text("Nghe")}</button>
-            <button type="button" className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-2 text-sm font-extrabold" onClick={() => onSpeak(0.55)} aria-label={text("Nghe chậm")}><Turtle className="h-4 w-4" />{text("Rùa")}</button>
-            <button type="button" className="rounded-full bg-jade px-3 py-2 text-sm font-extrabold text-white" onClick={onMic}>{text("Mic")}</button>
-            <Link href={writeHref} className="rounded-full bg-white px-3 py-2 text-sm font-extrabold">{text("Viết")}</Link>
-          </>
-        )}
-      </div>
+      {hideSlow ? (
+        <ModelButtons line={word.hanzi} listening={listening} onMic={onMic} extra={<Link href={writeHref} aria-label={text("Viết")} className="grid h-14 w-14 place-items-center rounded-full bg-white shadow-sm" onClick={() => { if (thinWrite) flushIntroScroll(); }}><PenLine className="h-7 w-7" /></Link>} />
+      ) : (
+        <div className="mt-4 flex justify-center gap-3">
+          <button type="button" className="rounded-full bg-white px-3 py-2 text-sm font-extrabold" onClick={() => onSpeak(0.86)}>{text("Nghe")}</button>
+          <button type="button" className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-2 text-sm font-extrabold" onClick={() => onSpeak(0.55)} aria-label={text("Nghe chậm")}><Turtle className="h-4 w-4" />{text("Rùa")}</button>
+          <button type="button" className="rounded-full bg-jade px-3 py-2 text-sm font-extrabold text-white" onClick={onMic}>{text("Mic")}</button>
+          <Link href={writeHref} className="rounded-full bg-white px-3 py-2 text-sm font-extrabold">{text("Viết")}</Link>
+        </div>
+      )}
       {listening ? <p className="mt-3 text-base font-extrabold text-cinnabar">{text("Đang nghe...")}</p> : null}
       {note ? <p className="mt-3 text-sm font-bold text-cinnabar">{note}</p> : null}
       {feedback ? <SpeakResult feedback={feedback} /> : null}
@@ -738,12 +812,12 @@ function ExampleCard({ word, line, showPinyin, showMeaning, hint, onHint, onSpea
       {listening ? <p className="mt-3 text-base font-extrabold text-cinnabar">{text("Đang nghe...")}</p> : null}
       {blocked ? <p className="mt-3 text-sm font-bold text-cinnabar">{text(blocked)}</p> : null}
       {gated ? (gate ? <SpeakResult feedback={gate} /> : null) : scoreMode && shownScore != null ? <p className="mt-3 text-lg font-extrabold">{text("{score} điểm", { score: shownScore })}</p> : null}
-      <div className="mt-4 flex items-center justify-center gap-3">
+      {gated ? <ModelButtons line={line.hanzi} listening={listening || busy} onMic={onMic} slow={hanCount(line.hanzi) > 5} /> : <div className="mt-4 flex items-center justify-center gap-3">
         {scoreMode ? (
           <>
             <IconButton label={text("Nghe")} tone="h-14 w-14 bg-white" onClick={() => onSpeak(0.86)}><Volume2 className="h-7 w-7" /></IconButton>
             {hanCount(line.hanzi) > 5 ? <IconButton label={text("Nghe chậm")} tone="h-12 w-12 bg-[#f5a623] text-white" onClick={() => onSpeak(0.6)}><Turtle className="h-6 w-6" /></IconButton> : null}
-            <IconButton label={text("Mic")} tone={`h-14 w-14 text-white ${listening ? "animate-pulse bg-cinnabar" : "bg-jade"}`} disabled={busy || listening} onClick={() => void (gated ? onMic() : gradeSentence())}><Mic className="h-7 w-7" /></IconButton>
+            <IconButton label={text("Mic")} tone={`h-14 w-14 text-white ${listening ? "animate-pulse bg-cinnabar" : "bg-jade"}`} disabled={busy || listening} onClick={() => void gradeSentence()}><Mic className="h-7 w-7" /></IconButton>
           </>
         ) : (
           <>
@@ -753,7 +827,7 @@ function ExampleCard({ word, line, showPinyin, showMeaning, hint, onHint, onSpea
           </>
         )}
         {scoreMode && !gated && shownScore != null ? <button type="button" className="rounded-full bg-white px-3 py-2 text-sm font-extrabold" onClick={() => void gradeSentence()}>{text("Thử lại")}</button> : null}
-      </div>
+      </div>}
       {onSkip ? <button type="button" className="mt-4 h-11 w-full rounded-full bg-white font-extrabold text-ink" onClick={onSkip}>{text("Bỏ qua")}</button> : null}
     </div>
   );

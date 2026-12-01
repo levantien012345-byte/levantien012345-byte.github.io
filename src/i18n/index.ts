@@ -176,6 +176,7 @@ const th: Record<string, string> = {
   "Cần luyện lại": "ต้องฝึกอีก",
   "Luyện lại các câu này": "ฝึกประโยคเหล่านี้",
   "Luyện lại": "ฝึกอีก",
+  "Chạm để nghe": "แตะเพื่อฟัง",
   "Đang tắt âm thanh": "ปิดเสียงอยู่",
   "Bật âm thanh": "เปิดเสียง",
   "Bảng xếp hạng": "ตารางอันดับ",
