@@ -80,10 +80,10 @@ function lessonAudio() {
 }
 
 /**
- * Call from the tap that enters the lesson. One AudioContext and one audio element
- * stay unlocked. speechSynthesis is primed inside the gesture, then the queue is
- * cleared: a volume-0 utterance left pending never ends on iPhone, so the card's
- * voice sits behind it and the screen looks like it is reading with no sound.
+ * Call from the tap that enters a card. Resumes the audio context and the
+ * speech engine only. A speak-then-cancel here leaves iPhone Safari's queue
+ * paused, so the word that auto-plays next is silent while the card still
+ * looks like it is reading.
  */
 export function unlockLessonAudio() {
   primeAudio();
@@ -96,13 +96,7 @@ export function unlockLessonAudio() {
   if (!speakSupported()) return;
   try {
     window.speechSynthesis.getVoices();
-    window.speechSynthesis.resume();
-    const warm = new SpeechSynthesisUtterance(".");
-    warm.lang = "zh-CN";
-    warm.volume = 0;
-    warm.rate = 2;
-    window.speechSynthesis.speak(warm);
-    window.speechSynthesis.cancel();
+    if (window.speechSynthesis.paused) window.speechSynthesis.resume();
   } catch {
     // The audio element play() above is the unlock if speech is refused.
   }
@@ -110,15 +104,21 @@ export function unlockLessonAudio() {
 
 let speakGeneration = 0;
 let speakTimer = 0;
+let spokenText = "";
+let spokenAt = 0;
+
+/** True when this exact line was just started from a tap, so auto-play must not say it again. */
+export function spokenJustNow(text: string) {
+  return text !== "" && spokenText === text && performance.now() - spokenAt < 4000;
+}
 
 function clearSpeechQueue() {
   window.clearTimeout(speakTimer);
   speakTimer = 0;
   if (!speakSupported()) return;
-  // pause() then cancel() is what actually drops the current iPhone utterance.
-  // cancel() alone either leaves it playing or speaks the next line twice.
-  window.speechSynthesis.pause();
-  window.speechSynthesis.cancel();
+  const synth = window.speechSynthesis;
+  if (synth.paused) synth.resume();
+  synth.cancel();
 }
 
 /** Must be called from a tap. iOS Safari drops speech that waits on a promise. */
@@ -150,42 +150,52 @@ function beginSpeech(
   hooks: { onStart?: () => void; onEnd?: () => void; onError?: (error: string) => void; prepare?: (utterance: SpeechSynthesisUtterance) => void },
 ) {
   const mine = ++speakGeneration;
+  spokenText = text;
+  spokenAt = performance.now();
   window.clearTimeout(speakTimer);
-  const run = () => {
-    if (mine !== speakGeneration || !speakSupported()) return;
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "zh-CN";
-    utterance.rate = rate;
-    const voice = pickChineseVoice();
-    if (voice) utterance.voice = voice;
-    hooks.prepare?.(utterance);
-    utterance.onstart = () => {
-      if (mine === speakGeneration) hooks.onStart?.();
-    };
-    utterance.onend = () => {
-      if (mine === speakGeneration) hooks.onEnd?.();
-    };
-    utterance.onerror = (event) => {
-      if (mine === speakGeneration) hooks.onError?.(event.error);
-    };
+  if (!speakSupported()) {
+    hooks.onError?.("synthesis-unavailable");
+    return;
+  }
+  const synth = window.speechSynthesis;
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "zh-CN";
+  utterance.rate = rate;
+  const voice = pickChineseVoice();
+  if (voice) utterance.voice = voice;
+  hooks.prepare?.(utterance);
+  utterance.onstart = () => {
+    if (mine === speakGeneration) hooks.onStart?.();
+  };
+  utterance.onend = () => {
+    if (mine === speakGeneration) hooks.onEnd?.();
+  };
+  utterance.onerror = (event) => {
+    if (mine !== speakGeneration) return;
+    if (event.error === "interrupted" || event.error === "canceled") return;
+    hooks.onError?.(event.error);
+  };
+  const go = () => {
+    if (mine !== speakGeneration) return;
     try {
-      if (window.speechSynthesis.paused) window.speechSynthesis.resume();
-      window.speechSynthesis.speak(utterance);
-      window.setTimeout(() => {
-        if (mine !== speakGeneration) return;
-        if (window.speechSynthesis.paused) window.speechSynthesis.resume();
-      }, 80);
+      if (synth.paused) synth.resume();
+      synth.speak(utterance);
+      speakTimer = window.setTimeout(() => {
+        if (mine === speakGeneration && synth.paused) synth.resume();
+      }, 50);
     } catch (error) {
       hooks.onError?.(error instanceof Error ? error.message : "failed");
     }
   };
-  const busy = speakSupported() && (window.speechSynthesis.speaking || window.speechSynthesis.pending);
-  if (busy) {
-    window.speechSynthesis.pause();
-    window.speechSynthesis.cancel();
-    speakTimer = window.setTimeout(run, 70);
+  // An idle engine speaks inside the tap. A stuck "speaking" flag is cleared
+  // and the new line is spoken once, on the next beat, so cancel() does not
+  // eat it or play it twice.
+  if (synth.speaking || synth.pending) {
+    if (synth.paused) synth.resume();
+    synth.cancel();
+    speakTimer = window.setTimeout(go, 80);
   } else {
-    run();
+    go();
   }
 }
 
@@ -227,6 +237,10 @@ export function playModel(
   const rate = options.rate || 0.86;
   const han = [...text].filter((char) => /[\u3400-\u9fff]/.test(char)).length || 1;
   const per = Math.max(170, Math.round(320 / rate));
+  if (options.defer && spokenJustNow(text)) {
+    cap = window.setTimeout(() => finish("end"), per * han + 700);
+    return cancel;
+  }
   const launch = () => {
     beginSpeech(text, rate, {
       onStart: () => {

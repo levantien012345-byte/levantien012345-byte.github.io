@@ -300,7 +300,9 @@ function IntroSentenceDeck({ sentences, lessonId }: { sentences: CourseLine[]; l
   }
 
   function next() {
-    unlockLessonAudio();
+    const upcoming = sentences[cursor + 1];
+    if (upcoming) speakChinese(upcoming.hanzi);
+    else unlockLessonAudio();
     if (cursor + 1 >= sentences.length) {
       window.location.assign(`/bai/hoc/?id=${lessonId}`);
       return;

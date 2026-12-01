@@ -8,7 +8,7 @@ import { isHan } from "@/lib/learn";
 import { loadHanziChar } from "@/lib/hanzi";
 import { useLesson, type CourseWord } from "@/lib/level-store";
 import { addPractice, removePractice } from "@/lib/intro-practice";
-import { unlockLessonAudio } from "@/lib/speech";
+import { speakChinese, unlockLessonAudio } from "@/lib/speech";
 import { isStudioLesson } from "@/lib/studio-pack";
 import { Paywall } from "./paywall";
 import { ScreenHeader, useLearning } from "./providers";
@@ -158,7 +158,9 @@ export function LessonWriteDeck({ lessonId }: { lessonId: string }) {
   }
 
   function advance() {
-    unlockLessonAudio();
+    const upcoming = chars[cursor + 1]?.char;
+    if (upcoming) speakChinese(upcoming);
+    else unlockLessonAudio();
     setCursor((value) => Math.min(value + 1, chars.length));
   }
 

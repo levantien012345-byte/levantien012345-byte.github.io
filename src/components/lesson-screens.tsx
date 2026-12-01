@@ -12,7 +12,7 @@ import { Paywall } from "./paywall";
 import { EmptyState, ScreenHeader, useLearning } from "./providers";
 import { useText } from "@/i18n/locale";
 import { Button } from "./ui/button";
-import { unlockLessonAudio } from "@/lib/speech";
+import { speakChinese, unlockLessonAudio } from "@/lib/speech";
 import { isStudioLesson } from "@/lib/studio-pack";
 import { IntroDialogue, IntroGrammar } from "./intro-stage";
 
@@ -22,6 +22,26 @@ function useGate(id: string | null) {
   if (view.status === "unready") return { lesson: null, node: <EmptyState title="Bài này chưa có nội dung" body="Chủ đề đã được duyệt. Bản này chưa viết từ vựng cho bài này." /> };
   if (view.status !== "ready") return { lesson: null, node: <EmptyState title="Không thấy bài" body="Quay lại bản đồ và chọn bài khác." /> };
   return { lesson: view.lesson, node: null };
+}
+
+function speakEntry(lesson: CourseLesson, href: string) {
+  unlockLessonAudio();
+  const url = new URL(href, "http://local");
+  const han = (value: string) => [...value].find((char) => /\p{Script=Han}/u.test(char));
+  if (url.pathname.startsWith("/viet")) {
+    const char = han(lesson.parts.flatMap((part) => part.words).map((word) => word.hanzi).join(""));
+    if (char) speakChinese(char);
+    return;
+  }
+  if (!url.pathname.startsWith("/doc")) return;
+  if (url.searchParams.get("phan") === "cau") {
+    const line = lesson.parts.flatMap((part) => part.sentences)[0]?.hanzi;
+    if (line) speakChinese(line);
+    return;
+  }
+  const index = Math.max(0, (Number(url.searchParams.get("phan")) || 1) - 1);
+  const word = lesson.parts[index]?.words[0]?.hanzi;
+  if (word) speakChinese(word);
 }
 
 function flat(lesson: CourseLesson) {
@@ -166,7 +186,7 @@ export function LessonDetail() {
                 {row.locked ? (
                   <Link href="/mua-goi/" className="card flex items-center gap-3 px-3 py-3">{inner}</Link>
                 ) : (
-                  <Link href={row.href} className="card flex items-center gap-3 px-3 py-3" onClick={() => { if (isStudioLesson(slug)) unlockLessonAudio(); }}>{inner}</Link>
+                  <Link href={row.href} className="card flex items-center gap-3 px-3 py-3" onClick={() => { if (isStudioLesson(slug)) speakEntry(lesson, row.href); }}>{inner}</Link>
                 )}
               </li>
             );
