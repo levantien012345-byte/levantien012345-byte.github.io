@@ -11,7 +11,7 @@ import { createPronunciationScorer, mockAssessment, mockPercentile, mockWrongInd
 import { scoreReading } from "@/lib/pinyin-score";
 import { scheduleReview, toggleStar, useStars, type MemoryCard } from "@/lib/memory";
 import { EmptyState, useLearning } from "./providers";
-import { lookupIntro, segmentIntro, type IntroGloss } from "@/lib/intro-lexicon";
+import { lookupGloss, lookupIntro, segmentIntro, type IntroGloss } from "@/lib/intro-lexicon";
 import { clearIntroRun, flushIntroScroll, loadIntroRun, publishIntroRun, setIntroReturn, useIntroDrill, type IntroRead } from "@/lib/intro-session";
 import { addPractice, clearPractice, loadPractice, removePractice, type PracticeItem } from "@/lib/intro-practice";
 import { isStudioLesson, studioPack } from "@/lib/studio-pack";
@@ -585,7 +585,7 @@ export function LessonFlow() {
         {practicing && practiceItem ? (
           <div className="card relative px-4 py-6 text-center">
             {practiceScore != null && practiceScore >= 90 ? <Confetti burst={practiceTries} /> : null}
-            <p className="hanzi text-5xl">{paint(practiceItem.hanzi, practiceScore != null ? marks : null)}</p>
+            <p className="hanzi text-5xl">{practiceScore != null ? paint(practiceItem.hanzi, marks) : <DictInline text={practiceItem.hanzi} />}</p>
             <p className="mt-2 font-bold text-jade">{practiceItem.pinyin}</p>
             <p className="mt-1 text-soft">{practiceItem.vi}</p>
             <ModelButtons line={practiceItem.hanzi} listening={listening} onMic={() => void gradeSpeak()} />
@@ -610,7 +610,7 @@ export function LessonFlow() {
                   {practice.map((item) => (
                     <li key={item.id} className="flex items-center gap-2 rounded-2xl bg-white px-3 py-2">
                       <div className="min-w-0 flex-1">
-                        <p className="hanzi text-2xl leading-snug">{item.hanzi}</p>
+                        <p className="hanzi text-2xl leading-snug"><DictInline text={item.hanzi} /></p>
                         <p className="text-sm font-bold text-jade">{item.pinyin}</p>
                         <p className="text-sm text-soft">{item.vi}</p>
                       </div>
@@ -707,6 +707,7 @@ export function useModelAudio(line: string | null) {
     setReady(false);
     setHint(false);
     cancelRef.current = playModel(line, {
+      defer: true,
       onEnd: () => {
         setReady(true);
         setHint(false);
@@ -775,7 +776,7 @@ function WordCard({ word, showPinyin, showMeaning, marks, note, thinWrite, hideS
       {feedback && feedback.score >= 90 ? <Confetti burst={feedback.burst} /> : null}
       {word.image ? <Twemoji code={word.image} className="mx-auto h-24 w-24" /> : null}
       <p className="mt-2 text-xs font-extrabold text-[#c98412]">{text(word.pos)}</p>
-      {hideSlow ? <button type="button" data-dict-word={word.hanzi} className="hanzi mt-1 text-5xl" {...holdOpen(() => { const entry = lookupIntro(word.hanzi); if (entry) openWordPopup(entry); })}>{paint(word.hanzi, marks)}</button> : <p className="hanzi mt-1 text-5xl">{paint(word.hanzi, marks)}</p>}
+      {hideSlow ? <button type="button" className="hanzi mt-1 text-5xl" {...(lookupGloss(word.hanzi) ? dictPress(lookupGloss(word.hanzi)!) : {})}>{paint(word.hanzi, marks)}</button> : <p className="hanzi mt-1 text-5xl">{paint(word.hanzi, marks)}</p>}
       {showPinyin ? <p className="mt-2 font-bold text-jade">{word.pinyin}</p> : null}
       {showMeaning ? <p className="mt-1 text-soft">{text(word.meaning)}</p> : null}
       {hideSlow ? (
@@ -886,7 +887,7 @@ function SentenceLine({ word, line, marks, onHint, tapWords }: { word: CourseWor
               return <span key={`${char}-${hanIndex}`} className={color}>{char}</span>;
             });
             if (!part.gloss) return <span key={index}>{chars}</span>;
-            return <button key={index} type="button" data-dict-word={part.gloss.hanzi} className="rounded px-0.5" {...holdOpen(() => openWordPopup(part.gloss!))}>{chars}</button>;
+            return <button key={index} type="button" className={dictTone(part.text, word.hanzi)} {...dictPress(part.gloss)}>{chars}</button>;
           })}
         </p>
       </>
@@ -899,7 +900,7 @@ function SentenceLine({ word, line, marks, onHint, tapWords }: { word: CourseWor
     <>
       <p className="hanzi mt-3 text-2xl leading-9">
         {segmentIntro(line.hanzi).map((part, index) => part.gloss ? (
-          <button key={`${part.text}-${index}`} type="button" data-dict-word={part.gloss.hanzi} className={`rounded-md px-0.5 ${picked?.hanzi === part.text ? "bg-[#ffd7a8]" : part.text === word.hanzi ? "text-[#e07a00]" : "underline decoration-dotted underline-offset-4"}`} {...holdOpen(() => openWordPopup(part.gloss!))}>{part.text}</button>
+          <button key={`${part.text}-${index}`} type="button" className={`${dictTone(part.text, word.hanzi)} ${picked?.hanzi === part.text ? "bg-[#ffd7a8]" : ""}`} {...dictPress(part.gloss)}>{part.text}</button>
         ) : <span key={`${part.text}-${index}`}>{part.text}</span>)}
       </p>
     </>
@@ -1033,12 +1034,20 @@ function WordPopup({ gloss, onClose }: { gloss: IntroGloss; onClose: () => void 
   );
 }
 
-export function DictSentence({ text: value, className }: { text: string; className?: string }) {
+export function DictInline({ text, focus }: { text: string; focus?: string }) {
+  return (
+    <>
+      {segmentIntro(text).map((part, index) => part.gloss ? (
+        <button key={`${part.text}-${index}`} type="button" className={dictTone(part.text, focus)} {...dictPress(part.gloss)}>{part.text}</button>
+      ) : <span key={`${part.text}-${index}`}>{part.text}</span>)}
+    </>
+  );
+}
+
+export function DictSentence({ text, className }: { text: string; className?: string }) {
   return (
     <p className={className}>
-      {segmentIntro(value).map((part, index) => part.gloss ? (
-        <button key={`${part.text}-${index}`} type="button" data-dict-word={part.gloss.hanzi} className="rounded px-0.5 underline decoration-dotted underline-offset-4" {...holdOpen(() => openWordPopup(part.gloss!))}>{part.text}</button>
-      ) : <span key={`${part.text}-${index}`}>{part.text}</span>)}
+      <DictInline text={text} />
     </p>
   );
 }
@@ -1075,9 +1084,9 @@ function IconButton({ label, onClick, disabled, tone = "bg-white", children }: {
 }
 
 function HanziButton({ hanzi, className }: { hanzi: string; className: string }) {
-  const entry = lookupIntro(hanzi);
+  const entry = lookupGloss(hanzi);
   if (!entry) return <p className={className}>{hanzi}</p>;
-  return <button type="button" data-dict-word={entry.hanzi} className={className} {...holdOpen(() => openWordPopup(entry))}>{hanzi}</button>;
+  return <button type="button" className={className} {...dictPress(entry)}>{hanzi}</button>;
 }
 
 function PressWord({ hanzi, className, disabled, onTap, children }: { hanzi: string; className?: string; disabled?: boolean; onTap: () => void; children: ReactNode }) {
@@ -1157,6 +1166,24 @@ function PressWord({ hanzi, className, disabled, onTap, children }: { hanzi: str
       </div>
     </>
   );
+}
+
+export function dictTone(text: string, focus?: string) {
+  const known = lookupIntro(text);
+  const mine = Boolean(focus && text === focus);
+  return ["dict-hit rounded px-0.5", known ? "" : "dict-lg font-extrabold", mine ? "text-[#e07a00]" : "underline decoration-dotted underline-offset-4"].filter(Boolean).join(" ");
+}
+
+export function dictPress(gloss: IntroGloss) {
+  const hold = holdOpen(() => openWordPopup(gloss));
+  return {
+    ...hold,
+    "data-dict-word": gloss.hanzi,
+    onClick: (event: { stopPropagation: () => void }) => {
+      event.stopPropagation();
+      hold.onClick();
+    },
+  };
 }
 
 function holdOpen(open: () => void) {

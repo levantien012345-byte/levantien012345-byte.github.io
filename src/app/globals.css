@@ -248,6 +248,12 @@ select {
   -webkit-touch-callout: none;
 }
 
+.intro-large .hanzi button.dict-lg {
+  font-size: inherit;
+  line-height: inherit;
+  touch-action: manipulation;
+}
+
 .intro-large .hanzi {
   font-size: 2.35rem;
   line-height: 1.35;

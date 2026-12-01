@@ -14,7 +14,7 @@ import { useQueryParam } from "@/lib/query";
 import { listenChinese, playCue, primeAudio, speakChinese, startRecording, stopSpeaking, unlockLessonAudio } from "@/lib/speech";
 import type { Gloss } from "@/i18n";
 import { useText } from "@/i18n/locale";
-import { ModelButtons, openWordPopup, PointHint, SoundToggle, Twemoji, usePointHint } from "./lesson-flow";
+import { dictPress, dictTone, ModelButtons, PointHint, SoundToggle, Twemoji, usePointHint } from "./lesson-flow";
 import { EmptyState, ScreenHeader, useLearning } from "./providers";
 
 type Item = { kind: "word" | "sentence"; id: string; hanzi: string; pinyin: string; meaning: Gloss | string; pos?: string; image?: string };
@@ -368,7 +368,7 @@ function GlossLine({ hanzi, marks }: { hanzi: string; marks: CharMark[] | null }
         });
         if (!part.gloss) return <span key={index}>{body}</span>;
         return (
-          <button key={index} type="button" data-dict-word={part.gloss.hanzi} className="rounded px-0.5 underline decoration-dotted underline-offset-4" onClick={() => openWordPopup(part.gloss!)}>
+          <button key={index} type="button" className={dictTone(part.text)} {...dictPress(part.gloss)}>
             {body}
           </button>
         );

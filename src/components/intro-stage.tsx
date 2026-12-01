@@ -4,13 +4,13 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Mic, Pause, Play, Volume2 } from "lucide-react";
 import { useText } from "@/i18n/locale";
-import { lookupIntro, segmentIntro } from "@/lib/intro-lexicon";
+import { lookupGloss, lookupIntro, segmentIntro } from "@/lib/intro-lexicon";
 import { scoreReading, splitPinyin } from "@/lib/pinyin-score";
 import type { CourseWord } from "@/lib/level-store";
 import { addPractice, removePractice } from "@/lib/intro-practice";
 import { studioPack } from "@/lib/studio-pack";
 import { listenChinese, playCue, primeAudio, speakChinese, speakLine, stopSpeaking } from "@/lib/speech";
-import { openWordPopup, PointHint, SoundToggle, Twemoji, usePointHint } from "./lesson-flow";
+import { dictPress, dictTone, DictInline, openWordPopup, PointHint, SoundToggle, Twemoji, usePointHint } from "./lesson-flow";
 import { ScreenHeader, useLearning } from "./providers";
 
 type Speaker = string;
@@ -391,7 +391,7 @@ function LineHanzi({ text: value, active }: { text: string; active: number }) {
           return <span key={`${index}-${gate}-${char}`} className={han && gate === active ? "karaoke-on" : ""}>{char}</span>;
         });
         if (!part.gloss) return <span key={index}>{body}</span>;
-        return <button key={index} type="button" data-dict-word={part.gloss.hanzi} className="rounded px-0.5" onClick={() => openWordPopup(part.gloss!)}>{body}</button>;
+        return <button key={index} type="button" className={dictTone(part.text)} {...dictPress(part.gloss)}>{body}</button>;
       })}
     </p>
   );
@@ -520,8 +520,9 @@ function ColoredSentence({ hanzi }: { hanzi: string }) {
             <span className="mt-1 text-[11px] font-bold leading-none" style={{ color }}>{cell.py}</span>
           </>
         );
-        if (!cell.glossHan || !lookupIntro(cell.glossHan)) return <span key={index} className="inline-flex min-w-4 flex-col items-center">{body}</span>;
-        return <button key={index} type="button" data-dict-word={cell.glossHan} className="inline-flex min-w-4 flex-col items-center rounded px-0.5" onClick={() => { const entry = lookupIntro(cell.glossHan!); if (entry) openWordPopup(entry); }}>{body}</button>;
+        const entry = cell.glossHan ? lookupGloss(cell.glossHan) : null;
+        if (!entry) return <span key={index} className="inline-flex min-w-4 flex-col items-center">{body}</span>;
+        return <button key={index} type="button" className={`dict-lg inline-flex min-w-4 flex-col items-center rounded px-0.5 ${dictTone(entry.hanzi)}`} {...dictPress(entry)}>{body}</button>;
       })}
     </div>
   );
@@ -830,9 +831,9 @@ function BlankQuestion({ item, locked, onMiss, onCorrect }: { item: Extract<Quiz
       <Twemoji code={item.image} className="mx-auto mt-3 h-16 w-16" />
       <div className="mt-3 flex items-center justify-center gap-2">
         <p className="hanzi text-2xl leading-snug">
-          {item.before}
-          {item.blanks.map((answer, index) => <span key={answer} className={`mx-1 inline-block min-w-10 rounded-lg px-2 ${filled[index] ? "fly-in bg-[#e7f6f1]" : "bg-white"}`}>{filled[index] ?? "____"}</span>)}
-          {item.after}
+          <DictInline text={item.before} />
+          {item.blanks.map((answer, index) => <span key={answer} className={`mx-1 inline-block min-w-10 rounded-lg px-2 ${filled[index] ? "fly-in bg-[#e7f6f1]" : "bg-white"}`}>{filled[index] ? <DictInline text={filled[index]} /> : "____"}</span>)}
+          <DictInline text={item.after} />
         </p>
         <button type="button" aria-label={text("Nghe")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white" onClick={() => speakChinese(`${item.before}${item.after}`, progress.muted)}><Volume2 className="h-5 w-5" /></button>
       </div>

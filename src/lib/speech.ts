@@ -80,8 +80,10 @@ function lessonAudio() {
 }
 
 /**
- * Call from the tap that enters the lesson. One AudioContext, one audio element,
- * and one speechSynthesis warm-up stay unlocked for every later card.
+ * Call from the tap that enters the lesson. One AudioContext and one audio element
+ * stay unlocked. speechSynthesis is primed inside the gesture, then the queue is
+ * cleared: a volume-0 utterance left pending never ends on iPhone, so the card's
+ * voice sits behind it and the screen looks like it is reading with no sound.
  */
 export function unlockLessonAudio() {
   primeAudio();
@@ -93,15 +95,30 @@ export function unlockLessonAudio() {
   }
   if (!speakSupported()) return;
   try {
-    if (window.speechSynthesis.paused) window.speechSynthesis.resume();
-    const warm = new SpeechSynthesisUtterance(" ");
+    window.speechSynthesis.getVoices();
+    window.speechSynthesis.resume();
+    const warm = new SpeechSynthesisUtterance(".");
     warm.lang = "zh-CN";
     warm.volume = 0;
     warm.rate = 2;
     window.speechSynthesis.speak(warm);
+    window.speechSynthesis.cancel();
   } catch {
     // The audio element play() above is the unlock if speech is refused.
   }
+}
+
+let speakGeneration = 0;
+let speakTimer = 0;
+
+function clearSpeechQueue() {
+  window.clearTimeout(speakTimer);
+  speakTimer = 0;
+  if (!speakSupported()) return;
+  // pause() then cancel() is what actually drops the current iPhone utterance.
+  // cancel() alone either leaves it playing or speaks the next line twice.
+  window.speechSynthesis.pause();
+  window.speechSynthesis.cancel();
 }
 
 /** Must be called from a tap. iOS Safari drops speech that waits on a promise. */
@@ -111,20 +128,65 @@ export function speakChinese(text: string, muted = false, rate = 0.86) {
     return false;
   }
   if (muted || !speakSupported() || !text.trim()) return false;
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = "zh-CN";
-  utterance.rate = rate;
-  const voice = pickChineseVoice();
-  if (voice) utterance.voice = voice;
-  if (window.speechSynthesis.paused) window.speechSynthesis.resume();
-  window.speechSynthesis.cancel();
-  window.speechSynthesis.speak(utterance);
+  beginSpeech(text, rate, {});
   return true;
 }
 
 export function stopSpeaking() {
-  if (speakSupported()) window.speechSynthesis.cancel();
+  speakGeneration += 1;
+  clearSpeechQueue();
   sharedAudio?.pause();
+}
+
+/**
+ * One owner for the model voice. A newer call drops the previous timer, so a
+ * word is spoken once. cancel() in the same turn as speak() makes iPhone Safari
+ * drop the utterance or play it twice, so a busy queue is cleared and the new
+ * line waits a beat. An idle queue speaks immediately, still inside a tap.
+ */
+function beginSpeech(
+  text: string,
+  rate: number,
+  hooks: { onStart?: () => void; onEnd?: () => void; onError?: (error: string) => void; prepare?: (utterance: SpeechSynthesisUtterance) => void },
+) {
+  const mine = ++speakGeneration;
+  window.clearTimeout(speakTimer);
+  const run = () => {
+    if (mine !== speakGeneration || !speakSupported()) return;
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "zh-CN";
+    utterance.rate = rate;
+    const voice = pickChineseVoice();
+    if (voice) utterance.voice = voice;
+    hooks.prepare?.(utterance);
+    utterance.onstart = () => {
+      if (mine === speakGeneration) hooks.onStart?.();
+    };
+    utterance.onend = () => {
+      if (mine === speakGeneration) hooks.onEnd?.();
+    };
+    utterance.onerror = (event) => {
+      if (mine === speakGeneration) hooks.onError?.(event.error);
+    };
+    try {
+      if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+      window.speechSynthesis.speak(utterance);
+      window.setTimeout(() => {
+        if (mine !== speakGeneration) return;
+        if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+      }, 80);
+    } catch (error) {
+      hooks.onError?.(error instanceof Error ? error.message : "failed");
+    }
+  };
+  const busy = speakSupported() && (window.speechSynthesis.speaking || window.speechSynthesis.pending);
+  if (busy) {
+    window.speechSynthesis.pause();
+    window.speechSynthesis.cancel();
+    speakTimer = window.setTimeout(run, 70);
+  } else {
+    run();
+  }
 }
 
 /**
@@ -135,26 +197,24 @@ export function stopSpeaking() {
  */
 export function playModel(
   text: string,
-  options: { muted?: boolean; rate?: number; onEnd?: () => void; onBlocked?: () => void } = {},
+  options: { muted?: boolean; rate?: number; defer?: boolean; onEnd?: () => void; onBlocked?: () => void } = {},
 ) {
   let settled = false;
   let spokenAt = 0;
   let cap = 0;
-  let arm = 0;
   const finish = (kind: "end" | "blocked") => {
     if (settled) return;
     settled = true;
     window.clearTimeout(cap);
-    window.clearTimeout(arm);
     if (kind === "end") options.onEnd?.();
     else options.onBlocked?.();
   };
+  const mine = speakGeneration + 1;
   const cancel = () => {
     if (settled) return;
     settled = true;
     window.clearTimeout(cap);
-    window.clearTimeout(arm);
-    stopSpeaking();
+    if (speakGeneration === mine) stopSpeaking();
   };
   if (audioMuted || options.muted || !text.trim()) {
     finish("end");
@@ -167,34 +227,34 @@ export function playModel(
   const rate = options.rate || 0.86;
   const han = [...text].filter((char) => /[\u3400-\u9fff]/.test(char)).length || 1;
   const per = Math.max(170, Math.round(320 / rate));
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = "zh-CN";
-  utterance.rate = rate;
-  const voice = pickChineseVoice();
-  if (voice) utterance.voice = voice;
-  utterance.onend = () => {
-    if (settled) return;
-    if (performance.now() - spokenAt < 250) return;
-    finish("end");
+  const launch = () => {
+    beginSpeech(text, rate, {
+      onStart: () => {
+        spokenAt = performance.now();
+      },
+      onEnd: () => {
+        if (settled) return;
+        if (spokenAt > 0 && performance.now() - spokenAt < 250) return;
+        finish("end");
+      },
+      onError: (error) => {
+        if (settled) return;
+        if (error === "not-allowed" || error === "synthesis-unavailable" || error === "audio-busy") finish("blocked");
+      },
+    });
+    cap = window.setTimeout(() => finish("end"), per * han + 700);
   };
-  utterance.onerror = (event) => {
-    if (settled) return;
-    const error = event.error;
-    if (error === "not-allowed" || error === "synthesis-unavailable" || error === "audio-busy") finish("blocked");
-    else if (error === "interrupted" || error === "canceled") return;
-  };
-  arm = window.setTimeout(() => {
-    if (settled) return;
-    try {
-      spokenAt = performance.now();
-      if (window.speechSynthesis.paused) window.speechSynthesis.resume();
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(utterance);
-    } catch {
-      finish("blocked");
-    }
-  }, 0);
-  cap = window.setTimeout(() => finish("end"), per * han + 500);
+  // Auto-play waits a beat so a remount cleanup can cancel it before speak().
+  // Otherwise the first speak has already started and the second one plays too.
+  if (options.defer) {
+    const timer = window.setTimeout(launch, 40);
+    const deferred = cancel;
+    return () => {
+      window.clearTimeout(timer);
+      deferred();
+    };
+  }
+  launch();
   return cancel;
 }
 
@@ -218,7 +278,7 @@ export function speakLine(
   let revealed = 0;
   let raf = 0;
   let cap = 0;
-  const started = performance.now();
+  let started = performance.now();
   const revealTo = (count: number) => {
     const next = Math.max(revealed, Math.min(hanAt.length, count));
     if (next === revealed) return;
@@ -230,7 +290,6 @@ export function speakLine(
     revealTo(Math.floor((now - started) / per));
     if (revealed < hanAt.length) raf = requestAnimationFrame(frame);
   };
-  raf = requestAnimationFrame(frame);
   const finish = () => {
     if (ended) return;
     ended = true;
@@ -245,29 +304,37 @@ export function speakLine(
     window.clearTimeout(cap);
     stopSpeaking();
   };
+  let clocked = false;
+  const startClock = () => {
+    if (clocked || ended) return;
+    clocked = true;
+    started = performance.now();
+    raf = requestAnimationFrame(frame);
+    cap = window.setTimeout(finish, per * hanAt.length + 900);
+  };
   if (audioMuted && options.notice) noteMuted();
   if (!audioMuted && !options.muted && speakSupported() && text.trim()) {
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "zh-CN";
-    utterance.rate = rate;
-    const voice = pickChineseVoice();
-    if (voice) utterance.voice = voice;
-    utterance.onboundary = (event) => {
-      if (ended) return;
-      const at = event.charIndex;
-      if (typeof at !== "number" || at < 0) return;
-      const count = hanAt.filter((index) => index <= at).length;
-      const elapsed = performance.now() - started;
-      // Safari reports the end index immediately. A real boundary cannot be that far ahead of the clock.
-      if (elapsed < 50 || count - revealed > 1) return;
-      if (elapsed < (count - 1) * per * 0.4) return;
-      revealTo(count);
-    };
-    utterance.onend = finish;
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(utterance);
+    window.setTimeout(startClock, 400);
+    beginSpeech(text, rate, {
+      onStart: startClock,
+      onError: startClock,
+      onEnd: finish,
+      prepare: (utterance) => {
+        utterance.onboundary = (event) => {
+          if (ended) return;
+          const at = event.charIndex;
+          if (typeof at !== "number" || at < 0) return;
+          const count = hanAt.filter((index) => index <= at).length;
+          const elapsed = performance.now() - started;
+          if (elapsed < 50 || count - revealed > 1) return;
+          if (elapsed < (count - 1) * per * 0.4) return;
+          revealTo(count);
+        };
+      },
+    });
+  } else {
+    startClock();
   }
-  cap = window.setTimeout(finish, per * hanAt.length + 900);
   return cancel;
 }
 

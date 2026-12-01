@@ -1,3 +1,5 @@
+import { lookupChar } from "./char-dict";
+
 export type IntroGloss = {
   hanzi: string;
   pinyin: string;
@@ -323,6 +325,11 @@ export function lookupIntro(hanzi: string) {
   return BY_HANZI.get(hanzi) ?? null;
 }
 
+/** Lesson gloss first, then the per-character dictionary. */
+export function lookupGloss(hanzi: string) {
+  return lookupIntro(hanzi) ?? lookupChar(hanzi);
+}
+
 export function segmentIntro(sentence: string) {
   const keys = [...BY_HANZI.keys()].sort((a, b) => b.length - a.length);
   const parts: { text: string; gloss: IntroGloss | null }[] = [];
@@ -334,7 +341,8 @@ export function segmentIntro(sentence: string) {
       index += hit.length;
       continue;
     }
-    parts.push({ text: sentence[index], gloss: null });
+    const char = sentence[index];
+    parts.push({ text: char, gloss: lookupChar(char) });
     index += 1;
   }
   return parts;
