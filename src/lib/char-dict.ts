@@ -424,6 +424,10 @@ const CHAR_ROWS: readonly [string, string, string, string][] = [
   ["首", "shǒu", "đầu", "แรก"],
   ["黑", "hēi", "đen", "ดำ"],
   ["齐", "qí", "đều", "พร้อม"],
+  ["灭", "miè", "tắt", "ดับ"],
+  ["盒", "hé", "hộp", "กล่อง"],
+  ["退", "tuì", "trả lại", "คืน"],
+  ["顶", "dǐng", "cái (mũ)", "ใบ"],
 ];
 
 function gloss(hanzi: string, pinyin: string, vi: string, th: string): IntroGloss {

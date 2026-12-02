@@ -8,6 +8,7 @@ import { lookupGloss, lookupIntro, segmentIntro } from "@/lib/intro-lexicon";
 import { scoreReading, splitPinyin } from "@/lib/pinyin-score";
 import type { CourseWord } from "@/lib/level-store";
 import { addPractice, removePractice } from "@/lib/intro-practice";
+import { CLIP_READY } from "@/lib/clip-ready";
 import { studioPack } from "@/lib/studio-pack";
 import { listenChinese, playCue, primeAudio, speakChinese, speakLine, stopSpeaking } from "@/lib/speech";
 import { dictPress, dictTone, DictInline, openWordPopup, PointHint, SoundToggle, Twemoji, usePointHint } from "./lesson-flow";
@@ -216,7 +217,7 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
         },
       });
     };
-    if (clipsRef.current[next]?.motion) {
+    if (!CLIP_READY.has(lessonId) || clipsRef.current[next]?.motion) {
       start();
       return;
     }
@@ -246,7 +247,7 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
     const keep: HTMLImageElement[] = [];
     const created: string[] = [];
     clipsRef.current = [];
-    for (let item = 0; item < script.length; item += 1) {
+    if (CLIP_READY.has(lessonId)) for (let item = 0; item < script.length; item += 1) {
       const at = item;
       void Promise.all([
         cacheClip(clipStill(lessonId, at), keep),
@@ -348,7 +349,7 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
         }}>{role == null ? text("Đóng vai") : speakerLabel(role)}</button>
         <SoundToggle />
       </div>
-      <Scene still={clipsRef.current[index]?.still ?? clipStill(lessonId, index)} motion={clipsRef.current[index]?.motion ?? clipMotion(lessonId, index)} run={clipRun} waiting={waiting} tick={clipTick} />
+      <Scene still={clipsRef.current[index]?.still ?? (CLIP_READY.has(lessonId) ? clipStill(lessonId, index) : "")} motion={clipsRef.current[index]?.motion ?? (CLIP_READY.has(lessonId) ? clipMotion(lessonId, index) : "")} run={clipRun} waiting={waiting} tick={clipTick} />
       </div>
       <div className="space-y-2 px-4 pt-3">
         {script.map((item, itemIndex) => {
@@ -409,6 +410,9 @@ function LineHanzi({ text: value, active }: { text: string; active: number }) {
 function Scene({ still, motion, run, waiting }: { still: string; motion: string; run: number | null; waiting: boolean; tick: number }) {
   const text = useText();
   const src = run == null ? still : motion;
+  if (!src) {
+    return <div className="relative mx-4 mt-2 aspect-video overflow-hidden rounded-3xl bg-[#d7f3e8]" />;
+  }
   return (
     <div className="relative mx-4 mt-2 aspect-video overflow-hidden rounded-3xl bg-[#d7f3e8]">
       <img key={run == null ? `still-${src}` : `run-${run}`} src={src} alt="" className="h-full w-full object-cover" />

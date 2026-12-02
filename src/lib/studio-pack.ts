@@ -1,4 +1,5 @@
 import { L1_REST_PACKS } from "./studio-pack-l1-rest";
+import { L2_PACKS } from "./studio-pack-l2";
 
 export type StudioLine = { speaker: string; hanzi: string; pinyin: string; vi: string; th: string };
 export type StudioChip = { label: string; hint: string; color: string };
@@ -228,7 +229,7 @@ const STUDIO_EARLY: Record<string, StudioPack> = {
   },
 };
 
-export const STUDIO_PACKS: Record<string, StudioPack> = { ...STUDIO_EARLY, ...L1_REST_PACKS };
+export const STUDIO_PACKS: Record<string, StudioPack> = { ...STUDIO_EARLY, ...L1_REST_PACKS, ...L2_PACKS };
 
 export function isStudioLesson(id: string | null | undefined) {
   if (!id) return false;

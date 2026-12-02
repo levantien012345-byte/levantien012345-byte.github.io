@@ -110,7 +110,8 @@ function compileLesson(level, raw) {
     meaning: gloss(meaning),
   }));
   const groups = [];
-  for (let index = 0; index < words.length; index += 8) groups.push(words.slice(index, index + 8));
+  const chunk = level === 2 ? Math.max(words.length, 1) : 8;
+  for (let index = 0; index < words.length; index += chunk) groups.push(words.slice(index, index + chunk));
   const parts = groups.map((group) => ({ words: group, sentences: [] }));
   for (const line of sentences) {
     let at = groups.findIndex((group) => group.some((word) => line.hanzi.includes(word.hanzi)));
