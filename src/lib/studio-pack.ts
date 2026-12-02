@@ -1,3 +1,5 @@
+import { L1_REST_PACKS } from "./studio-pack-l1-rest";
+
 export type StudioLine = { speaker: string; hanzi: string; pinyin: string; vi: string; th: string };
 export type StudioChip = { label: string; hint: string; color: string };
 export type StudioExample = { hanzi: string; vi: string; th: string; image: string };
@@ -21,8 +23,9 @@ function line(speaker: string, hanzi: string, pinyin: string, vi: string, th: st
   return { speaker, hanzi, pinyin, vi, th };
 }
 
-/** l1-02 through l1-11. Clips belong in public/bai-khoa/<id>/line-01.webp … line-08.webp. */
-export const STUDIO_PACKS: Record<string, StudioPack> = {
+/** l1-02 through l1-11, plus l1-12 through l1-24 in L1_REST_PACKS.
+ * Clips belong in public/bai-khoa/<id>/line-01.webp … line-08.webp. */
+const STUDIO_EARLY: Record<string, StudioPack> = {
   "l1-02": {
     lines: [
       line("小兰", "你做什么工作？", "Nǐ zuò shénme gōngzuò?", "Bạn làm việc gì?", "คุณทำงานอะไร"),
@@ -224,6 +227,8 @@ export const STUDIO_PACKS: Record<string, StudioPack> = {
     arrangeEnd: { tokens: ["茶", "杯", "一", "要", "我"], answer: "我要一杯茶", pinyin: "Wǒ yào yì bēi chá.", vi: "Tôi lấy một tách trà." },
   },
 };
+
+export const STUDIO_PACKS: Record<string, StudioPack> = { ...STUDIO_EARLY, ...L1_REST_PACKS };
 
 export function isStudioLesson(id: string | null | undefined) {
   if (!id) return false;
