@@ -18,3 +18,8 @@ export async function vocabClipId(text: string) {
 export function vocabClipUrl(id: string) {
   return `/audio/${id}.mp3`;
 }
+
+/** Same id as the normal clip. A missing file falls back to slow speech. */
+export function vocabSlowUrl(id: string) {
+  return `/audio/slow/${id}.mp3`;
+}

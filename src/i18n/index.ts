@@ -542,6 +542,14 @@ const th: Record<string, string> = {
   "Đọc chưa đạt {n} thẻ: -{xu} xu": "อ่านยังไม่ผ่าน {n} ใบ: -{xu} เหรียญ",
   "Tuyệt quá {n} thẻ: +{xu} xu": "เยี่ยมมาก {n} ใบ: +{xu} เหรียญ",
   "Nhận {n} xu": "ได้รับ {n} เหรียญ",
+  "Chọn đáp án đúng": "เลือกคำตอบที่ถูก",
+  "Nộp bài": "ส่งคำตอบ",
+  "Nội dung hình ảnh/chữ và âm thanh có khớp nhau?": "รูปหรือตัวอักษรตรงกับเสียงไหม?",
+  "Khớp": "ตรงกัน",
+  "Không khớp": "ไม่ตรงกัน",
+  "Vòng {n}/{total}": "รอบ {n}/{total}",
+  "Ôn các từ còn yếu": "ทบทวนคำที่ยังไม่แม่น",
+  "✨ Combo x{n} ✨": "✨ คอมโบ x{n} ✨",
 };
 
 const UI: Record<Exclude<Locale, "vi">, Record<string, string>> = { th };

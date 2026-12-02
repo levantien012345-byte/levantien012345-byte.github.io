@@ -392,12 +392,38 @@ select {
   animation: chat-pulse 1.8s ease-in-out infinite;
 }
 
+@keyframes vocab-sheet {
+  from { transform: translateY(110%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes vocab-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+}
+
+@keyframes vocab-float {
+  0% { transform: translateY(8px); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translateY(-36px); opacity: 0; }
+}
+
+.vocab-sheet { animation: vocab-sheet 0.28s ease-out; }
+.vocab-shake { animation: vocab-shake 0.42s ease-in-out; }
+.vocab-float { animation: vocab-float 0.9s ease-out forwards; }
+
 @media (prefers-reduced-motion: reduce) {
   .flip-inner,
   .toast-pop,
   .chat-ripple,
   .chat-spin,
-  .chat-pulse {
+  .chat-pulse,
+  .vocab-sheet,
+  .vocab-shake,
+  .vocab-float {
     animation: none;
     transition: none;
   }

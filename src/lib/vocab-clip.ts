@@ -1,4 +1,4 @@
-import { vocabClipId, vocabClipUrl } from "./clip-id";
+import { vocabClipId, vocabClipUrl, vocabSlowUrl } from "./clip-id";
 import { playModel, takeLessonAudio } from "./speech";
 import { VOCAB_CLIP_IDS } from "./vocab-clip-ids";
 
@@ -62,9 +62,8 @@ export function preloadVocabClips(texts: string[]) {
 }
 
 /**
- * Play the bundled mp3 for a vocab card. The turtle button reuses this same
- * file at a lower playbackRate. Returns false when the file is missing so the
- * caller can use speechSynthesis.
+ * Play the bundled mp3 for a vocab card. Returns false when the file is missing
+ * so the caller can use speechSynthesis. Slow speech uses playVocabSlow.
  */
 export function playVocabClip(
   text: string,
@@ -99,6 +98,86 @@ export function playVocabClip(
     audio.pause();
     audio.src = src;
     audio.playbackRate = rate;
+    const onEnd = () => {
+      audio.removeEventListener("ended", onEnd);
+      audio.removeEventListener("error", onError);
+      finish("end");
+    };
+    const onError = () => {
+      audio.removeEventListener("ended", onEnd);
+      audio.removeEventListener("error", onError);
+      finish("missing");
+    };
+    audio.addEventListener("ended", onEnd);
+    audio.addEventListener("error", onError);
+    const pending = audio.play();
+    if (pending) pending.catch((error: unknown) => {
+      const name = error instanceof Error ? error.name : "";
+      if (name === "NotAllowedError" && options.onBlocked) {
+        if (settled || token !== playToken) return;
+        settled = true;
+        options.onBlocked();
+        return;
+      }
+      finish("missing");
+    });
+  }).catch(() => finish("missing"));
+  return cancel;
+}
+
+const slowMissing = new Set<string>();
+
+async function loadSlowClip(text: string) {
+  const id = await vocabClipId(text);
+  const key = `slow:${id}`;
+  const cached = blobs.get(key);
+  if (cached) return cached;
+  if (slowMissing.has(id)) return null;
+  const response = await fetch(vocabSlowUrl(id));
+  if (!response.ok) {
+    slowMissing.add(id);
+    return null;
+  }
+  const url = URL.createObjectURL(await response.blob());
+  blobs.set(key, url);
+  return url;
+}
+
+/** Turtle button: prerecorded slow mp3 at /audio/slow/<id>.mp3, else speech at a slow rate. */
+export function playVocabSlow(
+  text: string,
+  options: { onEnd?: () => void; onBlocked?: () => void } = {},
+) {
+  const token = ++playToken;
+  const audio = takeLessonAudio();
+  audio?.pause();
+  let settled = false;
+  let speech: (() => void) | null = null;
+  const finish = (kind: "end" | "missing") => {
+    if (settled || token !== playToken) return;
+    settled = true;
+    if (kind === "end") options.onEnd?.();
+    else speech = playModel(text, { rate: 0.55, onEnd: options.onEnd, onBlocked: options.onBlocked });
+  };
+  const cancel = () => {
+    speech?.();
+    if (settled) return;
+    settled = true;
+    if (token === playToken) audio?.pause();
+  };
+  if (!audio || !text.trim()) {
+    finish("missing");
+    return cancel;
+  }
+  void loadSlowClip(text).then((src) => {
+    if (settled || token !== playToken) return;
+    if (!src) {
+      finish("missing");
+      return;
+    }
+    audio.pause();
+    audio.src = src;
+    audio.playbackRate = 1;
     const onEnd = () => {
       audio.removeEventListener("ended", onEnd);
       audio.removeEventListener("error", onError);
