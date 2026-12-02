@@ -9,8 +9,13 @@ let pack: Record<string, HanziJson> | null = null;
 export async function loadHanziChar(char: string): Promise<HanziJson> {
   if (!pack) {
     try {
-      const response = await fetch("/hanzi.json");
-      pack = response.ok ? ((await response.json()) as Record<string, HanziJson>) : {};
+      const packed = process.env.NEXT_PUBLIC_HANZI_GZ === "1";
+      const response = await fetch(packed ? "/hanzi.json.gz" : "/hanzi.json");
+      if (!response.ok || !response.body) pack = {};
+      else if (packed) {
+        const stream = response.body.pipeThrough(new DecompressionStream("gzip"));
+        pack = JSON.parse(await new Response(stream).text()) as Record<string, HanziJson>;
+      } else pack = (await response.json()) as Record<string, HanziJson>;
     } catch {
       pack = {};
     }

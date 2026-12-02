@@ -1,5 +1,7 @@
 /** Lessons whose Từ vựng cards play bundled files instead of speechSynthesis. */
-export const VOCAB_CLIP_LESSONS = new Set(["l1-00"]);
+export const VOCAB_CLIP_LESSONS = new Set(
+  Array.from({ length: 25 }, (_, index) => `l1-${String(index).padStart(2, "0")}`),
+);
 
 /**
  * Stable file id for the exact string passed to speak().

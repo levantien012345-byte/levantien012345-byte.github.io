@@ -6,11 +6,42 @@ const blobs = new Map<string, string>();
 const missing = new Set<string>();
 let playToken = 0;
 
+const usePack = process.env.NEXT_PUBLIC_VOCAB_PACK === "1";
+let packBytes: Uint8Array | null = null;
+let packIndex: Record<string, [number, number]> | null = null;
+let packTask: Promise<boolean> | null = null;
+
+async function loadPack() {
+  if (packBytes) return true;
+  if (!packTask) {
+    packTask = (async () => {
+      const indexResponse = await fetch("/audio/vocab-index.json");
+      if (!indexResponse.ok) return false;
+      packIndex = (await indexResponse.json()) as Record<string, [number, number]>;
+      const binResponse = await fetch("/audio/vocab.bin.gz");
+      if (!binResponse.ok || !binResponse.body || typeof DecompressionStream === "undefined") return false;
+      const stream = binResponse.body.pipeThrough(new DecompressionStream("gzip"));
+      packBytes = new Uint8Array(await new Response(stream).arrayBuffer());
+      return true;
+    })().catch(() => false);
+  }
+  return packTask;
+}
+
 async function loadClip(text: string) {
   const id = await vocabClipId(text);
-  if (!VOCAB_CLIP_IDS.has(id) || missing.has(id)) return null;
   const cached = blobs.get(id);
   if (cached) return cached;
+  if (usePack) {
+    const ready = await loadPack();
+    const span = packIndex?.[id];
+    if (!ready || !packBytes || !span) return null;
+    const slice = packBytes.slice(span[0], span[0] + span[1]);
+    const url = URL.createObjectURL(new Blob([slice], { type: "audio/mpeg" }));
+    blobs.set(id, url);
+    return url;
+  }
+  if (!VOCAB_CLIP_IDS.has(id) || missing.has(id)) return null;
   const response = await fetch(vocabClipUrl(id));
   if (!response.ok) {
     missing.add(id);
@@ -23,6 +54,10 @@ async function loadClip(text: string) {
 
 /** Fetch this lesson's vocab files into memory so later cards start without a new request. */
 export function preloadVocabClips(texts: string[]) {
+  if (usePack) {
+    void loadPack().catch(() => undefined);
+    return;
+  }
   for (const text of texts) void loadClip(text).catch(() => undefined);
 }
 

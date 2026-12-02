@@ -1,5 +1,6 @@
-import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, rmSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { gzipSync } from "node:zlib";
 
 const root = new URL("..", import.meta.url).pathname;
 const out = join(root, "out");
@@ -49,4 +50,23 @@ try {
   droppedEmoji = 0;
 }
 
-console.log(`shipstatic fix: ${patchedJs} scripts, ${patchedHtml} pages, dropped ${droppedEmoji} emoji files`);
+const audioDir = join(out, "audio");
+const mp3s = readdirSync(audioDir).filter((name) => name.endsWith(".mp3")).sort();
+const spans = {};
+const chunks = [];
+let offset = 0;
+for (const name of mp3s) {
+  const data = readFileSync(join(audioDir, name));
+  spans[name.slice(0, -4)] = [offset, data.length];
+  chunks.push(data);
+  offset += data.length;
+  unlinkSync(join(audioDir, name));
+}
+writeFileSync(join(audioDir, "vocab.bin.gz"), gzipSync(Buffer.concat(chunks), { level: 9 }));
+writeFileSync(join(audioDir, "vocab-index.json"), JSON.stringify(spans));
+
+const hanziPath = join(out, "hanzi.json");
+writeFileSync(join(out, "hanzi.json.gz"), gzipSync(readFileSync(hanziPath), { level: 9 }));
+unlinkSync(hanziPath);
+
+console.log(`shipstatic fix: ${patchedJs} scripts, ${patchedHtml} pages, dropped ${droppedEmoji} emoji files, packed ${mp3s.length} clips`);
