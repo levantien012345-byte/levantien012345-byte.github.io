@@ -1,5 +1,6 @@
 import { vocabClipId, vocabClipUrl } from "./clip-id";
 import { playModel, takeLessonAudio } from "./speech";
+import { VOCAB_CLIP_IDS } from "./vocab-clip-ids";
 
 const blobs = new Map<string, string>();
 const missing = new Set<string>();
@@ -7,7 +8,7 @@ let playToken = 0;
 
 async function loadClip(text: string) {
   const id = await vocabClipId(text);
-  if (missing.has(id)) return null;
+  if (!VOCAB_CLIP_IDS.has(id) || missing.has(id)) return null;
   const cached = blobs.get(id);
   if (cached) return cached;
   const response = await fetch(vocabClipUrl(id));
