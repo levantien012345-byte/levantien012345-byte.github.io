@@ -9,7 +9,7 @@ import { useText } from "@/i18n/locale";
 import { primeAudio, stopSpeaking } from "@/lib/speech";
 import { playVocabModel, playVocabSlow, preloadVocabClips } from "@/lib/vocab-clip";
 import { createPronunciationScorer, mockAssessment, resultFromAssessment } from "@/lib/pronunciation";
-import { cardImage, planVocabRounds, retryQuiz, reviewSteps, roundTotals, type VocabStep } from "@/lib/vocab-rounds";
+import { blankParts, cardImage, cardLine, planVocabRounds, retryQuiz, reviewSteps, roundTotals, type VocabStep } from "@/lib/vocab-rounds";
 import { EmptyState, useLearning } from "./providers";
 import { Twemoji } from "./lesson-flow";
 
@@ -148,7 +148,7 @@ export function VocabRounds() {
         {burst > 0 ? <p key={burst} className="vocab-float pointer-events-none absolute top-6 right-8 z-20 text-2xl font-extrabold text-[#f08a24]">+{COIN}</p> : null}
         {showCombo >= 2 && sheet?.ok ? <p className="pointer-events-none absolute top-14 right-6 z-20 text-sm font-extrabold text-[#c98412]">{text("✨ Combo x{n} ✨", { n: showCombo })}</p> : null}
         {done ? <Done lessonId={lesson.id} /> : step?.kind === "learn" ? (
-          <LearnCard key={step.id} word={byId(step.wordId)} note={micNote} listening={listening} atStart={cursor === 0} onPlay={() => play(byId(step.wordId).hanzi)} onSlow={() => playSlow(byId(step.wordId).hanzi)} onMic={() => void practice(byId(step.wordId))} onBack={() => setCursor((value) => Math.max(0, value - 1))} onNext={advance} backHref={`/bai/hoc/?id=${lesson.id}`} />
+          <LearnCard key={step.id} word={byId(step.wordId)} note={micNote} listening={listening} atStart={cursor === 0} onPlay={() => play(byId(step.wordId).hanzi)} onSlow={() => playSlow(byId(step.wordId).hanzi)} onSlowLine={(line) => playSlow(line)} onMic={() => void practice(byId(step.wordId))} onBack={() => setCursor((value) => Math.max(0, value - 1))} onNext={advance} backHref={`/bai/hoc/?id=${lesson.id}`} />
         ) : null}
         {step && step.kind !== "learn" && !done ? <QuizBody key={step.id} step={step} words={words} play={play} playSlow={playSlow} onGrade={finishQuiz} onContinue={() => { if (step.kind === "match" || step.kind === "sent-match") { setCombo((value) => value + 1); setBurst((value) => value + 1); grantXu(COIN); const ids = step.kind === "match" ? step.wordIds : step.items.map((item) => item.wordId); ids.forEach((wordId) => markWord(wordId, true)); } advance(); }} /> : null}
       </div>
@@ -174,9 +174,10 @@ export function VocabRounds() {
   );
 }
 
-function LearnCard({ word, note, listening, atStart, onPlay, onSlow, onMic, onBack, onNext, backHref }: { word: CourseWord; note: string; listening: boolean; atStart: boolean; onPlay: () => void; onSlow: () => void; onMic: () => void; onBack: () => void; onNext: () => void; backHref: string }) {
+function LearnCard({ word, note, listening, atStart, onPlay, onSlow, onSlowLine, onMic, onBack, onNext, backHref }: { word: CourseWord; note: string; listening: boolean; atStart: boolean; onPlay: () => void; onSlow: () => void; onSlowLine: (hanzi: string) => void; onMic: () => void; onBack: () => void; onNext: () => void; backHref: string }) {
   const text = useText();
   const image = cardImage(word);
+  const line = cardLine(word);
   return (
     <div className="card px-4 py-6 text-center">
       {image ? <Twemoji code={image} className="mx-auto h-28 w-28" /> : <p className="hanzi text-7xl">{word.hanzi}</p>}
@@ -184,6 +185,13 @@ function LearnCard({ word, note, listening, atStart, onPlay, onSlow, onMic, onBa
       <p className="mt-1 font-bold text-jade">{word.pinyin}</p>
       <p className="mt-1 text-sm font-extrabold text-[#f08a24]">{text(word.pos)}</p>
       <p className="mt-1 text-soft">{text(word.meaning)}</p>
+      {line ? (
+        <div className="mt-4">
+          <p className="hanzi text-lg leading-8">{paint(line.hanzi, word.hanzi, "text-[#f08a24]")}</p>
+          <p className="mt-1 text-sm text-soft">{text(line.meaning)}</p>
+          <button type="button" className="mx-auto mt-2 grid h-11 w-11 place-items-center rounded-full bg-[#f5a623] text-white" aria-label={text("Nghe chậm")} onClick={() => onSlowLine(line.hanzi)}><Turtle className="h-5 w-5" /></button>
+        </div>
+      ) : null}
       {listening ? <p className="mt-3 font-extrabold text-cinnabar">{text("Đang nghe...")}</p> : null}
       {note ? <p className="mt-2 text-sm font-bold">{note}</p> : null}
       <div className="mt-6 flex items-center justify-between">
@@ -208,6 +216,7 @@ function QuizBody({ step, words, play, playSlow, onGrade, onContinue }: {
   const text = useText();
   const word = (id: string) => words.find((item) => item.id === id) ?? words[0];
   const [blank, setBlank] = useState<string | null>(null);
+  const [blankMark, setBlankMark] = useState<"ok" | "bad" | null>(null);
   const [locked, setLocked] = useState<string[]>([]);
   const [leftId, setLeftId] = useState<string | null>(null);
   const [shake, setShake] = useState(false);
@@ -260,18 +269,19 @@ function QuizBody({ step, words, play, playSlow, onGrade, onContinue }: {
   }
   if (step.kind === "blank") {
     const target = word(step.wordId);
-    const shown = step.hanzi.replace(target.hanzi, blank ?? "____");
+    const parts = blankParts(step.hanzi, target.hanzi, blank);
+    const tone = blankMark === "ok" ? "text-[#0f8f72]" : blankMark === "bad" ? "text-[#e23d2b]" : "text-ink";
     return (
       <section>
         <h2 className="text-center text-lg font-extrabold">{text("Chọn từ điền vào chỗ trống")}</h2>
-        <p className="hanzi mt-4 text-center text-2xl leading-9">{paint(shown, blank ?? "", "text-[#0f8f72]")}</p>
+        <p className="hanzi mt-4 text-center text-2xl leading-9">{parts.before}<span className={`font-extrabold ${tone}`}>{parts.token}</span>{parts.after}</p>
         <button type="button" className="mx-auto mt-3 grid h-11 w-11 place-items-center rounded-full bg-[#f5a623] text-white" aria-label={text("Nghe chậm")} onClick={() => playSlow(step.hanzi)}><Turtle className="h-5 w-5" /></button>
         <div className="mt-4 grid grid-cols-2 gap-2">
           {step.chips.map((chip) => (
-            <button key={chip} type="button" className={`hanzi h-14 rounded-2xl text-xl shadow-sm ${blank === chip ? "bg-[#ffe1c2]" : "bg-white"}`} onClick={() => setBlank(chip)}>{chip}</button>
+            <button key={chip} type="button" disabled={blankMark !== null} className={`hanzi h-14 rounded-2xl text-xl shadow-sm ${blank === chip ? "bg-[#ffe1c2]" : "bg-white"}`} onClick={() => setBlank(chip)}>{chip}</button>
           ))}
         </div>
-        {blank ? <button type="button" className="mt-4 h-14 w-full rounded-full bg-[#f08a24] text-lg font-extrabold text-white" onClick={() => onGrade(blank === target.hanzi, target, step.hanzi, step.hanzi, "blank", step.pinyin)}>{text("Nộp bài")}</button> : null}
+        {blank && !blankMark ? <button type="button" className="mt-4 h-14 w-full rounded-full bg-[#f08a24] text-lg font-extrabold text-white" onClick={() => { const ok = blank === target.hanzi; setBlankMark(ok ? "ok" : "bad"); onGrade(ok, target, step.hanzi, step.hanzi, "blank", step.pinyin); }}>{text("Nộp bài")}</button> : null}
       </section>
     );
   }
@@ -297,7 +307,7 @@ function QuizBody({ step, words, play, playSlow, onGrade, onContinue }: {
     const verdict = step.match ? text("Khớp") : text("Không khớp");
     return (
       <section className="text-center">
-        <h2 className="text-sm font-bold text-soft">{text("Nội dung chữ và âm thanh có khớp nhau?")}</h2>
+        <h2 className="text-sm font-bold text-soft">{text("Nội dung hình ảnh/chữ và âm thanh có khớp nhau?")}</h2>
         <div className="mt-4 flex justify-center gap-3">
           <button type="button" className="grid h-16 w-16 place-items-center rounded-full bg-white shadow-sm" aria-label={text("Nghe")} onClick={() => play(step.audio)}><Volume2 className="h-8 w-8" /></button>
           <button type="button" className="grid h-12 w-12 place-items-center self-center rounded-full bg-[#f5a623] text-white" aria-label={text("Nghe chậm")} onClick={() => playSlow(step.audio)}><Turtle className="h-6 w-6" /></button>

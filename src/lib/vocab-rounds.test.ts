@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cardImage, planVocabRounds, questionsInRound, retryQuiz, reviewSteps, roundTotals, stepWordIds, type RoundWord } from "./vocab-rounds";
+import { blankParts, cardImage, cardLine, planVocabRounds, practiceLines, questionsInRound, retryQuiz, reviewSteps, roundTotals, stepWordIds, type RoundWord } from "./vocab-rounds";
 
 function word(index: number, hanzi = `字${index}`): RoundWord {
   return {
@@ -50,3 +50,43 @@ test("irrelevant pictures are hidden and a miss changes the quiz", () => {
   const review = reviewSteps(words, { w3: 2, w9: 1 });
   assert.equal(stepWordIds(review[0])[0], "w3");
 });
+
+test("the card keeps the longest sentence and practice uses the other one", () => {
+  for (const item of words) {
+    const card = cardLine(item);
+    const practice = practiceLines(item);
+    assert.ok(card);
+    assert.ok(practice.every((line) => line.hanzi !== card.hanzi));
+    assert.ok(exampleIsLongest(item, card.hanzi));
+  }
+  const steps = planVocabRounds(words);
+  for (const step of steps) {
+    if (step.kind !== "blank" && step.kind !== "sent-listen" && step.kind !== "judge" && step.kind !== "sent-match") continue;
+    const owners = step.kind === "sent-match" ? step.items.map((item) => ({ id: item.wordId, hanzi: item.hanzi })) : [{ id: step.wordId, hanzi: step.kind === "judge" ? step.audio : step.hanzi }];
+    for (const owner of owners) {
+      const item = words.find((word) => word.id === owner.id)!;
+      const card = cardLine(item)!;
+      if (practiceLines(item).some((line) => line.hanzi !== card.hanzi)) assert.notEqual(owner.hanzi, card.hanzi);
+    }
+    if (step.kind === "blank") {
+      const item = words.find((word) => word.id === step.wordId)!;
+      assert.ok(step.chips.includes(item.hanzi));
+      const filled = blankParts(step.hanzi, item.hanzi, "数字");
+      assert.equal(`${filled.before}${filled.token}${filled.after}`, step.hanzi.replace(item.hanzi, "数字"));
+      assert.equal(filled.token, "数字");
+      assert.ok(filled.before.endsWith(step.hanzi.slice(0, step.hanzi.indexOf(item.hanzi)).slice(-1)) || filled.before === step.hanzi.slice(0, step.hanzi.indexOf(item.hanzi)));
+    }
+  }
+  const box = blankParts("这个箱子有点儿重。", "重", "数字");
+  assert.equal(box.before, "这个箱子有点儿");
+  assert.equal(box.token, "数字");
+  assert.equal(box.after, "。");
+  const earlier = blankParts("这个箱子有点儿重。", "重", "箱子");
+  assert.equal(earlier.before, "这个箱子有点儿");
+  assert.equal(earlier.token, "箱子");
+});
+
+function exampleIsLongest(item: RoundWord, hanzi: string) {
+  const lines = (item.examples ?? []).map((line) => line.hanzi);
+  return lines.includes(hanzi) && hanzi.length === Math.max(...lines.map((line) => line.length));
+}

@@ -61,6 +61,24 @@ export function exampleLines(word: RoundWord) {
   return (word.examples ?? []).filter((line) => line.hanzi.includes(word.hanzi)).slice(0, 2);
 }
 
+/** The one sentence on the learning card: the longest example that contains the word. */
+export function cardLine(word: RoundWord) {
+  return exampleLines(word).reduce<(NonNullable<RoundWord["examples"]>[number]) | undefined>((best, line) => (!best || line.hanzi.length > best.hanzi.length ? line : best), undefined);
+}
+
+/** Sentences for practice. Prefer every example except the one already on the card. */
+export function practiceLines(word: RoundWord) {
+  const card = cardLine(word);
+  const rest = exampleLines(word).filter((line) => line.hanzi !== card?.hanzi);
+  return rest.length ? rest : exampleLines(word);
+}
+
+export function blankParts(sentence: string, target: string, value: string | null) {
+  const at = target ? sentence.indexOf(target) : -1;
+  if (at < 0) return { before: sentence, token: value ?? "____", after: "" };
+  return { before: sentence.slice(0, at), token: value ?? "____", after: sentence.slice(at + target.length) };
+}
+
 function meaning(word: RoundWord, words: RoundWord[], id: string, round: number): MeaningStep {
   const pool = others(words, word.id).filter((item) => item.meaning.vi !== word.meaning.vi);
   const options = shuffle([word.meaning.vi, ...shuffle(pool, id).slice(0, 2).map((item) => item.meaning.vi)], id);
@@ -74,7 +92,14 @@ function listen(word: RoundWord, words: RoundWord[], id: string, round: number):
 }
 
 function blank(word: RoundWord, line: NonNullable<RoundWord["examples"]>[number], words: RoundWord[], id: string, round: number): BlankStep {
-  const chips = shuffle([word.hanzi, ...shuffle(others(words, word.id), id).slice(0, 3).map((item) => item.hanzi)], id);
+  const distractors: string[] = [];
+  for (const item of shuffle(others(words, word.id), id)) {
+    if (item.hanzi === word.hanzi || distractors.includes(item.hanzi)) continue;
+    distractors.push(item.hanzi);
+    if (distractors.length === 3) break;
+  }
+  const chips = shuffle([word.hanzi, ...distractors], `${id}-chips`);
+  if (!chips.includes(word.hanzi)) chips[0] = word.hanzi;
   return { id, kind: "blank", round, wordId: word.id, hanzi: line.hanzi, pinyin: line.pinyin, vi: line.meaning.vi, th: line.meaning.th, chips };
 }
 
@@ -122,13 +147,16 @@ export function planVocabRounds(words: RoundWord[]): VocabStep[] {
     for (const word of chunk) steps.push({ id: `learn-${word.id}`, kind: "learn", round, wordId: word.id });
     const quizzes: VocabStep[] = [];
     chunk.forEach((word, index) => {
-      const lines = exampleLines(word);
+      const pool = practiceLines(word);
       if (index === 0) quizzes.push(meaning(word, words, `m-${round}-${word.id}`, round));
       else if (index === 1) quizzes.push(listen(word, words, `l-${round}-${word.id}`, round));
-      lines.slice(0, index < 2 ? 2 : 1).forEach((line, lineIndex) => {
+      const count = index < 2 ? 2 : 1;
+      for (let lineIndex = 0; lineIndex < count; lineIndex += 1) {
+        const line = pool[lineIndex % Math.max(1, pool.length)];
+        if (!line) continue;
         const style = styles[(index + lineIndex) % styles.length];
         quizzes.push(sentenceQuiz(word, line, words, `s-${round}-${word.id}-${lineIndex}`, round, style));
-      });
+      }
     });
     if (chunk.length >= 5) {
       const trio = chunk.slice(2, 5);
@@ -137,14 +165,14 @@ export function planVocabRounds(words: RoundWord[]): VocabStep[] {
         kind: "sent-match",
         round,
         items: trio.map((word) => {
-          const line = exampleLines(word)[0];
+          const line = practiceLines(word)[0];
           return { wordId: word.id, hanzi: line?.hanzi ?? word.hanzi, pinyin: line?.pinyin ?? word.pinyin, vi: line?.meaning.vi ?? word.meaning.vi, th: line?.meaning.th ?? word.meaning.th };
         }),
       });
     }
     if (roundIndex > 0 && seen.length) {
       const review = seen[(roundIndex * 2) % seen.length];
-      const line = exampleLines(review)[0];
+      const line = practiceLines(review)[0];
       if (line) quizzes.splice(4, 0, sentenceQuiz(review, line, words, `rev-${round}-${review.id}`, round, "judge"));
     }
     for (let index = 1; index < quizzes.length; index += 1) {
@@ -165,7 +193,7 @@ export function reviewSteps(words: RoundWord[], misses: Record<string, number>):
   const round = chunkWords(words).length + 1;
   const styles = ["blank", "sent-listen", "judge", "meaning"] as const;
   return weak.map((word, index) => {
-    const line = exampleLines(word)[0];
+    const line = practiceLines(word)[0];
     const style = styles[index % styles.length];
     if (!line || style === "meaning") return meaning(word, words, `review-${word.id}`, round);
     return sentenceQuiz(word, line, words, `review-${word.id}`, round, style);
@@ -178,7 +206,7 @@ export function retryQuiz(word: RoundWord, words: RoundWord[], failed: string, s
   const start = Math.max(0, RETRY.indexOf(failed as (typeof RETRY)[number]));
   const kind = RETRY[(start + 1 + (salt % 3)) % RETRY.length];
   const round = chunkWords(words).length + 1;
-  const line = exampleLines(word)[0];
+  const line = practiceLines(word)[0];
   if ((kind === "blank" || kind === "sent-listen" || kind === "judge") && line) {
     return sentenceQuiz(word, line, words, `retry-${word.id}-${salt}`, round, kind);
   }
