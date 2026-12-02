@@ -339,6 +339,13 @@ export function lookupGloss(hanzi: string) {
   return lookupIntro(hanzi) ?? fromCourse(hanzi) ?? lookupChar(hanzi);
 }
 
+/** The Phân tích page. Null when the query is empty or the word is unknown. */
+export function resolveAnalysis(hanzi: string | null | undefined) {
+  const word = hanzi?.trim();
+  if (!word) return null;
+  return lookupGloss(word);
+}
+
 export function segmentIntro(sentence: string) {
   const parts: { text: string; gloss: IntroGloss | null }[] = [];
   let index = 0;

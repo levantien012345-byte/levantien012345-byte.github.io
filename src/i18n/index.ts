@@ -457,6 +457,7 @@ const th: Record<string, string> = {
   "Sai, thử lại": "ผิด ลองอีกครั้ง",
   "Chọn cặp tương ứng": "จับคู่ที่ตรงกัน",
   "Phân tích": "วิเคราะห์",
+  "Không mở được phần phân tích. Kiểm tra lại từ rồi thử nữa.": "เปิดการวิเคราะห์ไม่ได้ ตรวจคำแล้วลองอีกครั้ง",
   "Từ loại": "ชนิดคำ",
   "Nghĩa trong câu": "ความหมายในประโยค",
   "Cách dùng": "วิธีใช้",
