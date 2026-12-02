@@ -68,7 +68,7 @@ export function preloadVocabClips(texts: string[]) {
  */
 export function playVocabClip(
   text: string,
-  options: { rate?: number; onEnd?: () => void; onMissing?: () => void } = {},
+  options: { rate?: number; onEnd?: () => void; onMissing?: () => void; onBlocked?: () => void } = {},
 ) {
   const token = ++playToken;
   const audio = takeLessonAudio();
@@ -112,7 +112,16 @@ export function playVocabClip(
     audio.addEventListener("ended", onEnd);
     audio.addEventListener("error", onError);
     const pending = audio.play();
-    if (pending) pending.catch(() => finish("missing"));
+    if (pending) pending.catch((error: unknown) => {
+      const name = error instanceof Error ? error.name : "";
+      if (name === "NotAllowedError" && options.onBlocked) {
+        if (settled || token !== playToken) return;
+        settled = true;
+        options.onBlocked();
+        return;
+      }
+      finish("missing");
+    });
   }).catch(() => finish("missing"));
   return cancel;
 }
@@ -133,6 +142,7 @@ export function playVocabModel(
       rate: options.rate,
       onEnd: options.onEnd,
       onMissing: handoff,
+      onBlocked: options.onBlocked,
     });
   };
   if (options.defer) {

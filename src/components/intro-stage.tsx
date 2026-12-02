@@ -114,7 +114,7 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
   const script = scriptFor(lessonId);
   const speakers = [...new Set(script.map((item) => item.speaker))];
   const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(true);
+  const [paused, setPaused] = useState(false);
   const [showPinyin, setShowPinyin] = useState(false);
   const [showVi, setShowVi] = useState(true);
   const [rateIndex, setRateIndex] = useState(1);
@@ -135,7 +135,7 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
   const waitRef = useRef({ timer: 0, poll: 0 });
   const stickyRef = useRef<HTMLDivElement>(null);
   const token = useRef(0);
-  const pausedRef = useRef(true);
+  const pausedRef = useRef(false);
   const roleRef = useRef<Speaker | null>(null);
   const rateRef = useRef(RATES[1]);
   const mutedRef = useRef(progress.muted);
@@ -232,6 +232,14 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
   function playAt(next: number) {
     playLine(next, true);
   }
+
+  useEffect(() => {
+    pausedRef.current = false;
+    setPaused(false);
+    playAt(0);
+    // The entry tap already unlocked audio, so the first line starts on its own.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lessonId]);
 
   useEffect(() => {
     let dead = false;

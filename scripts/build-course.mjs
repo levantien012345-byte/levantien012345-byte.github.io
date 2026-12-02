@@ -27,7 +27,7 @@ import { lessons as level7e } from "./course-src/level7e.mjs";
 import { lessons as level7f } from "./course-src/level7f.mjs";
 import { lessons as level7g } from "./course-src/level7g.mjs";
 import { lessons as level7h } from "./course-src/level7h.mjs";
-import { pictureFor } from "./course-src/pictures.mjs";
+import { distinctPictures, pictureFor } from "./course-src/pictures.mjs";
 
 const glossMap = {};
 for (const file of readdirSync(new URL("./course-src/th/", import.meta.url))) {
@@ -102,6 +102,7 @@ function compileLesson(level, raw) {
     knownWords.push({ hanzi: word.hanzi, code: raw.code ?? `L${level}-${raw.index}` });
     return examples.length ? { ...word, examples } : word;
   });
+  if (level <= 4) distinctPictures(words);
   const sentences = raw.sentences.map(([hanzi, pinyin, meaning], index) => ({
     id: `${id}-s${index + 1}`,
     hanzi,

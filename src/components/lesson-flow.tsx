@@ -783,7 +783,7 @@ export function ModelButtons({ line, listening, onMic, slow, extra, clips = fals
   return (
     <>
       <div className="mt-4 flex items-center justify-center gap-3">
-        <IconButton label={text("Nghe")} tone="h-14 w-14 bg-white" onClick={() => audio.replay(0.86)}><Volume2 className="h-7 w-7" /></IconButton>
+        <IconButton label={text("Nghe")} tone={`h-14 w-14 bg-white ${audio.hint ? "animate-pulse ring-4 ring-[#f5a623]" : ""}`} onClick={() => audio.replay(0.86)}><Volume2 className="h-7 w-7" /></IconButton>
         {slow ? <IconButton label={text("Nghe chậm")} tone="h-12 w-12 bg-[#f5a623] text-white" onClick={() => audio.replay(0.6)}><Turtle className="h-6 w-6" /></IconButton> : null}
         <IconButton label={text("Mic")} tone={`h-14 w-14 text-white ${!audio.ready ? "bg-jade opacity-40" : listening ? "animate-pulse bg-cinnabar" : "bg-jade"}`} disabled={!audio.ready || listening} onClick={onMic}><Mic className="h-7 w-7" /></IconButton>
         {extra}
@@ -1309,7 +1309,7 @@ function ExerciseCard(props: {
         drillId={exercise.id}
         title={text("Chọn tranh")}
         prompt={exercise.kind === "picture" ? <HanziButton hanzi={exercise.word.hanzi} className="hanzi mt-2 text-4xl" /> : <button type="button" className="mx-auto mt-3 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 font-extrabold" onClick={props.onSpeak}><Volume2 className="h-5 w-5" />{text("Nghe")}</button>}
-        options={exercise.options.map((option) => ({ id: option.id, label: option.image ? <Twemoji code={option.image} className="mx-auto h-16 w-16" /> : option.hanzi, hanzi: option.hanzi }))}
+        options={exercise.options.map((option) => ({ id: option.id, label: option.image ? <Twemoji code={option.image} className="mx-auto h-10 w-10" /> : option.hanzi, hanzi: option.hanzi }))}
         correctId={exercise.word.id}
         answer={{ hanzi: exercise.word.hanzi, pinyin: exercise.word.pinyin, vi: exercise.word.meaning.vi }}
         onContinue={props.onContinue}
@@ -1324,14 +1324,14 @@ function ExerciseCard(props: {
         {exercise.kind === "listen-picture" || exercise.withSpeaker ? (
           <button type="button" className="mx-auto mt-3 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 font-extrabold" onClick={props.onSpeak}><Volume2 className="h-5 w-5" />{text("Nghe")}</button>
         ) : null}
-        <div className="mt-4 grid grid-cols-2 gap-2">
+        <div className="mt-2 grid grid-cols-2 gap-1.5">
           {exercise.options.map((option) => props.intro ? (
-            <PressWord key={option.id} hanzi={option.hanzi} className="rounded-2xl bg-white p-3" disabled={props.locked} onTap={() => props.onAnswer(option.id === exercise.word.id, exercise.word.hanzi)}>
-              {option.image ? <Twemoji code={option.image} className="mx-auto h-16 w-16" /> : option.hanzi}
+            <PressWord key={option.id} hanzi={option.hanzi} className="rounded-2xl bg-white p-1.5" disabled={props.locked} onTap={() => props.onAnswer(option.id === exercise.word.id, exercise.word.hanzi)}>
+              {option.image ? <Twemoji code={option.image} className="mx-auto h-10 w-10" /> : option.hanzi}
             </PressWord>
           ) : (
-            <button key={option.id} type="button" className="rounded-2xl bg-white p-3" disabled={props.locked} onClick={() => props.onAnswer(option.id === exercise.word.id, exercise.word.hanzi)}>
-              {option.image ? <Twemoji code={option.image} className="mx-auto h-16 w-16" /> : option.hanzi}
+            <button key={option.id} type="button" className="rounded-2xl bg-white p-1.5" disabled={props.locked} onClick={() => props.onAnswer(option.id === exercise.word.id, exercise.word.hanzi)}>
+              {option.image ? <Twemoji code={option.image} className="mx-auto h-10 w-10" /> : option.hanzi}
             </button>
           ))}
         </div>
@@ -1342,21 +1342,21 @@ function ExerciseCard(props: {
   if (exercise.kind === "match") {
     const right = shuffle(exercise.pairs, "right");
     return (
-      <div className="card px-4 py-6">
+      <div className="card px-3 py-2">
         <p className="text-center text-xs font-extrabold text-[#c98412]">{text("Ghép từ với hình")}</p>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <div className="grid gap-2">
-            {exercise.pairs.map((word) => <button key={word.id} type="button" className={`rounded-2xl bg-white py-3 font-extrabold ${props.leftPick === word.id ? "ring-2 ring-cinnabar" : ""} ${props.matched.includes(word.id) ? "opacity-40" : ""}`} onClick={() => props.onLeft(word.id)}>{word.hanzi}</button>)}
+        <div className="mt-2 grid grid-cols-2 gap-1.5">
+          <div className="grid gap-1.5">
+            {exercise.pairs.map((word) => <button key={word.id} type="button" className={`rounded-2xl bg-white py-1.5 text-xl font-extrabold ${props.leftPick === word.id ? "ring-2 ring-cinnabar" : ""} ${props.matched.includes(word.id) ? "opacity-40" : ""}`} onClick={() => props.onLeft(word.id)}>{word.hanzi}</button>)}
           </div>
-          <div className="grid gap-2">
+          <div className="grid gap-1.5">
             {right.map((word) => (
-              <button key={word.id} type="button" className="rounded-2xl bg-white p-2" onClick={() => {
+              <button key={word.id} type="button" className="rounded-2xl bg-white p-1" onClick={() => {
                 if (!props.leftPick) return;
                 if (props.leftPick === word.id) props.onMatch([...props.matched, word.id]);
                 else props.onAnswer(false, word.hanzi);
                 props.onLeft(null);
                 if (props.leftPick === word.id && props.matched.length + 1 === exercise.pairs.length) props.onAnswer(true, "");
-              }}>{word.image ? <Twemoji code={word.image} className="mx-auto h-12 w-12" /> : word.hanzi}</button>
+              }}>{word.image ? <Twemoji code={word.image} className="mx-auto h-8 w-8" /> : word.hanzi}</button>
             ))}
           </div>
         </div>
@@ -1564,16 +1564,16 @@ function PictureMatch({ pairs, drillId, onContinue }: { pairs: CourseWord[]; dri
   }
   const done = locked.length === pairs.length;
   return (
-    <div className="card px-4 py-6">
-      <p className="text-center text-sm font-extrabold text-[#c98412]">{text("Ghép từ với hình")}</p>
-      <div className="mt-4 grid grid-cols-2 gap-3">
-        <div className="grid gap-3">
+    <div className="card px-3 py-2">
+      <p className="text-center text-xs font-extrabold text-[#c98412]">{text("Ghép từ với hình")}</p>
+      <div className="mt-2 grid grid-cols-2 gap-1.5">
+        <div className="grid gap-1.5">
           {pairs.map((word) => <MatchHanCard key={`l-${word.id}`} hanzi={word.hanzi} pinyin={word.pinyin} meaning={text(word.meaning)} selected={pick?.side === "l" && pick.id === word.id} locked={locked.includes(word.id)} flash={flash.includes(word.id)} onClick={() => choose("l", word.id)} />)}
         </div>
-        <div className="grid gap-3">
+        <div className="grid gap-1.5">
           {right.map((word) => (
             <PairCard key={`r-${word.id}`} selected={pick?.side === "r" && pick.id === word.id} locked={locked.includes(word.id)} flash={flash.includes(word.id)} onClick={() => choose("r", word.id)}>
-              {word.image ? <Twemoji code={word.image} className="mx-auto h-12 w-12" /> : word.hanzi}
+              {word.image ? <Twemoji code={word.image} className="mx-auto h-8 w-8" /> : word.hanzi}
             </PairCard>
           ))}
         </div>
@@ -1723,8 +1723,8 @@ function MatchHanCard({ hanzi, pinyin, meaning, selected, locked, flash, onClick
   const shown = useChipGloss() === hanzi;
   const tone = locked ? "bg-jade text-white" : flash ? "bg-[#ffd5d0]" : selected ? "bg-[#ffd7a8]" : "bg-white";
   return (
-    <div className={`relative min-h-32 rounded-3xl px-2 pb-9 pt-3 text-center ${tone} ${flash ? "pair-shake" : ""}`}>
-      <button type="button" className="block w-full" onClick={onClick}><span className="hanzi text-5xl font-extrabold leading-tight">{hanzi}</span></button>
+    <div className={`relative rounded-2xl px-1 pb-7 pt-1 text-center ${tone} ${flash ? "pair-shake" : ""}`}>
+      <button type="button" className="block w-full" onClick={onClick}><span className="hanzi text-2xl font-extrabold leading-tight">{hanzi}</span></button>
       {shown || locked ? (
         <>
           <p className={`mt-1 text-sm font-bold ${locked ? "text-white" : "text-jade"}`}>{pinyin}</p>
@@ -1744,7 +1744,7 @@ function MatchHanCard({ hanzi, pinyin, meaning, selected, locked, flash, onClick
 function PairCard({ label, han, pressHanzi, selected, locked, flash, onClick, children }: { label?: string; han?: boolean; pressHanzi?: string; selected: boolean; locked: boolean; flash: boolean; onClick: () => void; children?: ReactNode }) {
   const tone = locked ? "bg-jade text-white" : flash ? "bg-[#ffd5d0]" : selected ? "bg-[#ffd7a8]" : "bg-white";
   return (
-    <PressWord hanzi={pressHanzi ?? ""} className={`rounded-3xl px-3 py-4 text-xl font-extrabold ${han ? "hanzi" : ""} ${tone} ${flash ? "pair-shake" : ""}`} onTap={onClick}>
+    <PressWord hanzi={pressHanzi ?? ""} className={`rounded-2xl px-2 py-1.5 text-base font-extrabold ${han ? "hanzi" : ""} ${tone} ${flash ? "pair-shake" : ""}`} onTap={onClick}>
       {children ?? label}
     </PressWord>
   );

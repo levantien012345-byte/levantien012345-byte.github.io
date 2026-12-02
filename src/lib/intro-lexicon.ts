@@ -1,4 +1,5 @@
 import { lookupChar } from "./char-dict";
+import { COURSE_GLOSS } from "./course-gloss";
 
 export type IntroGloss = {
   hanzi: string;
@@ -321,27 +322,34 @@ export const INTRO_LEXICON: IntroGloss[] = [
 
 const BY_HANZI = new Map(INTRO_LEXICON.map((item) => [item.hanzi, item]));
 
+function fromCourse(hanzi: string): IntroGloss | null {
+  const row = COURSE_GLOSS[hanzi];
+  if (!row) return null;
+  return { hanzi, pinyin: row[0], pos: "từ", vi: row[1], th: row[2], inSentence: row[1], usage: "", examples: [] };
+}
+
+const KEYS = [...new Set([...BY_HANZI.keys(), ...Object.keys(COURSE_GLOSS)])].sort((a, b) => b.length - a.length);
+
 export function lookupIntro(hanzi: string) {
   return BY_HANZI.get(hanzi) ?? null;
 }
 
-/** Lesson gloss first, then the per-character dictionary. */
+/** Lesson word first, then the per-character dictionary. */
 export function lookupGloss(hanzi: string) {
-  return lookupIntro(hanzi) ?? lookupChar(hanzi);
+  return lookupIntro(hanzi) ?? fromCourse(hanzi) ?? lookupChar(hanzi);
 }
 
 export function segmentIntro(sentence: string) {
-  const keys = [...BY_HANZI.keys()].sort((a, b) => b.length - a.length);
   const parts: { text: string; gloss: IntroGloss | null }[] = [];
   let index = 0;
   while (index < sentence.length) {
-    const hit = keys.find((key) => sentence.startsWith(key, index));
+    const hit = KEYS.find((key) => sentence.startsWith(key, index));
     if (hit) {
-      parts.push({ text: hit, gloss: BY_HANZI.get(hit) ?? null });
+      parts.push({ text: hit, gloss: lookupIntro(hit) ?? fromCourse(hit) });
       index += hit.length;
       continue;
     }
-    const char = sentence[index];
+    const char = sentence[index] ?? "";
     parts.push({ text: char, gloss: lookupChar(char) });
     index += 1;
   }
