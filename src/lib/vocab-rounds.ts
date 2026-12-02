@@ -1,4 +1,4 @@
-/** Round planner for the level-3 vocabulary flow. Pure data, no UI. */
+/** Round planner for l3-01 and l3-02. Cards teach the word; questions use its sentences. */
 
 export type RoundWord = {
   id: string;
@@ -15,11 +15,26 @@ export type MeaningStep = { id: string; kind: "meaning"; round: number; wordId: 
 export type ListenStep = { id: string; kind: "listen"; round: number; wordId: string; optionIds: string[]; pictures: boolean };
 export type MatchStep = { id: string; kind: "match"; round: number; wordIds: string[] };
 export type BlankStep = { id: string; kind: "blank"; round: number; wordId: string; hanzi: string; pinyin: string; vi: string; th: string; chips: string[] };
-export type JudgeStep = { id: string; kind: "judge"; round: number; audioId: string; shownId: string; match: boolean };
-export type VocabStep = LearnStep | MeaningStep | ListenStep | MatchStep | BlankStep | JudgeStep;
+export type SentListenStep = { id: string; kind: "sent-listen"; round: number; wordId: string; hanzi: string; pinyin: string; vi: string; th: string; options: string[] };
+export type JudgeStep = { id: string; kind: "judge"; round: number; wordId: string; audio: string; audioPinyin: string; shown: string; shownPinyin: string; match: boolean };
+export type SentMatchStep = { id: string; kind: "sent-match"; round: number; items: { wordId: string; hanzi: string; pinyin: string; vi: string; th: string }[] };
+export type VocabStep = LearnStep | MeaningStep | ListenStep | MatchStep | BlankStep | SentListenStep | JudgeStep | SentMatchStep;
 
 export const ROUND_LESSONS = new Set(["l3-01", "l3-02"]);
 const SIZE = 5;
+
+/** Pictures that actually depict the word. Everything else is hidden. */
+const RELEVANT: Record<string, string> = {
+  身高: "1f4cf",
+  体重: "2696",
+  机场: "1f6eb",
+  旅客: "1f9d1",
+};
+
+export function cardImage(word: RoundWord) {
+  const code = RELEVANT[word.hanzi];
+  return code && word.image === code ? code : undefined;
+}
 
 function hash(seed: string) {
   let value = 0;
@@ -42,6 +57,10 @@ function others(words: RoundWord[], id: string) {
   return words.filter((word) => word.id !== id);
 }
 
+export function exampleLines(word: RoundWord) {
+  return (word.examples ?? []).filter((line) => line.hanzi.includes(word.hanzi)).slice(0, 2);
+}
+
 function meaning(word: RoundWord, words: RoundWord[], id: string, round: number): MeaningStep {
   const pool = others(words, word.id).filter((item) => item.meaning.vi !== word.meaning.vi);
   const options = shuffle([word.meaning.vi, ...shuffle(pool, id).slice(0, 2).map((item) => item.meaning.vi)], id);
@@ -51,30 +70,34 @@ function meaning(word: RoundWord, words: RoundWord[], id: string, round: number)
 function listen(word: RoundWord, words: RoundWord[], id: string, round: number): ListenStep {
   const optionIds = shuffle([word, ...shuffle(others(words, word.id), id).slice(0, 3)], id).map((item) => item.id);
   const chosen = words.filter((item) => optionIds.includes(item.id));
-  return { id, kind: "listen", round, wordId: word.id, optionIds, pictures: chosen.length > 0 && chosen.every((item) => Boolean(item.image)) };
+  return { id, kind: "listen", round, wordId: word.id, optionIds, pictures: chosen.length > 0 && chosen.every((item) => Boolean(cardImage(item))) };
 }
 
-function blank(word: RoundWord, words: RoundWord[], id: string, round: number): BlankStep | MeaningStep {
-  const line = word.examples?.[0];
-  if (!line || !line.hanzi.includes(word.hanzi)) return meaning(word, words, id, round);
+function blank(word: RoundWord, line: NonNullable<RoundWord["examples"]>[number], words: RoundWord[], id: string, round: number): BlankStep {
   const chips = shuffle([word.hanzi, ...shuffle(others(words, word.id), id).slice(0, 3).map((item) => item.hanzi)], id);
   return { id, kind: "blank", round, wordId: word.id, hanzi: line.hanzi, pinyin: line.pinyin, vi: line.meaning.vi, th: line.meaning.th, chips };
 }
 
-function judge(audio: RoundWord, words: RoundWord[], id: string, round: number, match: boolean): JudgeStep {
-  const foil = shuffle(others(words, audio.id), id)[0] ?? audio;
-  return { id, kind: "judge", round, audioId: audio.id, shownId: match ? audio.id : foil.id, match: match || foil.id === audio.id };
+function sentListen(word: RoundWord, line: NonNullable<RoundWord["examples"]>[number], words: RoundWord[], id: string, round: number): SentListenStep {
+  const pool = words.flatMap((item) => exampleLines(item)).filter((item) => item.meaning.vi !== line.meaning.vi);
+  const options = shuffle([line.meaning.vi, ...shuffle(pool, id).slice(0, 2).map((item) => item.meaning.vi)], id);
+  return { id, kind: "sent-listen", round, wordId: word.id, hanzi: line.hanzi, pinyin: line.pinyin, vi: line.meaning.vi, th: line.meaning.th, options };
 }
 
-function quizFor(word: RoundWord, words: RoundWord[], kind: "meaning" | "listen" | "blank" | "judge", id: string, round: number): VocabStep {
-  if (kind === "meaning") return meaning(word, words, id, round);
-  if (kind === "listen") return listen(word, words, id, round);
-  if (kind === "blank") return blank(word, words, id, round);
-  return judge(audioWord(word), words, id, round, hash(id) % 2 === 0);
-}
-
-function audioWord(word: RoundWord) {
-  return word;
+function judge(word: RoundWord, line: NonNullable<RoundWord["examples"]>[number], words: RoundWord[], id: string, round: number, match: boolean): JudgeStep {
+  const foil = shuffle(words.flatMap((item) => exampleLines(item).map((example) => ({ item, example }))), id).find((entry) => entry.example.hanzi !== line.hanzi);
+  const shown = match || !foil ? line : foil.example;
+  return {
+    id,
+    kind: "judge",
+    round,
+    wordId: word.id,
+    audio: line.hanzi,
+    audioPinyin: line.pinyin,
+    shown: shown.hanzi,
+    shownPinyin: shown.pinyin,
+    match: shown.hanzi === line.hanzi,
+  };
 }
 
 export function chunkWords<T>(words: T[], size = SIZE) {
@@ -83,29 +106,54 @@ export function chunkWords<T>(words: T[], size = SIZE) {
   return chunks;
 }
 
-/** Learn cards, then a mixed quiz, for every group of five words. */
+function sentenceQuiz(word: RoundWord, line: NonNullable<RoundWord["examples"]>[number], words: RoundWord[], id: string, round: number, style: "blank" | "sent-listen" | "judge"): VocabStep {
+  if (style === "blank") return blank(word, line, words, id, round);
+  if (style === "sent-listen") return sentListen(word, line, words, id, round);
+  return judge(word, line, words, id, round, hash(id) % 2 === 0);
+}
+
+/** Five learn cards, then about ten mixed questions. At most one word-level quiz per word. */
 export function planVocabRounds(words: RoundWord[]): VocabStep[] {
   const steps: VocabStep[] = [];
   const seen: RoundWord[] = [];
+  const styles = ["blank", "sent-listen", "judge"] as const;
   chunkWords(words).forEach((chunk, roundIndex) => {
     const round = roundIndex + 1;
     for (const word of chunk) steps.push({ id: `learn-${word.id}`, kind: "learn", round, wordId: word.id });
-    const [first, second, third, fourth, fifth] = chunk;
-    if (first) steps.push(meaning(first, words, `m-${round}-${first.id}`, round));
-    if (second) steps.push(listen(second, words, `l-${round}-${second.id}`, round));
-    const matched = [third, fourth, fifth].filter((word): word is RoundWord => Boolean(word));
-    if (matched.length === 3) {
-      steps.push({ id: `match-${round}`, kind: "match", round, wordIds: matched.map((word) => word.id) });
-    } else {
-      for (const word of matched) steps.push(meaning(word, words, `m2-${round}-${word.id}`, round));
+    const quizzes: VocabStep[] = [];
+    chunk.forEach((word, index) => {
+      const lines = exampleLines(word);
+      if (index === 0) quizzes.push(meaning(word, words, `m-${round}-${word.id}`, round));
+      else if (index === 1) quizzes.push(listen(word, words, `l-${round}-${word.id}`, round));
+      lines.slice(0, index < 2 ? 2 : 1).forEach((line, lineIndex) => {
+        const style = styles[(index + lineIndex) % styles.length];
+        quizzes.push(sentenceQuiz(word, line, words, `s-${round}-${word.id}-${lineIndex}`, round, style));
+      });
+    });
+    if (chunk.length >= 5) {
+      const trio = chunk.slice(2, 5);
+      quizzes.push({
+        id: `sent-match-${round}`,
+        kind: "sent-match",
+        round,
+        items: trio.map((word) => {
+          const line = exampleLines(word)[0];
+          return { wordId: word.id, hanzi: line?.hanzi ?? word.hanzi, pinyin: line?.pinyin ?? word.pinyin, vi: line?.meaning.vi ?? word.meaning.vi, th: line?.meaning.th ?? word.meaning.th };
+        }),
+      });
     }
-    if (first) steps.push(blank(first, words, `b-${round}-${first.id}`, round));
-    const review = roundIndex > 0 ? seen[(roundIndex * 2) % seen.length] : second ?? first;
-    if (review) steps.push(judge(review, words, `j-${round}-${review.id}`, round, hash(`j-${round}`) % 2 === 0));
-    if (roundIndex > 0 && seen.length > 1) {
-      const extra = seen[(roundIndex * 3 + 1) % seen.length];
-      if (extra && extra.id !== review?.id) steps.push(listen(extra, words, `rev-${round}-${extra.id}`, round));
+    if (roundIndex > 0 && seen.length) {
+      const review = seen[(roundIndex * 2) % seen.length];
+      const line = exampleLines(review)[0];
+      if (line) quizzes.splice(4, 0, sentenceQuiz(review, line, words, `rev-${round}-${review.id}`, round, "judge"));
     }
+    for (let index = 1; index < quizzes.length; index += 1) {
+      if (quizzes[index].kind === quizzes[index - 1].kind) {
+        const swap = quizzes.findIndex((item, at) => at > index && item.kind !== quizzes[index].kind && item.kind !== quizzes[index - 1].kind);
+        if (swap > index) [quizzes[index], quizzes[swap]] = [quizzes[swap], quizzes[index]];
+      }
+    }
+    steps.push(...quizzes);
     seen.push(...chunk);
   });
   return steps;
@@ -115,25 +163,39 @@ export function reviewSteps(words: RoundWord[], misses: Record<string, number>):
   const ranked = [...words].sort((a, b) => (misses[b.id] ?? 0) - (misses[a.id] ?? 0) || words.indexOf(a) - words.indexOf(b));
   const weak = (Object.values(misses).some((count) => count > 0) ? ranked.filter((word) => (misses[word.id] ?? 0) > 0) : ranked.slice(-4)).slice(0, 4);
   const round = chunkWords(words).length + 1;
-  const kinds = ["meaning", "listen", "blank", "judge"] as const;
-  return weak.map((word, index) => quizFor(word, words, kinds[index % kinds.length], `review-${word.id}`, round));
+  const styles = ["blank", "sent-listen", "judge", "meaning"] as const;
+  return weak.map((word, index) => {
+    const line = exampleLines(word)[0];
+    const style = styles[index % styles.length];
+    if (!line || style === "meaning") return meaning(word, words, `review-${word.id}`, round);
+    return sentenceQuiz(word, line, words, `review-${word.id}`, round, style);
+  });
 }
 
-const RETRY = ["meaning", "listen", "blank", "judge"] as const;
+const RETRY = ["meaning", "listen", "blank", "sent-listen", "judge"] as const;
 
 export function retryQuiz(word: RoundWord, words: RoundWord[], failed: string, salt: number): VocabStep {
   const start = Math.max(0, RETRY.indexOf(failed as (typeof RETRY)[number]));
-  const kind = RETRY[(start + 1 + salt) % RETRY.length];
+  const kind = RETRY[(start + 1 + (salt % 3)) % RETRY.length];
   const round = chunkWords(words).length + 1;
-  return quizFor(word, words, kind, `retry-${word.id}-${salt}`, round);
+  const line = exampleLines(word)[0];
+  if ((kind === "blank" || kind === "sent-listen" || kind === "judge") && line) {
+    return sentenceQuiz(word, line, words, `retry-${word.id}-${salt}`, round, kind);
+  }
+  if (kind === "listen") return listen(word, words, `retry-${word.id}-${salt}`, round);
+  return meaning(word, words, `retry-${word.id}-${salt}`, round);
 }
 
 export function stepWordIds(step: VocabStep) {
   if (step.kind === "match") return step.wordIds;
-  if (step.kind === "judge") return [step.audioId];
+  if (step.kind === "sent-match") return step.items.map((item) => item.wordId);
   return [step.wordId];
 }
 
 export function roundTotals(words: RoundWord[]) {
   return { groups: chunkWords(words).length, review: 1, size: SIZE };
+}
+
+export function questionsInRound(steps: VocabStep[], round: number) {
+  return steps.filter((step) => step.round === round && step.kind !== "learn");
 }
