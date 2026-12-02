@@ -13,6 +13,7 @@ import { EmptyState, ScreenHeader, useLearning } from "./providers";
 import { useText } from "@/i18n/locale";
 import { Button } from "./ui/button";
 import { speakChinese, unlockLessonAudio } from "@/lib/speech";
+import { VOCAB_CLIP_LESSONS } from "@/lib/clip-id";
 import { isStudioLesson } from "@/lib/studio-pack";
 import { IntroDialogue, IntroGrammar } from "./intro-stage";
 
@@ -39,6 +40,7 @@ function speakEntry(lesson: CourseLesson, href: string) {
     if (line) speakChinese(line);
     return;
   }
+  if (VOCAB_CLIP_LESSONS.has(lesson.id)) return;
   const index = Math.max(0, (Number(url.searchParams.get("phan")) || 1) - 1);
   const word = lesson.parts[index]?.words[0]?.hanzi;
   if (word) speakChinese(word);

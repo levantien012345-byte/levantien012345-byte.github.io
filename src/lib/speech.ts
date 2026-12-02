@@ -138,6 +138,24 @@ export function stopSpeaking() {
   sharedAudio?.pause();
 }
 
+/** Bump the speech owner and stop whatever is playing. Returns the new token. */
+export function claimSpeechTurn(text: string) {
+  speakGeneration += 1;
+  spokenText = text;
+  spokenAt = performance.now();
+  sharedAudio?.pause();
+  if (speakSupported()) window.speechSynthesis.cancel();
+  return speakGeneration;
+}
+
+export function speechIsCurrent(token: number) {
+  return speakGeneration === token;
+}
+
+export function takeLessonAudio() {
+  return lessonAudio();
+}
+
 /**
  * One owner for the model voice. A newer call drops the previous timer, so a
  * word is spoken once. cancel() in the same turn as speak() makes iPhone Safari

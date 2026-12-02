@@ -1,0 +1,115 @@
+import { vocabClipId, vocabClipUrl } from "./clip-id";
+import { playModel, takeLessonAudio } from "./speech";
+
+const blobs = new Map<string, string>();
+const missing = new Set<string>();
+let playToken = 0;
+
+async function loadClip(text: string) {
+  const id = await vocabClipId(text);
+  if (missing.has(id)) return null;
+  const cached = blobs.get(id);
+  if (cached) return cached;
+  const response = await fetch(vocabClipUrl(id));
+  if (!response.ok) {
+    missing.add(id);
+    return null;
+  }
+  const url = URL.createObjectURL(await response.blob());
+  blobs.set(id, url);
+  return url;
+}
+
+/** Fetch this lesson's vocab files into memory so later cards start without a new request. */
+export function preloadVocabClips(texts: string[]) {
+  for (const text of texts) void loadClip(text).catch(() => undefined);
+}
+
+/**
+ * Play the bundled mp3 for a vocab card. The turtle button reuses this same
+ * file at a lower playbackRate. Returns false when the file is missing so the
+ * caller can use speechSynthesis.
+ */
+export function playVocabClip(
+  text: string,
+  options: { rate?: number; onEnd?: () => void; onMissing?: () => void } = {},
+) {
+  const token = ++playToken;
+  const audio = takeLessonAudio();
+  audio?.pause();
+  let settled = false;
+  const finish = (kind: "end" | "missing") => {
+    if (settled || token !== playToken) return;
+    settled = true;
+    if (kind === "end") options.onEnd?.();
+    else options.onMissing?.();
+  };
+  const cancel = () => {
+    if (settled) return;
+    settled = true;
+    if (token === playToken) audio?.pause();
+  };
+  if (!audio || !text.trim()) {
+    finish("missing");
+    return cancel;
+  }
+  const rate = (options.rate || 0.86) / 0.86;
+  void loadClip(text).then((src) => {
+    if (settled || token !== playToken) return;
+    if (!src) {
+      finish("missing");
+      return;
+    }
+    audio.pause();
+    audio.src = src;
+    audio.playbackRate = rate;
+    const onEnd = () => {
+      audio.removeEventListener("ended", onEnd);
+      audio.removeEventListener("error", onError);
+      finish("end");
+    };
+    const onError = () => {
+      audio.removeEventListener("ended", onEnd);
+      audio.removeEventListener("error", onError);
+      finish("missing");
+    };
+    audio.addEventListener("ended", onEnd);
+    audio.addEventListener("error", onError);
+    const pending = audio.play();
+    if (pending) pending.catch(() => finish("missing"));
+  }).catch(() => finish("missing"));
+  return cancel;
+}
+
+/** Vocab model voice: bundled mp3 when present, otherwise the existing speech engine. */
+export function playVocabModel(
+  text: string,
+  options: { rate?: number; defer?: boolean; onEnd?: () => void; onBlocked?: () => void } = {},
+) {
+  let inner: (() => void) | null = null;
+  let dead = false;
+  const handoff = () => {
+    if (dead) return;
+    inner = playModel(text, { rate: options.rate, onEnd: options.onEnd, onBlocked: options.onBlocked });
+  };
+  const start = () => {
+    inner = playVocabClip(text, {
+      rate: options.rate,
+      onEnd: options.onEnd,
+      onMissing: handoff,
+    });
+  };
+  if (options.defer) {
+    const timer = window.setTimeout(start, 40);
+    return () => {
+      dead = true;
+      window.clearTimeout(timer);
+      inner?.();
+    };
+  }
+  start();
+  return () => {
+    dead = true;
+    inner?.();
+  };
+}
