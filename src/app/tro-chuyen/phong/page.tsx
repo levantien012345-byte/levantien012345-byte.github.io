@@ -1,8 +1,10 @@
 "use client";
 
-import { RoomScreen } from "@/components/chat-screens";
+import dynamic from "next/dynamic";
 import { useText } from "@/i18n/locale";
 import { useQueryParam } from "@/lib/query";
+
+const RoomScreen = dynamic(() => import("@/components/chat-room").then((mod) => mod.RoomScreen), { ssr: false });
 
 export default function Page() {
   const text = useText();
