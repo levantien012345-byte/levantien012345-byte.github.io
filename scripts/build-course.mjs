@@ -110,7 +110,7 @@ function compileLesson(level, raw) {
     meaning: gloss(meaning),
   }));
   const groups = [];
-  const chunk = level === 2 ? Math.max(words.length, 1) : 8;
+  const chunk = level === 2 || level === 3 ? Math.max(words.length, 1) : 8;
   for (let index = 0; index < words.length; index += chunk) groups.push(words.slice(index, index + chunk));
   const parts = groups.map((group) => ({ words: group, sentences: [] }));
   for (const line of sentences) {

@@ -61,7 +61,7 @@ for (const level of [1, 2, 3, 4]) {
     take(lesson.reading?.hanzi);
   }
 }
-for (const file of ["src/lib/studio-pack.ts", "src/lib/studio-pack-l1-rest.ts", "src/lib/studio-pack-l2.ts", "src/components/intro-stage.tsx"]) {
+for (const file of ["src/lib/studio-pack.ts", "src/lib/studio-pack-l1-rest.ts", "src/lib/studio-pack-l2.ts", "src/lib/studio-pack-l3.ts", "src/components/intro-stage.tsx"]) {
   const source = readFileSync(join(root, file), "utf8");
   for (const match of source.matchAll(/"([^"\n]*[\u3400-\u9fff][^"\n]*)"/g)) take(match[1]);
 }
