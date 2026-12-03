@@ -28,6 +28,11 @@ export const ROUND_LESSONS = new Set([
   "l3-02",
   ...Array.from({ length: 24 }, (_, index) => `l4-${String(index + 1).padStart(2, "0")}`),
 ]);
+
+/** l3-01 and every level 4 lesson teach one word, one sentence, then one game. */
+export function usesMiniRounds(id: string) {
+  return id === "l3-01" || id.startsWith("l4-");
+}
 const SIZE = 5;
 
 /** Pictures that actually depict the word. Everything else is hidden. */

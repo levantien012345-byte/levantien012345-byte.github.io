@@ -13,7 +13,7 @@ import { scoreReading } from "@/lib/pinyin-score";
 import { lookupGloss } from "@/lib/intro-lexicon";
 import { L3_01_NOTES } from "@/lib/l3-01-notes";
 import { toggleStar, useStars } from "@/lib/memory";
-import { blankParts, bubbleVisible, cardImage, cardLine, choiceControl, choiceStrikes, columnPick, gradeTry, listenPinyinVisible, locksLastPairAutomatically, pairReveal, placePopover, planUsageRounds, planVocabRounds, revealedChoiceFaces, retryQuiz, reviewSteps, roundTotals, segmentByWords, toggleWord, type VocabStep } from "@/lib/vocab-rounds";
+import { blankParts, bubbleVisible, cardImage, cardLine, choiceControl, choiceStrikes, columnPick, gradeTry, listenPinyinVisible, locksLastPairAutomatically, pairReveal, placePopover, planUsageRounds, planVocabRounds, revealedChoiceFaces, retryQuiz, reviewSteps, roundTotals, segmentByWords, toggleWord, usesMiniRounds, type VocabStep } from "@/lib/vocab-rounds";
 import { EmptyState, useLearning } from "./providers";
 import { Twemoji } from "./lesson-flow";
 
@@ -26,8 +26,10 @@ export function VocabRounds() {
   const lesson = view.status === "ready" ? view.lesson : null;
   const words = useMemo(() => lesson?.parts.flatMap((part) => part.words) ?? [], [lesson]);
   const bare = lesson?.id === "l3-01";
-  const guided = bare || Boolean(lesson?.id.startsWith("l4-"));
-  const planned = useMemo(() => (bare ? planUsageRounds(words) : planVocabRounds(words)), [bare, words]);
+  const level4 = Boolean(lesson?.id.startsWith("l4-"));
+  const mini = Boolean(lesson && usesMiniRounds(lesson.id));
+  const guided = mini;
+  const planned = useMemo(() => (mini ? planUsageRounds(words) : planVocabRounds(words)), [mini, words]);
   const totals = roundTotals(words);
   const { progress, grantXu, markWord, recordSpeak } = useLearning();
   const planKey = planned.map((item) => item.id).join("|");
@@ -61,7 +63,7 @@ export function VocabRounds() {
     preloadVocabClips(words.flatMap((word) => [word.hanzi, ...(word.examples ?? []).map((line) => line.hanzi)]));
   }, [lesson, words]);
 
-  const learnHanzi = bare && step?.kind === "learn" ? words.find((word) => word.id === step.wordId)?.hanzi ?? "" : "";
+  const learnHanzi = mini && step?.kind === "learn" ? words.find((word) => word.id === step.wordId)?.hanzi ?? "" : "";
   const learnKey = step?.kind === "learn" ? step.id : "";
   useEffect(() => {
     if (!learnHanzi) return;
@@ -229,7 +231,7 @@ export function VocabRounds() {
         {burst > 0 ? <p key={burst} className="vocab-float pointer-events-none absolute top-6 right-8 z-20 text-2xl font-extrabold text-[#f08a24]">+{COIN}</p> : null}
         {showCombo >= 2 && sheet?.ok ? <p className="pointer-events-none absolute top-14 right-6 z-20 text-sm font-extrabold text-[#c98412]">{text("✨ Combo x{n} ✨", { n: showCombo })}</p> : null}
         {done ? <Done lessonId={lesson.id} /> : step?.kind === "learn" ? (
-          <LearnCard key={step.id} word={byId(step.wordId)} bare={bare} note={micNote} listening={listening} atStart={cursor === 0} onPlay={() => play(byId(step.wordId).hanzi)} onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} onSlow={() => playSlow(byId(step.wordId).hanzi)} onSlowLine={(line) => playSlow(line)} onMic={() => void practice(byId(step.wordId))} onBack={() => setCursor((value) => Math.max(0, value - 1))} onNext={advance} backHref={`/bai/hoc/?id=${lesson.id}`} />
+          <LearnCard key={step.id} word={byId(step.wordId)} bare={bare} hideSentence={mini} showMic={!level4} note={micNote} listening={listening} atStart={cursor === 0} onPlay={() => play(byId(step.wordId).hanzi)} onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} onSlow={() => playSlow(byId(step.wordId).hanzi)} onSlowLine={(line) => playSlow(line)} onMic={() => void practice(byId(step.wordId))} onBack={() => setCursor((value) => Math.max(0, value - 1))} onNext={advance} backHref={`/bai/hoc/?id=${lesson.id}`} />
         ) : step?.kind === "usage" ? (
           <UsageCard key={step.id} word={byId(step.wordId)} lines={step.lines} lexicon={words.map((item) => item.hanzi)} muted={progress.muted} onPlay={play} onSlow={playSlow} onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} onStop={() => { audio.current?.(); stopSpeaking(); }} onSpeak={(wordId, score) => recordSpeak(wordId, score)} onNext={advance} />
         ) : null}
@@ -249,7 +251,7 @@ export function VocabRounds() {
           <button type="button" data-continue className="mt-4 h-14 w-full rounded-full bg-white text-lg font-extrabold text-ink" onClick={advance}>{text("Tiếp tục")}</button>
         </div>
       ) : null}
-      {pop && guided ? <WordPop pop={pop} words={words} explain={explain} starCode={bare ? "L3-1" : `L4-${Number(lesson?.id.slice(4) ?? 1)}`} onPlay={play} onWord={openWord} onExplain={() => setExplain(true)} onClose={() => { setPop(null); setExplain(false); }} /> : null}
+      {pop && guided ? <WordPop pop={pop} words={words} explain={explain} allowExplain={bare} starCode={bare ? "L3-1" : `L4-${Number(lesson?.id.split("-")[1] ?? 1)}`} onPlay={play} onWord={openWord} onExplain={() => setExplain(true)} onClose={() => { setPop(null); setExplain(false); }} /> : null}
       {paused ? (
         <div className="fixed inset-0 z-40 grid place-items-center bg-ink/45 px-6">
           <button type="button" className="h-14 w-full max-w-xs rounded-full bg-white text-lg font-extrabold" onClick={() => setPaused(false)}>{text("Tiếp tục")}</button>
@@ -259,14 +261,14 @@ export function VocabRounds() {
   );
 }
 
-function LearnCard({ word, bare, note, listening, atStart, onPlay, onWord, onSlow, onSlowLine, onMic, onBack, onNext, backHref }: { word: CourseWord; bare: boolean; note: string; listening: boolean; atStart: boolean; onPlay: () => void; onWord: (hanzi: string, sentence: string, el: HTMLElement) => void; onSlow: () => void; onSlowLine: (hanzi: string) => void; onMic: () => void; onBack: () => void; onNext: () => void; backHref: string }) {
+function LearnCard({ word, bare, hideSentence, showMic, note, listening, atStart, onPlay, onWord, onSlow, onSlowLine, onMic, onBack, onNext, backHref }: { word: CourseWord; bare: boolean; hideSentence: boolean; showMic: boolean; note: string; listening: boolean; atStart: boolean; onPlay: () => void; onWord: (hanzi: string, sentence: string, el: HTMLElement) => void; onSlow: () => void; onSlowLine: (hanzi: string) => void; onMic: () => void; onBack: () => void; onNext: () => void; backHref: string }) {
   const text = useText();
   const image = cardImage(word);
-  const line = bare ? undefined : cardLine(word);
+  const line = hideSentence ? undefined : cardLine(word);
   return (
     <div className="card px-4 py-6 text-center">
       {image ? <Twemoji code={image} className="mx-auto h-28 w-28" /> : null}
-      {bare ? <button type="button" data-word-hit={word.hanzi} className="hanzi text-7xl" onClick={(event) => { onPlay(); onWord(word.hanzi, word.hanzi, event.currentTarget); }}>{word.hanzi}</button> : !image ? <p className="hanzi text-7xl">{word.hanzi}</p> : <p className="hanzi mt-3 text-4xl">{word.hanzi}</p>}
+      {bare ? <button type="button" data-word-hit={word.hanzi} className="hanzi text-7xl" onClick={(event) => { onPlay(); onWord(word.hanzi, word.hanzi, event.currentTarget); }}>{word.hanzi}</button> : hideSentence ? <button type="button" data-word-hit={word.hanzi} className={image ? "hanzi mt-3 text-4xl" : "hanzi text-7xl"} onClick={(event) => { onPlay(); onWord(word.hanzi, word.hanzi, event.currentTarget); }}>{word.hanzi}</button> : !image ? <p className="hanzi text-7xl">{word.hanzi}</p> : <p className="hanzi mt-3 text-4xl">{word.hanzi}</p>}
       <p className="mt-1 font-bold text-jade">{word.pinyin}</p>
       <p className="mt-1 text-sm font-extrabold text-[#f08a24]">{text(word.pos)}</p>
       <p className="mt-1 text-soft">{text(word.meaning)}</p>
@@ -282,7 +284,7 @@ function LearnCard({ word, bare, note, listening, atStart, onPlay, onWord, onSlo
       <div className="mt-6 flex items-center justify-between">
         {atStart ? <Link href={backHref} className="grid h-12 w-12 place-items-center rounded-full bg-white shadow-sm" aria-label={text("Quay lại")}><ChevronLeft className="h-6 w-6" /></Link> : <button type="button" className="grid h-12 w-12 place-items-center rounded-full bg-white shadow-sm" aria-label={text("Quay lại")} onClick={onBack}><ChevronLeft className="h-6 w-6" /></button>}
         <button type="button" className="grid h-14 w-14 place-items-center rounded-full bg-white shadow-sm" aria-label={text("Nghe")} onClick={onPlay}><Volume2 className="h-7 w-7" /></button>
-        <button type="button" className="grid h-14 w-14 place-items-center rounded-full bg-jade text-white shadow-sm" aria-label={text("Mic")} onClick={onMic}><Mic className="h-7 w-7" /></button>
+        {showMic ? <button type="button" className="grid h-14 w-14 place-items-center rounded-full bg-jade text-white shadow-sm" aria-label={text("Mic")} onClick={onMic}><Mic className="h-7 w-7" /></button> : null}
         {bare ? null : <button type="button" className="grid h-12 w-12 place-items-center rounded-full bg-[#f5a623] text-white shadow-sm" aria-label={text("Nghe chậm")} onClick={onSlow}><Turtle className="h-6 w-6" /></button>}
         <button type="button" className="grid h-14 w-14 place-items-center rounded-full bg-[#f08a24] text-white shadow-sm" aria-label={text("Tiếp")} onClick={onNext}><ChevronRight className="h-7 w-7" /></button>
       </div>
@@ -802,7 +804,7 @@ function HanziSentence({ sentence, lexicon, focus, marks, blank, tone, onWord, c
   );
 }
 
-function WordPop({ pop, words, explain, starCode = "L3-1", onPlay, onWord, onExplain, onClose }: { pop: { hanzi: string; sentence: string; top: number; left: number }; words: CourseWord[]; explain: boolean; starCode?: string; onPlay: (value: string) => void; onWord: (hanzi: string, sentence: string, el: HTMLElement, keepExplain?: boolean) => void; onExplain: () => void; onClose: () => void }) {
+function WordPop({ pop, words, explain, allowExplain = true, starCode = "L3-1", onPlay, onWord, onExplain, onClose }: { pop: { hanzi: string; sentence: string; top: number; left: number }; words: CourseWord[]; explain: boolean; allowExplain?: boolean; starCode?: string; onPlay: (value: string) => void; onWord: (hanzi: string, sentence: string, el: HTMLElement, keepExplain?: boolean) => void; onExplain: () => void; onClose: () => void }) {
   const text = useText();
   const stars = useStars();
   const lesson = words.find((word) => word.hanzi === pop.hanzi);
@@ -832,7 +834,7 @@ function WordPop({ pop, words, explain, starCode = "L3-1", onPlay, onWord, onExp
           <button type="button" className="grid h-11 w-11 place-items-center rounded-full bg-white/15" aria-label={text("Nghe")} onClick={(event) => { event.stopPropagation(); onPlay(pop.hanzi); }}><Volume2 className="h-5 w-5" /></button>
           <button type="button" className="grid h-11 w-11 place-items-center rounded-full bg-white/15" aria-label={text("Lưu từ")} onClick={star}><Star className={`h-5 w-5 ${saved ? "fill-[#f5d7a1] text-[#f5d7a1]" : ""}`} /></button>
         </div>
-        <button type="button" className="mt-3 h-10 w-full rounded-full bg-white text-sm font-extrabold text-ink" onClick={onExplain}>{text("Phân tích")}</button>
+        {allowExplain ? <button type="button" className="mt-3 h-10 w-full rounded-full bg-white text-sm font-extrabold text-ink" onClick={onExplain}>{text("Phân tích")}</button> : null}
       </div> : null}
       {explain ? (
         <div data-word-pop className="fixed inset-0 z-[70] flex items-end justify-center bg-ink/45 px-0" onClick={onClose}>
