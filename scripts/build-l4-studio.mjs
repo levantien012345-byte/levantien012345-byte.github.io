@@ -1,5 +1,8 @@
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { lessons as level4a } from "./course-src/level4a.mjs";
+import { lessons as level4b } from "./course-src/level4b.mjs";
+import { lessons as level4c } from "./course-src/level4c.mjs";
 import { pictureFor } from "./course-src/pictures.mjs";
 
 const packs = JSON.parse(readFileSync("tools/level4-packs.json", "utf8"));
@@ -64,6 +67,20 @@ for (const clip of clips) {
 }
 for (const [word, rows] of Object.entries(examples)) {
   addWord(word, rows);
+}
+for (const lesson of [...level4a, ...level4b, ...level4c]) {
+  const id = `l4-${String(lesson.index).padStart(2, "0")}`;
+  for (const [text] of lesson.sentences) {
+    const hash = createHash("sha256").update(text).digest("hex").slice(0, 16);
+    if (seen.has(hash) || audio.has(hash)) continue;
+    seen.add(hash);
+    manifest.push({ id: hash, text, lesson: id, kind: "sentence" });
+  }
+  const hash = createHash("sha256").update(lesson.reading.hanzi).digest("hex").slice(0, 16);
+  if (!seen.has(hash) && !audio.has(hash)) {
+    seen.add(hash);
+    manifest.push({ id: hash, text: lesson.reading.hanzi, lesson: id, kind: "sentence" });
+  }
 }
 function addWord(word, rows) {
   const hash = createHash("sha256").update(word).digest("hex").slice(0, 16);
