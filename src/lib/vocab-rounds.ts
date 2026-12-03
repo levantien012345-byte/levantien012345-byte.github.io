@@ -146,6 +146,30 @@ export function locksLastPairAutomatically(manual: boolean, matchedCount: number
   return !manual && total > 1 && matchedCount === total - 1;
 }
 
+/** On a four-card choice, the card and the hanzi submit. Speaker and gloss never do. */
+export function listenTapSubmits(part: "card" | "hanzi" | "speaker" | "gloss") {
+  return part === "card" || part === "hanzi";
+}
+
+/** The dark word bubble closes as soon as Phân tích opens. */
+export function bubbleVisible(explainOpen: boolean) {
+  return !explainOpen;
+}
+
+export type ChoiceFace = { hanzi: string; pinyin: string; vi: string; th: string };
+
+/** After the answer sheet opens, every choice shows pinyin and Vietnamese together. */
+export function revealedChoiceFaces(options: { hanzi: string; pinyin: string; meaning: { vi: string; th: string } }[], revealed: boolean): ChoiceFace[] {
+  if (!revealed) return [];
+  return options.map((item) => ({ hanzi: item.hanzi, pinyin: item.pinyin, vi: item.meaning.vi, th: item.meaning.th }));
+}
+
+/** Two compact rows of four choices stay above the answer sheet on a phone. */
+export function fourChoicesClearSheet(viewportHeight: number, contentBeforeGrid: number, sheetHeight = 220, cardHeight = 84, gap = 6) {
+  const grid = 2 * cardHeight + gap;
+  return contentBeforeGrid + grid <= viewportHeight - sheetHeight;
+}
+
 /** Same-column tap: switch to the new cell, tap the current cell to clear it, ignore a locked cell. */
 export function columnPick(selected: string | null, id: string, locked: readonly string[]) {
   if (locked.includes(id)) return selected;

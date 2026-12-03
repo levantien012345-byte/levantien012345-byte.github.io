@@ -13,7 +13,7 @@ import { scoreReading } from "@/lib/pinyin-score";
 import { lookupGloss } from "@/lib/intro-lexicon";
 import { L3_01_NOTES } from "@/lib/l3-01-notes";
 import { toggleStar, useStars } from "@/lib/memory";
-import { blankParts, cardImage, cardLine, columnPick, gradeTry, locksLastPairAutomatically, pairReveal, placePopover, planUsageRounds, planVocabRounds, retryQuiz, reviewSteps, roundTotals, segmentByWords, toggleWord, type VocabStep } from "@/lib/vocab-rounds";
+import { blankParts, bubbleVisible, cardImage, cardLine, columnPick, gradeTry, listenTapSubmits, locksLastPairAutomatically, pairReveal, placePopover, planUsageRounds, planVocabRounds, revealedChoiceFaces, retryQuiz, reviewSteps, roundTotals, segmentByWords, toggleWord, type VocabStep } from "@/lib/vocab-rounds";
 import { EmptyState, useLearning } from "./providers";
 import { Twemoji } from "./lesson-flow";
 
@@ -223,7 +223,7 @@ export function VocabRounds() {
         <p className="min-w-14 text-right text-sm font-extrabold text-[#c98412]">{progress.xu}</p>
       </header>
       <p className="px-4 pt-2 text-center text-xs font-extrabold text-soft">{roundLabel}</p>
-      <div className="relative flex-1 px-4 pt-3 pb-28">
+      <div className={`relative min-h-0 flex-1 overflow-y-auto px-4 pt-3 ${sheet ? "pb-56" : "pb-28"}`}>
         {burst > 0 ? <p key={burst} className="vocab-float pointer-events-none absolute top-6 right-8 z-20 text-2xl font-extrabold text-[#f08a24]">+{COIN}</p> : null}
         {showCombo >= 2 && sheet?.ok ? <p className="pointer-events-none absolute top-14 right-6 z-20 text-sm font-extrabold text-[#c98412]">{text("✨ Combo x{n} ✨", { n: showCombo })}</p> : null}
         {done ? <Done lessonId={lesson.id} /> : step?.kind === "learn" ? (
@@ -500,16 +500,23 @@ function QuizBody({ step, words, detail, play, playSlow, onWord, onCloseWord, on
                 </button>
               );
             }
+            const showMeaning = Boolean(solved) || glossId === id;
+            function choose() {
+              if (!listenTapSubmits("card") || missed || solved) return;
+              onCloseWord();
+              const ok = id === target.id;
+              if (ok || tries >= 1) setSolved(target.id);
+              settle(ok, id, (award) => onGrade(ok, target, target.hanzi, `${target.hanzi} · ${text(target.meaning)}`, "listen", target.pinyin, target.meaning, award));
+            }
             return (
-              <div key={id} className={`relative rounded-2xl px-1 pt-1 pb-7 text-center shadow-sm ${right ? "bg-[#0f8f72] text-white" : missed ? "bg-[#ffd5d0]" : "bg-white"}`}>
-                {image ? <Twemoji code={image} className="mx-auto h-7 w-7" /> : null}
-                <button type="button" data-word-hit={option.hanzi} className="hanzi block w-full text-xl leading-tight font-extrabold" onClick={(event) => { event.stopPropagation(); onWord(option.hanzi, option.hanzi, event.currentTarget); }}>{option.hanzi}</button>
-                <p className={`text-[11px] font-bold leading-tight ${right ? "text-white" : "text-jade"}`}>{option.pinyin}</p>
-                {glossId === id ? <p className={`text-[10px] leading-tight ${right ? "text-white" : "text-soft"}`}>{text(option.meaning)}</p> : null}
-                <div className="absolute inset-x-0 bottom-1 flex items-center justify-center gap-1">
-                  <button type="button" className={`grid h-6 w-6 place-items-center rounded-full ${right ? "bg-white/25 text-white" : "bg-[#fff1e4]"}`} aria-label={text("Nghe")} onClick={(event) => { event.stopPropagation(); play(option.hanzi); }}><Volume2 className="h-3 w-3" /></button>
-                  <button type="button" className={`h-6 rounded-full px-1.5 text-[10px] font-extrabold ${right ? "bg-white/25 text-white" : "bg-[#fff1e4]"}`} aria-label={text("dịch")} onClick={(event) => { event.stopPropagation(); setGlossId((current) => current === id ? null : id); }}>{text("dịch")}</button>
-                  <button type="button" disabled={missed || right} className={`h-6 rounded-full px-1.5 text-[10px] font-extrabold ${right ? "bg-white/25 text-white" : "bg-[#fff1e4]"}`} onClick={(event) => { event.stopPropagation(); onCloseWord(); const ok = id === target.id; if (ok || tries >= 1) setSolved(target.id); settle(ok, id, (award) => onGrade(ok, target, target.hanzi, `${target.hanzi} · ${text(target.meaning)}`, "listen", target.pinyin, target.meaning, award)); }}>{text("Chọn")}</button>
+              <div key={id} className={`rounded-2xl px-1 py-1 text-center shadow-sm ${right ? "bg-[#0f8f72] text-white" : missed ? "bg-[#ffd5d0]" : "bg-white"}`} onClick={choose}>
+                {image ? <Twemoji code={image} className="mx-auto h-6 w-6" /> : null}
+                <span className="hanzi block text-lg leading-none font-extrabold" onClick={(event) => { if (!listenTapSubmits("hanzi")) event.stopPropagation(); }}>{option.hanzi}</span>
+                <p className={`text-[10px] font-bold leading-none ${right ? "text-white" : "text-jade"}`}>{option.pinyin}</p>
+                {showMeaning ? <p className={`line-clamp-2 text-[10px] leading-tight ${right ? "text-white" : "text-soft"}`}>{text(option.meaning)}</p> : null}
+                <div className="mt-0.5 flex items-center justify-center gap-1">
+                  <button type="button" className={`grid h-5 w-5 place-items-center rounded-full ${right ? "bg-white/25 text-white" : "bg-[#fff1e4]"}`} aria-label={text("Nghe")} onClick={(event) => { event.stopPropagation(); if (listenTapSubmits("speaker")) choose(); play(option.hanzi); }}><Volume2 className="h-3 w-3" /></button>
+                  <button type="button" className={`h-5 rounded-full px-1.5 text-[10px] font-extrabold ${right ? "bg-white/25 text-white" : "bg-[#fff1e4]"}`} aria-label={text("dịch")} onClick={(event) => { event.stopPropagation(); if (listenTapSubmits("gloss")) choose(); setGlossId((current) => current === id ? null : id); }}>{text("dịch")}</button>
                 </div>
               </div>
             );
@@ -531,10 +538,18 @@ function QuizBody({ step, words, detail, play, playSlow, onWord, onCloseWord, on
           {detail ? <button type="button" className="grid h-11 w-11 place-items-center rounded-full bg-white shadow-sm" aria-label={text("Nghe")} onClick={() => play(step.hanzi)}><Volume2 className="h-5 w-5" /></button> : null}
           <button type="button" className="grid h-11 w-11 place-items-center rounded-full bg-[#f5a623] text-white" aria-label={text("Nghe chậm")} onClick={() => playSlow(step.hanzi)}><Turtle className="h-5 w-5" /></button>
         </div>
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          {step.chips.map((chip) => (
-            <button key={chip} type="button" disabled={blankMark !== null || blocked.includes(chip)} className={`hanzi h-14 rounded-2xl text-xl shadow-sm ${blank === chip ? "bg-[#ffe1c2]" : "bg-white"} ${blocked.includes(chip) ? "opacity-40" : ""}`} onClick={() => setBlank(chip)}>{chip}</button>
-          ))}
+        <div className="mt-4 grid grid-cols-2 gap-1.5">
+          {step.chips.map((chip) => {
+            const source = words.find((item) => item.hanzi === chip);
+            const face = revealedChoiceFaces(source ? [source] : [], detail && blankMark !== null)[0];
+            return (
+              <button key={chip} type="button" disabled={blankMark !== null || blocked.includes(chip)} className={`flex flex-col items-center justify-center rounded-2xl px-2 py-1 shadow-sm ${face ? "" : "h-14"} ${blank === chip ? "bg-[#ffe1c2]" : "bg-white"} ${blocked.includes(chip) ? "opacity-40" : ""}`} onClick={() => setBlank(chip)}>
+                <span className={`hanzi block leading-none ${face ? "text-lg" : "text-xl"}`}>{chip}</span>
+                {face ? <span className="mt-0.5 block text-[10px] font-bold leading-none text-jade">{face.pinyin}</span> : null}
+                {face ? <span className="line-clamp-2 mt-0.5 block text-[10px] font-bold leading-tight text-soft">{text({ vi: face.vi, th: face.th })}</span> : null}
+              </button>
+            );
+          })}
         </div>
         {detail && soft && blankMark == null ? <RetryHint /> : null}
         {blank && !blankMark ? <button type="button" className="mt-4 h-14 w-full rounded-full bg-[#f08a24] text-lg font-extrabold text-white" onClick={() => {
@@ -805,7 +820,7 @@ function WordPop({ pop, words, explain, onPlay, onWord, onExplain, onClose }: { 
   }
   return (
     <>
-      <div data-word-pop className="fixed z-[80] w-56 rounded-2xl bg-[#2b2118] p-3 text-left text-white shadow-lg" style={{ top: pop.top, left: pop.left }}>
+      {bubbleVisible(explain) ? <div data-word-pop className="fixed z-[80] w-56 rounded-2xl bg-[#2b2118] p-3 text-left text-white shadow-lg" style={{ top: pop.top, left: pop.left }}>
         <p className="text-sm font-bold text-[#f5d7a1]">{pinyin}</p>
         <p className="hanzi text-4xl">{pop.hanzi}</p>
         <p className="text-sm">{text({ vi, th })}</p>
@@ -814,7 +829,7 @@ function WordPop({ pop, words, explain, onPlay, onWord, onExplain, onClose }: { 
           <button type="button" className="grid h-11 w-11 place-items-center rounded-full bg-white/15" aria-label={text("Lưu từ")} onClick={star}><Star className={`h-5 w-5 ${saved ? "fill-[#f5d7a1] text-[#f5d7a1]" : ""}`} /></button>
         </div>
         <button type="button" className="mt-3 h-10 w-full rounded-full bg-white text-sm font-extrabold text-ink" onClick={onExplain}>{text("Phân tích")}</button>
-      </div>
+      </div> : null}
       {explain ? (
         <div data-word-pop className="fixed inset-0 z-[70] flex items-end justify-center bg-ink/45 px-0" onClick={onClose}>
           <div className="max-h-[80dvh] w-full max-w-[480px] overflow-y-auto rounded-t-3xl bg-white px-5 pt-5 pb-[max(1.2rem,env(safe-area-inset-bottom))] text-left text-ink" onClick={(event) => event.stopPropagation()}>

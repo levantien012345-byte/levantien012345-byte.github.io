@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { lookupGloss } from "./intro-lexicon";
 import { L3_01_NOTES } from "./l3-01-notes";
-import { blankDistractorOk, blankParts, cardImage, cardLine, columnPick, gradeTry, locksLastPairAutomatically, pairReveal, placePopover, planUsageRounds, planVocabRounds, practiceLines, questionsInRound, retryQuiz, reviewSteps, roundTotals, segmentByWords, stepWordIds, toggleWord, type RoundWord } from "./vocab-rounds";
+import { blankDistractorOk, blankParts, bubbleVisible, cardImage, cardLine, columnPick, fourChoicesClearSheet, gradeTry, listenTapSubmits, locksLastPairAutomatically, pairReveal, placePopover, planUsageRounds, planVocabRounds, practiceLines, questionsInRound, revealedChoiceFaces, retryQuiz, reviewSteps, roundTotals, segmentByWords, stepWordIds, toggleWord, type RoundWord } from "./vocab-rounds";
 
 function word(index: number, hanzi = `字${index}`): RoundWord {
   return {
@@ -164,6 +164,31 @@ test("the word card stays inside the phone screen and off the answer sheet", () 
     const box = { top: beside.top, bottom: beside.top + card.height, left: beside.left, right: beside.left + card.width };
     assert.ok(box.top >= 12 && box.bottom <= height - 34);
     assert.equal(box.top < explanation.bottom && box.bottom > explanation.top && box.left < explanation.right && box.right > explanation.left, false);
+  }
+});
+
+test("a four-card tap submits, and the answer sheet shows every choice", () => {
+  assert.equal(listenTapSubmits("card"), true);
+  assert.equal(listenTapSubmits("hanzi"), true);
+  assert.equal(listenTapSubmits("speaker"), false);
+  assert.equal(listenTapSubmits("gloss"), false);
+  assert.equal(bubbleVisible(false), true);
+  assert.equal(bubbleVisible(true), false);
+  const options = [
+    { hanzi: "身高", pinyin: "shēn gāo", meaning: { vi: "chiều cao", th: "ส่วนสูง" } },
+    { hanzi: "体重", pinyin: "tǐ zhòng", meaning: { vi: "cân nặng", th: "น้ำหนัก" } },
+    { hanzi: "机场", pinyin: "jī chǎng", meaning: { vi: "sân bay", th: "สนามบิน" } },
+    { hanzi: "旅客", pinyin: "lǚ kè", meaning: { vi: "hành khách", th: "ผู้โดยสาร" } },
+  ];
+  assert.deepEqual(revealedChoiceFaces(options, false), []);
+  const faces = revealedChoiceFaces(options, true);
+  assert.equal(faces.length, 4);
+  assert.deepEqual(faces.map((face) => face.hanzi), ["身高", "体重", "机场", "旅客"]);
+  assert.ok(faces.every((face) => face.pinyin && face.vi));
+  for (const [width, height] of [[390, 844], [375, 667]] as const) {
+    assert.equal(fourChoicesClearSheet(height, 192, 220, 108), true, `listen ${width}x${height}`);
+    assert.equal(fourChoicesClearSheet(height, 260, 220, 78), true, `blank ${width}x${height}`);
+    assert.equal(fourChoicesClearSheet(height, 260, 220, 200), false, `tall ${width}x${height}`);
   }
 });
 
