@@ -543,6 +543,7 @@ const th: Record<string, string> = {
   "Tuyệt quá {n} thẻ: +{xu} xu": "เยี่ยมมาก {n} ใบ: +{xu} เหรียญ",
   "Nhận {n} xu": "ได้รับ {n} เหรียญ",
   "Chọn": "เลือก",
+  "Thử lại nhé": "ลองอีกครั้งนะ",
   "Chọn đáp án đúng": "เลือกคำตอบที่ถูก",
   "Nộp bài": "ส่งคำตอบ",
   "Nội dung hình ảnh/chữ và âm thanh có khớp nhau?": "รูปหรือตัวอักษรตรงกับเสียงไหม?",

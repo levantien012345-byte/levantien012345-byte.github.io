@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { blankDistractorOk, blankParts, cardImage, cardLine, planUsageRounds, planVocabRounds, practiceLines, questionsInRound, retryQuiz, reviewSteps, roundTotals, stepWordIds, type RoundWord } from "./vocab-rounds";
+import { blankDistractorOk, blankParts, cardImage, cardLine, gradeTry, pairReveal, planUsageRounds, planVocabRounds, practiceLines, questionsInRound, retryQuiz, reviewSteps, roundTotals, segmentByWords, stepWordIds, type RoundWord } from "./vocab-rounds";
 
 function word(index: number, hanzi = `字${index}`): RoundWord {
   return {
@@ -132,6 +132,22 @@ test("every l3-01 fill-in has one answer and no distractor from the sentence", (
   assert.equal(blankDistractorOk(height, "身高", "厘米", known), true);
   assert.equal(blankDistractorOk("这个箱子有点儿重。", "重", "体重", known), false);
   assert.equal(blankDistractorOk("这个箱子有点儿重。", "重", "超重", known), false);
+});
+
+test("a wrong answer is revealed only on the second miss", () => {
+  assert.deepEqual(gradeTry(0, false), { tries: 1, pass: false, reveal: false, combo: false });
+  assert.deepEqual(gradeTry(1, false), { tries: 2, pass: false, reveal: true, combo: false });
+  assert.deepEqual(gradeTry(0, true), { tries: 0, pass: true, reveal: false, combo: true });
+  assert.deepEqual(gradeTry(1, true), { tries: 1, pass: true, reveal: false, combo: false });
+  assert.deepEqual(pairReveal(0), { misses: 1, reveal: false });
+  assert.deepEqual(pairReveal(1), { misses: 2, reveal: true });
+});
+
+test("lesson words stay whole inside a sentence", () => {
+  const parts = segmentByWords("他的身高是一米八。", ["身高", "米", "厘米"]);
+  assert.ok(parts.some((part) => part.text === "身高" && part.tappable));
+  assert.equal(parts.some((part) => part.text === "身"), false);
+  assert.ok(segmentByWords("一米大约有一百厘米。", ["米", "厘米"]).some((part) => part.text === "厘米"));
 });
 
 function exampleIsLongest(item: RoundWord, hanzi: string) {

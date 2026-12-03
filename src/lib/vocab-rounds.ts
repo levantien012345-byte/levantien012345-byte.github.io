@@ -74,6 +74,37 @@ export function practiceLines(word: RoundWord) {
   return rest.length ? rest : exampleLines(word);
 }
 
+/** Longest lesson word wins, so 身高 stays one word inside a sentence. */
+export function segmentByWords(sentence: string, words: string[]) {
+  const keys = [...new Set(words.filter((word) => word.length > 0))].sort((a, b) => b.length - a.length);
+  const parts: { text: string; tappable: boolean }[] = [];
+  let index = 0;
+  while (index < sentence.length) {
+    const hit = keys.find((key) => sentence.startsWith(key, index));
+    if (hit) {
+      parts.push({ text: hit, tappable: true });
+      index += hit.length;
+      continue;
+    }
+    const char = sentence[index] ?? "";
+    parts.push({ text: char, tappable: /[\u3400-\u9fff]/.test(char) });
+    index += 1;
+  }
+  return parts;
+}
+
+/** First wrong is a retry. The answer appears on the second wrong. A second-try success does not score combo. */
+export function gradeTry(tries: number, ok: boolean) {
+  if (ok) return { tries, pass: true, reveal: false, combo: tries === 0 };
+  if (tries < 1) return { tries: 1, pass: false, reveal: false, combo: false };
+  return { tries: tries + 1, pass: false, reveal: true, combo: false };
+}
+
+export function pairReveal(misses: number) {
+  const next = misses + 1;
+  return { misses: next, reveal: next >= 2 };
+}
+
 export function blankParts(sentence: string, target: string, value: string | null) {
   const at = target ? sentence.indexOf(target) : -1;
   if (at < 0) return { before: sentence, token: value ?? "____", after: "" };
