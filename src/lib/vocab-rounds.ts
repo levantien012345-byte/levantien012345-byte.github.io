@@ -81,11 +81,21 @@ export function segmentByWords(sentence: string, words: string[]) {
   return segmentWithExtra(sentence, words).map((part) => ({ text: part.text, tappable: /[\u3400-\u9fff]/.test(part.text) }));
 }
 
-/** First wrong is a retry. The answer appears on the second wrong. A second-try success does not score combo. */
-export function gradeTry(tries: number, ok: boolean) {
+/** A miss before the last strike is only a retry. Success after the first try does not score combo. */
+export function gradeTry(tries: number, ok: boolean, strikes = 2) {
   if (ok) return { tries, pass: true, reveal: false, combo: tries === 0 };
-  if (tries < 1) return { tries: 1, pass: false, reveal: false, combo: false };
-  return { tries: tries + 1, pass: false, reveal: true, combo: false };
+  const next = tries + 1;
+  return { tries: next, pass: false, reveal: next >= strikes, combo: false };
+}
+
+/** Four word cards get three tries. Matching, true/false, and other quizzes stay at two. */
+export function choiceStrikes(kind: "listen" | "blank" | "meaning" | "judge" | "match" | "sent-listen") {
+  return kind === "listen" || kind === "blank" ? 3 : 2;
+}
+
+/** Listen-then-pick cards hide pinyin until the answer sheet. */
+export function listenPinyinVisible(answered: boolean) {
+  return answered;
 }
 
 export function pairReveal(misses: number) {

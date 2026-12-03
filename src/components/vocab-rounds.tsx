@@ -13,7 +13,7 @@ import { scoreReading } from "@/lib/pinyin-score";
 import { lookupGloss } from "@/lib/intro-lexicon";
 import { L3_01_NOTES } from "@/lib/l3-01-notes";
 import { toggleStar, useStars } from "@/lib/memory";
-import { blankParts, bubbleVisible, cardImage, cardLine, columnPick, gradeTry, listenTapSubmits, locksLastPairAutomatically, pairReveal, placePopover, planUsageRounds, planVocabRounds, revealedChoiceFaces, retryQuiz, reviewSteps, roundTotals, segmentByWords, toggleWord, type VocabStep } from "@/lib/vocab-rounds";
+import { blankParts, bubbleVisible, cardImage, cardLine, choiceStrikes, columnPick, gradeTry, listenPinyinVisible, listenTapSubmits, locksLastPairAutomatically, pairReveal, placePopover, planUsageRounds, planVocabRounds, revealedChoiceFaces, retryQuiz, reviewSteps, roundTotals, segmentByWords, toggleWord, type VocabStep } from "@/lib/vocab-rounds";
 import { EmptyState, useLearning } from "./providers";
 import { Twemoji } from "./lesson-flow";
 
@@ -408,12 +408,12 @@ function QuizBody({ step, words, detail, play, playSlow, onWord, onCloseWord, on
   const [glossId, setGlossId] = useState<string | null>(null);
   const [solved, setSolved] = useState<string | null>(null);
   const [pairMiss, setPairMiss] = useState<Record<string, number>>({});
-  function settle(ok: boolean, key: string, emit: (awardCombo: boolean) => void) {
+  function settle(ok: boolean, key: string, emit: (awardCombo: boolean) => void, strikes = 2) {
     if (!detail) {
       emit(true);
       return;
     }
-    const result = gradeTry(tries, ok);
+    const result = gradeTry(tries, ok, strikes);
     if (result.pass) {
       emit(result.combo);
       return;
@@ -500,19 +500,21 @@ function QuizBody({ step, words, detail, play, playSlow, onWord, onCloseWord, on
                 </button>
               );
             }
-            const showMeaning = Boolean(solved) || glossId === id;
+            const showMeaning = listenPinyinVisible(Boolean(solved)) || glossId === id;
             function choose() {
               if (!listenTapSubmits("card") || missed || solved) return;
               onCloseWord();
               const ok = id === target.id;
-              if (ok || tries >= 1) setSolved(target.id);
-              settle(ok, id, (award) => onGrade(ok, target, target.hanzi, `${target.hanzi} · ${text(target.meaning)}`, "listen", target.pinyin, target.meaning, award));
+              const strikes = choiceStrikes("listen");
+              const result = gradeTry(tries, ok, strikes);
+              if (result.pass || result.reveal) setSolved(target.id);
+              settle(ok, id, (award) => onGrade(ok, target, target.hanzi, `${target.hanzi} · ${text(target.meaning)}`, "listen", target.pinyin, target.meaning, award), strikes);
             }
             return (
               <div key={id} className={`rounded-2xl px-1 py-1 text-center shadow-sm ${right ? "bg-[#0f8f72] text-white" : missed ? "bg-[#ffd5d0]" : "bg-white"}`} onClick={choose}>
                 {image ? <Twemoji code={image} className="mx-auto h-6 w-6" /> : null}
                 <span className="hanzi block text-lg leading-none font-extrabold" onClick={(event) => { if (!listenTapSubmits("hanzi")) event.stopPropagation(); }}>{option.hanzi}</span>
-                <p className={`text-[10px] font-bold leading-none ${right ? "text-white" : "text-jade"}`}>{option.pinyin}</p>
+                {listenPinyinVisible(Boolean(solved)) ? <p className={`text-[10px] font-bold leading-none ${right ? "text-white" : "text-jade"}`}>{option.pinyin}</p> : null}
                 {showMeaning ? <p className={`line-clamp-2 text-[10px] leading-tight ${right ? "text-white" : "text-soft"}`}>{text(option.meaning)}</p> : null}
                 <div className="mt-0.5 flex items-center justify-center gap-1">
                   <button type="button" className={`grid h-5 w-5 place-items-center rounded-full ${right ? "bg-white/25 text-white" : "bg-[#fff1e4]"}`} aria-label={text("Nghe")} onClick={(event) => { event.stopPropagation(); if (listenTapSubmits("speaker")) choose(); play(option.hanzi); }}><Volume2 className="h-3 w-3" /></button>
@@ -522,7 +524,7 @@ function QuizBody({ step, words, detail, play, playSlow, onWord, onCloseWord, on
             );
           })}
         </div>
-        {detail && soft ? <RetryHint /> : null}
+        {detail && soft && !solved ? <RetryHint /> : null}
       </section>
     );
   }
@@ -559,7 +561,7 @@ function QuizBody({ step, words, detail, play, playSlow, onWord, onCloseWord, on
             onGrade(ok, target, step.hanzi, step.hanzi, "blank", step.pinyin, { vi: step.vi, th: step.th });
             return;
           }
-          const result = gradeTry(tries, ok);
+          const result = gradeTry(tries, ok, choiceStrikes("blank"));
           if (result.pass) {
             setBlankMark("ok");
             onGrade(true, target, step.hanzi, step.hanzi, "blank", step.pinyin, { vi: step.vi, th: step.th }, result.combo);

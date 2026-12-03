@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { lookupGloss } from "./intro-lexicon";
 import { L3_01_NOTES } from "./l3-01-notes";
-import { blankDistractorOk, blankParts, bubbleVisible, cardImage, cardLine, columnPick, fourChoicesClearSheet, gradeTry, listenTapSubmits, locksLastPairAutomatically, pairReveal, placePopover, planUsageRounds, planVocabRounds, practiceLines, questionsInRound, revealedChoiceFaces, retryQuiz, reviewSteps, roundTotals, segmentByWords, stepWordIds, toggleWord, type RoundWord } from "./vocab-rounds";
+import { blankDistractorOk, blankParts, bubbleVisible, cardImage, cardLine, choiceStrikes, columnPick, fourChoicesClearSheet, gradeTry, listenPinyinVisible, listenTapSubmits, locksLastPairAutomatically, pairReveal, placePopover, planUsageRounds, planVocabRounds, practiceLines, questionsInRound, revealedChoiceFaces, retryQuiz, reviewSteps, roundTotals, segmentByWords, stepWordIds, toggleWord, type RoundWord } from "./vocab-rounds";
 
 function word(index: number, hanzi = `字${index}`): RoundWord {
   return {
@@ -144,6 +144,20 @@ test("a wrong answer is revealed only on the second miss", () => {
   assert.deepEqual(gradeTry(1, true), { tries: 1, pass: true, reveal: false, combo: false });
   assert.deepEqual(pairReveal(0), { misses: 1, reveal: false });
   assert.deepEqual(pairReveal(1), { misses: 2, reveal: true });
+  assert.deepEqual(gradeTry(0, false, 3), { tries: 1, pass: false, reveal: false, combo: false });
+  assert.deepEqual(gradeTry(1, false, 3), { tries: 2, pass: false, reveal: false, combo: false });
+  assert.deepEqual(gradeTry(2, false, 3), { tries: 3, pass: false, reveal: true, combo: false });
+  assert.equal(gradeTry(0, true, 3).combo, true);
+  assert.equal(gradeTry(1, true, 3).combo, false);
+  assert.equal(gradeTry(2, true, 3).pass, true);
+  assert.equal(gradeTry(2, true, 3).combo, false);
+  assert.equal(choiceStrikes("listen"), 3);
+  assert.equal(choiceStrikes("blank"), 3);
+  assert.equal(choiceStrikes("judge"), 2);
+  assert.equal(choiceStrikes("match"), 2);
+  assert.equal(choiceStrikes("meaning"), 2);
+  assert.equal(listenPinyinVisible(false), false);
+  assert.equal(listenPinyinVisible(true), true);
 });
 
 test("the word card stays inside the phone screen and off the answer sheet", () => {
