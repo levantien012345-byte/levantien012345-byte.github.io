@@ -16,9 +16,10 @@ export type ListenStep = { id: string; kind: "listen"; round: number; wordId: st
 export type MatchStep = { id: string; kind: "match"; round: number; wordIds: string[] };
 export type BlankStep = { id: string; kind: "blank"; round: number; wordId: string; hanzi: string; pinyin: string; vi: string; th: string; chips: string[] };
 export type SentListenStep = { id: string; kind: "sent-listen"; round: number; wordId: string; hanzi: string; pinyin: string; vi: string; th: string; options: string[] };
-export type JudgeStep = { id: string; kind: "judge"; round: number; wordId: string; audio: string; audioPinyin: string; shown: string; shownPinyin: string; match: boolean };
+export type JudgeStep = { id: string; kind: "judge"; round: number; wordId: string; audio: string; audioPinyin: string; shown: string; shownPinyin: string; match: boolean; image?: string };
 export type SentMatchStep = { id: string; kind: "sent-match"; round: number; items: { wordId: string; hanzi: string; pinyin: string; vi: string; th: string }[] };
-export type VocabStep = LearnStep | MeaningStep | ListenStep | MatchStep | BlankStep | SentListenStep | JudgeStep | SentMatchStep;
+export type UsageStep = { id: string; kind: "usage"; round: number; wordId: string; lines: { hanzi: string; pinyin: string; meaning: { vi: string; th: string } }[] };
+export type VocabStep = LearnStep | MeaningStep | ListenStep | MatchStep | BlankStep | SentListenStep | JudgeStep | SentMatchStep | UsageStep;
 
 export const ROUND_LESSONS = new Set(["l3-01", "l3-02"]);
 const SIZE = 5;
@@ -85,10 +86,12 @@ function meaning(word: RoundWord, words: RoundWord[], id: string, round: number)
   return { id, kind: "meaning", round, wordId: word.id, options };
 }
 
-function listen(word: RoundWord, words: RoundWord[], id: string, round: number): ListenStep {
-  const optionIds = shuffle([word, ...shuffle(others(words, word.id), id).slice(0, 3)], id).map((item) => item.id);
+function listen(word: RoundWord, words: RoundWord[], id: string, round: number, pictures?: boolean): ListenStep {
+  const pool = shuffle(others(words, word.id), id);
+  const distractors = pictures ? [...pool.filter((item) => cardImage(item)), ...pool.filter((item) => !cardImage(item))].slice(0, 3) : pool.slice(0, 3);
+  const optionIds = shuffle([word, ...distractors], pictures ? `${id}-order` : id).map((item) => item.id);
   const chosen = words.filter((item) => optionIds.includes(item.id));
-  return { id, kind: "listen", round, wordId: word.id, optionIds, pictures: chosen.length > 0 && chosen.every((item) => Boolean(cardImage(item))) };
+  return { id, kind: "listen", round, wordId: word.id, optionIds, pictures: pictures ?? (chosen.length > 0 && chosen.every((item) => Boolean(cardImage(item)))) };
 }
 
 function blank(word: RoundWord, line: NonNullable<RoundWord["examples"]>[number], words: RoundWord[], id: string, round: number): BlankStep {
@@ -123,6 +126,96 @@ function judge(word: RoundWord, line: NonNullable<RoundWord["examples"]>[number]
     shownPinyin: shown.pinyin,
     match: shown.hanzi === line.hanzi,
   };
+}
+
+function pictureJudge(word: RoundWord, words: RoundWord[], id: string, round: number): JudgeStep {
+  const wantMatch = hash(id) % 2 === 0;
+  const foil = shuffle(others(words, word.id), id)[0];
+  const audioWord = wantMatch || !foil ? word : foil;
+  return {
+    id,
+    kind: "judge",
+    round,
+    wordId: word.id,
+    audio: audioWord.hanzi,
+    audioPinyin: audioWord.pinyin,
+    shown: word.hanzi,
+    shownPinyin: word.pinyin,
+    match: audioWord.id === word.id,
+    image: cardImage(word),
+  };
+}
+
+function usageQuiz(word: RoundWord, words: RoundWord[], round: number, style: "meaning" | "blank" | "sent-listen" | "listen" | "judge", salt: number, id: string): VocabStep {
+  const lines = exampleLines(word);
+  const line = lines[salt % Math.max(1, lines.length)] ?? lines[0];
+  if (style === "listen" && cardImage(word)) return listen(word, words, id, round, true);
+  if (style === "judge" && cardImage(word)) return pictureJudge(word, words, id, round);
+  if (style === "blank" && line) return blank(word, line, words, id, round);
+  if (style === "sent-listen" && line) return sentListen(word, line, words, id, round);
+  return meaning(word, words, id, round);
+}
+
+function kindsDiffer(quizzes: VocabStep[]) {
+  for (let index = 1; index < quizzes.length; index += 1) if (quizzes[index].kind === quizzes[index - 1].kind) return false;
+  return true;
+}
+
+function separateKinds(quizzes: VocabStep[]) {
+  for (let index = 1; index < quizzes.length; index += 1) {
+    if (quizzes[index].kind !== quizzes[index - 1].kind) continue;
+    for (let swap = 0; swap < quizzes.length; swap += 1) {
+      if (swap === index) continue;
+      [quizzes[index], quizzes[swap]] = [quizzes[swap], quizzes[index]];
+      if (kindsDiffer(quizzes)) break;
+      [quizzes[index], quizzes[swap]] = [quizzes[swap], quizzes[index]];
+    }
+  }
+}
+
+/** l3-01: five cards, then one usage step per word, then one or two mixed questions. */
+export function planUsageRounds(words: RoundWord[]): VocabStep[] {
+  const steps: VocabStep[] = [];
+  const seen: RoundWord[] = [];
+  chunkWords(words).forEach((chunk, roundIndex) => {
+    const round = roundIndex + 1;
+    for (const word of chunk) steps.push({ id: `learn-${word.id}`, kind: "learn", round, wordId: word.id });
+    for (const word of chunk) {
+      steps.push({
+        id: `usage-${word.id}`,
+        kind: "usage",
+        round,
+        wordId: word.id,
+        lines: exampleLines(word).slice(0, 2).map((line) => ({ hanzi: line.hanzi, pinyin: line.pinyin, meaning: line.meaning })),
+      });
+    }
+    const quizzes: VocabStep[] = [];
+    const lead = ["meaning", "blank", "sent-listen"] as const;
+    chunk.forEach((word, index) => {
+      const picture = Boolean(cardImage(word));
+      if (index < 2) {
+        const first = lead[(index + roundIndex) % lead.length];
+        const second = picture ? ((index + roundIndex) % 2 === 0 ? "judge" : "listen") : lead[(index + roundIndex + 1) % lead.length];
+        quizzes.push(usageQuiz(word, words, round, first, 0, `q-${round}-${word.id}-0`));
+        quizzes.push(usageQuiz(word, words, round, second === first ? "sent-listen" : second, 1, `q-${round}-${word.id}-1`));
+        return;
+      }
+      const only = picture ? ((index + roundIndex) % 2 === 0 ? "listen" : "judge") : lead[(index + roundIndex) % lead.length];
+      quizzes.push(usageQuiz(word, words, round, only, 0, `q-${round}-${word.id}-0`));
+    });
+    if (chunk.length >= 3) {
+      quizzes.push({ id: `match-${round}`, kind: "match", round, wordIds: chunk.slice(-3).map((word) => word.id) });
+    }
+    if (roundIndex > 0 && seen.length) {
+      const review = seen[(roundIndex * 2) % seen.length];
+      const reviewStyle = cardImage(review) ? "judge" : "sent-listen";
+      quizzes.splice(3, 0, usageQuiz(review, words, round, reviewStyle, 1, `rev-${round}-${review.id}`));
+    }
+    separateKinds(quizzes);
+    steps.push(...quizzes);
+    seen.push(...chunk);
+  });
+  return steps;
 }
 
 export function chunkWords<T>(words: T[], size = SIZE) {

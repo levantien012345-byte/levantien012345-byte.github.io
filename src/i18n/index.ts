@@ -545,6 +545,7 @@ const th: Record<string, string> = {
   "Chọn đáp án đúng": "เลือกคำตอบที่ถูก",
   "Nộp bài": "ส่งคำตอบ",
   "Nội dung hình ảnh/chữ và âm thanh có khớp nhau?": "รูปหรือตัวอักษรตรงกับเสียงไหม?",
+  "Nội dung của hình ảnh và âm thanh có khớp nhau?": "รูปภาพตรงกับเสียงไหม?",
   "Nội dung chữ và âm thanh có khớp nhau?": "ตัวอักษรตรงกับเสียงไหม?",
   "Khớp": "ตรงกัน",
   "Không khớp": "ไม่ตรงกัน",

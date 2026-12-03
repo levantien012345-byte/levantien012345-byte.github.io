@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blankParts, cardImage, cardLine, planVocabRounds, practiceLines, questionsInRound, retryQuiz, reviewSteps, roundTotals, stepWordIds, type RoundWord } from "./vocab-rounds";
+import { blankParts, cardImage, cardLine, planUsageRounds, planVocabRounds, practiceLines, questionsInRound, retryQuiz, reviewSteps, roundTotals, stepWordIds, type RoundWord } from "./vocab-rounds";
 
 function word(index: number, hanzi = `字${index}`): RoundWord {
   return {
@@ -84,6 +84,33 @@ test("the card keeps the longest sentence and practice uses the other one", () =
   const earlier = blankParts("这个箱子有点儿重。", "重", "箱子");
   assert.equal(earlier.before, "这个箱子有点儿");
   assert.equal(earlier.token, "箱子");
+});
+
+test("l3-01 shows cards, then usage, then one or two mixed questions", () => {
+  const steps = planUsageRounds(words);
+  const round = steps.filter((step) => step.round === 1);
+  assert.deepEqual(round.slice(0, 5).map((step) => step.kind), ["learn", "learn", "learn", "learn", "learn"]);
+  assert.deepEqual(round.slice(5, 10).map((step) => step.kind), ["usage", "usage", "usage", "usage", "usage"]);
+  assert.equal(round.filter((step) => step.kind === "usage").every((step) => step.kind === "usage" && step.lines.length >= 1 && step.lines.length <= 2), true);
+  const quizzes = round.filter((step) => step.kind !== "learn" && step.kind !== "usage");
+  for (const item of words.slice(0, 5)) {
+    const mine = quizzes.filter((step) => stepWordIds(step).includes(item.id) && !step.id.startsWith("rev-"));
+    assert.ok(mine.length >= 1 && mine.length <= 2, `${item.id} has ${mine.length}`);
+  }
+  for (let round = 1; round <= 5; round += 1) {
+    const quizzesInRound = steps.filter((step) => step.round === round && step.kind !== "learn" && step.kind !== "usage");
+    for (let index = 1; index < quizzesInRound.length; index += 1) assert.notEqual(quizzesInRound[index].kind, quizzesInRound[index - 1].kind, `round ${round}`);
+    const pictured = words.slice((round - 1) * 5, round * 5).filter((item) => cardImage(item));
+    if (pictured.length) assert.ok(quizzesInRound.some((step) => step.kind === "judge" || step.kind === "listen"));
+  }
+  for (const step of quizzes) {
+    if (step.kind !== "judge") continue;
+    assert.ok(step.image);
+    assert.equal(step.image, cardImage(words.find((item) => item.id === step.wordId)!));
+  }
+  const later = questionsInRound(steps, 2).filter((step) => step.kind !== "usage");
+  assert.ok(later.some((step) => step.id.startsWith("rev-")));
+  assert.equal(planVocabRounds(words).some((step) => step.kind === "usage"), false);
 });
 
 function exampleIsLongest(item: RoundWord, hanzi: string) {
