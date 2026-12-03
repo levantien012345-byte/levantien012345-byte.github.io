@@ -86,30 +86,27 @@ test("the card keeps the longest sentence and practice uses the other one", () =
   assert.equal(earlier.token, "箱子");
 });
 
-test("l3-01 shows cards, then usage, then one or two mixed questions", () => {
+test("l3-01 teaches one word at a time, then reviews the round", () => {
   const steps = planUsageRounds(words);
-  const round = steps.filter((step) => step.round === 1);
-  assert.deepEqual(round.slice(0, 5).map((step) => step.kind), ["learn", "learn", "learn", "learn", "learn"]);
-  assert.deepEqual(round.slice(5, 10).map((step) => step.kind), ["usage", "usage", "usage", "usage", "usage"]);
-  assert.equal(round.filter((step) => step.kind === "usage").every((step) => step.kind === "usage" && step.lines.length >= 1 && step.lines.length <= 2), true);
-  const quizzes = round.filter((step) => step.kind !== "learn" && step.kind !== "usage");
-  for (const item of words.slice(0, 5)) {
-    const mine = quizzes.filter((step) => stepWordIds(step).includes(item.id) && !step.id.startsWith("rev-"));
-    assert.ok(mine.length >= 1 && mine.length <= 2, `${item.id} has ${mine.length}`);
-  }
   for (let round = 1; round <= 5; round += 1) {
-    const quizzesInRound = steps.filter((step) => step.round === round && step.kind !== "learn" && step.kind !== "usage");
-    for (let index = 1; index < quizzesInRound.length; index += 1) assert.notEqual(quizzesInRound[index].kind, quizzesInRound[index - 1].kind, `round ${round}`);
-    const pictured = words.slice((round - 1) * 5, round * 5).filter((item) => cardImage(item));
-    if (pictured.length) assert.ok(quizzesInRound.some((step) => step.kind === "judge" || step.kind === "listen"));
+    const chunk = words.slice((round - 1) * 5, round * 5);
+    const body = steps.filter((step) => step.round === round);
+    const units = body.filter((step) => step.id.startsWith("learn-") || step.id.startsWith("usage-") || step.id.startsWith("q-"));
+    chunk.forEach((item, index) => {
+      const slice = units.slice(index * 3, index * 3 + 3);
+      assert.deepEqual(slice.map((step) => step.kind), ["learn", "usage", slice[2].kind]);
+      assert.equal(slice[0].kind === "learn" && slice[0].wordId, item.id);
+      assert.equal(slice[1].kind === "usage" && slice[1].wordId, item.id);
+      assert.ok(slice[1].kind === "usage" && slice[1].lines.length >= 1 && slice[1].lines.length <= 2);
+      assert.equal(slice[2].kind === "learn" || slice[2].kind === "usage", false);
+      assert.ok(stepWordIds(slice[2]).includes(item.id));
+    });
+    const summary = body.filter((step) => step.id.startsWith("match-") || step.id.startsWith("sum-") || step.id.startsWith("rev-"));
+    assert.ok(summary.length >= 1 && summary.length <= 2, `round ${round} summary ${summary.length}`);
+    const quizzes = body.filter((step) => step.kind !== "learn" && step.kind !== "usage");
+    for (let index = 1; index < quizzes.length; index += 1) assert.notEqual(quizzes[index].kind, quizzes[index - 1].kind, `round ${round}`);
   }
-  for (const step of quizzes) {
-    if (step.kind !== "judge") continue;
-    assert.ok(step.image);
-    assert.equal(step.image, cardImage(words.find((item) => item.id === step.wordId)!));
-  }
-  const later = questionsInRound(steps, 2).filter((step) => step.kind !== "usage");
-  assert.ok(later.some((step) => step.id.startsWith("rev-")));
+  assert.ok(steps.some((step) => step.round === 2 && step.id.startsWith("rev-")));
   assert.equal(planVocabRounds(words).some((step) => step.kind === "usage"), false);
 });
 

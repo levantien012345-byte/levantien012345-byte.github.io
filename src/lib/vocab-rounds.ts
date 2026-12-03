@@ -156,31 +156,20 @@ function usageQuiz(word: RoundWord, words: RoundWord[], round: number, style: "m
   return meaning(word, words, id, round);
 }
 
-function kindsDiffer(quizzes: VocabStep[]) {
-  for (let index = 1; index < quizzes.length; index += 1) if (quizzes[index].kind === quizzes[index - 1].kind) return false;
-  return true;
+function unitStyle(word: RoundWord, index: number, roundIndex: number): "meaning" | "blank" | "sent-listen" | "listen" | "judge" {
+  if (cardImage(word)) return (index + roundIndex) % 2 === 0 ? "judge" : "listen";
+  const plain = ["meaning", "blank", "sent-listen"] as const;
+  return plain[(index + roundIndex) % plain.length];
 }
 
-function separateKinds(quizzes: VocabStep[]) {
-  for (let index = 1; index < quizzes.length; index += 1) {
-    if (quizzes[index].kind !== quizzes[index - 1].kind) continue;
-    for (let swap = 0; swap < quizzes.length; swap += 1) {
-      if (swap === index) continue;
-      [quizzes[index], quizzes[swap]] = [quizzes[swap], quizzes[index]];
-      if (kindsDiffer(quizzes)) break;
-      [quizzes[index], quizzes[swap]] = [quizzes[swap], quizzes[index]];
-    }
-  }
-}
-
-/** l3-01: five cards, then one usage step per word, then one or two mixed questions. */
+/** l3-01: each word is a card, then its sentences, then one game. A short summary closes the round. */
 export function planUsageRounds(words: RoundWord[]): VocabStep[] {
   const steps: VocabStep[] = [];
   const seen: RoundWord[] = [];
   chunkWords(words).forEach((chunk, roundIndex) => {
     const round = roundIndex + 1;
-    for (const word of chunk) steps.push({ id: `learn-${word.id}`, kind: "learn", round, wordId: word.id });
-    for (const word of chunk) {
+    chunk.forEach((word, index) => {
+      steps.push({ id: `learn-${word.id}`, kind: "learn", round, wordId: word.id });
       steps.push({
         id: `usage-${word.id}`,
         kind: "usage",
@@ -188,31 +177,23 @@ export function planUsageRounds(words: RoundWord[]): VocabStep[] {
         wordId: word.id,
         lines: exampleLines(word).slice(0, 2).map((line) => ({ hanzi: line.hanzi, pinyin: line.pinyin, meaning: line.meaning })),
       });
-    }
-    const quizzes: VocabStep[] = [];
-    const lead = ["meaning", "blank", "sent-listen"] as const;
-    chunk.forEach((word, index) => {
-      const picture = Boolean(cardImage(word));
-      if (index < 2) {
-        const first = lead[(index + roundIndex) % lead.length];
-        const second = picture ? ((index + roundIndex) % 2 === 0 ? "judge" : "listen") : lead[(index + roundIndex + 1) % lead.length];
-        quizzes.push(usageQuiz(word, words, round, first, 0, `q-${round}-${word.id}-0`));
-        quizzes.push(usageQuiz(word, words, round, second === first ? "sent-listen" : second, 1, `q-${round}-${word.id}-1`));
-        return;
-      }
-      const only = picture ? ((index + roundIndex) % 2 === 0 ? "listen" : "judge") : lead[(index + roundIndex) % lead.length];
-      quizzes.push(usageQuiz(word, words, round, only, 0, `q-${round}-${word.id}-0`));
+      steps.push(usageQuiz(word, words, round, unitStyle(word, index, roundIndex), index, `q-${round}-${word.id}`));
     });
-    if (chunk.length >= 3) {
-      quizzes.push({ id: `match-${round}`, kind: "match", round, wordIds: chunk.slice(-3).map((word) => word.id) });
-    }
+    const summary: VocabStep[] = [];
+    if (chunk.length >= 3) summary.push({ id: `match-${round}`, kind: "match", round, wordIds: chunk.slice(-3).map((word) => word.id) });
     if (roundIndex > 0 && seen.length) {
       const review = seen[(roundIndex * 2) % seen.length];
-      const reviewStyle = cardImage(review) ? "judge" : "sent-listen";
-      quizzes.splice(3, 0, usageQuiz(review, words, round, reviewStyle, 1, `rev-${round}-${review.id}`));
+      summary.push(usageQuiz(review, words, round, cardImage(review) ? "judge" : "blank", 1, `rev-${round}-${review.id}`));
+    } else {
+      const word = chunk[0];
+      const line = word ? exampleLines(word).at(-1) : undefined;
+      if (word && line) summary.push(blank(word, line, words, `sum-${round}-${word.id}`, round));
     }
-    separateKinds(quizzes);
-    steps.push(...quizzes);
+    const last = steps.at(-1);
+    if (last && summary[0] && last.kind === summary[0].kind && summary[1] && summary[1].kind !== last.kind) {
+      [summary[0], summary[1]] = [summary[1], summary[0]];
+    }
+    steps.push(...summary);
     seen.push(...chunk);
   });
   return steps;
