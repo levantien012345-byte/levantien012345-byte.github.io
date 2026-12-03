@@ -53,7 +53,7 @@ for (const level of [1, 2, 3, 4]) {
     scan(lesson.reading?.hanzi, `${lesson.id} reading`);
   }
 }
-for (const file of ["src/lib/studio-pack.ts", "src/lib/studio-pack-l1-rest.ts", "src/lib/studio-pack-l2.ts", "src/lib/studio-pack-l3.ts", "src/components/intro-stage.tsx"]) {
+for (const file of ["src/lib/studio-pack.ts", "src/lib/studio-pack-l1-rest.ts", "src/lib/studio-pack-l2.ts", "src/lib/studio-pack-l3.ts", "src/lib/studio-pack-l4.ts", "src/components/intro-stage.tsx"]) {
   const source = readFileSync(join(root, file), "utf8");
   for (const match of source.matchAll(/"([^"\n]*[\u3400-\u9fff][^"\n]*)"/g)) scan(match[1], file);
 }
@@ -68,9 +68,9 @@ if (missing.size) {
 
 const hanCount = (text) => [...text].filter((char) => /\p{Script=Han}/u.test(char)).length;
 const shape = [];
-const limits = { 2: [6, 12], 3: [8, 14] };
-const manifestRows = { 2: [], 3: [] };
-for (const level of [1, 2, 3]) {
+const limits = { 2: [6, 12], 3: [8, 14], 4: [10, 16] };
+const manifestRows = { 2: [], 3: [], 4: [] };
+for (const level of [1, 2, 3, 4]) {
   const built = JSON.parse(readFileSync(join(root, `public/course/level-${level}.json`), "utf8"));
   for (const lesson of built.lessons) {
     const words = lesson.parts.flatMap((part) => part.words ?? []);
@@ -92,6 +92,7 @@ for (const level of [1, 2, 3]) {
 for (const spec of [
   { pack: "src/lib/studio-pack-l2.ts", clips: "tools/clips-l2.json", prefix: "l2-", manifest: "tools/tts-manifest-l2.json", rows: manifestRows[2] },
   { pack: "src/lib/studio-pack-l3.ts", clips: "tools/clips-l3.json", prefix: "l3-", manifest: "tools/tts-manifest-l3.json", rows: manifestRows[3] },
+  { pack: "src/lib/studio-pack-l4.ts", clips: "tools/clips-l4.json", prefix: "l4-", manifest: "tools/tts-manifest-l4.json", rows: manifestRows[4] },
 ]) {
   const pack = readFileSync(join(root, spec.pack), "utf8");
   const clips = JSON.parse(readFileSync(join(root, spec.clips), "utf8"));

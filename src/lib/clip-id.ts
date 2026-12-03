@@ -3,6 +3,7 @@ export const VOCAB_CLIP_LESSONS = new Set([
   ...Array.from({ length: 25 }, (_, index) => `l1-${String(index).padStart(2, "0")}`),
   ...Array.from({ length: 24 }, (_, index) => `l2-${String(index + 1).padStart(2, "0")}`),
   ...Array.from({ length: 24 }, (_, index) => `l3-${String(index + 1).padStart(2, "0")}`),
+  ...Array.from({ length: 24 }, (_, index) => `l4-${String(index + 1).padStart(2, "0")}`),
 ]);
 
 /**

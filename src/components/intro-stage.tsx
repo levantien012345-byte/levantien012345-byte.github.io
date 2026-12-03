@@ -66,6 +66,10 @@ const RATES = [0.75, 1, 1.25];
 // On enter, fetch every file into a blob URL and decode it. Idle shows the still.
 // Playback remounts <img src={blob}> so the loop restarts at frame 1 without a
 // cache-busting query. l1-00 keeps its files at public/bai-khoa/.
+function recordedReading(lessonId: string) {
+  return lessonId.startsWith("l3-") || lessonId.startsWith("l4-");
+}
+
 function clipDir(lessonId: string) {
   return lessonId === "l1-00" ? "/bai-khoa" : `/bai-khoa/${lessonId}`;
 }
@@ -203,7 +207,7 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
         if (token.current === run && !pausedRef.current) playLine(next + 1, true);
       }, 700);
     };
-    if (!lessonId.startsWith("l3-") || mutedRef.current) {
+    if (!recordedReading(lessonId) || mutedRef.current) {
       setCueing(false);
       clipToken.current += 1;
       setClipRun(CLIP_READY.has(lessonId) ? clipToken.current : null);
@@ -260,7 +264,7 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
   }
 
   function playTappedWord(hanzi: string) {
-    if (!lessonId.startsWith("l3-") || mutedRef.current) return;
+    if (!recordedReading(lessonId) || mutedRef.current) return;
     stop.current?.();
     stop.current = null;
     setClipRun(null);
@@ -380,7 +384,7 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
                   <Volume2 className="h-3.5 w-3.5" />
                 </button>
               </div>
-              <LineHanzi text={item.hanzi} active={itemIndex === index ? highlight : 0} onWord={lessonId.startsWith("l3-") ? playTappedWord : undefined} />
+              <LineHanzi text={item.hanzi} active={itemIndex === index ? highlight : 0} onWord={recordedReading(lessonId) ? playTappedWord : undefined} />
               {showPinyin ? <p className="text-sm font-bold text-jade">{item.pinyin}</p> : null}
               {showVi ? <p className="text-sm text-soft">{text({ vi: item.vi, th: item.th })}</p> : null}
               {current && mine ? (
