@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import test from "node:test";
+import { vocabClipIdSync } from "./clip-id";
 import { initialClip, readingMayStart, resolveClip } from "./vocab-clip";
 
 test("a broken bài khóa clip shows the still and then gives up", () => {
@@ -19,6 +21,12 @@ test("a broken bài khóa clip shows the still and then gives up", () => {
   assert.equal(playing.src, motion.src);
   const loaded = resolveClip({ still: first.src, motion: motion.src, playing: true, src: playing.src, event: "load" });
   assert.equal(loaded.loading, false);
+});
+
+test("a vocab clip id is the first 16 hex characters of sha256", () => {
+  for (const text of ["清楚", "爷爷", "请你用奶奶再说得清楚些。"]) {
+    assert.equal(vocabClipIdSync(text), createHash("sha256").update(text).digest("hex").slice(0, 16));
+  }
 });
 
 test("reading waits for the picture, then starts anyway after three seconds", () => {

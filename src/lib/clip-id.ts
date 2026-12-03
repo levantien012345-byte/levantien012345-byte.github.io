@@ -1,3 +1,5 @@
+import { sha256Hex } from "./sha256";
+
 /** Lessons whose Từ vựng cards play bundled files instead of speechSynthesis. */
 export const VOCAB_CLIP_LESSONS = new Set([
   ...Array.from({ length: 25 }, (_, index) => `l1-${String(index).padStart(2, "0")}`),
@@ -11,9 +13,13 @@ export const VOCAB_CLIP_LESSONS = new Set([
  * SHA-256 of the UTF-8 text, first 16 hex characters. No newline.
  * File: /audio/<id>.mp3
  */
+/** Same id as the async helper, available inside a tap before any await. */
+export function vocabClipIdSync(text: string) {
+  return sha256Hex(new TextEncoder().encode(text)).slice(0, 16);
+}
+
 export async function vocabClipId(text: string) {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("").slice(0, 16);
+  return vocabClipIdSync(text);
 }
 
 export function vocabClipUrl(id: string) {

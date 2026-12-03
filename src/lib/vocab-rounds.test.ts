@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { lookupGloss } from "./intro-lexicon";
 import { L3_01_NOTES } from "./l3-01-notes";
+import { L4_NOTES } from "./l4-notes";
 import { ROUND_LESSONS, blankDistractorOk, blankParts, bubbleVisible, cardImage, cardLine, choiceControl, choiceStrikes, columnPick, fourChoicesClearSheet, gradeTry, listenPinyinVisible, listenTapSubmits, locksLastPairAutomatically, pairReveal, placePopover, planUsageRounds, planVocabRounds, practiceLines, questionsInRound, revealedChoiceFaces, retryQuiz, reviewSteps, roundTotals, segmentByWords, stepWordIds, toggleWord, usesMiniRounds, type ChoicePhase, type RoundWord } from "./vocab-rounds";
 
 function word(index: number, hanzi = `字${index}`): RoundWord {
@@ -123,6 +124,13 @@ test("every level 4 lesson teaches one word, one sentence, then one game", () =>
   assert.equal(rank?.image, undefined);
   assert.equal(cardImage(rank!), undefined);
   assert.equal(usesMiniRounds("l3-02"), false);
+  assert.equal(Object.keys(L4_NOTES).length, 600);
+  for (const note of Object.values(L4_NOTES)) {
+    assert.ok(note.usage.length > 8);
+    assert.ok(note.usageTh.length > 8);
+    assert.ok(note.examples.length >= 1);
+    assert.ok(note.examples.every((line) => line.hanzi && line.pinyin && line.vi && line.th));
+  }
 });
 
 test("l3-01 teaches one word at a time, then reviews the round", () => {

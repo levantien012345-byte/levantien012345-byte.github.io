@@ -12,6 +12,7 @@ import { createPronunciationScorer, mockAssessment, mockPercentile, resultFromAs
 import { scoreReading } from "@/lib/pinyin-score";
 import { lookupGloss } from "@/lib/intro-lexicon";
 import { L3_01_NOTES } from "@/lib/l3-01-notes";
+import { L4_NOTES } from "@/lib/l4-notes";
 import { toggleStar, useStars } from "@/lib/memory";
 import { blankParts, bubbleVisible, cardImage, cardLine, choiceControl, choiceStrikes, columnPick, gradeTry, listenPinyinVisible, locksLastPairAutomatically, pairReveal, placePopover, planUsageRounds, planVocabRounds, revealedChoiceFaces, retryQuiz, reviewSteps, roundTotals, segmentByWords, toggleWord, usesMiniRounds, type VocabStep } from "@/lib/vocab-rounds";
 import { EmptyState, useLearning } from "./providers";
@@ -125,8 +126,8 @@ export function VocabRounds() {
       anchorTop: rect.top - offset,
       anchorBottom: rect.bottom - offset,
       anchorLeft: rect.left,
-      width: 220,
-      height: 188,
+      width: 248,
+      height: 248,
       viewportWidth: view?.width ?? window.innerWidth,
       viewportHeight: view?.height ?? window.innerHeight,
       safeTop,
@@ -251,7 +252,7 @@ export function VocabRounds() {
           <button type="button" data-continue className="mt-4 h-14 w-full rounded-full bg-white text-lg font-extrabold text-ink" onClick={advance}>{text("Tiếp tục")}</button>
         </div>
       ) : null}
-      {pop && guided ? <WordPop pop={pop} words={words} explain={explain} allowExplain={bare} starCode={bare ? "L3-1" : `L4-${Number(lesson?.id.split("-")[1] ?? 1)}`} onPlay={play} onWord={openWord} onExplain={() => setExplain(true)} onClose={() => { setPop(null); setExplain(false); }} /> : null}
+      {pop && guided ? <WordPop pop={pop} words={words} explain={explain} allowExplain={bare || level4} starCode={bare ? "L3-1" : `L4-${Number(lesson?.id.split("-")[1] ?? 1)}`} onPlay={play} onWord={openWord} onExplain={() => setExplain(true)} onClose={() => { setPop(null); setExplain(false); }} /> : null}
       {paused ? (
         <div className="fixed inset-0 z-40 grid place-items-center bg-ink/45 px-6">
           <button type="button" className="h-14 w-full max-w-xs rounded-full bg-white text-lg font-extrabold" onClick={() => setPaused(false)}>{text("Tiếp tục")}</button>
@@ -809,7 +810,7 @@ function WordPop({ pop, words, explain, allowExplain = true, starCode = "L3-1", 
   const stars = useStars();
   const lesson = words.find((word) => word.hanzi === pop.hanzi);
   const gloss = lookupGloss(pop.hanzi);
-  const note = L3_01_NOTES[pop.hanzi];
+  const note = L3_01_NOTES[pop.hanzi] ?? L4_NOTES[pop.hanzi];
   const pinyin = lesson?.pinyin || gloss?.pinyin || "";
   const vi = lesson?.meaning.vi || gloss?.vi || "";
   const th = lesson?.meaning.th || gloss?.th || vi;
@@ -826,10 +827,11 @@ function WordPop({ pop, words, explain, allowExplain = true, starCode = "L3-1", 
   }
   return (
     <>
-      {bubbleVisible(explain) ? <div data-word-pop className="fixed z-[80] w-56 rounded-2xl bg-[#2b2118] p-3 text-left text-white shadow-lg" style={{ top: pop.top, left: pop.left }}>
-        <p className="text-sm font-bold text-[#f5d7a1]">{pinyin}</p>
-        <p className="hanzi text-4xl">{pop.hanzi}</p>
-        <p className="text-sm">{text({ vi, th })}</p>
+      {bubbleVisible(explain) ? <div data-word-pop className="fixed z-[80] max-h-[70dvh] w-[248px] max-w-[calc(100vw-1rem)] overflow-y-auto rounded-2xl bg-[#2b2118] p-3 text-left break-words text-white shadow-lg" style={{ top: pop.top, left: pop.left }}>
+        <p data-popover-copy className="text-sm leading-5 font-bold break-all text-[#f5d7a1]">{pinyin}</p>
+        <p data-popover-copy className="hanzi text-4xl leading-tight break-all">{pop.hanzi}</p>
+        {pos ? <p data-popover-copy className="text-xs leading-4 font-bold break-all text-white/70">{text(pos)}</p> : null}
+        <p data-popover-copy className="text-sm leading-5 break-all">{text({ vi, th })}</p>
         <div className="mt-2 flex gap-2">
           <button type="button" className="grid h-11 w-11 place-items-center rounded-full bg-white/15" aria-label={text("Nghe")} onClick={(event) => { event.stopPropagation(); onPlay(pop.hanzi); }}><Volume2 className="h-5 w-5" /></button>
           <button type="button" className="grid h-11 w-11 place-items-center rounded-full bg-white/15" aria-label={text("Lưu từ")} onClick={star}><Star className={`h-5 w-5 ${saved ? "fill-[#f5d7a1] text-[#f5d7a1]" : ""}`} /></button>

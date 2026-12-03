@@ -50,23 +50,35 @@ try {
   droppedEmoji = 0;
 }
 
-const audioDir = join(out, "audio");
-const mp3s = readdirSync(audioDir).filter((name) => name.endsWith(".mp3")).sort();
-const spans = {};
-const chunks = [];
-let offset = 0;
-for (const name of mp3s) {
-  const data = readFileSync(join(audioDir, name));
-  spans[name.slice(0, -4)] = [offset, data.length];
-  chunks.push(data);
-  offset += data.length;
-  unlinkSync(join(audioDir, name));
+function packAudio(dir, binName, indexName) {
+  let names = [];
+  try {
+    names = readdirSync(dir).filter((name) => name.endsWith(".mp3")).sort();
+  } catch {
+    return 0;
+  }
+  const spans = {};
+  const chunks = [];
+  let offset = 0;
+  for (const name of names) {
+    const data = readFileSync(join(dir, name));
+    spans[name.slice(0, -4)] = [offset, data.length];
+    chunks.push(data);
+    offset += data.length;
+    unlinkSync(join(dir, name));
+  }
+  if (!names.length) return 0;
+  writeFileSync(join(dir, binName), gzipSync(Buffer.concat(chunks), { level: 9 }));
+  writeFileSync(join(dir, indexName), JSON.stringify(spans));
+  return names.length;
 }
-writeFileSync(join(audioDir, "vocab.bin.gz"), gzipSync(Buffer.concat(chunks), { level: 9 }));
-writeFileSync(join(audioDir, "vocab-index.json"), JSON.stringify(spans));
+
+const audioDir = join(out, "audio");
+const mp3s = packAudio(audioDir, "vocab.bin.gz", "vocab-index.json");
+const slowPacked = packAudio(join(audioDir, "slow"), "vocab-slow.bin.gz", "vocab-slow-index.json");
 
 const hanziPath = join(out, "hanzi.json");
 writeFileSync(join(out, "hanzi.json.gz"), gzipSync(readFileSync(hanziPath), { level: 9 }));
 unlinkSync(hanziPath);
 
-console.log(`shipstatic fix: ${patchedJs} scripts, ${patchedHtml} pages, dropped ${droppedEmoji} emoji files, packed ${mp3s.length} clips`);
+console.log(`shipstatic fix: ${patchedJs} scripts, ${patchedHtml} pages, dropped ${droppedEmoji} emoji files, packed ${mp3s} clips, ${slowPacked} slow`);

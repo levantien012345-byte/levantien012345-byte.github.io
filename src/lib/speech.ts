@@ -75,6 +75,12 @@ function lessonAudio() {
     sharedAudio.setAttribute("playsinline", "true");
     sharedAudio.setAttribute("webkit-playsinline", "true");
     sharedAudio.preload = "auto";
+    sharedAudio.setAttribute("data-lesson-audio", "true");
+    sharedAudio.style.position = "fixed";
+    sharedAudio.style.left = "-9999px";
+    sharedAudio.style.width = "0";
+    sharedAudio.style.height = "0";
+    document.body.appendChild(sharedAudio);
   }
   return sharedAudio;
 }

@@ -1,5 +1,6 @@
-import { vocabClipId, vocabClipUrl, vocabSlowUrl } from "./clip-id";
-import { playModel, takeLessonAudio } from "./speech";
+import { vocabClipId, vocabClipIdSync, vocabClipUrl, vocabSlowUrl } from "./clip-id";
+import { playModel, takeLessonAudio, unlockLessonAudio } from "./speech";
+import { SLOW_CLIP_IDS } from "./slow-clip-ids";
 import { VOCAB_CLIP_IDS } from "./vocab-clip-ids";
 
 export type ClipEvent = "load" | "error" | "timeout";
@@ -76,6 +77,9 @@ const usePack = process.env.NEXT_PUBLIC_VOCAB_PACK === "1";
 let packBytes: Uint8Array | null = null;
 let packIndex: Record<string, [number, number]> | null = null;
 let packTask: Promise<boolean> | null = null;
+let slowBytes: Uint8Array | null = null;
+let slowIndex: Record<string, [number, number]> | null = null;
+let slowTask: Promise<boolean> | null = null;
 
 async function loadPack() {
   if (packBytes) return true;
@@ -193,11 +197,37 @@ export function playVocabClip(
 
 const slowMissing = new Set<string>();
 
+async function loadSlowPack() {
+  if (slowBytes) return true;
+  if (!slowTask) {
+    slowTask = (async () => {
+      const indexResponse = await fetch("/audio/slow/vocab-slow-index.json");
+      if (!indexResponse.ok) return false;
+      slowIndex = (await indexResponse.json()) as Record<string, [number, number]>;
+      const binResponse = await fetch("/audio/slow/vocab-slow.bin.gz");
+      if (!binResponse.ok || !binResponse.body || typeof DecompressionStream === "undefined") return false;
+      const stream = binResponse.body.pipeThrough(new DecompressionStream("gzip"));
+      slowBytes = new Uint8Array(await new Response(stream).arrayBuffer());
+      return true;
+    })().catch(() => false);
+  }
+  return slowTask;
+}
+
 async function loadSlowClip(text: string) {
   const id = await vocabClipId(text);
   const key = `slow:${id}`;
   const cached = blobs.get(key);
   if (cached) return cached;
+  if (usePack) {
+    const ready = await loadSlowPack();
+    const span = slowIndex?.[id];
+    if (!ready || !slowBytes || !span) return null;
+    const slice = slowBytes.slice(span[0], span[0] + span[1]);
+    const url = URL.createObjectURL(new Blob([slice], { type: "audio/mpeg" }));
+    blobs.set(key, url);
+    return url;
+  }
   if (slowMissing.has(id)) return null;
   const response = await fetch(vocabSlowUrl(id));
   if (!response.ok) {
@@ -214,6 +244,10 @@ export function playVocabSlow(
   text: string,
   options: { onEnd?: () => void; onBlocked?: () => void } = {},
 ) {
+  unlockLessonAudio();
+  if (!SLOW_CLIP_IDS.has(vocabClipIdSync(text))) {
+    return playModel(text, { rate: 0.55, onEnd: options.onEnd, onBlocked: options.onBlocked });
+  }
   const token = ++playToken;
   const audio = takeLessonAudio();
   audio?.pause();
@@ -276,6 +310,10 @@ export function playVocabModel(
   text: string,
   options: { rate?: number; defer?: boolean; onEnd?: () => void; onBlocked?: () => void } = {},
 ) {
+  unlockLessonAudio();
+  if (!VOCAB_CLIP_IDS.has(vocabClipIdSync(text))) {
+    return playModel(text, options);
+  }
   let inner: (() => void) | null = null;
   let dead = false;
   const handoff = () => {
