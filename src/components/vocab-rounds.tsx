@@ -13,7 +13,7 @@ import { scoreReading } from "@/lib/pinyin-score";
 import { lookupGloss } from "@/lib/intro-lexicon";
 import { L3_01_NOTES } from "@/lib/l3-01-notes";
 import { toggleStar, useStars } from "@/lib/memory";
-import { blankParts, cardImage, cardLine, columnPick, gradeTry, pairReveal, planUsageRounds, planVocabRounds, retryQuiz, reviewSteps, roundTotals, segmentByWords, type VocabStep } from "@/lib/vocab-rounds";
+import { blankParts, cardImage, cardLine, columnPick, gradeTry, pairReveal, placePopover, planUsageRounds, planVocabRounds, retryQuiz, reviewSteps, roundTotals, segmentByWords, type VocabStep } from "@/lib/vocab-rounds";
 import { EmptyState, useLearning } from "./providers";
 import { Twemoji } from "./lesson-flow";
 
@@ -101,10 +101,33 @@ export function VocabRounds() {
 
   function openWord(hanzi: string, sentence: string, el: HTMLElement, keepExplain = false) {
     const rect = el.getBoundingClientRect();
-    const width = 220;
-    const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
+    const sheet = document.querySelector("[data-answer-sheet]");
+    const sheetTop = sheet?.getBoundingClientRect().top;
+    const view = window.visualViewport;
+    const offset = view?.offsetTop ?? 0;
+    const probe = document.createElement("div");
+    probe.style.paddingTop = "env(safe-area-inset-top)";
+    probe.style.paddingBottom = "env(safe-area-inset-bottom)";
+    document.body.appendChild(probe);
+    const style = getComputedStyle(probe);
+    const safeTop = (Number.parseFloat(style.paddingTop) || 0) + 8;
+    const safeBottom = (Number.parseFloat(style.paddingBottom) || 0) + 12;
+    probe.remove();
+    const placed = placePopover({
+      anchorTop: rect.top - offset,
+      anchorBottom: rect.bottom - offset,
+      anchorLeft: rect.left,
+      width: 220,
+      height: 188,
+      viewportWidth: view?.width ?? window.innerWidth,
+      viewportHeight: view?.height ?? window.innerHeight,
+      safeTop,
+      safeBottom,
+      obstacleTop: sheetTop == null ? undefined : sheetTop - offset,
+      anchorInObstacle: sheetTop != null && rect.top >= sheetTop - 1,
+    });
     if (!keepExplain) setExplain(false);
-    setPop({ hanzi, sentence, top: rect.bottom + 8, left });
+    setPop({ hanzi, sentence, top: placed.top + offset, left: placed.left });
   }
 
   useEffect(() => {
@@ -202,7 +225,7 @@ export function VocabRounds() {
         {step && step.kind !== "learn" && step.kind !== "usage" && !done ? <QuizBody key={step.id} step={step} words={words} detail={bare} play={play} playSlow={playSlow} onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} onGrade={finishQuiz} onContinue={(clean = true) => { if (step.kind === "match" || step.kind === "sent-match") { if (clean) { setCombo((value) => value + 1); setBurst((value) => value + 1); } grantXu(COIN); const ids = step.kind === "match" ? step.wordIds : step.items.map((item) => item.wordId); ids.forEach((wordId) => markWord(wordId, true)); } advance(); }} /> : null}
       </div>
       {sheet ? (
-        <div className={`vocab-sheet fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-[480px] rounded-t-3xl px-5 pt-5 pb-[max(1.2rem,env(safe-area-inset-bottom))] text-white ${sheet.ok ? "bg-[#0f8f72]" : "bg-[#e23d2b]"}`}>
+        <div data-answer-sheet className={`vocab-sheet fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-[480px] rounded-t-3xl px-5 pt-5 pb-[max(1.2rem,env(safe-area-inset-bottom))] text-white ${sheet.ok ? "bg-[#0f8f72]" : "bg-[#e23d2b]"}`}>
           <p className="text-sm font-extrabold">{text("Đáp án đúng là:")}</p>
           <div className="mt-2 flex items-center gap-3">
             <button type="button" className="grid h-12 w-12 place-items-center rounded-full bg-white/20" aria-label={text("Nghe")} onClick={() => play(sheet.replay)}><Volume2 className="h-6 w-6" /></button>
@@ -372,6 +395,8 @@ function QuizBody({ step, words, detail, play, playSlow, onWord, onGrade, onCont
   const [tries, setTries] = useState(0);
   const [blocked, setBlocked] = useState<string[]>([]);
   const [soft, setSoft] = useState(false);
+  const [glossId, setGlossId] = useState<string | null>(null);
+  const [solved, setSolved] = useState<string | null>(null);
   const [pairMiss, setPairMiss] = useState<Record<string, number>>({});
   function settle(ok: boolean, key: string, emit: (awardCombo: boolean) => void) {
     if (!detail) {
@@ -452,21 +477,31 @@ function QuizBody({ step, words, detail, play, playSlow, onWord, onGrade, onCont
           <button type="button" className="grid h-14 w-14 place-items-center rounded-full bg-white shadow-sm" aria-label={text("Nghe")} onClick={() => play(target.hanzi)}><Volume2 className="h-7 w-7" /></button>
           <button type="button" className="grid h-12 w-12 place-items-center rounded-full bg-[#f5a623] text-white" aria-label={text("Nghe chậm")} onClick={() => playSlow(target.hanzi)}><Turtle className="h-6 w-6" /></button>
         </div>
-        <div className="mt-4 grid grid-cols-2 gap-2">
+        <div className="mt-3 grid grid-cols-2 gap-1.5">
           {step.optionIds.map((id) => {
             const option = word(id);
-            return (
-              detail ? (
-                <div key={id} className={`min-h-24 rounded-2xl bg-white p-3 text-center shadow-sm ${blocked.includes(id) ? "opacity-40" : ""}`}>
-                  {step.pictures && cardImage(option) ? <Twemoji code={cardImage(option)!} className="mx-auto h-14 w-14" /> : null}
-                  <button type="button" className="hanzi text-2xl" onClick={(event) => onWord(option.hanzi, option.hanzi, event.currentTarget)}>{option.hanzi}</button>
-                  <button type="button" disabled={blocked.includes(id)} className="mt-2 h-10 w-full rounded-full bg-[#fff1e4] text-sm font-extrabold" onClick={() => settle(id === target.id, id, (award) => onGrade(id === target.id, target, target.hanzi, `${target.hanzi} · ${text(target.meaning)}`, "listen", target.pinyin, target.meaning, award))}>{text("Chọn")}</button>
-                </div>
-              ) : (
+            const image = cardImage(option);
+            const missed = blocked.includes(id);
+            const right = solved === id;
+            if (!detail) {
+              return (
                 <button key={id} type="button" className="min-h-24 rounded-2xl bg-white p-3 text-center shadow-sm" onClick={() => onGrade(id === target.id, target, target.hanzi, `${target.hanzi} · ${text(target.meaning)}`, "listen", target.pinyin, target.meaning)}>
-                  {step.pictures && cardImage(option) ? <Twemoji code={cardImage(option)!} className="mx-auto h-14 w-14" /> : <p className="hanzi text-3xl">{option.hanzi}</p>}
+                  {step.pictures && image ? <Twemoji code={image} className="mx-auto h-14 w-14" /> : <p className="hanzi text-3xl">{option.hanzi}</p>}
                 </button>
-              )
+              );
+            }
+            return (
+              <div key={id} className={`relative rounded-2xl px-1 pt-1 pb-7 text-center shadow-sm ${right ? "bg-[#0f8f72] text-white" : missed ? "bg-[#ffd5d0]" : "bg-white"}`}>
+                {image ? <Twemoji code={image} className="mx-auto h-7 w-7" /> : null}
+                <button type="button" className="hanzi block w-full text-xl leading-tight font-extrabold" onClick={(event) => onWord(option.hanzi, option.hanzi, event.currentTarget)}>{option.hanzi}</button>
+                <p className={`text-[11px] font-bold leading-tight ${right ? "text-white" : "text-jade"}`}>{option.pinyin}</p>
+                {glossId === id ? <p className={`text-[10px] leading-tight ${right ? "text-white" : "text-soft"}`}>{text(option.meaning)}</p> : null}
+                <div className="absolute inset-x-0 bottom-1 flex items-center justify-center gap-1">
+                  <button type="button" className={`grid h-6 w-6 place-items-center rounded-full ${right ? "bg-white/25 text-white" : "bg-[#fff1e4]"}`} aria-label={text("Nghe")} onClick={() => play(option.hanzi)}><Volume2 className="h-3 w-3" /></button>
+                  <button type="button" className={`h-6 rounded-full px-1.5 text-[10px] font-extrabold ${right ? "bg-white/25 text-white" : "bg-[#fff1e4]"}`} aria-label={text("dịch")} onClick={() => setGlossId((current) => current === id ? null : id)}>{text("dịch")}</button>
+                  <button type="button" disabled={missed || right} className={`h-6 rounded-full px-1.5 text-[10px] font-extrabold ${right ? "bg-white/25 text-white" : "bg-[#fff1e4]"}`} onClick={() => { const ok = id === target.id; if (ok || tries >= 1) setSolved(target.id); settle(ok, id, (award) => onGrade(ok, target, target.hanzi, `${target.hanzi} · ${text(target.meaning)}`, "listen", target.pinyin, target.meaning, award)); }}>{text("Chọn")}</button>
+                </div>
+              </div>
             );
           })}
         </div>

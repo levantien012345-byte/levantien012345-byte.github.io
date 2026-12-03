@@ -93,6 +93,36 @@ export function pairReveal(misses: number) {
   return { misses: next, reveal: next >= 2 };
 }
 
+/** Keep the word card on screen: flip above the word when the bottom is crowded, and stay clear of a bottom sheet. */
+export function placePopover(input: {
+  anchorTop: number;
+  anchorBottom: number;
+  anchorLeft: number;
+  width: number;
+  height: number;
+  viewportWidth: number;
+  viewportHeight: number;
+  safeTop?: number;
+  safeBottom?: number;
+  obstacleTop?: number;
+  anchorInObstacle?: boolean;
+}) {
+  const gap = 8;
+  const safeTop = input.safeTop ?? 8;
+  const safeBottom = input.safeBottom ?? 8;
+  const limitBottom = Math.min(input.viewportHeight - safeBottom, input.obstacleTop ?? Number.POSITIVE_INFINITY);
+  const below = input.anchorBottom + gap;
+  const above = input.anchorTop - gap - input.height;
+  let top = input.anchorInObstacle ? (input.obstacleTop ?? input.anchorTop) - gap - input.height : below + input.height <= limitBottom ? below : above;
+  if (top < safeTop) top = safeTop;
+  if (top + input.height > limitBottom) top = Math.max(safeTop, limitBottom - input.height);
+  let left = input.anchorLeft;
+  const maxLeft = Math.max(8, input.viewportWidth - input.width - 8);
+  if (left > maxLeft) left = maxLeft;
+  if (left < 8) left = 8;
+  return { top, left };
+}
+
 /** Same-column tap: switch to the new cell, tap the current cell to clear it, ignore a locked cell. */
 export function columnPick(selected: string | null, id: string, locked: readonly string[]) {
   if (locked.includes(id)) return selected;

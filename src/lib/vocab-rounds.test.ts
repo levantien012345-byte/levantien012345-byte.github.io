@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { lookupGloss } from "./intro-lexicon";
 import { L3_01_NOTES } from "./l3-01-notes";
-import { blankDistractorOk, blankParts, cardImage, cardLine, columnPick, gradeTry, pairReveal, planUsageRounds, planVocabRounds, practiceLines, questionsInRound, retryQuiz, reviewSteps, roundTotals, segmentByWords, stepWordIds, type RoundWord } from "./vocab-rounds";
+import { blankDistractorOk, blankParts, cardImage, cardLine, columnPick, gradeTry, pairReveal, placePopover, planUsageRounds, planVocabRounds, practiceLines, questionsInRound, retryQuiz, reviewSteps, roundTotals, segmentByWords, stepWordIds, type RoundWord } from "./vocab-rounds";
 
 function word(index: number, hanzi = `字${index}`): RoundWord {
   return {
@@ -144,6 +144,22 @@ test("a wrong answer is revealed only on the second miss", () => {
   assert.deepEqual(gradeTry(1, true), { tries: 1, pass: true, reveal: false, combo: false });
   assert.deepEqual(pairReveal(0), { misses: 1, reveal: false });
   assert.deepEqual(pairReveal(1), { misses: 2, reveal: true });
+});
+
+test("the word card stays inside the phone screen and off the answer sheet", () => {
+  const card = { width: 220, height: 176 };
+  for (const [width, height] of [[390, 844], [375, 667]] as const) {
+    const low = placePopover({ anchorTop: height - 70, anchorBottom: height - 40, anchorLeft: 24, ...card, viewportWidth: width, viewportHeight: height, safeTop: 12, safeBottom: 34 });
+    assert.ok(low.top >= 12, `top ${low.top}`);
+    assert.ok(low.top + card.height <= height - 34, `bottom ${low.top + card.height}`);
+    assert.ok(low.top + card.height <= height - 70, "covers the tapped word");
+    const high = placePopover({ anchorTop: 80, anchorBottom: 120, anchorLeft: width - 40, ...card, viewportWidth: width, viewportHeight: height, safeTop: 12, safeBottom: 34 });
+    assert.ok(high.top >= 120, "covers the word from above");
+    assert.ok(high.left + card.width <= width - 8);
+    const sheet = placePopover({ anchorTop: height - 160, anchorBottom: height - 120, anchorLeft: 16, ...card, viewportWidth: width, viewportHeight: height, safeTop: 12, safeBottom: 34, obstacleTop: height - 220, anchorInObstacle: true });
+    assert.ok(sheet.top + card.height <= height - 220, `sheet overlap ${sheet.top}`);
+    assert.ok(sheet.top >= 12 && sheet.left >= 8);
+  }
 });
 
 test("a matching column can switch or clear its pick", () => {
