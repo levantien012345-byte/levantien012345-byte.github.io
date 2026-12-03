@@ -133,6 +133,59 @@ test("every level 4 lesson teaches one word, one sentence, then one game", () =>
   }
 });
 
+test("every level 1 lesson teaches one word, one sentence, then one game", () => {
+  const course = JSON.parse(readFileSync(new URL("../../public/course/level-1.json", import.meta.url), "utf8")) as { lessons: { id: string; parts: { words: RoundWord[] }[] }[] };
+  assert.equal(course.lessons.length, 25);
+  const textOnly = new Set(["meaning", "blank", "sent-listen"]);
+  for (const lesson of course.lessons) {
+    assert.equal(usesMiniRounds(lesson.id), true, lesson.id);
+    assert.equal(ROUND_LESSONS.has(lesson.id), true, lesson.id);
+    const words = lesson.parts.flatMap((part) => part.words);
+    const seen = new Map<string, string>();
+    for (const word of words) {
+      if (!word.image) {
+        assert.equal(cardImage(word), undefined, word.hanzi);
+        continue;
+      }
+      assert.equal(cardImage(word), word.image, word.hanzi);
+      assert.equal(seen.has(word.image), false, `${lesson.id} ${word.hanzi}`);
+      seen.set(word.image, word.hanzi);
+    }
+    const steps = planUsageRounds(words);
+    const units = steps.filter((step) => step.id.startsWith("learn-") || step.id.startsWith("usage-") || step.id.startsWith("q-"));
+    assert.equal(units.length, words.length * 3, lesson.id);
+    words.forEach((item, index) => {
+      const slice = units.slice(index * 3, index * 3 + 3);
+      assert.equal(slice[0].kind, "learn", `${lesson.id} ${item.hanzi}`);
+      assert.equal(slice[1].kind, "usage", `${lesson.id} ${item.hanzi}`);
+      assert.equal(slice[1].kind === "usage" && slice[1].lines.length, 1);
+      assert.equal(slice[1].kind === "usage" && slice[1].lines[0].hanzi.includes(item.hanzi), true, item.hanzi);
+      const quiz = slice[2];
+      if (item.image) {
+        assert.ok(quiz.kind === "listen" || quiz.kind === "judge", `${lesson.id} ${item.hanzi} ${quiz.kind}`);
+        if (quiz.kind === "listen") {
+          assert.equal(quiz.pictures, true);
+          const images = quiz.optionIds.map((id) => words.find((word) => word.id === id)?.image).filter(Boolean);
+          assert.equal(new Set(images).size, images.length, `${lesson.id} ${item.hanzi}`);
+        }
+        if (quiz.kind === "judge") assert.equal(quiz.image, item.image);
+      } else {
+        assert.equal(textOnly.has(quiz.kind), true, `${lesson.id} ${item.hanzi} ${quiz.kind}`);
+      }
+    });
+    for (const round of new Set(steps.map((step) => step.round))) {
+      const summary = steps.filter((step) => step.round === round && (step.id.startsWith("match-") || step.id.startsWith("sum-") || step.id.startsWith("rev-")));
+      assert.ok(summary.length >= 1 && summary.length <= 2, `${lesson.id} round ${round}`);
+    }
+  }
+  const water = course.lessons.flatMap((lesson) => lesson.parts.flatMap((part) => part.words)).find((item) => item.hanzi === "水");
+  const today = course.lessons.flatMap((lesson) => lesson.parts.flatMap((part) => part.words)).find((item) => item.hanzi === "今天");
+  assert.equal(water?.image, "1f964");
+  assert.equal(today?.image, undefined);
+  assert.equal(usesMiniRounds("l2-01"), false);
+  assert.equal(usesMiniRounds("l3-02"), false);
+});
+
 test("l3-01 teaches one word at a time, then reviews the round", () => {
   const steps = planUsageRounds(words);
   for (let round = 1; round <= 5; round += 1) {

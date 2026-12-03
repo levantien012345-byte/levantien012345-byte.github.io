@@ -27,6 +27,7 @@ export function VocabRounds() {
   const lesson = view.status === "ready" ? view.lesson : null;
   const words = useMemo(() => lesson?.parts.flatMap((part) => part.words) ?? [], [lesson]);
   const bare = lesson?.id === "l3-01";
+  const level1 = Boolean(lesson?.id.startsWith("l1-"));
   const level4 = Boolean(lesson?.id.startsWith("l4-"));
   const mini = Boolean(lesson && usesMiniRounds(lesson.id));
   const guided = mini;
@@ -184,7 +185,7 @@ export function VocabRounds() {
   }
 
   function advance() {
-    if (level4 && steps[cursor]?.kind === "learn") {
+    if ((level1 || level4) && steps[cursor]?.kind === "learn") {
       if (stepLock.current === cursor) return;
       stepLock.current = cursor;
     }
@@ -261,7 +262,7 @@ export function VocabRounds() {
           <button type="button" data-continue className="mt-4 h-14 w-full rounded-full bg-white text-lg font-extrabold text-ink" onClick={advance}>{text("Tiếp tục")}</button>
         </div>
       ) : null}
-      {pop && guided ? <WordPop pop={pop} words={words} explain={explain} allowExplain={bare || level4} starCode={bare ? "L3-1" : `L4-${Number(lesson?.id.split("-")[1] ?? 1)}`} onPlay={play} onWord={openWord} onExplain={() => setExplain(true)} onClose={() => { setPop(null); setExplain(false); }} /> : null}
+      {pop && guided ? <WordPop pop={pop} words={words} explain={explain} allowExplain={bare || level4} starCode={bare ? "L3-1" : level4 ? `L4-${Number(lesson?.id.split("-")[1] ?? 1)}` : `L1-${Number(lesson?.id.split("-")[1] ?? 0)}`} onPlay={play} onWord={openWord} onExplain={() => setExplain(true)} onClose={() => { setPop(null); setExplain(false); }} /> : null}
       {paused ? (
         <div className="fixed inset-0 z-40 grid place-items-center bg-ink/45 px-6">
           <button type="button" className="h-14 w-full max-w-xs rounded-full bg-white text-lg font-extrabold" onClick={() => setPaused(false)}>{text("Tiếp tục")}</button>

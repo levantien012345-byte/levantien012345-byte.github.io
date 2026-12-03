@@ -29,6 +29,7 @@ import { lessons as level7g } from "./course-src/level7g.mjs";
 import { lessons as level7h } from "./course-src/level7h.mjs";
 import { distinctPictures, pictureFor } from "./course-src/pictures.mjs";
 import { L4_PICTURES } from "./course-src/l4-pictures.mjs";
+import { L1_PICTURES } from "./course-src/l1-pictures.mjs";
 
 const glossMap = {};
 for (const file of readdirSync(new URL("./course-src/th/", import.meta.url))) {
@@ -86,7 +87,7 @@ function compileLesson(level, raw) {
     pinyin,
     pos,
     meaning: gloss(meaning),
-    image: level === 4 ? (L4_PICTURES[hanzi] || undefined) : pictureFor(hanzi, meaning),
+    image: level === 4 ? (L4_PICTURES[hanzi] || undefined) : level === 1 ? (L1_PICTURES[hanzi] || undefined) : pictureFor(hanzi, meaning),
   })).map((word) => {
     const list = exampleBank[`${level}:${word.hanzi}`] ?? [];
     const examples = list.slice(0, 2).map((example, index) => {
@@ -103,7 +104,7 @@ function compileLesson(level, raw) {
     knownWords.push({ hanzi: word.hanzi, code: raw.code ?? `L${level}-${raw.index}` });
     return examples.length ? { ...word, examples } : word;
   });
-  if (level <= 3) distinctPictures(words);
+  if (level === 2 || level === 3) distinctPictures(words);
   const sentences = raw.sentences.map(([hanzi, pinyin, meaning], index) => ({
     id: `${id}-s${index + 1}`,
     hanzi,

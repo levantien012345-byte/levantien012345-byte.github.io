@@ -67,7 +67,7 @@ const RATES = [0.75, 1, 1.25];
 // Playback remounts <img src={blob}> so the loop restarts at frame 1 without a
 // cache-busting query. l1-00 keeps its files at public/bai-khoa/.
 function recordedReading(lessonId: string) {
-  return lessonId.startsWith("l3-") || lessonId.startsWith("l4-");
+  return lessonId.startsWith("l1-") || lessonId.startsWith("l3-") || lessonId.startsWith("l4-");
 }
 
 function clipDir(lessonId: string) {
@@ -580,11 +580,24 @@ type Miss = { id: string; hanzi: string; vi: string; th: string };
 type QuizItem =
   | { id: string; kind: "pairs"; mode: "picture" | "audio"; title: string; pairs: { id: string; hanzi: string; vi: string; th: string; image?: string }[]; speak: string }
   | { id: string; kind: "choose"; title: string; prompt: { vi: string; th: string }; options: string[]; answer: string; image?: string; vi: string; th: string }
-  | { id: string; kind: "blank"; title: string; before: string; after: string; blanks: string[]; bank: string[]; image: string; vi: string; th: string; promptVi: string; promptTh: string; full: string };
+  | { id: string; kind: "blank"; title: string; before: string; after: string; blanks: string[]; bank: string[]; image?: string; vi: string; th: string; promptVi: string; promptTh: string; full: string };
+
+function reviewPairs(words: CourseWord[]) {
+  const pictured = words.filter((word) => word.image);
+  const source = (pictured.length >= 2 ? pictured : words).slice(0, 4);
+  const showPictures = pictured.length >= 2;
+  return source.map((word) => ({
+    id: word.id,
+    hanzi: word.hanzi,
+    vi: word.meaning.vi,
+    th: word.meaning.th,
+    ...(showPictures && word.image ? { image: word.image } : {}),
+  }));
+}
 
 function quizItems(words: CourseWord[], lessonId = "l1-00"): QuizItem[] {
   if (studioPack(lessonId)) {
-    const pairs = words.filter((word) => word.image).slice(0, 4).map((word) => ({ id: word.id, hanzi: word.hanzi, vi: word.meaning.vi, th: word.meaning.th, image: word.image }));
+    const pairs = reviewPairs(words);
     const choice = (word: CourseWord, shift: number) => {
       const all = words.map((item) => item.hanzi);
       const start = Math.max(0, all.indexOf(word.hanzi));
@@ -604,7 +617,7 @@ function quizItems(words: CourseWord[], lessonId = "l1-00"): QuizItem[] {
       after: sample.hanzi.slice(at + host.hanzi.length),
       blanks: [host.hanzi],
       bank: bank.includes(host.hanzi) ? bank : [host.hanzi, ...bank].slice(0, 4),
-      image: host.image || "1f4ac",
+      ...(host.image ? { image: host.image } : {}),
       vi: spoken.full.vi,
       th: spoken.full.th,
       promptVi: spoken.prompt.vi,
@@ -620,23 +633,23 @@ function quizItems(words: CourseWord[], lessonId = "l1-00"): QuizItem[] {
     ];
   }
   if (lessonId === "l1-01") {
-    const pairs = words.filter((word) => word.image).slice(0, 4).map((word) => ({ id: word.id, hanzi: word.hanzi, vi: word.meaning.vi, th: word.meaning.th, image: word.image }));
+    const pairs = reviewPairs(words);
     return [
       { id: "pic", kind: "pairs", mode: "picture", title: "Chọn cặp tương ứng", pairs, speak: pairs.map((item) => item.hanzi).join("") },
       { id: "audio", kind: "pairs", mode: "audio", title: "Chọn cặp tương ứng", pairs, speak: pairs.map((item) => item.hanzi).join("") },
       { id: "choose-wo", kind: "choose", title: "Chọn bản dịch đúng", prompt: { vi: "tôi", th: "ฉัน" }, options: ["我", "你", "他", "她"], answer: "我", image: words.find((word) => word.hanzi === "我")?.image, vi: "tôi", th: "ฉัน" },
-      { id: "choose-name", kind: "choose", title: "Chọn bản dịch đúng", prompt: { vi: "tên", th: "ชื่อ" }, options: ["名字", "叫", "是", "你"], answer: "名字", image: "1f4dd", vi: "tên", th: "ชื่อ" },
-      { id: "blank", kind: "blank", title: "Chọn từ điền vào chỗ trống", before: "我", after: "小兰。", blanks: ["叫"], bank: ["叫", "是", "你", "名字"], image: "1f9d1", vi: "Tôi tên là Tiểu Lan.", th: "ฉันชื่อเสี่ยวหลาน", promptVi: "Tôi ____ Tiểu Lan.", promptTh: "ฉัน____เสี่ยวหลาน", full: "我叫小兰。" },
+      { id: "choose-name", kind: "choose", title: "Chọn bản dịch đúng", prompt: { vi: "tên", th: "ชื่อ" }, options: ["名字", "叫", "是", "你"], answer: "名字", vi: "tên", th: "ชื่อ" },
+      { id: "blank", kind: "blank", title: "Chọn từ điền vào chỗ trống", before: "我", after: "小兰。", blanks: ["叫"], bank: ["叫", "是", "你", "名字"], vi: "Tôi tên là Tiểu Lan.", th: "ฉันชื่อเสี่ยวหลาน", promptVi: "Tôi ____ Tiểu Lan.", promptTh: "ฉัน____เสี่ยวหลาน", full: "我叫小兰。" },
     ];
   }
-  const pairs = words.slice(0, 4).map((word) => ({ id: word.id, hanzi: word.hanzi, vi: word.meaning.vi, th: word.meaning.th, image: word.image }));
+  const pairs = reviewPairs(words);
   const byHan = (hanzi: string) => words.find((word) => word.hanzi === hanzi);
   return [
     { id: "pic", kind: "pairs", mode: "picture", title: "Chọn cặp tương ứng", pairs, speak: pairs.map((item) => item.hanzi).join("") },
     { id: "audio", kind: "pairs", mode: "audio", title: "Chọn cặp tương ứng", pairs, speak: pairs.map((item) => item.hanzi).join("") },
     { id: "choose-ma", kind: "choose", title: "Chọn bản dịch đúng", prompt: { vi: "mẹ (thanh 1)", th: "แม่ (เสียง 1)" }, options: ["妈", "麻", "马", "骂"], answer: "妈", image: byHan("妈")?.image, vi: "mẹ (thanh 1)", th: "แม่ (เสียง 1)" },
     { id: "choose-horse", kind: "choose", title: "Chọn bản dịch đúng", prompt: { vi: "ngựa (thanh 3)", th: "ม้า (เสียง 3)" }, options: ["骂", "马", "麻", "妈"], answer: "马", image: byHan("马")?.image, vi: "ngựa (thanh 3)", th: "ม้า (เสียง 3)" },
-    { id: "blank", kind: "blank", title: "Chọn từ điền vào chỗ trống", before: "妈不吃太", after: "的菜。", blanks: ["麻"], bank: ["马", "麻", "骂", "妈"], image: "1f336", vi: "Mẹ không ăn món quá cay tê.", th: "แม่ไม่กินกับข้าวที่เผ็ดชาเกินไป", promptVi: "Mẹ không ăn món quá cay ____.", promptTh: "แม่ไม่กินกับข้าวที่เผ็ด____เกินไป", full: "妈不吃太麻的菜。" },
+    { id: "blank", kind: "blank", title: "Chọn từ điền vào chỗ trống", before: "妈不吃太", after: "的菜。", blanks: ["麻"], bank: ["马", "麻", "骂", "妈"], vi: "Mẹ không ăn món quá cay tê.", th: "แม่ไม่กินกับข้าวที่เผ็ดชาเกินไป", promptVi: "Mẹ không ăn món quá cay ____.", promptTh: "แม่ไม่กินกับข้าวที่เผ็ด____เกินไป", full: "妈不吃太麻的菜。" },
   ];
 }
 
@@ -878,7 +891,7 @@ function BlankQuestion({ item, locked, onMiss, onCorrect }: { item: Extract<Quiz
   return (
     <div className="card mt-3 px-4 py-6 text-center">
       <p className="text-sm font-extrabold text-[#c98412]">{text(item.title)}</p>
-      <Twemoji code={item.image} className="mx-auto mt-3 h-16 w-16" />
+      {item.image ? <Twemoji code={item.image} className="mx-auto mt-3 h-16 w-16" /> : null}
       <div className="mt-3 flex items-center justify-center gap-2">
         <p className="hanzi text-2xl leading-snug">
           <DictInline text={item.before} />
