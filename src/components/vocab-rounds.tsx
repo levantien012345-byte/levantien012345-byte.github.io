@@ -49,6 +49,7 @@ export function VocabRounds() {
   const [reviewDone, setReviewDone] = useState(false);
   const [misses, setMisses] = useState<Record<string, number>>({});
   const audio = useRef<(() => void) | null>(null);
+  const stepLock = useRef(-1);
   if (planKey !== planSeen) {
     setPlanSeen(planKey);
     setSteps(planned);
@@ -58,6 +59,10 @@ export function VocabRounds() {
     setMisses({});
   }
   const step = steps[cursor];
+
+  useEffect(() => {
+    stepLock.current = -1;
+  }, [planKey]);
 
   useEffect(() => {
     if (!lesson) return;
@@ -179,6 +184,10 @@ export function VocabRounds() {
   }
 
   function advance() {
+    if (level4 && steps[cursor]?.kind === "learn") {
+      if (stepLock.current === cursor) return;
+      stepLock.current = cursor;
+    }
     setSheet(null);
     if (cursor + 1 < steps.length) {
       setCursor((value) => value + 1);
@@ -359,8 +368,9 @@ function UsageCard({ word, lines, lexicon, muted, onPlay, onSlow, onWord, onStop
     }
   }
   return (
-    <div className="card px-4 py-6 text-center">
-      <p className="hanzi text-3xl">{word.hanzi}</p>
+    <div className="card px-4 py-6 text-center" data-usage-screen="true">
+      <p className="text-sm font-extrabold text-soft">{text("Câu vận dụng")}</p>
+      <p className="hanzi mt-2 text-3xl">{word.hanzi}</p>
       <p className="mt-1 text-sm font-extrabold text-[#f08a24]">{text(word.pos)}</p>
       {lines.map((item, index) => {
         const current = index === lineIndex;

@@ -520,6 +520,7 @@ const th: Record<string, string> = {
   "Sai {n} lần": "ผิด {n} ครั้ง",
   "Combo x{n}": "คอมโบ x{n}",
   "Đến lượt bạn": "ถึงตาคุณ",
+  "Câu vận dụng": "ประโยคฝึกใช้",
   "Thanh 1": "เสียง 1",
   "Thanh 2": "เสียง 2",
   "Thanh 3": "เสียง 3",

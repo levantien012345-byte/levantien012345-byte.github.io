@@ -304,6 +304,12 @@ function unitStyle(word: RoundWord, index: number, roundIndex: number): "meaning
   return plain[(index + roundIndex) % plain.length];
 }
 
+function oneUsageLine(word: RoundWord) {
+  const line = exampleLines(word)[0] ?? word.examples?.[0];
+  if (line && line.hanzi.includes(word.hanzi)) return { hanzi: line.hanzi, pinyin: line.pinyin, meaning: line.meaning };
+  return { hanzi: `${word.hanzi}。`, pinyin: `${word.pinyin}。`, meaning: word.meaning };
+}
+
 /** l3-01: each word is a card, then its sentences, then one game. A short summary closes the round. */
 export function planUsageRounds(words: RoundWord[]): VocabStep[] {
   const steps: VocabStep[] = [];
@@ -313,11 +319,11 @@ export function planUsageRounds(words: RoundWord[]): VocabStep[] {
     chunk.forEach((word, index) => {
       steps.push({ id: `learn-${word.id}`, kind: "learn", round, wordId: word.id });
       steps.push({
-        id: `usage-${word.id}`,
+        id: `usage-${round}-${word.id}`,
         kind: "usage",
         round,
         wordId: word.id,
-        lines: exampleLines(word).slice(0, 1).map((line) => ({ hanzi: line.hanzi, pinyin: line.pinyin, meaning: line.meaning })),
+        lines: [oneUsageLine(word)],
       });
       steps.push(usageQuiz(word, words, round, unitStyle(word, index, roundIndex), index, `q-${round}-${word.id}`));
     });
