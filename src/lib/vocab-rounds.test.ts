@@ -3,6 +3,8 @@ import test from "node:test";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { lookupGloss } from "./intro-lexicon";
+import { segmentWithExtra } from "./intro-lexicon";
+import { L1_NOTES } from "./l1-notes";
 import { L3_01_NOTES } from "./l3-01-notes";
 import { L4_NOTES } from "./l4-notes";
 import { ROUND_LESSONS, blankDistractorOk, blankParts, bubbleVisible, cardImage, cardLine, choiceControl, choiceStrikes, columnPick, fourChoicesClearSheet, gradeTry, listenPinyinVisible, listenTapSubmits, locksLastPairAutomatically, pairReveal, placePopover, planUsageRounds, planVocabRounds, practiceLines, questionsInRound, revealedChoiceFaces, retryQuiz, reviewSteps, roundTotals, segmentByWords, stepWordIds, toggleWord, usesMiniRounds, type ChoicePhase, type RoundWord } from "./vocab-rounds";
@@ -184,6 +186,32 @@ test("every level 1 lesson teaches one word, one sentence, then one game", () =>
   assert.equal(today?.image, undefined);
   assert.equal(usesMiniRounds("l2-01"), false);
   assert.equal(usesMiniRounds("l3-02"), false);
+});
+
+test("every level 1 word and tapped token has a written analysis", () => {
+  const course = JSON.parse(readFileSync(new URL("../../public/course/level-1.json", import.meta.url), "utf8")) as { lessons: { id: string; parts: { words: RoundWord[] }[] }[] };
+  assert.equal(course.lessons.length, 25);
+  for (const lesson of course.lessons) {
+    const words = lesson.parts.flatMap((part) => part.words);
+    const lexicon = words.map((word) => word.hanzi);
+    for (const word of words) {
+      const note = L1_NOTES[word.hanzi];
+      assert.ok(note, `${lesson.id} ${word.hanzi}`);
+      assert.ok(note.usage.length > 8, word.hanzi);
+      assert.ok(note.usageTh.length > 0, word.hanzi);
+      assert.ok(note.examples.length >= 1, word.hanzi);
+      for (const line of word.examples ?? []) {
+        for (const part of segmentWithExtra(line.hanzi, lexicon)) {
+          if (!/[\u3400-\u9fff]/.test(part.text)) continue;
+          assert.ok(L1_NOTES[part.text]?.usage, `${lesson.id} ${part.text} in ${line.hanzi}`);
+        }
+      }
+    }
+  }
+  assert.equal(L1_NOTES["兰"]?.examples[0]?.hanzi.includes("兰"), true);
+  assert.ok(L1_NOTES["好"]?.usage);
+  assert.equal(L1_NOTES["水"]?.usage.includes("nước"), true);
+  assert.equal(L1_NOTES["水"]?.usageTh.includes("น้ำ"), true);
 });
 
 test("l3-01 teaches one word at a time, then reviews the round", () => {
