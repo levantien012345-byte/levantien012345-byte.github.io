@@ -2,6 +2,20 @@ import { vocabClipId, vocabClipUrl, vocabSlowUrl } from "./clip-id";
 import { playModel, takeLessonAudio } from "./speech";
 import { VOCAB_CLIP_IDS } from "./vocab-clip-ids";
 
+export type ClipEvent = "load" | "error" | "timeout";
+
+/** What the bài khóa picture shows after a load, a broken file, or a wait that ran out. */
+export function resolveClip(input: { still: string; motion: string; playing: boolean; src: string; event: ClipEvent }) {
+  if (input.event === "load" || input.event === "timeout") return { src: input.src, loading: false };
+  if (input.src && input.src === input.still && input.motion && input.motion !== input.still) return { src: input.motion, loading: true };
+  return { src: "", loading: false };
+}
+
+export function initialClip(still: string, motion: string, playing: boolean) {
+  const src = playing && motion ? motion : still || motion;
+  return { src, loading: Boolean(src) };
+}
+
 const blobs = new Map<string, string>();
 const missing = new Set<string>();
 let playToken = 0;
