@@ -405,7 +405,7 @@ function QuizBody({ step, words, detail, play, playSlow, onWord, onCloseWord, on
   const [tries, setTries] = useState(0);
   const [blocked, setBlocked] = useState<string[]>([]);
   const [soft, setSoft] = useState(false);
-  const [glossId, setGlossId] = useState<string | null>(null);
+  const [, setGlossId] = useState<string | null>(null);
   const [solved, setSolved] = useState<string | null>(null);
   const [pairMiss, setPairMiss] = useState<Record<string, number>>({});
   function settle(ok: boolean, key: string, emit: (awardCombo: boolean) => void, strikes = 2) {
@@ -500,7 +500,7 @@ function QuizBody({ step, words, detail, play, playSlow, onWord, onCloseWord, on
                 </button>
               );
             }
-            const showMeaning = listenPinyinVisible(Boolean(solved)) || glossId === id;
+            const showMeaning = listenPinyinVisible(Boolean(solved));
             function choose() {
               if (!listenTapSubmits("card") || missed || solved) return;
               onCloseWord();
