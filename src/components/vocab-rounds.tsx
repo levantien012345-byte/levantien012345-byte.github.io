@@ -241,7 +241,7 @@ export function VocabRounds() {
         {burst > 0 ? <p key={burst} className="vocab-float pointer-events-none absolute top-6 right-8 z-20 text-2xl font-extrabold text-[#f08a24]">+{COIN}</p> : null}
         {showCombo >= 2 && sheet?.ok ? <p className="pointer-events-none absolute top-14 right-6 z-20 text-sm font-extrabold text-[#c98412]">{text("✨ Combo x{n} ✨", { n: showCombo })}</p> : null}
         {done ? <Done lessonId={lesson.id} /> : step?.kind === "learn" ? (
-          <LearnCard key={step.id} word={byId(step.wordId)} bare={bare} hideSentence={mini} showMic={!level4} note={micNote} listening={listening} atStart={cursor === 0} onPlay={() => play(byId(step.wordId).hanzi)} onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} onSlow={() => playSlow(byId(step.wordId).hanzi)} onSlowLine={(line) => playSlow(line)} onMic={() => void practice(byId(step.wordId))} onBack={() => setCursor((value) => Math.max(0, value - 1))} onNext={advance} backHref={`/bai/hoc/?id=${lesson.id}`} />
+          <LearnCard key={step.id} word={byId(step.wordId)} bare={bare} hideSentence={mini} showMic readingMic={level4} note={micNote} listening={listening} muted={progress.muted} atStart={cursor === 0} onPlay={() => play(byId(step.wordId).hanzi)} onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} onSlow={() => playSlow(byId(step.wordId).hanzi)} onSlowLine={(line) => playSlow(line)} onMic={() => void practice(byId(step.wordId))} onSpeak={(wordId, score) => recordSpeak(wordId, score)} onStop={() => { audio.current?.(); stopSpeaking(); }} onBack={() => setCursor((value) => Math.max(0, value - 1))} onNext={advance} backHref={`/bai/hoc/?id=${lesson.id}`} />
         ) : step?.kind === "usage" ? (
           <UsageCard key={step.id} word={byId(step.wordId)} lines={step.lines} lexicon={words.map((item) => item.hanzi)} muted={progress.muted} onPlay={play} onSlow={playSlow} onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} onStop={() => { audio.current?.(); stopSpeaking(); }} onSpeak={(wordId, score) => recordSpeak(wordId, score)} onNext={advance} />
         ) : null}
@@ -271,10 +271,34 @@ export function VocabRounds() {
   );
 }
 
-function LearnCard({ word, bare, hideSentence, showMic, note, listening, atStart, onPlay, onWord, onSlow, onSlowLine, onMic, onBack, onNext, backHref }: { word: CourseWord; bare: boolean; hideSentence: boolean; showMic: boolean; note: string; listening: boolean; atStart: boolean; onPlay: () => void; onWord: (hanzi: string, sentence: string, el: HTMLElement) => void; onSlow: () => void; onSlowLine: (hanzi: string) => void; onMic: () => void; onBack: () => void; onNext: () => void; backHref: string }) {
+function LearnCard({ word, bare, hideSentence, showMic, readingMic = false, note, listening, muted = false, atStart, onPlay, onWord, onSlow, onSlowLine, onMic, onSpeak, onStop, onBack, onNext, backHref }: { word: CourseWord; bare: boolean; hideSentence: boolean; showMic: boolean; readingMic?: boolean; note: string; listening: boolean; muted?: boolean; atStart: boolean; onPlay: () => void; onWord: (hanzi: string, sentence: string, el: HTMLElement) => void; onSlow: () => void; onSlowLine: (hanzi: string) => void; onMic: () => void; onSpeak?: (wordId: string, score: number) => void; onStop?: () => void; onBack: () => void; onNext: () => void; backHref: string }) {
   const text = useText();
   const image = cardImage(word);
   const line = hideSentence ? undefined : cardLine(word);
+  const [hearing, setHearing] = useState(false);
+  const [block, setBlock] = useState("");
+  const [score, setScore] = useState<number | null>(null);
+  const [praise, setPraise] = useState("");
+  async function gradeWord() {
+    if (hearing) return;
+    setHearing(true);
+    setBlock("");
+    onStop?.();
+    try {
+      const heard = await listenChinese();
+      if (!heard.ok) {
+        setBlock(heard.reason === "denied" ? "Chưa được dùng micro. Bạn có thể bỏ qua thẻ này." : "Máy này không nhận được giọng nói. Bạn có thể bỏ qua thẻ này.");
+        return;
+      }
+      const result = scoreReading(word.hanzi, heard.alternatives);
+      setScore(result.score);
+      setPraise(praiseFor(result.score));
+      onSpeak?.(word.id, result.score);
+      playCue(result.score >= 90 ? "jingle" : result.score >= 40 ? "ting" : "soft", muted);
+    } finally {
+      setHearing(false);
+    }
+  }
   return (
     <div className="card px-4 py-6 text-center">
       {image ? <Twemoji code={image} className="mx-auto h-28 w-28" /> : null}
@@ -289,12 +313,14 @@ function LearnCard({ word, bare, hideSentence, showMic, note, listening, atStart
           <button type="button" className="mx-auto mt-2 grid h-11 w-11 place-items-center rounded-full bg-[#f5a623] text-white" aria-label={text("Nghe chậm")} onClick={() => onSlowLine(line.hanzi)}><Turtle className="h-5 w-5" /></button>
         </div>
       ) : null}
-      {listening ? <p className="mt-3 font-extrabold text-cinnabar">{text("Đang nghe...")}</p> : null}
+      {listening || hearing ? <p className="mt-3 font-extrabold text-cinnabar">{text("Đang nghe...")}</p> : null}
+      {block ? <p className="mt-2 text-sm font-bold text-cinnabar">{text(block)}</p> : null}
+      {score != null ? <p className="mt-2 text-sm font-extrabold">{text("{score} điểm", { score })} {text(praise)}</p> : null}
       {note ? <p className="mt-2 text-sm font-bold">{note}</p> : null}
       <div className="mt-6 flex items-center justify-between">
         {atStart ? <Link href={backHref} className="grid h-12 w-12 place-items-center rounded-full bg-white shadow-sm" aria-label={text("Quay lại")}><ChevronLeft className="h-6 w-6" /></Link> : <button type="button" className="grid h-12 w-12 place-items-center rounded-full bg-white shadow-sm" aria-label={text("Quay lại")} onClick={onBack}><ChevronLeft className="h-6 w-6" /></button>}
         <button type="button" className="grid h-14 w-14 place-items-center rounded-full bg-white shadow-sm" aria-label={text("Nghe")} onClick={onPlay}><Volume2 className="h-7 w-7" /></button>
-        {showMic ? <button type="button" className="grid h-14 w-14 place-items-center rounded-full bg-jade text-white shadow-sm" aria-label={text("Mic")} onClick={onMic}><Mic className="h-7 w-7" /></button> : null}
+        {showMic || readingMic ? <button type="button" data-learn-mic="true" className={`grid h-14 w-14 place-items-center rounded-full text-white shadow-sm ${hearing ? "animate-pulse bg-cinnabar" : "bg-jade"}`} aria-label={text("Mic")} disabled={hearing} onClick={() => { if (readingMic) void gradeWord(); else onMic(); }}><Mic className="h-7 w-7" /></button> : null}
         {bare ? null : <button type="button" className="grid h-12 w-12 place-items-center rounded-full bg-[#f5a623] text-white shadow-sm" aria-label={text("Nghe chậm")} onClick={onSlow}><Turtle className="h-6 w-6" /></button>}
         <button type="button" className="grid h-14 w-14 place-items-center rounded-full bg-[#f08a24] text-white shadow-sm" aria-label={text("Tiếp")} onClick={onNext}><ChevronRight className="h-7 w-7" /></button>
       </div>

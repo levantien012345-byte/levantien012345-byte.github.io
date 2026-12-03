@@ -24,7 +24,11 @@ for (const lesson of course.lessons) {
   }
 }
 console.log(`level 4 cards ${cards}, missing sentence or game ${missing.length}`);
-if (missing.length) {
+const source = readFileSync(new URL("../src/components/vocab-rounds.tsx", import.meta.url), "utf8");
+const learnMic = source.includes("data-learn-mic") && source.includes("readingMic={level4}");
+const sentenceMic = source.includes('data-usage-screen="true"') && source.includes('aria-label={text("Mic")}');
+console.log(`learn card mic in the screen ${learnMic}, sentence screen mic ${sentenceMic}`);
+if (missing.length || !learnMic || !sentenceMic) {
   console.error(missing.join("\n"));
   process.exit(1);
 }

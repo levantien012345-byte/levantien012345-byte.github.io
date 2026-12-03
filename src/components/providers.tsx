@@ -427,7 +427,13 @@ function TabBar({ pathname }: { pathname: string }) {
 function PwaRegister() {
   useEffect(() => {
     if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
-    void navigator.serviceWorker.register("/sw.js");
+    let refreshing = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (refreshing) return;
+      refreshing = true;
+      window.location.reload();
+    });
+    void navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" });
   }, []);
   return null;
 }

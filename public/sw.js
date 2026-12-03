@@ -1,4 +1,4 @@
-const CACHE = "tieulong-v4";
+const CACHE = "tieulong-v5";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -22,6 +22,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || request.mode === "navigate") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname === "/sw.js") return;
   if (!/\.(?:js|css|woff2|png|json|svg|ico)$/.test(url.pathname)) return;
   event.respondWith(
     fetch(request)
