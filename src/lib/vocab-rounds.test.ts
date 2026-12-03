@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readFileSync } from "node:fs";
-import { blankDistractorOk, blankParts, cardImage, cardLine, gradeTry, pairReveal, planUsageRounds, planVocabRounds, practiceLines, questionsInRound, retryQuiz, reviewSteps, roundTotals, segmentByWords, stepWordIds, type RoundWord } from "./vocab-rounds";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { lookupGloss } from "./intro-lexicon";
+import { L3_01_NOTES } from "./l3-01-notes";
+import { blankDistractorOk, blankParts, cardImage, cardLine, columnPick, gradeTry, pairReveal, planUsageRounds, planVocabRounds, practiceLines, questionsInRound, retryQuiz, reviewSteps, roundTotals, segmentByWords, stepWordIds, type RoundWord } from "./vocab-rounds";
 
 function word(index: number, hanzi = `字${index}`): RoundWord {
   return {
@@ -143,11 +146,65 @@ test("a wrong answer is revealed only on the second miss", () => {
   assert.deepEqual(pairReveal(1), { misses: 2, reveal: true });
 });
 
+test("a matching column can switch or clear its pick", () => {
+  assert.equal(columnPick(null, "a", []), "a");
+  assert.equal(columnPick("a", "b", []), "b");
+  assert.equal(columnPick("a", "a", []), null);
+  assert.equal(columnPick("a", "b", ["b"]), "a");
+});
+
 test("lesson words stay whole inside a sentence", () => {
   const parts = segmentByWords("他的身高是一米八。", ["身高", "米", "厘米"]);
   assert.ok(parts.some((part) => part.text === "身高" && part.tappable));
   assert.equal(parts.some((part) => part.text === "身"), false);
   assert.ok(segmentByWords("一米大约有一百厘米。", ["米", "厘米"]).some((part) => part.text === "厘米"));
+});
+
+test("every l3-01 word and sentence on screen has audio and a meaning", () => {
+  const course = JSON.parse(readFileSync(new URL("../../public/course/level-3.json", import.meta.url), "utf8")) as { lessons: { id: string; parts: { words: RoundWord[] }[] }[] };
+  const lessonWords = course.lessons.find((lesson) => lesson.id === "l3-01")!.parts.flatMap((part) => part.words);
+  const lexicon = lessonWords.map((word) => word.hanzi);
+  const spoken = new Set<string>();
+  const tokens = new Set<string>();
+  const addSentence = (sentence: string | undefined) => {
+    if (!sentence || !/[\u3400-\u9fff]/.test(sentence) || spoken.has(sentence)) return;
+    spoken.add(sentence);
+    for (const part of segmentByWords(sentence, lexicon)) {
+      if (!part.tappable) continue;
+      tokens.add(part.text);
+      spoken.add(part.text);
+    }
+  };
+  for (const word of lessonWords) {
+    addSentence(word.hanzi);
+    for (const line of word.examples ?? []) addSentence(line.hanzi);
+  }
+  for (const note of Object.values(L3_01_NOTES)) for (const line of note.examples) addSentence(line.hanzi);
+  for (const step of planUsageRounds(lessonWords)) {
+    if (step.kind === "learn" || step.kind === "meaning" || step.kind === "listen") addSentence(lessonWords.find((word) => word.id === step.wordId)?.hanzi);
+    if (step.kind === "usage") step.lines.forEach((line) => addSentence(line.hanzi));
+    if (step.kind === "blank" || step.kind === "sent-listen") addSentence(step.hanzi);
+    if (step.kind === "judge") {
+      addSentence(step.audio);
+      addSentence(step.shown);
+    }
+    if (step.kind === "match") step.wordIds.forEach((id) => addSentence(lessonWords.find((word) => word.id === id)?.hanzi));
+  }
+  for (const token of [...tokens]) for (const line of lookupGloss(token)?.examples ?? []) addSentence(line.hanzi);
+  const root = new URL("../../public/audio/", import.meta.url);
+  const missingAudio: string[] = [];
+  const missingGloss: string[] = [];
+  for (const text of spoken) {
+    const id = createHash("sha256").update(text).digest("hex").slice(0, 16);
+    if (!existsSync(new URL(`${id}.mp3`, root))) missingAudio.push(text);
+  }
+  for (const token of tokens) {
+    if (!lessonWords.some((word) => word.hanzi === token) && !lookupGloss(token)?.vi) missingGloss.push(token);
+  }
+  assert.deepEqual(missingAudio, []);
+  assert.deepEqual(missingGloss, []);
+  const kinds = new Set(planUsageRounds(lessonWords).map((step) => step.kind));
+  for (const kind of ["learn", "usage", "meaning", "blank", "judge", "listen", "sent-listen", "match"] as const) assert.equal(kinds.has(kind), true);
 });
 
 function exampleIsLongest(item: RoundWord, hanzi: string) {

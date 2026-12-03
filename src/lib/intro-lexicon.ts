@@ -347,12 +347,20 @@ export function resolveAnalysis(hanzi: string | null | undefined) {
 }
 
 export function segmentIntro(sentence: string) {
+  return segmentWithExtra(sentence, []);
+}
+
+/** Lesson words are tried first when they are at least as long as the dictionary hit. */
+export function segmentWithExtra(sentence: string, extra: string[]) {
+  const extras = [...new Set(extra.filter((word) => word.length > 0))].sort((a, b) => b.length - a.length);
   const parts: { text: string; gloss: IntroGloss | null }[] = [];
   let index = 0;
   while (index < sentence.length) {
-    const hit = KEYS.find((key) => sentence.startsWith(key, index));
+    const extraHit = extras.find((key) => sentence.startsWith(key, index));
+    const dictHit = KEYS.find((key) => sentence.startsWith(key, index));
+    const hit = extraHit && (!dictHit || extraHit.length >= dictHit.length) ? extraHit : dictHit;
     if (hit) {
-      parts.push({ text: hit, gloss: lookupIntro(hit) ?? fromCourse(hit) });
+      parts.push({ text: hit, gloss: lookupGloss(hit) });
       index += hit.length;
       continue;
     }

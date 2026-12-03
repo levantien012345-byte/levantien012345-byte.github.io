@@ -1,3 +1,5 @@
+import { segmentWithExtra } from "./intro-lexicon";
+
 /** Round planner for l3-01 and l3-02. Cards teach the word; questions use its sentences. */
 
 export type RoundWord = {
@@ -76,21 +78,7 @@ export function practiceLines(word: RoundWord) {
 
 /** Longest lesson word wins, so 身高 stays one word inside a sentence. */
 export function segmentByWords(sentence: string, words: string[]) {
-  const keys = [...new Set(words.filter((word) => word.length > 0))].sort((a, b) => b.length - a.length);
-  const parts: { text: string; tappable: boolean }[] = [];
-  let index = 0;
-  while (index < sentence.length) {
-    const hit = keys.find((key) => sentence.startsWith(key, index));
-    if (hit) {
-      parts.push({ text: hit, tappable: true });
-      index += hit.length;
-      continue;
-    }
-    const char = sentence[index] ?? "";
-    parts.push({ text: char, tappable: /[\u3400-\u9fff]/.test(char) });
-    index += 1;
-  }
-  return parts;
+  return segmentWithExtra(sentence, words).map((part) => ({ text: part.text, tappable: /[\u3400-\u9fff]/.test(part.text) }));
 }
 
 /** First wrong is a retry. The answer appears on the second wrong. A second-try success does not score combo. */
@@ -103,6 +91,12 @@ export function gradeTry(tries: number, ok: boolean) {
 export function pairReveal(misses: number) {
   const next = misses + 1;
   return { misses: next, reveal: next >= 2 };
+}
+
+/** Same-column tap: switch to the new cell, tap the current cell to clear it, ignore a locked cell. */
+export function columnPick(selected: string | null, id: string, locked: readonly string[]) {
+  if (locked.includes(id)) return selected;
+  return selected === id ? null : id;
 }
 
 export function blankParts(sentence: string, target: string, value: string | null) {
