@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { lookupGloss } from "./intro-lexicon";
 import { L3_01_NOTES } from "./l3-01-notes";
-import { blankDistractorOk, blankParts, cardImage, cardLine, columnPick, gradeTry, pairReveal, placePopover, planUsageRounds, planVocabRounds, practiceLines, questionsInRound, retryQuiz, reviewSteps, roundTotals, segmentByWords, stepWordIds, type RoundWord } from "./vocab-rounds";
+import { blankDistractorOk, blankParts, cardImage, cardLine, columnPick, gradeTry, locksLastPairAutomatically, pairReveal, placePopover, planUsageRounds, planVocabRounds, practiceLines, questionsInRound, retryQuiz, reviewSteps, roundTotals, segmentByWords, stepWordIds, toggleWord, type RoundWord } from "./vocab-rounds";
 
 function word(index: number, hanzi = `字${index}`): RoundWord {
   return {
@@ -159,7 +159,19 @@ test("the word card stays inside the phone screen and off the answer sheet", () 
     const sheet = placePopover({ anchorTop: height - 160, anchorBottom: height - 120, anchorLeft: 16, ...card, viewportWidth: width, viewportHeight: height, safeTop: 12, safeBottom: 34, obstacleTop: height - 220, anchorInObstacle: true });
     assert.ok(sheet.top + card.height <= height - 220, `sheet overlap ${sheet.top}`);
     assert.ok(sheet.top >= 12 && sheet.left >= 8);
+    const explanation = { top: 280, bottom: 520, left: 16, right: width - 16 };
+    const beside = placePopover({ anchorTop: 430, anchorBottom: 470, anchorLeft: 40, ...card, viewportWidth: width, viewportHeight: height, safeTop: 12, safeBottom: 34, blocked: [explanation] });
+    const box = { top: beside.top, bottom: beside.top + card.height, left: beside.left, right: beside.left + card.width };
+    assert.ok(box.top >= 12 && box.bottom <= height - 34);
+    assert.equal(box.top < explanation.bottom && box.bottom > explanation.top && box.left < explanation.right && box.right > explanation.left, false);
   }
+});
+
+test("the same word closes the card and the last pair stays for the player", () => {
+  assert.equal(toggleWord({ hanzi: "他", sentence: "他的身高是一米八。" }, "他", "他的身高是一米八。"), null);
+  assert.deepEqual(toggleWord({ hanzi: "他", sentence: "他的身高是一米八。" }, "身高", "他的身高是一米八。"), { hanzi: "身高", sentence: "他的身高是一米八。" });
+  assert.equal(locksLastPairAutomatically(true, 2, 3), false);
+  assert.equal(locksLastPairAutomatically(false, 2, 3), true);
 });
 
 test("a matching column can switch or clear its pick", () => {

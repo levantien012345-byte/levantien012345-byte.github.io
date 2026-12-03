@@ -13,7 +13,7 @@ import { scoreReading } from "@/lib/pinyin-score";
 import { lookupGloss } from "@/lib/intro-lexicon";
 import { L3_01_NOTES } from "@/lib/l3-01-notes";
 import { toggleStar, useStars } from "@/lib/memory";
-import { blankParts, cardImage, cardLine, columnPick, gradeTry, pairReveal, placePopover, planUsageRounds, planVocabRounds, retryQuiz, reviewSteps, roundTotals, segmentByWords, type VocabStep } from "@/lib/vocab-rounds";
+import { blankParts, cardImage, cardLine, columnPick, gradeTry, locksLastPairAutomatically, pairReveal, placePopover, planUsageRounds, planVocabRounds, retryQuiz, reviewSteps, roundTotals, segmentByWords, toggleWord, type VocabStep } from "@/lib/vocab-rounds";
 import { EmptyState, useLearning } from "./providers";
 import { Twemoji } from "./lesson-flow";
 
@@ -103,6 +103,10 @@ export function VocabRounds() {
     const rect = el.getBoundingClientRect();
     const sheet = document.querySelector("[data-answer-sheet]");
     const sheetTop = sheet?.getBoundingClientRect().top;
+    const blocked = keepExplain ? [...document.querySelectorAll("[data-explain-copy]")].map((node) => {
+      const box = node.getBoundingClientRect();
+      return { top: box.top - (window.visualViewport?.offsetTop ?? 0), bottom: box.bottom - (window.visualViewport?.offsetTop ?? 0), left: box.left, right: box.right };
+    }) : [];
     const view = window.visualViewport;
     const offset = view?.offsetTop ?? 0;
     const probe = document.createElement("div");
@@ -125,16 +129,21 @@ export function VocabRounds() {
       safeBottom,
       obstacleTop: sheetTop == null ? undefined : sheetTop - offset,
       anchorInObstacle: sheetTop != null && rect.top >= sheetTop - 1,
+      blocked,
+    });
+    setPop((current) => {
+      const next = toggleWord(current, hanzi, sentence);
+      if (!next) return null;
+      return { ...next, top: placed.top + offset, left: placed.left };
     });
     if (!keepExplain) setExplain(false);
-    setPop({ hanzi, sentence, top: placed.top + offset, left: placed.left });
   }
 
   useEffect(() => {
     if (!pop) return;
     function down(event: PointerEvent) {
       const target = event.target;
-      if (target instanceof Element && target.closest("[data-word-pop]")) return;
+      if (target instanceof Element && (target.closest("[data-word-pop]") || target.closest("[data-word-hit]"))) return;
       setPop(null);
       setExplain(false);
     }
@@ -222,7 +231,7 @@ export function VocabRounds() {
         ) : step?.kind === "usage" ? (
           <UsageCard key={step.id} word={byId(step.wordId)} lines={step.lines} lexicon={words.map((item) => item.hanzi)} muted={progress.muted} onPlay={play} onSlow={playSlow} onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} onStop={() => { audio.current?.(); stopSpeaking(); }} onSpeak={(wordId, score) => recordSpeak(wordId, score)} onNext={advance} />
         ) : null}
-        {step && step.kind !== "learn" && step.kind !== "usage" && !done ? <QuizBody key={step.id} step={step} words={words} detail={bare} play={play} playSlow={playSlow} onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} onGrade={finishQuiz} onContinue={(clean = true) => { if (step.kind === "match" || step.kind === "sent-match") { if (clean) { setCombo((value) => value + 1); setBurst((value) => value + 1); } grantXu(COIN); const ids = step.kind === "match" ? step.wordIds : step.items.map((item) => item.wordId); ids.forEach((wordId) => markWord(wordId, true)); } advance(); }} /> : null}
+        {step && step.kind !== "learn" && step.kind !== "usage" && !done ? <QuizBody key={step.id} step={step} words={words} detail={bare} play={play} playSlow={playSlow} onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} onCloseWord={() => setPop(null)} onGrade={finishQuiz} onContinue={(clean = true) => { if (step.kind === "match" || step.kind === "sent-match") { if (clean) { setCombo((value) => value + 1); setBurst((value) => value + 1); } grantXu(COIN); const ids = step.kind === "match" ? step.wordIds : step.items.map((item) => item.wordId); ids.forEach((wordId) => markWord(wordId, true)); } advance(); }} /> : null}
       </div>
       {sheet ? (
         <div data-answer-sheet className={`vocab-sheet fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-[480px] rounded-t-3xl px-5 pt-5 pb-[max(1.2rem,env(safe-area-inset-bottom))] text-white ${sheet.ok ? "bg-[#0f8f72]" : "bg-[#e23d2b]"}`}>
@@ -255,7 +264,7 @@ function LearnCard({ word, bare, note, listening, atStart, onPlay, onWord, onSlo
   return (
     <div className="card px-4 py-6 text-center">
       {image ? <Twemoji code={image} className="mx-auto h-28 w-28" /> : null}
-      {bare ? <button type="button" className="hanzi text-7xl" onClick={(event) => { onPlay(); onWord(word.hanzi, word.hanzi, event.currentTarget); }}>{word.hanzi}</button> : !image ? <p className="hanzi text-7xl">{word.hanzi}</p> : <p className="hanzi mt-3 text-4xl">{word.hanzi}</p>}
+      {bare ? <button type="button" data-word-hit={word.hanzi} className="hanzi text-7xl" onClick={(event) => { onPlay(); onWord(word.hanzi, word.hanzi, event.currentTarget); }}>{word.hanzi}</button> : !image ? <p className="hanzi text-7xl">{word.hanzi}</p> : <p className="hanzi mt-3 text-4xl">{word.hanzi}</p>}
       <p className="mt-1 font-bold text-jade">{word.pinyin}</p>
       <p className="mt-1 text-sm font-extrabold text-[#f08a24]">{text(word.pos)}</p>
       <p className="mt-1 text-soft">{text(word.meaning)}</p>
@@ -377,13 +386,14 @@ function UsageCard({ word, lines, lexicon, muted, onPlay, onSlow, onWord, onStop
   );
 }
 
-function QuizBody({ step, words, detail, play, playSlow, onWord, onGrade, onContinue }: {
+function QuizBody({ step, words, detail, play, playSlow, onWord, onCloseWord, onGrade, onContinue }: {
   step: Exclude<VocabStep, { kind: "learn" } | { kind: "usage" }>;
   words: CourseWord[];
   detail: boolean;
   play: (value: string) => void;
   playSlow: (value: string) => void;
   onWord: (hanzi: string, sentence: string, el: HTMLElement, keepExplain?: boolean) => void;
+  onCloseWord: () => void;
   onGrade: (ok: boolean, word: CourseWord, replay: string, title: string, kind: string, pinyin?: string, gloss?: { vi: string; th: string }, awardCombo?: boolean) => void;
   onContinue: (clean?: boolean) => void;
 }) {
@@ -446,13 +456,13 @@ function QuizBody({ step, words, detail, play, playSlow, onWord, onGrade, onCont
   }
   useEffect(() => {
     const pairIds = matchKey ? matchKey.split("|") : [];
-    if (!pairIds.length || matched || locked.length !== pairIds.length - 1) return;
+    if (!locksLastPairAutomatically(detail, locked.length, pairIds.length) || matched) return;
     const timer = window.setTimeout(() => {
       setLocked(pairIds);
       window.setTimeout(() => setMatched(true), 450);
     }, 350);
     return () => window.clearTimeout(timer);
-  }, [locked, matched, matchKey]);
+  }, [detail, locked, matched, matchKey]);
   if (step.kind === "meaning") {
     const target = word(step.wordId);
     return (
@@ -493,13 +503,13 @@ function QuizBody({ step, words, detail, play, playSlow, onWord, onGrade, onCont
             return (
               <div key={id} className={`relative rounded-2xl px-1 pt-1 pb-7 text-center shadow-sm ${right ? "bg-[#0f8f72] text-white" : missed ? "bg-[#ffd5d0]" : "bg-white"}`}>
                 {image ? <Twemoji code={image} className="mx-auto h-7 w-7" /> : null}
-                <button type="button" className="hanzi block w-full text-xl leading-tight font-extrabold" onClick={(event) => onWord(option.hanzi, option.hanzi, event.currentTarget)}>{option.hanzi}</button>
+                <button type="button" data-word-hit={option.hanzi} className="hanzi block w-full text-xl leading-tight font-extrabold" onClick={(event) => { event.stopPropagation(); onWord(option.hanzi, option.hanzi, event.currentTarget); }}>{option.hanzi}</button>
                 <p className={`text-[11px] font-bold leading-tight ${right ? "text-white" : "text-jade"}`}>{option.pinyin}</p>
                 {glossId === id ? <p className={`text-[10px] leading-tight ${right ? "text-white" : "text-soft"}`}>{text(option.meaning)}</p> : null}
                 <div className="absolute inset-x-0 bottom-1 flex items-center justify-center gap-1">
-                  <button type="button" className={`grid h-6 w-6 place-items-center rounded-full ${right ? "bg-white/25 text-white" : "bg-[#fff1e4]"}`} aria-label={text("Nghe")} onClick={() => play(option.hanzi)}><Volume2 className="h-3 w-3" /></button>
-                  <button type="button" className={`h-6 rounded-full px-1.5 text-[10px] font-extrabold ${right ? "bg-white/25 text-white" : "bg-[#fff1e4]"}`} aria-label={text("dịch")} onClick={() => setGlossId((current) => current === id ? null : id)}>{text("dịch")}</button>
-                  <button type="button" disabled={missed || right} className={`h-6 rounded-full px-1.5 text-[10px] font-extrabold ${right ? "bg-white/25 text-white" : "bg-[#fff1e4]"}`} onClick={() => { const ok = id === target.id; if (ok || tries >= 1) setSolved(target.id); settle(ok, id, (award) => onGrade(ok, target, target.hanzi, `${target.hanzi} · ${text(target.meaning)}`, "listen", target.pinyin, target.meaning, award)); }}>{text("Chọn")}</button>
+                  <button type="button" className={`grid h-6 w-6 place-items-center rounded-full ${right ? "bg-white/25 text-white" : "bg-[#fff1e4]"}`} aria-label={text("Nghe")} onClick={(event) => { event.stopPropagation(); play(option.hanzi); }}><Volume2 className="h-3 w-3" /></button>
+                  <button type="button" className={`h-6 rounded-full px-1.5 text-[10px] font-extrabold ${right ? "bg-white/25 text-white" : "bg-[#fff1e4]"}`} aria-label={text("dịch")} onClick={(event) => { event.stopPropagation(); setGlossId((current) => current === id ? null : id); }}>{text("dịch")}</button>
+                  <button type="button" disabled={missed || right} className={`h-6 rounded-full px-1.5 text-[10px] font-extrabold ${right ? "bg-white/25 text-white" : "bg-[#fff1e4]"}`} onClick={(event) => { event.stopPropagation(); onCloseWord(); const ok = id === target.id; if (ok || tries >= 1) setSolved(target.id); settle(ok, id, (award) => onGrade(ok, target, target.hanzi, `${target.hanzi} · ${text(target.meaning)}`, "listen", target.pinyin, target.meaning, award)); }}>{text("Chọn")}</button>
                 </div>
               </div>
             );
@@ -517,7 +527,10 @@ function QuizBody({ step, words, detail, play, playSlow, onWord, onGrade, onCont
       <section>
         <h2 className="text-center text-lg font-extrabold">{text("Chọn từ điền vào chỗ trống")}</h2>
         {detail ? <HanziSentence sentence={step.hanzi} lexicon={lexicon} focus={target.hanzi} blank={blank} tone={tone} onWord={onWord} className="mt-4 text-2xl leading-9" /> : <p className="hanzi mt-4 text-center text-2xl leading-9">{parts.before}<span className={`font-extrabold ${tone}`}>{parts.token}</span>{parts.after}</p>}
-        <button type="button" className="mx-auto mt-3 grid h-11 w-11 place-items-center rounded-full bg-[#f5a623] text-white" aria-label={text("Nghe chậm")} onClick={() => playSlow(step.hanzi)}><Turtle className="h-5 w-5" /></button>
+        <div className="mt-3 flex justify-center gap-3">
+          {detail ? <button type="button" className="grid h-11 w-11 place-items-center rounded-full bg-white shadow-sm" aria-label={text("Nghe")} onClick={() => play(step.hanzi)}><Volume2 className="h-5 w-5" /></button> : null}
+          <button type="button" className="grid h-11 w-11 place-items-center rounded-full bg-[#f5a623] text-white" aria-label={text("Nghe chậm")} onClick={() => playSlow(step.hanzi)}><Turtle className="h-5 w-5" /></button>
+        </div>
         <div className="mt-4 grid grid-cols-2 gap-2">
           {step.chips.map((chip) => (
             <button key={chip} type="button" disabled={blankMark !== null || blocked.includes(chip)} className={`hanzi h-14 rounded-2xl text-xl shadow-sm ${blank === chip ? "bg-[#ffe1c2]" : "bg-white"} ${blocked.includes(chip) ? "opacity-40" : ""}`} onClick={() => setBlank(chip)}>{chip}</button>
@@ -615,7 +628,7 @@ function QuizBody({ step, words, detail, play, playSlow, onWord, onGrade, onCont
               <div key={id} className="contents">
                 <div className={`flex h-24 flex-col items-center justify-center rounded-2xl px-2 shadow-sm ${heardOn ? "bg-[#0f8f72] text-white" : leftId === id ? "bg-[#ffe1c2]" : "bg-white"} ${shake && leftId === id ? "bg-[#e23d2b] text-white" : ""}`} onClick={() => { if (!detail || heardOn) return; const next = columnPick(leftId, id, locked); setLeftId(next); if (next) play(heard.hanzi); if (next && rightId) attemptPair(next, rightId, step.wordIds.length); }}>
                   {detail ? (
-                    <button type="button" className="text-center" aria-label={text("Nghe")} onClick={(event) => { event.stopPropagation(); onWord(heard.hanzi, heard.hanzi, event.currentTarget); }}>
+                    <button type="button" data-word-hit={heard.hanzi} className="text-center" aria-label={text("Nghe")} onClick={(event) => { event.stopPropagation(); onWord(heard.hanzi, heard.hanzi, event.currentTarget); }}>
                       <span className="hanzi block text-2xl">{heard.hanzi}</span>
                       <span className={`block text-xs font-bold ${heardOn || (shake && leftId === id) ? "text-white" : "text-jade"}`}>{heard.pinyin}</span>
                     </button>
@@ -764,7 +777,7 @@ function HanziSentence({ sentence, lexicon, focus, marks, blank, tone, onWord, c
         }) : part.text;
         if (!part.tappable) return <span key={index}>{marked}</span>;
         const focusClass = !marks?.length && part.text === focus ? (light ? "underline" : "text-[#f08a24]") : "";
-        return <button key={index} type="button" className={`font-extrabold ${focusClass}`} onClick={(event) => onWord(part.text, sentence, event.currentTarget)}>{marked}</button>;
+        return <button key={index} type="button" data-word-hit={part.text} className={`font-extrabold ${focusClass}`} onClick={(event) => onWord(part.text, sentence, event.currentTarget)}>{marked}</button>;
       })}
     </p>
   );
@@ -809,8 +822,8 @@ function WordPop({ pop, words, explain, onPlay, onWord, onExplain, onClose }: { 
             <p className="hanzi mt-1 text-4xl">{pop.hanzi}</p>
             <p className="font-bold text-jade">{pinyin}</p>
             <p className="mt-1">{text({ vi, th })}</p>
-            <p className="mt-3 text-sm leading-6">Trong câu “{pop.sentence}”, “{pop.hanzi}” mang nghĩa “{text({ vi, th })}”.</p>
-            {note ? <p className="mt-2 text-sm leading-6">{text({ vi: note.usage, th: note.usageTh })}</p> : gloss?.usage ? <p className="mt-2 text-sm leading-6">{gloss.usage}</p> : null}
+            <p data-explain-copy className="mt-3 text-sm leading-6">Trong câu “{pop.sentence}”, “{pop.hanzi}” mang nghĩa “{text({ vi, th })}”.</p>
+            {note ? <p data-explain-copy className="mt-2 text-sm leading-6">{text({ vi: note.usage, th: note.usageTh })}</p> : gloss?.usage ? <p data-explain-copy className="mt-2 text-sm leading-6">{gloss.usage}</p> : null}
             <div className="mt-3 space-y-2">
               {examples.slice(0, 2).map((item) => (
                 <div key={item.hanzi} className="rounded-2xl bg-[#fff6ea] px-3 py-2">

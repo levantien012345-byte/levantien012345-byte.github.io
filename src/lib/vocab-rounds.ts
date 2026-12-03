@@ -93,7 +93,13 @@ export function pairReveal(misses: number) {
   return { misses: next, reveal: next >= 2 };
 }
 
-/** Keep the word card on screen: flip above the word when the bottom is crowded, and stay clear of a bottom sheet. */
+type PopBox = { top: number; bottom: number; left: number; right: number };
+
+function covers(top: number, left: number, width: number, height: number, block: PopBox) {
+  return top < block.bottom && top + height > block.top && left < block.right && left + width > block.left;
+}
+
+/** Keep the word card on screen: flip above the word when the bottom is crowded, and stay clear of a bottom sheet or explanation text. */
 export function placePopover(input: {
   anchorTop: number;
   anchorBottom: number;
@@ -106,21 +112,38 @@ export function placePopover(input: {
   safeBottom?: number;
   obstacleTop?: number;
   anchorInObstacle?: boolean;
+  blocked?: PopBox[];
 }) {
   const gap = 8;
   const safeTop = input.safeTop ?? 8;
   const safeBottom = input.safeBottom ?? 8;
+  const blocked = input.blocked ?? [];
   const limitBottom = Math.min(input.viewportHeight - safeBottom, input.obstacleTop ?? Number.POSITIVE_INFINITY);
+  const maxLeft = Math.max(8, input.viewportWidth - input.width - 8);
+  const left = Math.min(maxLeft, Math.max(8, input.anchorLeft));
+  const anchor: PopBox = { top: input.anchorTop, bottom: input.anchorBottom, left: input.anchorLeft, right: input.anchorLeft + 24 };
   const below = input.anchorBottom + gap;
   const above = input.anchorTop - gap - input.height;
-  let top = input.anchorInObstacle ? (input.obstacleTop ?? input.anchorTop) - gap - input.height : below + input.height <= limitBottom ? below : above;
-  if (top < safeTop) top = safeTop;
-  if (top + input.height > limitBottom) top = Math.max(safeTop, limitBottom - input.height);
-  let left = input.anchorLeft;
-  const maxLeft = Math.max(8, input.viewportWidth - input.width - 8);
-  if (left > maxLeft) left = maxLeft;
-  if (left < 8) left = 8;
-  return { top, left };
+  const preferred = input.anchorInObstacle ? [(input.obstacleTop ?? input.anchorTop) - gap - input.height, above, below] : [below, above];
+  const fits = (top: number) => {
+    if (top < safeTop || top + input.height > limitBottom + 0.5) return false;
+    if (!input.anchorInObstacle && covers(top, left, input.width, input.height, anchor)) return false;
+    return !blocked.some((block) => covers(top, left, input.width, input.height, block));
+  };
+  for (const top of preferred) if (fits(top)) return { top, left };
+  for (let top = limitBottom - input.height; top >= safeTop; top -= 4) if (fits(top)) return { top, left };
+  return { top: Math.max(safeTop, limitBottom - input.height), left };
+}
+
+/** Tapping the open word again closes it. Tapping a different word replaces it. */
+export function toggleWord(current: { hanzi: string; sentence: string } | null, hanzi: string, sentence: string) {
+  if (current?.hanzi === hanzi && current.sentence === sentence) return null;
+  return { hanzi, sentence };
+}
+
+/** l3-01 waits for the player to tap the last pair. Other lessons may still finish it. */
+export function locksLastPairAutomatically(manual: boolean, matchedCount: number, total: number) {
+  return !manual && total > 1 && matchedCount === total - 1;
 }
 
 /** Same-column tap: switch to the new cell, tap the current cell to clear it, ignore a locked cell. */
