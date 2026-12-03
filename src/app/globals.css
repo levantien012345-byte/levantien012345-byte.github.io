@@ -91,6 +91,14 @@ select {
   right: calc((100vw - min(100vw, 480px)) / 2 + 1rem);
 }
 
+.dict-popup.dict-popup-anchored {
+  right: auto;
+  bottom: auto;
+  display: flex;
+  flex-direction: column;
+  width: min(248px, calc(100vw - 1rem));
+}
+
 .app-frame {
   width: min(100%, 480px);
   min-height: 100dvh;

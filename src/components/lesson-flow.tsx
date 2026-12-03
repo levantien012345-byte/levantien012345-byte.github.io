@@ -9,6 +9,7 @@ import { useText } from "@/i18n/locale";
 import { listenChinese, playCue, playModel, primeAudio, speakChinese, startRecording, stopSpeaking, unlockLessonAudio } from "@/lib/speech";
 import { VOCAB_CLIP_LESSONS } from "@/lib/clip-id";
 import { playVocabModel, preloadVocabClips } from "@/lib/vocab-clip";
+import { placeLevel1Popover } from "@/lib/l1-popover";
 import { createPronunciationScorer, mockAssessment, mockPercentile, mockWrongIndexes, resultFromAssessment, type CharMark } from "@/lib/pronunciation";
 import { scoreReading } from "@/lib/pinyin-score";
 import { scheduleReview, toggleStar, useStars, type MemoryCard } from "@/lib/memory";
@@ -933,15 +934,28 @@ function SentenceLine({ word, line, marks, onHint, tapWords }: { word: CourseWor
   );
 }
 
-let wordPopup: IntroGloss | null = null;
+let wordPopup: (IntroGloss & { anchorTop?: number; anchorBottom?: number; anchorLeft?: number; sentenceTop?: number; sentenceBottom?: number }) | null = null;
 const wordPopupListeners = new Set<() => void>();
 
 function emitWordPopup() {
   wordPopupListeners.forEach((listener) => listener());
 }
 
-export function openWordPopup(gloss: IntroGloss) {
-  wordPopup = wordPopup?.hanzi === gloss.hanzi ? null : gloss;
+export function openWordPopup(gloss: IntroGloss, source?: HTMLElement | null) {
+  if (wordPopup?.hanzi === gloss.hanzi) {
+    wordPopup = null;
+  } else {
+    const rect = source?.getBoundingClientRect();
+    const sentence = source?.closest("p")?.getBoundingClientRect();
+    wordPopup = {
+      ...gloss,
+      anchorTop: rect?.top,
+      anchorBottom: rect?.bottom,
+      anchorLeft: rect?.left,
+      sentenceTop: sentence?.top ?? rect?.top,
+      sentenceBottom: sentence?.bottom ?? rect?.bottom,
+    };
+  }
   emitWordPopup();
 }
 
@@ -1011,11 +1025,28 @@ export function WordPopupHost() {
   return <WordPopup gloss={gloss} onClose={closeWordPopup} />;
 }
 
-function WordPopup({ gloss, onClose }: { gloss: IntroGloss; onClose: () => void }) {
+function WordPopup({ gloss, onClose }: { gloss: IntroGloss & { anchorTop?: number; anchorBottom?: number; anchorLeft?: number; sentenceTop?: number; sentenceBottom?: number }; onClose: () => void }) {
   const text = useText();
   const stars = useStars();
   const panel = useRef<HTMLDivElement>(null);
+  const lessonId = useQueryParam("id");
+  const level1 = Boolean(lessonId?.startsWith("l1-"));
   const saved = stars.some((item) => item.hanzi === gloss.hanzi && item.code === "Mở đầu");
+  const view = typeof window === "undefined" ? null : window.visualViewport;
+  const anchored = level1 && gloss.anchorTop != null && gloss.anchorBottom != null && gloss.anchorLeft != null;
+  const placed = anchored ? placeLevel1Popover({
+    wordTop: gloss.anchorTop ?? 0,
+    wordBottom: gloss.anchorBottom ?? 0,
+    wordLeft: gloss.anchorLeft ?? 8,
+    sentenceTop: gloss.sentenceTop ?? gloss.anchorTop ?? 0,
+    sentenceBottom: gloss.sentenceBottom ?? gloss.anchorBottom ?? 0,
+    viewportWidth: view?.width ?? window.innerWidth,
+    viewportHeight: view?.height ?? window.innerHeight,
+    layoutHeight: window.innerHeight,
+    offsetTop: view?.offsetTop ?? 0,
+    safeTop: 12,
+    safeBottom: 16,
+  }) : null;
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") onClose();
@@ -1034,14 +1065,14 @@ function WordPopup({ gloss, onClose }: { gloss: IntroGloss; onClose: () => void 
     };
   }, [onClose]);
   return (
-    <div ref={panel} role="dialog" aria-label={gloss.hanzi} className="dict-popup rounded-3xl bg-ink px-4 py-4 text-left text-white shadow-xl">
+    <div ref={panel} role="dialog" aria-label={gloss.hanzi} data-popover-top={placed?.top} className={`dict-popup rounded-3xl bg-ink px-4 py-4 text-left text-white shadow-xl ${placed ? "dict-popup-anchored" : ""}`} style={placed ? { top: placed.top + (view?.offsetTop ?? 0), left: placed.left, maxHeight: placed.maxHeight } : undefined}>
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-sm font-bold text-jade">{gloss.pinyin}</p>
           <p className="hanzi mt-1 text-3xl">{gloss.hanzi}</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <button type="button" aria-label={text("Nghe")} className="grid h-12 w-12 place-items-center rounded-full bg-white text-ink" onClick={() => speakChinese(gloss.hanzi)}>
+          <button type="button" aria-label={text("Nghe")} className="grid h-12 w-12 place-items-center rounded-full bg-white text-ink" onClick={() => { if (level1) { unlockLessonAudio(); playVocabModel(gloss.hanzi, { onBlocked: () => playModel(gloss.hanzi, { rate: 0.86 }) }); } else speakChinese(gloss.hanzi); }}>
             <Volume2 className="h-6 w-6" />
           </button>
           <button type="button" aria-label={text("Đóng")} className="grid h-12 w-12 place-items-center rounded-full bg-white text-ink" onClick={onClose}>
@@ -1050,7 +1081,7 @@ function WordPopup({ gloss, onClose }: { gloss: IntroGloss; onClose: () => void 
         </div>
       </div>
       <p className="mt-1 text-base">{text({ vi: gloss.vi, th: gloss.th })}</p>
-      <div className="mt-3 flex items-center justify-between gap-2">
+      <div className="mt-3 flex shrink-0 items-center justify-between gap-2">
         <button type="button" className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-2 text-sm font-extrabold" onClick={() => toggleStar({ id: `intro-${gloss.hanzi}`, hanzi: gloss.hanzi, pinyin: gloss.pinyin, vi: gloss.vi, th: gloss.th, pos: gloss.pos, code: "Mở đầu" })}>
           <Star className={`h-4 w-4 ${saved ? "fill-gold text-gold" : ""}`} />{text("Lưu từ")}
         </button>
@@ -1205,9 +1236,9 @@ export function dictPress(gloss: IntroGloss) {
   return {
     ...hold,
     "data-dict-word": gloss.hanzi,
-    onClick: (event: { stopPropagation: () => void }) => {
+    onClick: (event: { stopPropagation: () => void; currentTarget: EventTarget | null }) => {
       event.stopPropagation();
-      hold.onClick();
+      openWordPopup(gloss, event.currentTarget instanceof HTMLElement ? event.currentTarget : null);
     },
   };
 }

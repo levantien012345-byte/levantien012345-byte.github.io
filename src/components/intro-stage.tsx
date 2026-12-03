@@ -11,6 +11,7 @@ import { addPractice, removePractice } from "@/lib/intro-practice";
 import { CLIP_READY } from "@/lib/clip-ready";
 import { studioPack } from "@/lib/studio-pack";
 import { listenChinese, playCue, primeAudio, speakChinese, speakLine, stopSpeaking, unlockLessonAudio } from "@/lib/speech";
+import { scoreLevel1Reading } from "@/lib/l1-mic";
 import { initialClip, playVocabModel, preloadVocabClips, resolveClip, waitForPictures } from "@/lib/vocab-clip";
 import { dictPress, dictTone, DictInline, PointHint, SoundToggle, Twemoji, usePointHint } from "./lesson-flow";
 import { fillLines } from "@/lib/fill-line";
@@ -323,6 +324,20 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
     stopAudio();
     setListening(true);
     try {
+      if (lessonId.startsWith("l1-")) {
+        const heard = await scoreLevel1Reading(line.hanzi);
+        if (!heard.ok) {
+          setPraise("Chưa bật được mic. Bạn bật quyền micro rồi thử lại, hoặc bấm mũi tên để bỏ qua.");
+          return;
+        }
+        const nextTries = tries + 1;
+        setTries(nextTries);
+        setScore(heard.score);
+        setPraise(heard.approximate ? `Điểm ước lượng: ${heard.score}` : heard.score >= 90 ? "Tuyệt quá!" : heard.score >= 70 ? "Tốt lắm!" : heard.score >= 40 ? "Đạt rồi, cố thêm chút nhé" : "Gần được rồi");
+        playCue(heard.score >= 90 ? "jingle" : heard.score >= 40 ? "ting" : "soft", progress.muted);
+        if ((heard.score >= 40 || nextTries >= 3) && index + 1 < script.length) playAt(index + 1);
+        return;
+      }
       const heard = await listenChinese();
       if (!heard.ok) {
         setPraise(heard.reason === "denied" ? "Chưa được dùng micro. Bạn có thể bỏ qua thẻ này." : "Máy này không nhận được giọng nói. Bạn có thể bỏ qua thẻ này.");
