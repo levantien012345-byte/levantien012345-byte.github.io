@@ -10,6 +10,7 @@ import { listenChinese, playCue, primeAudio, stopSpeaking } from "@/lib/speech";
 import { playVocabModel, playVocabSlow, preloadVocabClips } from "@/lib/vocab-clip";
 import { createPronunciationScorer, mockAssessment, mockPercentile, resultFromAssessment, type CharMark } from "@/lib/pronunciation";
 import { scoreReading } from "@/lib/pinyin-score";
+import { segmentIntro } from "@/lib/intro-lexicon";
 import { blankParts, cardImage, cardLine, planUsageRounds, planVocabRounds, retryQuiz, reviewSteps, roundTotals, type VocabStep } from "@/lib/vocab-rounds";
 import { EmptyState, useLearning } from "./providers";
 import { Twemoji } from "./lesson-flow";
@@ -64,6 +65,15 @@ export function VocabRounds() {
     audio.current?.();
     audio.current = playVocabModel(learnHanzi);
   }, [learnHanzi, learnKey]);
+
+  const cueKey = bare && step && (step.kind === "judge" || step.kind === "listen" || step.kind === "sent-listen" || step.kind === "blank" || step.kind === "meaning") ? step.id : "";
+  const cueText = cueFor(step, words);
+  useEffect(() => {
+    if (!cueKey || !cueText) return;
+    primeAudio();
+    audio.current?.();
+    audio.current = playVocabModel(cueText);
+  }, [cueKey, cueText]);
 
   useEffect(() => () => {
     audio.current?.();
@@ -178,6 +188,7 @@ export function VocabRounds() {
               </button>
               {!bare || sheetGloss ? <p className="text-sm font-bold text-white/80">{sheet.pinyin}</p> : null}
               {bare && sheetGloss && sheet.vi && !sheet.title.includes(sheet.vi) ? <p className="text-sm text-white/90">{text({ vi: sheet.vi, th: sheet.th ?? sheet.vi })}</p> : null}
+              {bare && sheetGloss ? <WordBreakdown sentence={sheet.title} onPlay={play} light /> : null}
             </div>
           </div>
           <button type="button" className="mt-4 h-14 w-full rounded-full bg-white text-lg font-extrabold text-ink" onClick={advance}>{text("Tiếp tục")}</button>
@@ -199,7 +210,7 @@ function LearnCard({ word, bare, note, listening, atStart, onPlay, onSlow, onSlo
   return (
     <div className="card px-4 py-6 text-center">
       {image ? <Twemoji code={image} className="mx-auto h-28 w-28" /> : null}
-      {bare || !image ? <p className="hanzi text-7xl">{word.hanzi}</p> : <p className="hanzi mt-3 text-4xl">{word.hanzi}</p>}
+      {bare ? <button type="button" className="hanzi text-7xl" onClick={onPlay}>{word.hanzi}</button> : !image ? <p className="hanzi text-7xl">{word.hanzi}</p> : <p className="hanzi mt-3 text-4xl">{word.hanzi}</p>}
       <p className="mt-1 font-bold text-jade">{word.pinyin}</p>
       <p className="mt-1 text-sm font-extrabold text-[#f08a24]">{text(word.pos)}</p>
       <p className="mt-1 text-soft">{text(word.meaning)}</p>
@@ -296,7 +307,7 @@ function UsageCard({ word, lines, muted, onPlay, onSlow, onStop, onSpeak, onNext
         const current = index === lineIndex;
         return (
           <div key={item.hanzi} className={`mt-5 ${current ? "" : "opacity-45"}`}>
-            <p className="hanzi text-lg leading-8">{current && marks.length ? paintMarks(item.hanzi, word.hanzi, marks) : paint(item.hanzi, word.hanzi, "text-[#f08a24]")}</p>
+            <TappableSentence sentence={item.hanzi} pinyin={item.pinyin} focus={word.hanzi} marks={current ? marks : []} onPlay={onPlay} className="text-lg leading-8" />
             <p className="mt-1 text-sm text-soft">{text(item.meaning)}</p>
             <div className="mt-2 flex justify-center gap-3">
               <button type="button" className="grid h-12 w-12 place-items-center rounded-full bg-white shadow-sm" aria-label={text("Nghe")} onClick={() => onPlay(item.hanzi)}><Volume2 className="h-6 w-6" /></button>
@@ -345,7 +356,6 @@ function QuizBody({ step, words, detail, play, playSlow, onGrade, onContinue }: 
   const word = (id: string) => words.find((item) => item.id === id) ?? words[0];
   const [blank, setBlank] = useState<string | null>(null);
   const [blankMark, setBlankMark] = useState<"ok" | "bad" | null>(null);
-  const [blankGloss, setBlankGloss] = useState(false);
   const [locked, setLocked] = useState<string[]>([]);
   const [leftId, setLeftId] = useState<string | null>(null);
   const [shake, setShake] = useState(false);
@@ -365,7 +375,7 @@ function QuizBody({ step, words, detail, play, playSlow, onGrade, onContinue }: 
     return (
       <section>
         <h2 className="text-center text-sm font-bold text-soft">{text("Chọn đáp án đúng")}</h2>
-        <p className="hanzi mt-6 text-center text-6xl">{target.hanzi}</p>
+        {detail ? <TappableSentence sentence={target.hanzi} pinyin={target.pinyin} gloss={target.meaning} onPlay={play} className="mt-6 text-6xl" /> : <p className="hanzi mt-6 text-center text-6xl">{target.hanzi}</p>}
         <div className="mt-4 space-y-2">
           {step.options.map((option) => (
             <button key={option} type="button" className="h-14 w-full rounded-2xl bg-white text-base font-extrabold shadow-sm" onClick={() => onGrade(option === target.meaning.vi, target, target.hanzi, text(target.meaning), "meaning", target.pinyin, target.meaning)}>{option}</button>
@@ -403,8 +413,7 @@ function QuizBody({ step, words, detail, play, playSlow, onGrade, onContinue }: 
     return (
       <section>
         <h2 className="text-center text-lg font-extrabold">{text("Chọn từ điền vào chỗ trống")}</h2>
-        <button type="button" className="hanzi mt-4 w-full text-center text-2xl leading-9" onClick={() => { if (detail) setBlankGloss((value) => !value); }}>{parts.before}<span className={`font-extrabold ${tone}`}>{parts.token}</span>{parts.after}</button>
-        {detail && blankGloss ? <p className="mt-2 text-center text-sm text-soft">{text({ vi: step.vi, th: step.th })}</p> : null}
+        {detail ? <TappableSentence sentence={step.hanzi} pinyin={step.pinyin} gloss={{ vi: step.vi, th: step.th }} focus={target.hanzi} onPlay={play} className="mt-4 text-2xl leading-9" filled={parts} tone={tone} /> : <p className="hanzi mt-4 text-center text-2xl leading-9">{parts.before}<span className={`font-extrabold ${tone}`}>{parts.token}</span>{parts.after}</p>}
         <button type="button" className="mx-auto mt-3 grid h-11 w-11 place-items-center rounded-full bg-[#f5a623] text-white" aria-label={text("Nghe chậm")} onClick={() => playSlow(step.hanzi)}><Turtle className="h-5 w-5" /></button>
         <div className="mt-4 grid grid-cols-2 gap-2">
           {step.chips.map((chip) => (
@@ -424,8 +433,7 @@ function QuizBody({ step, words, detail, play, playSlow, onGrade, onContinue }: 
           <button type="button" className="grid h-14 w-14 place-items-center rounded-full bg-white shadow-sm" aria-label={text("Nghe")} onClick={() => play(step.hanzi)}><Volume2 className="h-7 w-7" /></button>
           <button type="button" className="grid h-12 w-12 place-items-center rounded-full bg-[#f5a623] text-white" aria-label={text("Nghe chậm")} onClick={() => playSlow(step.hanzi)}><Turtle className="h-6 w-6" /></button>
         </div>
-        {detail ? <p className="hanzi mt-4 text-center text-2xl leading-9">{step.hanzi}</p> : null}
-        {detail ? <p className="mt-1 text-center text-sm font-bold text-jade">{step.pinyin}</p> : null}
+        {detail ? <TappableSentence sentence={step.hanzi} pinyin={step.pinyin} onPlay={play} className="mt-4 text-2xl leading-9" /> : null}
         <div className="mt-4 space-y-2">
           {step.options.map((option) => (
             <button key={option} type="button" className="min-h-14 w-full rounded-2xl bg-white px-3 py-3 text-base font-extrabold shadow-sm" onClick={() => onGrade(option === step.vi, target, step.hanzi, step.hanzi, "sent-listen", step.pinyin, { vi: step.vi, th: step.th })}>{option}</button>
@@ -476,9 +484,17 @@ function QuizBody({ step, words, detail, play, playSlow, onGrade, onContinue }: 
             const meanOn = locked.includes(mean.id);
             return (
               <div key={id} className="contents">
-                <button type="button" disabled={heardOn} className={`grid h-20 place-items-center rounded-2xl px-2 shadow-sm ${heardOn ? "bg-[#0f8f72] text-white" : leftId === id ? "bg-[#ffe1c2]" : "bg-white"} ${shake && leftId === id ? "bg-[#e23d2b] text-white" : ""}`} aria-label={text("Nghe")} onClick={() => { play(heard.hanzi); setLeftId(id); }}>
-                  {detail ? <span className="text-center"><span className="hanzi block text-2xl">{heard.hanzi}</span><span className={`block text-xs font-bold ${heardOn || (shake && leftId === id) ? "text-white" : "text-jade"}`}>{heard.pinyin}</span></span> : <Volume2 className="h-7 w-7" />}
-                </button>
+                <div className={`flex h-24 flex-col items-center justify-center rounded-2xl px-2 shadow-sm ${heardOn ? "bg-[#0f8f72] text-white" : leftId === id ? "bg-[#ffe1c2]" : "bg-white"} ${shake && leftId === id ? "bg-[#e23d2b] text-white" : ""}`}>
+                  {detail ? (
+                    <button type="button" className="text-center" aria-label={text("Nghe")} onClick={() => play(heard.hanzi)}>
+                      <span className="hanzi block text-2xl">{heard.hanzi}</span>
+                      <span className={`block text-xs font-bold ${heardOn || (shake && leftId === id) ? "text-white" : "text-jade"}`}>{heard.pinyin}</span>
+                    </button>
+                  ) : (
+                    <button type="button" className="grid h-12 w-12 place-items-center" aria-label={text("Nghe")} onClick={() => { play(heard.hanzi); setLeftId(id); }}><Volume2 className="h-7 w-7" /></button>
+                  )}
+                  {detail ? <button type="button" className="mt-1 text-xs font-extrabold underline" disabled={heardOn} onClick={() => { play(heard.hanzi); setLeftId(id); }}>{text("Chọn")}</button> : null}
+                </div>
                 <button type="button" disabled={meanOn || !leftId} className={`h-20 rounded-2xl px-2 text-sm font-extrabold shadow-sm ${meanOn ? "bg-[#0f8f72] text-white" : shake && leftId && leftId !== mean.id ? "bg-[#ffd6d1]" : "bg-white"}`} onClick={() => {
                   if (!leftId) return;
                   if (leftId === mean.id) {
@@ -568,6 +584,52 @@ function Done({ lessonId }: { lessonId: string }) {
       <p className="text-2xl font-extrabold">{text("Xong bài")}</p>
       <Link href={`/bai/hoc/?id=${lessonId}`} className="mt-6 inline-flex h-14 w-full items-center justify-center rounded-full bg-[#f08a24] text-lg font-extrabold text-white">{text("Về bài học")}</Link>
     </div>
+  );
+}
+
+function cueFor(step: VocabStep | undefined, list: { id: string; hanzi: string }[]) {
+  if (!step) return "";
+  if (step.kind === "judge") return step.audio;
+  if (step.kind === "listen" || step.kind === "meaning") return list.find((word) => word.id === step.wordId)?.hanzi ?? "";
+  if (step.kind === "sent-listen" || step.kind === "blank") return step.hanzi;
+  return "";
+}
+
+function TappableSentence({ sentence, pinyin, gloss, focus, marks, onPlay, className, filled, tone }: { sentence: string; pinyin?: string; gloss?: { vi: string; th: string }; focus?: string; marks?: CharMark[]; onPlay: (value: string) => void; className?: string; filled?: { before: string; token: string; after: string }; tone?: string }) {
+  const text = useText();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="text-center">
+      <button type="button" className={`hanzi w-full ${className ?? ""}`} onClick={() => setOpen((value) => !value)}>
+        {filled ? <>{filled.before}<span className={`font-extrabold ${tone ?? ""}`}>{filled.token}</span>{filled.after}</> : marks?.length ? paintMarks(sentence, focus ?? "", marks) : focus ? paint(sentence, focus, "text-[#f08a24]") : sentence}
+      </button>
+      {open ? (
+        <>
+          {pinyin ? <p className="mt-1 text-sm font-bold text-jade">{pinyin}</p> : null}
+          {gloss ? <p className="mt-1 text-sm text-soft">{text(gloss)}</p> : null}
+          <WordBreakdown sentence={sentence} onPlay={onPlay} />
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+function WordBreakdown({ sentence, onPlay, light }: { sentence: string; onPlay: (value: string) => void; light?: boolean }) {
+  const text = useText();
+  const parts = segmentIntro(sentence).filter((part) => /[\u3400-\u9fff]/.test(part.text));
+  if (!parts.length) return null;
+  return (
+    <ul className="mt-2 space-y-1 text-left">
+      {parts.map((part, index) => (
+        <li key={`${part.text}-${index}`}>
+          <button type="button" className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left ${light ? "bg-white/15 text-white" : "bg-white"}`} onClick={(event) => { event.stopPropagation(); onPlay(part.text); }}>
+            <span className="hanzi text-lg">{part.text}</span>
+            <span className={`text-sm font-bold ${light ? "text-white" : "text-jade"}`}>{part.gloss?.pinyin ?? ""}</span>
+            <span className="text-sm">{part.gloss ? text({ vi: part.gloss.vi, th: part.gloss.th }) : ""}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 
