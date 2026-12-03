@@ -1030,7 +1030,7 @@ function WordPopup({ gloss, onClose }: { gloss: IntroGloss & { anchorTop?: numbe
   const stars = useStars();
   const panel = useRef<HTMLDivElement>(null);
   const lessonId = useQueryParam("id");
-  const level1 = Boolean(lessonId?.startsWith("l1-"));
+  const level1 = Boolean(lessonId?.startsWith("l1-") || lessonId?.startsWith("l2-"));
   const saved = stars.some((item) => item.hanzi === gloss.hanzi && item.code === "Mở đầu");
   const view = typeof window === "undefined" ? null : window.visualViewport;
   const anchored = level1 && gloss.anchorTop != null && gloss.anchorBottom != null && gloss.anchorLeft != null;

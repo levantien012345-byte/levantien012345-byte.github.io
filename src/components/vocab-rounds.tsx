@@ -16,6 +16,7 @@ import { scoreReading } from "@/lib/pinyin-score";
 import { lookupGloss } from "@/lib/intro-lexicon";
 import { scoreLevel1Reading } from "@/lib/l1-mic";
 import { L1_NOTES } from "@/lib/l1-notes";
+import { L2_NOTES } from "@/lib/l2-notes";
 import { placeLevel1Popover } from "@/lib/l1-popover";
 import { L3_01_NOTES } from "@/lib/l3-01-notes";
 import { L4_NOTES } from "@/lib/l4-notes";
@@ -36,6 +37,8 @@ export function VocabRounds() {
   const words = useMemo(() => lesson?.parts.flatMap((part) => part.words) ?? [], [lesson]);
   const bare = lesson?.id === "l3-01";
   const level1 = Boolean(lesson?.id.startsWith("l1-"));
+  const level2 = Boolean(lesson?.id.startsWith("l2-"));
+  const shaped = level1 || level2;
   const level4 = Boolean(lesson?.id.startsWith("l4-"));
   const mini = Boolean(lesson && usesMiniRounds(lesson.id));
   const guided = mini;
@@ -81,20 +84,20 @@ export function VocabRounds() {
   const learnHanzi = mini && step?.kind === "learn" ? words.find((word) => word.id === step.wordId)?.hanzi ?? "" : "";
   const learnKey = step?.kind === "learn" ? step.id : "";
   useEffect(() => {
-    if (!learnHanzi || level1) return;
+    if (!learnHanzi || shaped) return;
     primeAudio();
     audio.current?.();
     audio.current = playVocabModel(learnHanzi);
-  }, [learnHanzi, learnKey, level1]);
+  }, [learnHanzi, learnKey, shaped]);
 
   const cueKey = guided && step && (step.kind === "judge" || step.kind === "listen" || step.kind === "sent-listen" || step.kind === "blank" || step.kind === "meaning") ? step.id : "";
   const cueText = cueFor(step, words);
   useEffect(() => {
-    if (!cueKey || !cueText || level1) return;
+    if (!cueKey || !cueText || shaped) return;
     primeAudio();
     audio.current?.();
     audio.current = playVocabModel(cueText);
-  }, [cueKey, cueText, level1]);
+  }, [cueKey, cueText, shaped]);
 
   useEffect(() => () => {
     audio.current?.();
@@ -118,7 +121,7 @@ export function VocabRounds() {
   }, []);
   const play = useCallback((textValue: string) => {
     primeAudio();
-    if (!level1) {
+    if (!shaped) {
       audio.current?.();
       audio.current = playVocabModel(textValue);
       return;
@@ -132,29 +135,29 @@ export function VocabRounds() {
       return;
     }
     audio.current = playVocabModel(textValue, { onBlocked: fallback });
-  }, [level1, packed, playFile]);
+  }, [shaped, packed, playFile]);
 
   const playSlow = useCallback((textValue: string) => {
     primeAudio();
     unlockLessonAudio();
     audio.current?.();
     const id = vocabClipIdSync(textValue);
-    if (level1 && !packed && SLOW_CLIP_IDS.has(id)) {
+    if (shaped && !packed && SLOW_CLIP_IDS.has(id)) {
       audio.current = playFile(vocabSlowUrl(id), textValue, 0.55);
       return;
     }
-    audio.current = playVocabSlow(textValue, level1 ? { onBlocked: () => { audio.current = playModel(textValue, { rate: 0.55 }); } } : {});
-  }, [level1, packed, playFile]);
+    audio.current = playVocabSlow(textValue, shaped ? { onBlocked: () => { audio.current = playModel(textValue, { rate: 0.55 }); } } : {});
+  }, [shaped, packed, playFile]);
 
   useEffect(() => {
-    if (!level1 || !learnHanzi) return;
+    if (!shaped || !learnHanzi) return;
     play(learnHanzi);
-  }, [level1, learnHanzi, learnKey, play]);
+  }, [shaped, learnHanzi, learnKey, play]);
 
   useEffect(() => {
-    if (!level1 || !cueKey || !cueText) return;
+    if (!shaped || !cueKey || !cueText) return;
     play(cueText);
-  }, [level1, cueKey, cueText, play]);
+  }, [shaped, cueKey, cueText, play]);
 
   function byId(wordId: string) {
     return words.find((word) => word.id === wordId) ?? words[0];
@@ -172,7 +175,7 @@ export function VocabRounds() {
     const safeTop = (Number.parseFloat(style.paddingTop) || 0) + 8;
     const safeBottom = (Number.parseFloat(style.paddingBottom) || 0) + 12;
     probe.remove();
-    if (level1) {
+    if (shaped) {
       const sentenceNode = el.closest("p") ?? el;
       const sentenceRect = sentenceNode.getBoundingClientRect();
       const placed = placeLevel1Popover({
@@ -259,8 +262,8 @@ export function VocabRounds() {
   }
 
   function advance() {
-    if (level1) unlockLessonAudio();
-    if ((level1 || level4) && steps[cursor]?.kind === "learn") {
+    if (shaped) unlockLessonAudio();
+    if ((shaped || level4) && steps[cursor]?.kind === "learn") {
       if (stepLock.current === cursor) return;
       stepLock.current = cursor;
     }
@@ -335,9 +338,9 @@ export function VocabRounds() {
         {burst > 0 ? <p key={burst} className="vocab-float pointer-events-none absolute top-6 right-8 z-20 text-2xl font-extrabold text-[#f08a24]">+{COIN}</p> : null}
         {showCombo >= 2 && sheet?.ok ? <p className="pointer-events-none absolute top-14 right-6 z-20 text-sm font-extrabold text-[#c98412]">{text("✨ Combo x{n} ✨", { n: showCombo })}</p> : null}
         {done ? <Done lessonId={lesson.id} /> : step?.kind === "learn" ? (
-          <LearnCard key={step.id} word={byId(step.wordId)} bare={bare} hideSentence={mini} showMic readingMic={level4} note={micNote} listening={listening} muted={progress.muted} atStart={cursor === 0} onPlay={() => play(byId(step.wordId).hanzi)} onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} onSlow={() => playSlow(byId(step.wordId).hanzi)} onSlowLine={(line) => playSlow(line)} onMic={() => { const word = byId(step.wordId); if (level1) void practiceLevel1(word); else void practice(word); }} prominentNext={level1} onSpeak={(wordId, score) => recordSpeak(wordId, score)} onStop={() => { audio.current?.(); stopSpeaking(); }} onBack={() => setCursor((value) => Math.max(0, value - 1))} onNext={advance} backHref={`/bai/hoc/?id=${lesson.id}`} />
+          <LearnCard key={step.id} word={byId(step.wordId)} bare={bare} hideSentence={mini} showMic readingMic={level4} note={micNote} listening={listening} muted={progress.muted} atStart={cursor === 0} onPlay={() => play(byId(step.wordId).hanzi)} onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} onSlow={() => playSlow(byId(step.wordId).hanzi)} onSlowLine={(line) => playSlow(line)} onMic={() => { const word = byId(step.wordId); if (shaped) void practiceLevel1(word); else void practice(word); }} prominentNext={shaped} onSpeak={(wordId, score) => recordSpeak(wordId, score)} onStop={() => { audio.current?.(); stopSpeaking(); }} onBack={() => setCursor((value) => Math.max(0, value - 1))} onNext={advance} backHref={`/bai/hoc/?id=${lesson.id}`} />
         ) : step?.kind === "usage" ? (
-          <UsageCard key={step.id} word={byId(step.wordId)} lines={step.lines} lexicon={words.map((item) => item.hanzi)} muted={progress.muted} levelMic={level1} onPlay={play} onSlow={playSlow} onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} onStop={() => { audio.current?.(); stopSpeaking(); }} onSpeak={(wordId, score) => recordSpeak(wordId, score)} onNext={advance} />
+          <UsageCard key={step.id} word={byId(step.wordId)} lines={step.lines} lexicon={words.map((item) => item.hanzi)} muted={progress.muted} levelMic={shaped} onPlay={play} onSlow={playSlow} onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} onStop={() => { audio.current?.(); stopSpeaking(); }} onSpeak={(wordId, score) => recordSpeak(wordId, score)} onNext={advance} />
         ) : null}
         {step && step.kind !== "learn" && step.kind !== "usage" && !done ? <QuizBody key={step.id} step={step} words={words} detail={guided} play={play} playSlow={playSlow} onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} onCloseWord={() => setPop(null)} onGrade={finishQuiz} onContinue={(clean = true) => { if (step.kind === "match" || step.kind === "sent-match") { if (clean) { setCombo((value) => value + 1); setBurst((value) => value + 1); } grantXu(COIN); const ids = step.kind === "match" ? step.wordIds : step.items.map((item) => item.wordId); ids.forEach((wordId) => markWord(wordId, true)); } advance(); }} /> : null}
       </div>
@@ -355,7 +358,7 @@ export function VocabRounds() {
           <button type="button" data-continue className="mt-4 h-14 w-full rounded-full bg-white text-lg font-extrabold text-ink" onClick={advance}>{text("Tiếp tục")}</button>
         </div>
       ) : null}
-      {pop && guided ? <WordPop pop={pop} words={words} explain={explain} allowExplain={bare || level4 || level1} level1={level1} starCode={bare ? "L3-1" : level4 ? `L4-${Number(lesson?.id.split("-")[1] ?? 1)}` : `L1-${Number(lesson?.id.split("-")[1] ?? 0)}`} onPlay={play} onWord={openWord} onExplain={() => setExplain(true)} onClose={() => { setPop(null); setExplain(false); }} /> : null}
+      {pop && guided ? <WordPop pop={pop} words={words} explain={explain} allowExplain={bare || level4 || shaped} level1={shaped} level2={level2} starCode={bare ? "L3-1" : level4 ? `L4-${Number(lesson?.id.split("-")[1] ?? 1)}` : level2 ? `L2-${Number(lesson?.id.split("-")[1] ?? 1)}` : `L1-${Number(lesson?.id.split("-")[1] ?? 0)}`} onPlay={play} onWord={openWord} onExplain={() => setExplain(true)} onClose={() => { setPop(null); setExplain(false); }} /> : null}
       {paused ? (
         <div className="fixed inset-0 z-40 grid place-items-center bg-ink/45 px-6">
           <button type="button" className="h-14 w-full max-w-xs rounded-full bg-white text-lg font-extrabold" onClick={() => setPaused(false)}>{text("Tiếp tục")}</button>
@@ -951,12 +954,12 @@ function HanziSentence({ sentence, lexicon, focus, marks, blank, tone, onWord, c
   );
 }
 
-function WordPop({ pop, words, explain, allowExplain = true, level1 = false, starCode = "L3-1", onPlay, onWord, onExplain, onClose }: { pop: { hanzi: string; sentence: string; top: number; left: number; maxHeight?: number }; words: CourseWord[]; explain: boolean; allowExplain?: boolean; level1?: boolean; starCode?: string; onPlay: (value: string) => void; onWord: (hanzi: string, sentence: string, el: HTMLElement, keepExplain?: boolean) => void; onExplain: () => void; onClose: () => void }) {
+function WordPop({ pop, words, explain, allowExplain = true, level1 = false, level2 = false, starCode = "L3-1", onPlay, onWord, onExplain, onClose }: { pop: { hanzi: string; sentence: string; top: number; left: number; maxHeight?: number }; words: CourseWord[]; explain: boolean; allowExplain?: boolean; level1?: boolean; level2?: boolean; starCode?: string; onPlay: (value: string) => void; onWord: (hanzi: string, sentence: string, el: HTMLElement, keepExplain?: boolean) => void; onExplain: () => void; onClose: () => void }) {
   const text = useText();
   const stars = useStars();
   const lesson = words.find((word) => word.hanzi === pop.hanzi);
   const gloss = lookupGloss(pop.hanzi);
-  const note = level1 ? L1_NOTES[pop.hanzi] : (L3_01_NOTES[pop.hanzi] ?? L4_NOTES[pop.hanzi]);
+  const note = level2 ? L2_NOTES[pop.hanzi] : level1 ? L1_NOTES[pop.hanzi] : (L3_01_NOTES[pop.hanzi] ?? L4_NOTES[pop.hanzi]);
   const pinyin = lesson?.pinyin || gloss?.pinyin || "";
   const vi = lesson?.meaning.vi || gloss?.vi || "";
   const th = lesson?.meaning.th || gloss?.th || vi;

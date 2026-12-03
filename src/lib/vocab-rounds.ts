@@ -25,14 +25,15 @@ export type VocabStep = LearnStep | MeaningStep | ListenStep | MatchStep | Blank
 
 export const ROUND_LESSONS = new Set([
   ...Array.from({ length: 25 }, (_, index) => `l1-${String(index).padStart(2, "0")}`),
+  ...Array.from({ length: 24 }, (_, index) => `l2-${String(index + 1).padStart(2, "0")}`),
   "l3-01",
   "l3-02",
   ...Array.from({ length: 24 }, (_, index) => `l4-${String(index + 1).padStart(2, "0")}`),
 ]);
 
-/** l1, l3-01, and every level 4 lesson teach one word, one sentence, then one game. */
+/** l1, l2, l3-01, and every level 4 lesson teach one word, one sentence, then one game. */
 export function usesMiniRounds(id: string) {
-  return id.startsWith("l1-") || id === "l3-01" || id.startsWith("l4-");
+  return id.startsWith("l1-") || id.startsWith("l2-") || id === "l3-01" || id.startsWith("l4-");
 }
 const SIZE = 5;
 
@@ -45,7 +46,7 @@ const RELEVANT: Record<string, string> = {
 };
 
 export function cardImage(word: RoundWord) {
-  if (word.id.startsWith("l1-") || word.id.startsWith("l4-")) return word.image || undefined;
+  if (word.id.startsWith("l1-") || word.id.startsWith("l2-") || word.id.startsWith("l4-")) return word.image || undefined;
   const code = RELEVANT[word.hanzi];
   return code && word.image === code ? code : undefined;
 }

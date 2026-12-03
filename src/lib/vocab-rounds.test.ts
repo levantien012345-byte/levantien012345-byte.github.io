@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { lookupGloss } from "./intro-lexicon";
 import { segmentWithExtra } from "./intro-lexicon";
 import { L1_NOTES } from "./l1-notes";
+import { L2_NOTES } from "./l2-notes";
 import { L3_01_NOTES } from "./l3-01-notes";
 import { L4_NOTES } from "./l4-notes";
 import { ROUND_LESSONS, blankDistractorOk, blankParts, bubbleVisible, cardImage, cardLine, choiceControl, choiceStrikes, columnPick, fourChoicesClearSheet, gradeTry, listenPinyinVisible, listenTapSubmits, locksLastPairAutomatically, pairReveal, placePopover, planUsageRounds, planVocabRounds, practiceLines, questionsInRound, revealedChoiceFaces, retryQuiz, reviewSteps, roundTotals, segmentByWords, stepWordIds, toggleWord, usesMiniRounds, type ChoicePhase, type RoundWord } from "./vocab-rounds";
@@ -184,8 +185,8 @@ test("every level 1 lesson teaches one word, one sentence, then one game", () =>
   const today = course.lessons.flatMap((lesson) => lesson.parts.flatMap((part) => part.words)).find((item) => item.hanzi === "今天");
   assert.equal(water?.image, "1f964");
   assert.equal(today?.image, undefined);
-  assert.equal(usesMiniRounds("l2-01"), false);
   assert.equal(usesMiniRounds("l3-02"), false);
+  assert.equal(usesMiniRounds("l5-01"), false);
 });
 
 test("every level 1 word and tapped token has a written analysis", () => {
@@ -212,6 +213,44 @@ test("every level 1 word and tapped token has a written analysis", () => {
   assert.ok(L1_NOTES["好"]?.usage);
   assert.equal(L1_NOTES["水"]?.usage.includes("nước"), true);
   assert.equal(L1_NOTES["水"]?.usageTh.includes("น้ำ"), true);
+});
+
+test("every level 2 lesson teaches one word, one sentence, then one game", () => {
+  const course = JSON.parse(readFileSync(new URL("../../public/course/level-2.json", import.meta.url), "utf8")) as { lessons: { id: string; parts: { words: RoundWord[] }[] }[] };
+  assert.equal(course.lessons.length, 24);
+  const textOnly = new Set(["meaning", "blank", "sent-listen"]);
+  for (const lesson of course.lessons) {
+    assert.equal(usesMiniRounds(lesson.id), true, lesson.id);
+    assert.equal(ROUND_LESSONS.has(lesson.id), true, lesson.id);
+    const words = lesson.parts.flatMap((part) => part.words);
+    const seen = new Map<string, string>();
+    for (const word of words) {
+      assert.ok(L2_NOTES[word.hanzi]?.usage, word.hanzi);
+      if (!word.image) {
+        assert.equal(cardImage(word), undefined, word.hanzi);
+        continue;
+      }
+      assert.equal(cardImage(word), word.image, word.hanzi);
+      assert.equal(seen.has(word.image), false, `${lesson.id} ${word.hanzi}`);
+      seen.set(word.image, word.hanzi);
+    }
+    const steps = planUsageRounds(words);
+    const rounds = new Set(steps.map((step) => step.round));
+    assert.equal(rounds.size, 3, lesson.id);
+    const units = steps.filter((step) => step.id.startsWith("learn-") || step.id.startsWith("usage-") || step.id.startsWith("q-"));
+    assert.equal(units.length, words.length * 3, lesson.id);
+    words.forEach((item, index) => {
+      const slice = units.slice(index * 3, index * 3 + 3);
+      assert.equal(slice[0].kind, "learn", `${lesson.id} ${item.hanzi}`);
+      assert.equal(slice[1].kind, "usage", `${lesson.id} ${item.hanzi}`);
+      assert.equal(slice[1].kind === "usage" && slice[1].lines[0].hanzi.includes(item.hanzi), true, item.hanzi);
+      const quiz = slice[2];
+      if (item.image) assert.ok(quiz.kind === "listen" || quiz.kind === "judge", `${lesson.id} ${item.hanzi}`);
+      else assert.equal(textOnly.has(quiz.kind), true, `${lesson.id} ${item.hanzi} ${quiz.kind}`);
+    });
+  }
+  assert.equal(usesMiniRounds("l1-01"), true);
+  assert.equal(usesMiniRounds("l3-02"), false);
 });
 
 test("l3-01 teaches one word at a time, then reviews the round", () => {

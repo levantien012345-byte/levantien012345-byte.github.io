@@ -68,7 +68,7 @@ const RATES = [0.75, 1, 1.25];
 // Playback remounts <img src={blob}> so the loop restarts at frame 1 without a
 // cache-busting query. l1-00 keeps its files at public/bai-khoa/.
 function recordedReading(lessonId: string) {
-  return lessonId.startsWith("l1-") || lessonId.startsWith("l3-") || lessonId.startsWith("l4-");
+  return lessonId.startsWith("l1-") || lessonId.startsWith("l2-") || lessonId.startsWith("l3-") || lessonId.startsWith("l4-");
 }
 
 function clipDir(lessonId: string) {
@@ -324,7 +324,7 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
     stopAudio();
     setListening(true);
     try {
-      if (lessonId.startsWith("l1-")) {
+      if (lessonId.startsWith("l1-") || lessonId.startsWith("l2-")) {
         const heard = await scoreLevel1Reading(line.hanzi);
         if (!heard.ok) {
           setPraise("Chưa bật được mic. Bạn bật quyền micro rồi thử lại, hoặc bấm mũi tên để bỏ qua.");
