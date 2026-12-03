@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { lookupGloss } from "./intro-lexicon";
 import { L3_01_NOTES } from "./l3-01-notes";
-import { blankDistractorOk, blankParts, bubbleVisible, cardImage, cardLine, choiceStrikes, columnPick, fourChoicesClearSheet, gradeTry, listenPinyinVisible, listenTapSubmits, locksLastPairAutomatically, pairReveal, placePopover, planUsageRounds, planVocabRounds, practiceLines, questionsInRound, revealedChoiceFaces, retryQuiz, reviewSteps, roundTotals, segmentByWords, stepWordIds, toggleWord, type RoundWord } from "./vocab-rounds";
+import { blankDistractorOk, blankParts, bubbleVisible, cardImage, cardLine, choiceControl, choiceStrikes, columnPick, fourChoicesClearSheet, gradeTry, listenPinyinVisible, listenTapSubmits, locksLastPairAutomatically, pairReveal, placePopover, planUsageRounds, planVocabRounds, practiceLines, questionsInRound, revealedChoiceFaces, retryQuiz, reviewSteps, roundTotals, segmentByWords, stepWordIds, toggleWord, type ChoicePhase, type RoundWord } from "./vocab-rounds";
 
 function word(index: number, hanzi = `字${index}`): RoundWord {
   return {
@@ -203,6 +203,40 @@ test("a four-card tap submits, and the answer sheet shows every choice", () => {
     assert.equal(fourChoicesClearSheet(height, 192, 220, 108), true, `listen ${width}x${height}`);
     assert.equal(fourChoicesClearSheet(height, 260, 220, 78), true, `blank ${width}x${height}`);
     assert.equal(fourChoicesClearSheet(height, 260, 220, 200), false, `tall ${width}x${height}`);
+  }
+});
+
+test("dịch and the speaker stay live on every four-card screen", () => {
+  const phases: ChoicePhase[] = ["answering", "locked", "sheet"];
+  for (const phase of phases) {
+    assert.equal(choiceControl("gloss", phase), "popover", phase);
+    assert.equal(choiceControl("speaker", phase), "speak", phase);
+    assert.notEqual(choiceControl("gloss", phase), "submit");
+    assert.notEqual(choiceControl("speaker", phase), "submit");
+  }
+  assert.equal(choiceControl("card", "answering"), "submit");
+  assert.equal(choiceControl("hanzi", "answering"), "submit");
+  assert.equal(choiceControl("card", "locked"), "ignore");
+  assert.equal(choiceControl("hanzi", "locked"), "ignore");
+  assert.equal(choiceControl("card", "sheet"), "ignore");
+  assert.equal(choiceControl("hanzi", "sheet"), "ignore");
+  const pictured = ["身高", "体重", "机场", "旅客"].map((hanzi, index) => word(index + 1, hanzi));
+  for (const hanzi of ["体重", "机场", "旅客"]) pictured.find((item) => item.hanzi === hanzi)!.image = hanzi === "体重" ? "2696" : hanzi === "机场" ? "1f6eb" : "1f9d1";
+  const rounds = new Set<number>();
+  for (const step of planUsageRounds(pictured.concat(words.slice(4)))) {
+    if (step.kind !== "listen") continue;
+    rounds.add(step.round);
+    assert.equal(step.optionIds.length, 4);
+    for (const phase of phases) assert.equal(choiceControl("gloss", phase), "popover");
+  }
+  assert.ok(rounds.size >= 1);
+  const retry = retryQuiz(pictured[0], pictured, "meaning", 0, true);
+  assert.equal(retry.kind === "listen" || retry.round > roundTotals(pictured).groups, true);
+  if (retry.kind === "listen") {
+    for (const phase of phases) {
+      assert.equal(choiceControl("speaker", phase), "speak");
+      assert.equal(choiceControl("gloss", phase), "popover");
+    }
   }
 });
 

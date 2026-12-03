@@ -161,6 +161,16 @@ export function listenTapSubmits(part: "card" | "hanzi" | "speaker" | "gloss") {
   return part === "card" || part === "hanzi";
 }
 
+export type ChoicePhase = "answering" | "locked" | "sheet";
+
+/** Dịch opens the word card and the speaker plays, including on a locked card and over the answer sheet. */
+export function choiceControl(part: "card" | "hanzi" | "speaker" | "gloss", phase: ChoicePhase): "submit" | "speak" | "popover" | "ignore" {
+  if (part === "speaker") return "speak";
+  if (part === "gloss") return "popover";
+  if (phase !== "answering" || !listenTapSubmits(part)) return "ignore";
+  return "submit";
+}
+
 /** The dark word bubble closes as soon as Phân tích opens. */
 export function bubbleVisible(explainOpen: boolean) {
   return !explainOpen;

@@ -13,7 +13,7 @@ import { scoreReading } from "@/lib/pinyin-score";
 import { lookupGloss } from "@/lib/intro-lexicon";
 import { L3_01_NOTES } from "@/lib/l3-01-notes";
 import { toggleStar, useStars } from "@/lib/memory";
-import { blankParts, bubbleVisible, cardImage, cardLine, choiceStrikes, columnPick, gradeTry, listenPinyinVisible, listenTapSubmits, locksLastPairAutomatically, pairReveal, placePopover, planUsageRounds, planVocabRounds, revealedChoiceFaces, retryQuiz, reviewSteps, roundTotals, segmentByWords, toggleWord, type VocabStep } from "@/lib/vocab-rounds";
+import { blankParts, bubbleVisible, cardImage, cardLine, choiceControl, choiceStrikes, columnPick, gradeTry, listenPinyinVisible, locksLastPairAutomatically, pairReveal, placePopover, planUsageRounds, planVocabRounds, revealedChoiceFaces, retryQuiz, reviewSteps, roundTotals, segmentByWords, toggleWord, type VocabStep } from "@/lib/vocab-rounds";
 import { EmptyState, useLearning } from "./providers";
 import { Twemoji } from "./lesson-flow";
 
@@ -103,10 +103,11 @@ export function VocabRounds() {
     const rect = el.getBoundingClientRect();
     const sheet = document.querySelector("[data-answer-sheet]");
     const sheetTop = sheet?.getBoundingClientRect().top;
-    const blocked = keepExplain ? [...document.querySelectorAll("[data-explain-copy]")].map((node) => {
+    const offsetNow = window.visualViewport?.offsetTop ?? 0;
+    const blocked = [...document.querySelectorAll(keepExplain ? "[data-explain-copy], [data-choice-copy], [data-continue]" : "[data-choice-copy], [data-continue]")].map((node) => {
       const box = node.getBoundingClientRect();
-      return { top: box.top - (window.visualViewport?.offsetTop ?? 0), bottom: box.bottom - (window.visualViewport?.offsetTop ?? 0), left: box.left, right: box.right };
-    }) : [];
+      return { top: box.top - offsetNow, bottom: box.bottom - offsetNow, left: box.left, right: box.right };
+    });
     const view = window.visualViewport;
     const offset = view?.offsetTop ?? 0;
     const probe = document.createElement("div");
@@ -244,7 +245,7 @@ export function VocabRounds() {
               {bare && sheet.vi && !sheet.title.includes(sheet.vi) ? <p className="text-sm text-white/90">{text({ vi: sheet.vi, th: sheet.th ?? sheet.vi })}</p> : null}
             </div>
           </div>
-          <button type="button" className="mt-4 h-14 w-full rounded-full bg-white text-lg font-extrabold text-ink" onClick={advance}>{text("Tiếp tục")}</button>
+          <button type="button" data-continue className="mt-4 h-14 w-full rounded-full bg-white text-lg font-extrabold text-ink" onClick={advance}>{text("Tiếp tục")}</button>
         </div>
       ) : null}
       {pop && bare ? <WordPop pop={pop} words={words} explain={explain} onPlay={play} onWord={openWord} onExplain={() => setExplain(true)} onClose={() => { setPop(null); setExplain(false); }} /> : null}
@@ -405,7 +406,6 @@ function QuizBody({ step, words, detail, play, playSlow, onWord, onCloseWord, on
   const [tries, setTries] = useState(0);
   const [blocked, setBlocked] = useState<string[]>([]);
   const [soft, setSoft] = useState(false);
-  const [, setGlossId] = useState<string | null>(null);
   const [solved, setSolved] = useState<string | null>(null);
   const [pairMiss, setPairMiss] = useState<Record<string, number>>({});
   function settle(ok: boolean, key: string, emit: (awardCombo: boolean) => void, strikes = 2) {
@@ -500,9 +500,10 @@ function QuizBody({ step, words, detail, play, playSlow, onWord, onCloseWord, on
                 </button>
               );
             }
+            const phase = solved ? "sheet" : missed ? "locked" : "answering";
             const showMeaning = listenPinyinVisible(Boolean(solved));
             function choose() {
-              if (!listenTapSubmits("card") || missed || solved) return;
+              if (choiceControl("card", phase) !== "submit") return;
               onCloseWord();
               const ok = id === target.id;
               const strikes = choiceStrikes("listen");
@@ -511,14 +512,14 @@ function QuizBody({ step, words, detail, play, playSlow, onWord, onCloseWord, on
               settle(ok, id, (award) => onGrade(ok, target, target.hanzi, `${target.hanzi} · ${text(target.meaning)}`, "listen", target.pinyin, target.meaning, award), strikes);
             }
             return (
-              <div key={id} className={`rounded-2xl px-1 py-1 text-center shadow-sm ${right ? "bg-[#0f8f72] text-white" : missed ? "bg-[#ffd5d0]" : "bg-white"}`} onClick={choose}>
+              <div key={id} className={`rounded-2xl px-1 py-1 text-center shadow-sm ${right ? "bg-[#0f8f72] text-white" : missed ? "bg-[#ffd5d0]" : "bg-white"}`} onClick={(event) => { if (event.target instanceof Element && event.target.closest("[data-card-control]")) return; choose(); }}>
                 {image ? <Twemoji code={image} className="mx-auto h-6 w-6" /> : null}
-                <span className="hanzi block text-lg leading-none font-extrabold" onClick={(event) => { if (!listenTapSubmits("hanzi")) event.stopPropagation(); }}>{option.hanzi}</span>
-                {listenPinyinVisible(Boolean(solved)) ? <p className={`text-[10px] font-bold leading-none ${right ? "text-white" : "text-jade"}`}>{option.pinyin}</p> : null}
-                {showMeaning ? <p className={`line-clamp-2 text-[10px] leading-tight ${right ? "text-white" : "text-soft"}`}>{text(option.meaning)}</p> : null}
+                <span data-choice-copy className="hanzi block text-lg leading-none font-extrabold" onClick={(event) => { if (choiceControl("hanzi", phase) !== "submit") event.stopPropagation(); }}>{option.hanzi}</span>
+                {listenPinyinVisible(Boolean(solved)) ? <p data-choice-copy className={`text-[10px] font-bold leading-none ${right ? "text-white" : "text-jade"}`}>{option.pinyin}</p> : null}
+                {showMeaning ? <p data-choice-copy className={`line-clamp-2 text-[10px] leading-tight ${right ? "text-white" : "text-soft"}`}>{text(option.meaning)}</p> : null}
                 <div className="mt-0.5 flex items-center justify-center gap-1">
-                  <button type="button" className={`grid h-5 w-5 place-items-center rounded-full ${right ? "bg-white/25 text-white" : "bg-[#fff1e4]"}`} aria-label={text("Nghe")} onClick={(event) => { event.stopPropagation(); if (listenTapSubmits("speaker")) choose(); play(option.hanzi); }}><Volume2 className="h-3 w-3" /></button>
-                  <button type="button" className={`h-5 rounded-full px-1.5 text-[10px] font-extrabold ${right ? "bg-white/25 text-white" : "bg-[#fff1e4]"}`} aria-label={text("dịch")} onClick={(event) => { event.stopPropagation(); if (listenTapSubmits("gloss")) choose(); setGlossId((current) => current === id ? null : id); }}>{text("dịch")}</button>
+                  <button type="button" data-card-control className={`pointer-events-auto relative z-40 grid h-8 w-8 place-items-center rounded-full ${right ? "bg-white/25 text-white" : "bg-[#fff1e4]"}`} aria-label={text("Nghe")} onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); if (choiceControl("speaker", phase) === "speak") play(option.hanzi); }}><Volume2 className="h-3.5 w-3.5" /></button>
+                  <button type="button" data-card-control data-word-hit={option.hanzi} className={`pointer-events-auto relative z-40 h-8 rounded-full px-2 text-[10px] font-extrabold ${right ? "bg-white/25 text-white" : "bg-[#fff1e4]"}`} aria-label={text("dịch")} onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); if (choiceControl("gloss", phase) === "popover") onWord(option.hanzi, option.hanzi, event.currentTarget); }}>{text("dịch")}</button>
                 </div>
               </div>
             );
