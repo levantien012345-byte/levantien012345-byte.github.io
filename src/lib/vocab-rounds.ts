@@ -94,16 +94,26 @@ function listen(word: RoundWord, words: RoundWord[], id: string, round: number, 
   return { id, kind: "listen", round, wordId: word.id, optionIds, pictures: pictures ?? (chosen.length > 0 && chosen.every((item) => Boolean(cardImage(item)))) };
 }
 
-function blank(word: RoundWord, line: NonNullable<RoundWord["examples"]>[number], words: RoundWord[], id: string, round: number): BlankStep {
+/** A chip is a second answer when it already occurs in the sentence or rebuilds another example. */
+export function blankDistractorOk(sentence: string, answer: string, chip: string, known: readonly string[] = []) {
+  if (!chip || chip === answer || sentence.includes(chip) || chip.includes(answer) || answer.includes(chip)) return false;
+  const filled = blankParts(sentence, answer, chip);
+  return !known.includes(filled.before + filled.token + filled.after);
+}
+
+function blank(word: RoundWord, line: NonNullable<RoundWord["examples"]>[number], words: RoundWord[], id: string, round: number, strict = false): BlankStep {
+  const known = words.flatMap((item) => (item.examples ?? []).map((example) => example.hanzi));
   const distractors: string[] = [];
   for (const item of shuffle(others(words, word.id), id)) {
-    if (item.hanzi === word.hanzi || distractors.includes(item.hanzi)) continue;
+    if (distractors.includes(item.hanzi)) continue;
+    if (strict && !blankDistractorOk(line.hanzi, word.hanzi, item.hanzi, known)) continue;
+    if (!item.hanzi || item.hanzi === word.hanzi) continue;
     distractors.push(item.hanzi);
     if (distractors.length === 3) break;
   }
   const chips = shuffle([word.hanzi, ...distractors], `${id}-chips`);
-  if (!chips.includes(word.hanzi)) chips[0] = word.hanzi;
-  return { id, kind: "blank", round, wordId: word.id, hanzi: line.hanzi, pinyin: line.pinyin, vi: line.meaning.vi, th: line.meaning.th, chips };
+  if (!chips.includes(word.hanzi)) chips.unshift(word.hanzi);
+  return { id, kind: "blank", round, wordId: word.id, hanzi: line.hanzi, pinyin: line.pinyin, vi: line.meaning.vi, th: line.meaning.th, chips: [...new Set(chips)] };
 }
 
 function sentListen(word: RoundWord, line: NonNullable<RoundWord["examples"]>[number], words: RoundWord[], id: string, round: number): SentListenStep {
@@ -151,7 +161,7 @@ function usageQuiz(word: RoundWord, words: RoundWord[], round: number, style: "m
   const line = lines[salt % Math.max(1, lines.length)] ?? lines[0];
   if (style === "listen" && cardImage(word)) return listen(word, words, id, round, true);
   if (style === "judge" && cardImage(word)) return pictureJudge(word, words, id, round);
-  if (style === "blank" && line) return blank(word, line, words, id, round);
+  if (style === "blank" && line) return blank(word, line, words, id, round, true);
   if (style === "sent-listen" && line) return sentListen(word, line, words, id, round);
   return meaning(word, words, id, round);
 }
@@ -175,7 +185,7 @@ export function planUsageRounds(words: RoundWord[]): VocabStep[] {
         kind: "usage",
         round,
         wordId: word.id,
-        lines: exampleLines(word).slice(0, 2).map((line) => ({ hanzi: line.hanzi, pinyin: line.pinyin, meaning: line.meaning })),
+        lines: exampleLines(word).slice(0, 1).map((line) => ({ hanzi: line.hanzi, pinyin: line.pinyin, meaning: line.meaning })),
       });
       steps.push(usageQuiz(word, words, round, unitStyle(word, index, roundIndex), index, `q-${round}-${word.id}`));
     });
@@ -187,7 +197,7 @@ export function planUsageRounds(words: RoundWord[]): VocabStep[] {
     } else {
       const word = chunk[0];
       const line = word ? exampleLines(word).at(-1) : undefined;
-      if (word && line) summary.push(blank(word, line, words, `sum-${round}-${word.id}`, round));
+      if (word && line) summary.push(blank(word, line, words, `sum-${round}-${word.id}`, round, true));
     }
     const last = steps.at(-1);
     if (last && summary[0] && last.kind === summary[0].kind && summary[1] && summary[1].kind !== last.kind) {
@@ -261,7 +271,7 @@ export function planVocabRounds(words: RoundWord[]): VocabStep[] {
   return steps;
 }
 
-export function reviewSteps(words: RoundWord[], misses: Record<string, number>): VocabStep[] {
+export function reviewSteps(words: RoundWord[], misses: Record<string, number>, strict = false): VocabStep[] {
   const ranked = [...words].sort((a, b) => (misses[b.id] ?? 0) - (misses[a.id] ?? 0) || words.indexOf(a) - words.indexOf(b));
   const weak = (Object.values(misses).some((count) => count > 0) ? ranked.filter((word) => (misses[word.id] ?? 0) > 0) : ranked.slice(-4)).slice(0, 4);
   const round = chunkWords(words).length + 1;
@@ -270,17 +280,19 @@ export function reviewSteps(words: RoundWord[], misses: Record<string, number>):
     const line = practiceLines(word)[0];
     const style = styles[index % styles.length];
     if (!line || style === "meaning") return meaning(word, words, `review-${word.id}`, round);
+    if (strict && style === "blank") return blank(word, line, words, `review-${word.id}`, round, true);
     return sentenceQuiz(word, line, words, `review-${word.id}`, round, style);
   });
 }
 
 const RETRY = ["meaning", "listen", "blank", "sent-listen", "judge"] as const;
 
-export function retryQuiz(word: RoundWord, words: RoundWord[], failed: string, salt: number): VocabStep {
+export function retryQuiz(word: RoundWord, words: RoundWord[], failed: string, salt: number, strict = false): VocabStep {
   const start = Math.max(0, RETRY.indexOf(failed as (typeof RETRY)[number]));
   const kind = RETRY[(start + 1 + (salt % 3)) % RETRY.length];
   const round = chunkWords(words).length + 1;
   const line = practiceLines(word)[0];
+  if (strict && kind === "blank" && line) return blank(word, line, words, `retry-${word.id}-${salt}`, round, true);
   if ((kind === "blank" || kind === "sent-listen" || kind === "judge") && line) {
     return sentenceQuiz(word, line, words, `retry-${word.id}-${salt}`, round, kind);
   }

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blankParts, cardImage, cardLine, planUsageRounds, planVocabRounds, practiceLines, questionsInRound, retryQuiz, reviewSteps, roundTotals, stepWordIds, type RoundWord } from "./vocab-rounds";
+import { readFileSync } from "node:fs";
+import { blankDistractorOk, blankParts, cardImage, cardLine, planUsageRounds, planVocabRounds, practiceLines, questionsInRound, retryQuiz, reviewSteps, roundTotals, stepWordIds, type RoundWord } from "./vocab-rounds";
 
 function word(index: number, hanzi = `字${index}`): RoundWord {
   return {
@@ -97,7 +98,7 @@ test("l3-01 teaches one word at a time, then reviews the round", () => {
       assert.deepEqual(slice.map((step) => step.kind), ["learn", "usage", slice[2].kind]);
       assert.equal(slice[0].kind === "learn" && slice[0].wordId, item.id);
       assert.equal(slice[1].kind === "usage" && slice[1].wordId, item.id);
-      assert.ok(slice[1].kind === "usage" && slice[1].lines.length >= 1 && slice[1].lines.length <= 2);
+      assert.equal(slice[1].kind === "usage" && slice[1].lines.length, 1);
       assert.equal(slice[2].kind === "learn" || slice[2].kind === "usage", false);
       assert.ok(stepWordIds(slice[2]).includes(item.id));
     });
@@ -108,6 +109,29 @@ test("l3-01 teaches one word at a time, then reviews the round", () => {
   }
   assert.ok(steps.some((step) => step.round === 2 && step.id.startsWith("rev-")));
   assert.equal(planVocabRounds(words).some((step) => step.kind === "usage"), false);
+});
+
+test("every l3-01 fill-in has one answer and no distractor from the sentence", () => {
+  const course = JSON.parse(readFileSync(new URL("../../public/course/level-3.json", import.meta.url), "utf8")) as { lessons: { id: string; parts: { words: RoundWord[] }[] }[] };
+  const words = course.lessons.find((lesson) => lesson.id === "l3-01")!.parts.flatMap((part) => part.words);
+  const known = words.flatMap((word) => (word.examples ?? []).map((line) => line.hanzi));
+  const steps = planUsageRounds(words).filter((step) => step.kind === "blank");
+  assert.ok(steps.length > 0);
+  for (const step of steps) {
+    const answer = words.find((word) => word.id === step.wordId)!.hanzi;
+    assert.equal(step.chips.filter((chip) => chip === answer).length, 1);
+    assert.equal(step.hanzi.includes(answer), true);
+    for (const chip of step.chips) {
+      if (chip === answer) continue;
+      assert.equal(blankDistractorOk(step.hanzi, answer, chip, known), true, `${chip} fits ${step.hanzi}`);
+      assert.equal(step.hanzi.includes(chip), false);
+    }
+  }
+  const height = "我的身高大约一米六五。";
+  assert.equal(blankDistractorOk(height, "身高", "大约", known), false);
+  assert.equal(blankDistractorOk(height, "身高", "厘米", known), true);
+  assert.equal(blankDistractorOk("这个箱子有点儿重。", "重", "体重", known), false);
+  assert.equal(blankDistractorOk("这个箱子有点儿重。", "重", "超重", known), false);
 });
 
 function exampleIsLongest(item: RoundWord, hanzi: string) {
