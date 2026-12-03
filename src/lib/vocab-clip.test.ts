@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { initialClip, resolveClip } from "./vocab-clip";
+import { initialClip, readingMayStart, resolveClip } from "./vocab-clip";
 
 test("a broken bài khóa clip shows the still and then gives up", () => {
   const first = initialClip("/bai-khoa/l3-01/line-01-still.webp", "/bai-khoa/l3-01/line-01.webp", false);
@@ -19,4 +19,12 @@ test("a broken bài khóa clip shows the still and then gives up", () => {
   assert.equal(playing.src, motion.src);
   const loaded = resolveClip({ still: first.src, motion: motion.src, playing: true, src: playing.src, event: "load" });
   assert.equal(loaded.loading, false);
+});
+
+test("reading waits for the picture, then starts anyway after three seconds", () => {
+  assert.equal(readingMayStart("pending", 0), false);
+  assert.equal(readingMayStart("pending", 2999), false);
+  assert.equal(readingMayStart("pending", 3000), true);
+  assert.equal(readingMayStart("ready", 0), true);
+  assert.equal(readingMayStart("error", 0), true);
 });

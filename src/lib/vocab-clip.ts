@@ -16,6 +16,58 @@ export function initialClip(still: string, motion: string, playing: boolean) {
   return { src, loading: Boolean(src) };
 }
 
+/** Reading starts when both pictures have settled, or when the wait runs out. */
+export function readingMayStart(pictures: "pending" | "ready" | "error", waitedMs: number, limitMs = 3000) {
+  if (pictures === "ready" || pictures === "error") return true;
+  return waitedMs >= limitMs;
+}
+
+/** Resolves by calling done. Cancel so a newer tap does not start the old line. */
+export function waitForPictures(urls: string[], timeoutMs: number, done: () => void) {
+  const list = [...new Set(urls.filter(Boolean))];
+  let settled = false;
+  let pending = list.length;
+  let failed = 0;
+  const started = performance.now();
+  const finish = (pictures: "pending" | "ready" | "error") => {
+    const waitedMs = pictures === "pending" ? Math.max(performance.now() - started, timeoutMs) : performance.now() - started;
+    if (settled || !readingMayStart(pictures, waitedMs, timeoutMs)) return;
+    settled = true;
+    window.clearTimeout(timer);
+    done();
+  };
+  const timer = window.setTimeout(() => finish("pending"), timeoutMs);
+  if (!list.length) {
+    finish("ready");
+    return () => {
+      settled = true;
+      window.clearTimeout(timer);
+    };
+  }
+  const images: HTMLImageElement[] = [];
+  const one = (ok: boolean) => {
+    if (!ok) failed += 1;
+    pending -= 1;
+    if (pending > 0) return;
+    finish(failed === list.length ? "error" : "ready");
+  };
+  for (const url of list) {
+    const image = new Image();
+    image.onload = () => one(true);
+    image.onerror = () => one(false);
+    image.src = url;
+    images.push(image);
+  }
+  return () => {
+    settled = true;
+    window.clearTimeout(timer);
+    for (const image of images) {
+      image.onload = null;
+      image.onerror = null;
+    }
+  };
+}
+
 const blobs = new Map<string, string>();
 const missing = new Set<string>();
 let playToken = 0;
