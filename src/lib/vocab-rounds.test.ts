@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { lookupGloss } from "./intro-lexicon";
 import { L3_01_NOTES } from "./l3-01-notes";
-import { blankDistractorOk, blankParts, bubbleVisible, cardImage, cardLine, choiceControl, choiceStrikes, columnPick, fourChoicesClearSheet, gradeTry, listenPinyinVisible, listenTapSubmits, locksLastPairAutomatically, pairReveal, placePopover, planUsageRounds, planVocabRounds, practiceLines, questionsInRound, revealedChoiceFaces, retryQuiz, reviewSteps, roundTotals, segmentByWords, stepWordIds, toggleWord, type ChoicePhase, type RoundWord } from "./vocab-rounds";
+import { ROUND_LESSONS, blankDistractorOk, blankParts, bubbleVisible, cardImage, cardLine, choiceControl, choiceStrikes, columnPick, fourChoicesClearSheet, gradeTry, listenPinyinVisible, listenTapSubmits, locksLastPairAutomatically, pairReveal, placePopover, planUsageRounds, planVocabRounds, practiceLines, questionsInRound, revealedChoiceFaces, retryQuiz, reviewSteps, roundTotals, segmentByWords, stepWordIds, toggleWord, type ChoicePhase, type RoundWord } from "./vocab-rounds";
 
 function word(index: number, hanzi = `字${index}`): RoundWord {
   return {
@@ -88,6 +88,26 @@ test("the card keeps the longest sentence and practice uses the other one", () =
   const earlier = blankParts("这个箱子有点儿重。", "重", "箱子");
   assert.equal(earlier.before, "这个箱子有点儿");
   assert.equal(earlier.token, "箱子");
+});
+
+test("every level 4 lesson keeps the stable vocabulary games", () => {
+  const course = JSON.parse(readFileSync(new URL("../../public/course/level-4.json", import.meta.url), "utf8")) as { lessons: { id: string; parts: { words: RoundWord[] }[] }[] };
+  const needed = ["learn", "meaning", "listen", "blank", "sent-listen", "judge", "sent-match"] as const;
+  assert.equal(course.lessons.length, 24);
+  for (const lesson of course.lessons) {
+    assert.equal(ROUND_LESSONS.has(lesson.id), true, lesson.id);
+    const words = lesson.parts.flatMap((part) => part.words);
+    const kinds = new Set(planVocabRounds(words).map((step) => step.kind));
+    for (const kind of needed) assert.equal(kinds.has(kind), true, `${lesson.id} ${kind}`);
+    const review = new Set(reviewSteps(words, { [words[0].id]: 2 }, true).map((step) => step.kind));
+    assert.ok(review.size >= 1, lesson.id);
+  }
+  const hold = course.lessons.flatMap((lesson) => lesson.parts.flatMap((part) => part.words)).find((item) => item.hanzi === "挽回");
+  const rank = course.lessons.flatMap((lesson) => lesson.parts.flatMap((part) => part.words)).find((item) => item.hanzi === "辈分");
+  assert.equal(hold?.image, "1f91d");
+  assert.equal(cardImage(hold!), "1f91d");
+  assert.equal(rank?.image, undefined);
+  assert.equal(cardImage(rank!), undefined);
 });
 
 test("l3-01 teaches one word at a time, then reviews the round", () => {

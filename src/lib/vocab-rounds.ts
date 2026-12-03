@@ -23,7 +23,11 @@ export type SentMatchStep = { id: string; kind: "sent-match"; round: number; ite
 export type UsageStep = { id: string; kind: "usage"; round: number; wordId: string; lines: { hanzi: string; pinyin: string; meaning: { vi: string; th: string } }[] };
 export type VocabStep = LearnStep | MeaningStep | ListenStep | MatchStep | BlankStep | SentListenStep | JudgeStep | SentMatchStep | UsageStep;
 
-export const ROUND_LESSONS = new Set(["l3-01", "l3-02"]);
+export const ROUND_LESSONS = new Set([
+  "l3-01",
+  "l3-02",
+  ...Array.from({ length: 24 }, (_, index) => `l4-${String(index + 1).padStart(2, "0")}`),
+]);
 const SIZE = 5;
 
 /** Pictures that actually depict the word. Everything else is hidden. */
@@ -35,6 +39,7 @@ const RELEVANT: Record<string, string> = {
 };
 
 export function cardImage(word: RoundWord) {
+  if (word.id.startsWith("l4-")) return word.image || undefined;
   const code = RELEVANT[word.hanzi];
   return code && word.image === code ? code : undefined;
 }

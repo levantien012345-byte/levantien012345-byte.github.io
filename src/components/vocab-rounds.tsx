@@ -26,6 +26,7 @@ export function VocabRounds() {
   const lesson = view.status === "ready" ? view.lesson : null;
   const words = useMemo(() => lesson?.parts.flatMap((part) => part.words) ?? [], [lesson]);
   const bare = lesson?.id === "l3-01";
+  const guided = bare || Boolean(lesson?.id.startsWith("l4-"));
   const planned = useMemo(() => (bare ? planUsageRounds(words) : planVocabRounds(words)), [bare, words]);
   const totals = roundTotals(words);
   const { progress, grantXu, markWord, recordSpeak } = useLearning();
@@ -69,7 +70,7 @@ export function VocabRounds() {
     audio.current = playVocabModel(learnHanzi);
   }, [learnHanzi, learnKey]);
 
-  const cueKey = bare && step && (step.kind === "judge" || step.kind === "listen" || step.kind === "sent-listen" || step.kind === "blank" || step.kind === "meaning") ? step.id : "";
+  const cueKey = guided && step && (step.kind === "judge" || step.kind === "listen" || step.kind === "sent-listen" || step.kind === "blank" || step.kind === "meaning") ? step.id : "";
   const cueText = cueFor(step, words);
   useEffect(() => {
     if (!cueKey || !cueText) return;
@@ -168,7 +169,7 @@ export function VocabRounds() {
       setMisses((current) => ({ ...current, [word.id]: (current[word.id] ?? 0) + 1 }));
       setSteps((current) => {
         if (current.slice(cursor + 1).some((item) => item.id.startsWith(`retry-${word.id}-`))) return current;
-        return [...current, retryQuiz(word, words, failedKind, current.length, bare)];
+        return [...current, retryQuiz(word, words, failedKind, current.length, guided)];
       });
     }
     setSheet({ ok, title, replay, hanzi: word.hanzi, pinyin, vi: gloss?.vi, th: gloss?.th });
@@ -181,7 +182,7 @@ export function VocabRounds() {
       return;
     }
     if (!reviewDone) {
-      setSteps((current) => [...current, ...reviewSteps(words, misses, bare)]);
+      setSteps((current) => [...current, ...reviewSteps(words, misses, guided)]);
       setReviewDone(true);
       setCursor((value) => value + 1);
       return;
@@ -232,7 +233,7 @@ export function VocabRounds() {
         ) : step?.kind === "usage" ? (
           <UsageCard key={step.id} word={byId(step.wordId)} lines={step.lines} lexicon={words.map((item) => item.hanzi)} muted={progress.muted} onPlay={play} onSlow={playSlow} onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} onStop={() => { audio.current?.(); stopSpeaking(); }} onSpeak={(wordId, score) => recordSpeak(wordId, score)} onNext={advance} />
         ) : null}
-        {step && step.kind !== "learn" && step.kind !== "usage" && !done ? <QuizBody key={step.id} step={step} words={words} detail={bare} play={play} playSlow={playSlow} onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} onCloseWord={() => setPop(null)} onGrade={finishQuiz} onContinue={(clean = true) => { if (step.kind === "match" || step.kind === "sent-match") { if (clean) { setCombo((value) => value + 1); setBurst((value) => value + 1); } grantXu(COIN); const ids = step.kind === "match" ? step.wordIds : step.items.map((item) => item.wordId); ids.forEach((wordId) => markWord(wordId, true)); } advance(); }} /> : null}
+        {step && step.kind !== "learn" && step.kind !== "usage" && !done ? <QuizBody key={step.id} step={step} words={words} detail={guided} play={play} playSlow={playSlow} onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} onCloseWord={() => setPop(null)} onGrade={finishQuiz} onContinue={(clean = true) => { if (step.kind === "match" || step.kind === "sent-match") { if (clean) { setCombo((value) => value + 1); setBurst((value) => value + 1); } grantXu(COIN); const ids = step.kind === "match" ? step.wordIds : step.items.map((item) => item.wordId); ids.forEach((wordId) => markWord(wordId, true)); } advance(); }} /> : null}
       </div>
       {sheet ? (
         <div data-answer-sheet className={`vocab-sheet fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-[480px] rounded-t-3xl px-5 pt-5 pb-[max(1.2rem,env(safe-area-inset-bottom))] text-white ${sheet.ok ? "bg-[#0f8f72]" : "bg-[#e23d2b]"}`}>
@@ -240,15 +241,15 @@ export function VocabRounds() {
           <div className="mt-2 flex items-center gap-3">
             <button type="button" className="grid h-12 w-12 place-items-center rounded-full bg-white/20" aria-label={text("Nghe")} onClick={() => play(sheet.replay)}><Volume2 className="h-6 w-6" /></button>
             <div>
-              {bare ? <HanziSentence sentence={/[\u3400-\u9fff]/.test(sheet.title) ? sheet.title : sheet.replay} lexicon={words.map((item) => item.hanzi)} focus={sheet.hanzi} className="text-lg font-extrabold text-white" light onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} /> : <p className="text-lg font-extrabold">{paint(sheet.title, sheet.hanzi, "underline")}</p>}
+              {guided ? <HanziSentence sentence={/[\u3400-\u9fff]/.test(sheet.title) ? sheet.title : sheet.replay} lexicon={words.map((item) => item.hanzi)} focus={sheet.hanzi} className="text-lg font-extrabold text-white" light onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} /> : <p className="text-lg font-extrabold">{paint(sheet.title, sheet.hanzi, "underline")}</p>}
               <p className="text-sm font-bold text-white/80">{sheet.pinyin}</p>
-              {bare && sheet.vi && !sheet.title.includes(sheet.vi) ? <p className="text-sm text-white/90">{text({ vi: sheet.vi, th: sheet.th ?? sheet.vi })}</p> : null}
+              {guided && sheet.vi && !sheet.title.includes(sheet.vi) ? <p className="text-sm text-white/90">{text({ vi: sheet.vi, th: sheet.th ?? sheet.vi })}</p> : null}
             </div>
           </div>
           <button type="button" data-continue className="mt-4 h-14 w-full rounded-full bg-white text-lg font-extrabold text-ink" onClick={advance}>{text("Tiếp tục")}</button>
         </div>
       ) : null}
-      {pop && bare ? <WordPop pop={pop} words={words} explain={explain} onPlay={play} onWord={openWord} onExplain={() => setExplain(true)} onClose={() => { setPop(null); setExplain(false); }} /> : null}
+      {pop && guided ? <WordPop pop={pop} words={words} explain={explain} starCode={bare ? "L3-1" : `L4-${Number(lesson?.id.slice(4) ?? 1)}`} onPlay={play} onWord={openWord} onExplain={() => setExplain(true)} onClose={() => { setPop(null); setExplain(false); }} /> : null}
       {paused ? (
         <div className="fixed inset-0 z-40 grid place-items-center bg-ink/45 px-6">
           <button type="button" className="h-14 w-full max-w-xs rounded-full bg-white text-lg font-extrabold" onClick={() => setPaused(false)}>{text("Tiếp tục")}</button>
@@ -620,7 +621,7 @@ function QuizBody({ step, words, detail, play, playSlow, onWord, onCloseWord, on
     );
   }
   if (step.kind === "sent-match") {
-    return <PairGrid pairs={step.items.map((item) => ({ id: item.wordId, audio: item.hanzi, label: item.vi }))} play={play} playSlow={playSlow} onContinue={onContinue} summary={step.items.map((item) => ({ id: item.wordId, left: item.hanzi, right: item.vi }))} />;
+    return <PairGrid pairs={step.items.map((item) => ({ id: item.wordId, audio: item.hanzi, label: item.vi }))} play={play} playSlow={playSlow} manual={detail} onContinue={() => onContinue()} summary={step.items.map((item) => ({ id: item.wordId, left: item.hanzi, right: item.vi }))} />;
   }
   const rights = [...step.wordIds].reverse();
   return (
@@ -693,7 +694,7 @@ function QuizBody({ step, words, detail, play, playSlow, onWord, onCloseWord, on
   );
 }
 
-function PairGrid({ pairs, play, playSlow, onContinue, summary }: { pairs: { id: string; audio: string; label: string }[]; play: (value: string) => void; playSlow: (value: string) => void; onContinue: () => void; summary: { id: string; left: string; right: string }[] }) {
+function PairGrid({ pairs, play, playSlow, manual = false, onContinue, summary }: { pairs: { id: string; audio: string; label: string }[]; play: (value: string) => void; playSlow: (value: string) => void; manual?: boolean; onContinue: () => void; summary: { id: string; left: string; right: string }[] }) {
   const text = useText();
   const [locked, setLocked] = useState<string[]>([]);
   const [leftId, setLeftId] = useState<string | null>(null);
@@ -702,14 +703,14 @@ function PairGrid({ pairs, play, playSlow, onContinue, summary }: { pairs: { id:
   const rights = [...pairs].reverse();
   const pairKey = pairs.map((item) => item.id).join("|");
   useEffect(() => {
-    if (matched || locked.length !== pairs.length - 1 || pairs.length < 2) return;
+    if (manual || matched || locked.length !== pairs.length - 1 || pairs.length < 2) return;
     const ids = pairKey.split("|");
     const timer = window.setTimeout(() => {
       setLocked(ids);
       window.setTimeout(() => setMatched(true), 450);
     }, 350);
     return () => window.clearTimeout(timer);
-  }, [locked, matched, pairKey, pairs.length]);
+  }, [locked, manual, matched, pairKey, pairs.length]);
   if (matched) {
     return (
       <section>
@@ -801,7 +802,7 @@ function HanziSentence({ sentence, lexicon, focus, marks, blank, tone, onWord, c
   );
 }
 
-function WordPop({ pop, words, explain, onPlay, onWord, onExplain, onClose }: { pop: { hanzi: string; sentence: string; top: number; left: number }; words: CourseWord[]; explain: boolean; onPlay: (value: string) => void; onWord: (hanzi: string, sentence: string, el: HTMLElement, keepExplain?: boolean) => void; onExplain: () => void; onClose: () => void }) {
+function WordPop({ pop, words, explain, starCode = "L3-1", onPlay, onWord, onExplain, onClose }: { pop: { hanzi: string; sentence: string; top: number; left: number }; words: CourseWord[]; explain: boolean; starCode?: string; onPlay: (value: string) => void; onWord: (hanzi: string, sentence: string, el: HTMLElement, keepExplain?: boolean) => void; onExplain: () => void; onClose: () => void }) {
   const text = useText();
   const stars = useStars();
   const lesson = words.find((word) => word.hanzi === pop.hanzi);
@@ -811,7 +812,7 @@ function WordPop({ pop, words, explain, onPlay, onWord, onExplain, onClose }: { 
   const vi = lesson?.meaning.vi || gloss?.vi || "";
   const th = lesson?.meaning.th || gloss?.th || vi;
   const pos = lesson?.pos || gloss?.pos || "";
-  const saved = stars.some((item) => item.hanzi === pop.hanzi && item.code === "L3-1");
+  const saved = stars.some((item) => item.hanzi === pop.hanzi && item.code === starCode);
   const examples = note?.examples ?? (gloss?.examples ?? []).map((item) => ({ ...item, th: item.vi }));
   const firstExample = examples[0]?.hanzi ?? "";
   useEffect(() => {
@@ -819,7 +820,7 @@ function WordPop({ pop, words, explain, onPlay, onWord, onExplain, onClose }: { 
     onPlay(firstExample);
   }, [explain, firstExample, onPlay]);
   function star() {
-    toggleStar({ id: `l3-01-${pop.hanzi}`, hanzi: pop.hanzi, pinyin, vi, th, pos: pos || "từ", code: "L3-1" });
+    toggleStar({ id: `${starCode}-${pop.hanzi}`, hanzi: pop.hanzi, pinyin, vi, th, pos: pos || "từ", code: starCode });
   }
   return (
     <>
