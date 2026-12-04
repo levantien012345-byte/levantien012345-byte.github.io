@@ -452,7 +452,7 @@ function LearnCard({ word, bare, hideSentence, showMic, readingMic = false, prom
 function UsagePinyin({ sentence, focus }: { sentence: string; focus: string }) {
   const pieces = usagePinyinPieces(sentence, focus);
   return (
-    <p data-usage-pinyin={sentence} className="mt-1 text-[13px] font-medium leading-5 text-soft">
+    <p data-usage-pinyin={sentence} className="mt-1 max-w-full text-[13px] font-medium leading-5 break-words text-balance text-soft">
       {pieces.map((piece, index) => (
         <span key={`${piece.text}-${index}`}>
           {index > 0 && !piece.tight ? " " : ""}

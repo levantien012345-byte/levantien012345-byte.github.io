@@ -2,17 +2,20 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { usagePinyinEnabled, usagePinyinPieces, usagePinyinText } from "./usage-pinyin";
 
-test("textbook pinyin is on for level 1 lesson 1 only", () => {
+test("textbook pinyin is on for every lesson in levels 1 to 4", () => {
+  assert.equal(usagePinyinEnabled("l1-00"), true);
   assert.equal(usagePinyinEnabled("l1-01"), true);
-  assert.equal(usagePinyinEnabled("l1-00"), false);
-  assert.equal(usagePinyinEnabled("l1-02"), false);
-  assert.equal(usagePinyinEnabled("l2-01"), false);
+  assert.equal(usagePinyinEnabled("l2-24"), true);
+  assert.equal(usagePinyinEnabled("l3-01"), true);
+  assert.equal(usagePinyinEnabled("l3-18"), true);
+  assert.equal(usagePinyinEnabled("l4-24"), true);
+  assert.equal(usagePinyinEnabled("l5-01"), false);
   assert.equal(usagePinyinEnabled(undefined), false);
 });
 
 test("a sentence is spaced, capitalized, and keeps dictionary tones", () => {
   assert.equal(usagePinyinText("妈很少骂我。"), "Mā hěn shǎo mà wǒ.");
-  assert.equal(usagePinyinText("一个。"), "Yī gè.");
+  assert.equal(usagePinyinText("一个。"), "Yī ge.");
   assert.equal(usagePinyinText("不是。"), "Bù shì.");
   assert.equal(usagePinyinText("不一定。"), "Bù yī dìng.");
 });
@@ -40,6 +43,27 @@ test("level 1 lesson 1 usage sentences", () => {
     assert.equal(usagePinyinText(sentence, focus), line, sentence);
     assert.deepEqual(usagePinyinPieces(sentence, focus).filter((piece) => piece.highlight).map((piece) => piece.text), highlighted, focus);
   }
+});
+
+test("polyphones and neutral tones follow the sentence, not the bare character", () => {
+  assert.equal(usagePinyinText("你们班谁最高？"), "Nǐ men bān shéi zuì gāo?");
+  assert.equal(usagePinyinText("我今天没有空。"), "Wǒ jīn tiān méi yǒu kòng.");
+  assert.equal(usagePinyinText("我今天才慢慢明白年假。"), "Wǒ jīn tiān cái màn màn míng bai nián jià.");
+  assert.equal(usagePinyinText("小兰把补觉解释得很具体。"), "Xiǎo lán bǎ bǔ jiào jiě shì de hěn jù tǐ.");
+  assert.equal(usagePinyinText("请你用得分再说得清楚些。"), "Qǐng nǐ yòng dé fēn zài shuō de qīng chu xiē.");
+  assert.equal(usagePinyinText("老师去过越南。"), "Lǎo shī qù guo yuè nán.");
+  assert.equal(usagePinyinText("周末好好放松。"), "Zhōu mò hǎo hāo fàng sōng.");
+  assert.equal(usagePinyinText("这个房子多少钱？"), "Zhè ge fáng zi duō shao qián?");
+  assert.equal(usagePinyinText("护照和登机牌在这儿。"), "Hù zhào hé dēng jī pái zài zhè er.");
+  assert.equal(usagePinyinText("老师让大家一定记住儿子。"), "Lǎo shī ràng dà jiā yī dìng jì zhù ér zi.");
+  assert.equal(usagePinyinText("我今天才慢慢明白女儿。"), "Wǒ jīn tiān cái màn màn míng bai nǚ ér.");
+  assert.equal(usagePinyinText("水在杯子里。"), "Shuǐ zài bēi zi li.");
+  assert.equal(usagePinyinText("你去哪里？"), "Nǐ qù nǎ lǐ?");
+  assert.equal(usagePinyinText("我们讨论阿里巴巴的时候很认真。"), "Wǒ men tǎo lùn ā lǐ bā bā de shí hou hěn rèn zhēn.");
+  assert.equal(usagePinyinText("我不知道地址。"), "Wǒ bù zhī dao dì zhǐ.");
+  assert.equal(usagePinyinText("老师让大家一定记住亲子。"), "Lǎo shī ràng dà jiā yī dìng jì zhù qīn zǐ.");
+  const holiday = usagePinyinPieces("我今天才慢慢明白年假。", "年假").filter((piece) => piece.highlight).map((piece) => piece.text);
+  assert.deepEqual(holiday, ["nián", "jià"]);
 });
 
 test("the other level 1 lesson 1 examples use the same readings", () => {
