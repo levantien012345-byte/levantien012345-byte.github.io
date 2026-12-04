@@ -13,7 +13,7 @@ const HAN = /[\u3400-\u9fff]/;
  * Textbook readings where the character dictionary tone is not the word's tone.
  * Longer words are applied first so 不客气 wins over 客气.
  */
-const WORD_SYLLABLES: Array<[string, string[]]> = [
+const WORD_SYLLABLES: Array<[string, string[]]> = ([
   ["不客气", ["bù", "kè", "qi"]],
   ["名字", ["míng", "zi"]],
   ["学生", ["xué", "sheng"]],
@@ -47,7 +47,7 @@ const WORD_SYLLABLES: Array<[string, string[]]> = [
   ["补觉", ["bǔ", "jiào"]],
   ["去过", ["qù", "guo"]],
   ["客气", ["kè", "qi"]],
-].sort((left, right) => right[0].length - left[0].length);
+] as Array<[string, string[]]>).sort((left, right) => right[0].length - left[0].length);
 
 /** 得 stays dé inside these words. Everywhere else a sandwiched 得 is the particle de. */
 const DE_WORDS = ["得到", "获得", "值得", "得意", "得知", "得分", "得失", "得体", "得罪", "得奖", "得病", "取得", "得力", "得当", "难得", "心得"];
