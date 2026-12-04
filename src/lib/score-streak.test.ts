@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { emptyPointStore, mergeLessonPoints } from "./lesson-points";
-import { applyAnswer, applySequence, applySkipPenalty, claimSkip, emptyStreak, readingCounts, scoreFirstTry, scoreUsageRead, streakBadge, STREAK_CAP } from "./score-streak";
+import { applyAnswer, applySequence, applySkipPenalty, claimSkip, emptyStreak, readingCounts, scoreFirstTry, scoreMatchBoard, scoreUsageRead, streakBadge, STREAK_CAP } from "./score-streak";
 
 test("three correct, one wrong, one correct is 7 points", () => {
   const state = applySequence([true, true, true, false, true]);
@@ -98,6 +98,26 @@ test("a usage sentence earns once, then re-reads do not add or reset", () => {
   assert.equal(higher.gained, 0);
   assert.equal(higher.state.points, 4);
   assert.equal(higher.state.run, 1);
+});
+
+test("a matching screen earns only when every pair is right", () => {
+  const clean = scoreMatchBoard(emptyStreak(), 0);
+  assert.equal(clean.perfect, true);
+  assert.equal(clean.gained, 1);
+  assert.equal(clean.state.points, 1);
+  assert.equal(clean.state.run, 1);
+  const hot = applySequence([true, true]);
+  const messy = scoreMatchBoard(hot, 1);
+  assert.equal(messy.perfect, false);
+  assert.equal(messy.gained, 0);
+  assert.equal(messy.state.run, 0);
+  assert.equal(messy.state.points, 3);
+  const again = scoreMatchBoard(messy.state, 4);
+  assert.equal(again.state.points, 3);
+  assert.equal(again.state.run, 0);
+  const recovered = scoreMatchBoard(messy.state, 0);
+  assert.equal(recovered.gained, 1);
+  assert.equal(recovered.state.points, 4);
 });
 
 test("the same speaking item is penalized only once", () => {

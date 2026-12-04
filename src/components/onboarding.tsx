@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { countryOptions } from "@/lib/countries";
 import { savePlayerProfile } from "@/lib/player-profile";
 import { requestReminderPermission, saveReminders, type ReminderChoice } from "@/lib/reminders";
-import { useLocale, useText } from "@/i18n/locale";
+import { setLocale, useLocale, useText } from "@/i18n/locale";
 import { Mascot } from "./mascot";
 import { Button } from "./ui/button";
 
@@ -25,6 +25,13 @@ export function ProfileSetup({ onSaveName }: { onSaveName: (name: string) => voi
       <Mascot className="h-20 w-20" />
       <h1 className="mt-3 text-3xl font-extrabold">{text("Tên và quốc gia")}</h1>
       <p className="mt-1 text-sm leading-6 text-soft">{text("Cờ quốc gia hiện cạnh ảnh của bạn trong phòng nói và bảng xếp hạng.")}</p>
+      <section className="mt-4">
+        <h2 className="text-sm font-extrabold">{text("Ngôn ngữ")}</h2>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <button type="button" className={`h-12 rounded-2xl font-extrabold ${locale === "vi" ? "bg-cinnabar text-white" : "bg-white"}`} onClick={() => setLocale("vi")} aria-pressed={locale === "vi"}>Tiếng Việt</button>
+          <button type="button" className={`h-12 rounded-2xl font-extrabold ${locale === "th" ? "bg-cinnabar text-white" : "bg-white"}`} onClick={() => setLocale("th")} aria-pressed={locale === "th"}>ภาษาไทย</button>
+        </div>
+      </section>
       <label className="mt-4 block text-sm font-extrabold" htmlFor="player-name">
         {text("Tên hiển thị")}
         <input id="player-name" value={name} maxLength={24} onChange={(event) => setName(event.target.value)} className="mt-1 h-12 w-full rounded-2xl border border-line bg-white px-3 text-base font-bold" />

@@ -646,27 +646,42 @@ function QuizBody({ step, words, detail, scoreV2 = false, play, playSlow, onWord
   const [shake, setShake] = useState(false);
   const [matched, setMatched] = useState(false);
   const matchKey = step.kind === "match" ? step.wordIds.join("|") : "";
+  const boardWrong = useRef(false);
+  const boardPaid = useRef(false);
+  function payForBoard(count: number, total: number) {
+    if (!scoreV2 || count !== total || boardPaid.current || boardWrong.current) return;
+    boardPaid.current = true;
+    points.award(true);
+  }
   function attemptPair(left: string, right: string, total: number) {
-    const missed = (pairMiss[left] ?? 0) > 0;
     if (left === right) {
-      if (!(scoreV2 && missed)) points.award(true);
+      if (!scoreV2) points.award(true);
       const next = [...locked, left];
       setLocked(next);
       setLeftId(null);
       setRightId(null);
       if (next.length === total) setMatched(true);
+      payForBoard(next.length, total);
       return;
     }
-    if (!(scoreV2 && (pairMiss[left] ?? 0) > 0)) points.award(false);
+    if (scoreV2) {
+      if (!boardWrong.current) {
+        boardWrong.current = true;
+        points.award(false);
+      }
+    } else points.award(false);
     const result = pairReveal(pairMiss[left] ?? 0);
     setPairMiss((current) => ({ ...current, [left]: result.misses }));
     setSoft(true);
     setShake(true);
     if (result.reveal) {
-      setLocked((list) => list.includes(left) ? list : [...list, left]);
+      const next = locked.includes(left) ? locked : [...locked, left];
+      setLocked(next);
       setLeftId(null);
       setRightId(null);
       setShake(false);
+      if (next.length === total) setMatched(true);
+      payForBoard(next.length, total);
       return;
     }
     window.setTimeout(() => { setShake(false); setLeftId(null); setRightId(null); }, 420);

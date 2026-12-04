@@ -71,6 +71,13 @@ export function scoreUsageRead(state: StreakState, score: number, passed: boolea
   return { state: next.state, gained: next.gained, passed: counts };
 }
 
+/** A matching screen earns one step only when every pair was right. Any miss resets once. */
+export function scoreMatchBoard(state: StreakState, mistakes: number) {
+  if (mistakes > 0) return { ...applyAnswer(state, false), perfect: false };
+  const next = applyAnswer(state, true);
+  return { ...next, perfect: true };
+}
+
 /** An item is penalized once. A scored attempt, or an earlier penalty, blocks another. */
 export function claimSkip(spoken: ReadonlySet<string>, penalized: ReadonlySet<string>, itemId: string): { penalize: boolean; penalized: Set<string> } {
   if (!itemId || spoken.has(itemId) || penalized.has(itemId)) return { penalize: false, penalized: new Set(penalized) };
