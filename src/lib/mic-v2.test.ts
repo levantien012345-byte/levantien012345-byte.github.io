@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { scoreLevel1Reading } from "./l1-mic";
-import { listenMandarinV2, MIC_V2_SILENCE_MS, micV2Enabled, prewarmLessonMic, resetMicWarmup, scoreV2Enabled } from "./mic-v2";
+import { listenMandarinV2, MIC_V2_SILENCE_MS, micV2Enabled, prewarmLessonMic, resetMicWarmup, scoreV2Enabled, usageManualNextEnabled } from "./mic-v2";
 
 type Handler = ((event?: never) => void) | null;
 
@@ -72,6 +72,8 @@ test("the longer mic is only on for lesson l1-01", () => {
   assert.equal(micV2Enabled("l1-01"), true);
   assert.equal(scoreV2Enabled("l1-01"), true);
   assert.equal(scoreV2Enabled("l1-02"), false);
+  assert.equal(usageManualNextEnabled("l1-01"), true);
+  assert.equal(usageManualNextEnabled("l1-02"), false);
   assert.equal(micV2Enabled("l1-00"), false);
   assert.equal(micV2Enabled("l1-02"), false);
   assert.equal(micV2Enabled("l4-01"), false);

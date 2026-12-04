@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { emptyPointStore, mergeLessonPoints } from "./lesson-points";
-import { applyAnswer, applySequence, applySkipPenalty, claimSkip, emptyStreak, readingCounts, scoreFirstTry, streakBadge, STREAK_CAP } from "./score-streak";
+import { applyAnswer, applySequence, applySkipPenalty, claimSkip, emptyStreak, readingCounts, scoreFirstTry, scoreUsageRead, streakBadge, STREAK_CAP } from "./score-streak";
 
 test("three correct, one wrong, one correct is 7 points", () => {
   const state = applySequence([true, true, true, false, true]);
@@ -77,6 +77,27 @@ test("leaving a speaking item subtracts one point and does not go below zero", (
   const after = applyAnswer(skipped.state, readingCounts(66));
   assert.equal(after.gained, 1);
   assert.equal(after.state.points, 3);
+});
+
+test("a usage sentence earns once, then re-reads do not add or reset", () => {
+  const low = scoreUsageRead(applySequence([true, true]), 65, false);
+  assert.equal(low.gained, 0);
+  assert.equal(low.passed, false);
+  assert.equal(low.state.run, 0);
+  assert.equal(low.state.points, 3);
+  const pass = scoreUsageRead(low.state, 66, false);
+  assert.equal(pass.gained, 1);
+  assert.equal(pass.passed, true);
+  assert.equal(pass.state.points, 4);
+  assert.equal(pass.state.run, 1);
+  const again = scoreUsageRead(pass.state, 40, true);
+  assert.equal(again.gained, 0);
+  assert.equal(again.state.points, 4);
+  assert.equal(again.state.run, 1);
+  const higher = scoreUsageRead(pass.state, 100, true);
+  assert.equal(higher.gained, 0);
+  assert.equal(higher.state.points, 4);
+  assert.equal(higher.state.run, 1);
 });
 
 test("the same speaking item is penalized only once", () => {

@@ -1,6 +1,11 @@
 /** Pilot. Other lessons keep the shorter one-shot recognizer and the old scoring. */
 export const MIC_V2_LESSONS = ["l1-01"] as const;
 export const SCORE_V2_LESSONS = ["l1-01"] as const;
+export const USAGE_MANUAL_NEXT_LESSONS = ["l1-01"] as const;
+
+export function usageManualNextEnabled(lessonId?: string | null) {
+  return Boolean(lessonId && (USAGE_MANUAL_NEXT_LESSONS as readonly string[]).includes(lessonId));
+}
 
 export function scoreV2Enabled(lessonId?: string | null) {
   return Boolean(lessonId && (SCORE_V2_LESSONS as readonly string[]).includes(lessonId));

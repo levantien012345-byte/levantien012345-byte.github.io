@@ -60,6 +60,17 @@ export function applySkipPenalty(state: StreakState) {
   };
 }
 
+/**
+ * One usage sentence. The first read above 65 earns. Later reads, pass or not,
+ * leave the streak where that pass put it. Before the pass, 65 or below resets it.
+ */
+export function scoreUsageRead(state: StreakState, score: number, passed: boolean) {
+  if (passed) return { state, gained: 0, passed: true };
+  const counts = readingCounts(score);
+  const next = applyAnswer(state, counts);
+  return { state: next.state, gained: next.gained, passed: counts };
+}
+
 /** An item is penalized once. A scored attempt, or an earlier penalty, blocks another. */
 export function claimSkip(spoken: ReadonlySet<string>, penalized: ReadonlySet<string>, itemId: string): { penalize: boolean; penalized: Set<string> } {
   if (!itemId || spoken.has(itemId) || penalized.has(itemId)) return { penalize: false, penalized: new Set(penalized) };
