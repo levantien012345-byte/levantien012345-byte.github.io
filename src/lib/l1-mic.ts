@@ -2,6 +2,7 @@
 
 import { vocabClipIdSync, vocabClipUrl } from "./clip-id";
 import { scoreSpoken, type HeardMark } from "./spoken-score";
+import { listenMandarinV2, micV2Enabled } from "./mic-v2";
 import { listenChinese, recognitionSupported, type ListenOutcome } from "./speech";
 
 export type Level1MicResult =
@@ -141,7 +142,7 @@ async function estimate(stream: MediaStream, target: string): Promise<Level1MicR
  * Mic plus Mandarin recognition, both started before the first await so iOS
  * keeps the tap. No recognizer falls back to the on-device loudness estimate.
  */
-export function scoreLevel1Reading(target: string): Promise<Level1MicResult> {
+export function scoreLevel1Reading(target: string, lessonId?: string): Promise<Level1MicResult> {
   const forced = forcedListen();
   if (forced) {
     if (!forced.ok) return Promise.resolve({ ok: false, reason: forced.reason === "denied" ? "denied" : "failed" });
@@ -158,7 +159,7 @@ export function scoreLevel1Reading(target: string): Promise<Level1MicResult> {
   if (!recognitionSupported() || skipRecognition) {
     return micPromise.then((stream) => estimate(stream, target)).catch((error: unknown) => ({ ok: false as const, reason: denied(error) ? "denied" as const : "failed" as const }));
   }
-  const heardPromise = listenChinese(4500);
+  const heardPromise = micV2Enabled(lessonId) ? listenMandarinV2() : listenChinese(4500);
   return (async () => {
     let stream: MediaStream | null = null;
     try {

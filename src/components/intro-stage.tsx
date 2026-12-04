@@ -13,6 +13,7 @@ import { clipOrigin } from "@/lib/clip-id";
 import { studioPack } from "@/lib/studio-pack";
 import { playCue, primeAudio, speakChinese, speakLine, stopSpeaking, unlockLessonAudio } from "@/lib/speech";
 import { scoreLevel1Reading } from "@/lib/l1-mic";
+import { bindMicWarmup } from "@/lib/mic-v2";
 import { HeardLine } from "./heard-line";
 import { initialClip, playVocabModel, preloadVocabClips, resolveClip, waitForPictures } from "@/lib/vocab-clip";
 import { dictPress, dictTone, DictInline, PointHint, SoundToggle, Twemoji, usePointHint } from "./lesson-flow";
@@ -157,6 +158,7 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
   const stickyRef = useRef<HTMLDivElement>(null);
   const token = useRef(0);
   const pausedRef = useRef(false);
+  useEffect(() => bindMicWarmup(lessonId), [lessonId]);
   const roleRef = useRef<Speaker | null>(null);
   const rateRef = useRef(RATES[1]);
   const mutedRef = useRef(progress.muted);
@@ -330,7 +332,7 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
     stopAudio();
     setListening(true);
     try {
-      const heard = await scoreLevel1Reading(line.hanzi);
+      const heard = await scoreLevel1Reading(line.hanzi, lessonId);
       if (!heard.ok) {
         setHeardLine(null);
         setPraise(heard.reason === "denied" ? "Bật micro trong Cài đặt rồi thử lại." : "Chưa nghe rõ. Bạn nói lại nhé.");

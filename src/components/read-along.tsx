@@ -12,6 +12,7 @@ import { isStudioLesson } from "@/lib/studio-pack";
 import { useQueryParam } from "@/lib/query";
 import { playCue, primeAudio, speakChinese, stopSpeaking, unlockLessonAudio } from "@/lib/speech";
 import { scoreLevel1Reading } from "@/lib/l1-mic";
+import { bindMicWarmup } from "@/lib/mic-v2";
 import { HeardLine } from "./heard-line";
 import type { Gloss } from "@/i18n";
 import { useText } from "@/i18n/locale";
@@ -49,6 +50,7 @@ export function ReadAlong() {
   const [busy, setBusy] = useState(false);
   const [missMode, setMissMode] = useState<"none" | "alternate" | "second">("none");
   const ready = order.length ? order : queue.map((_, index) => index);
+  useEffect(() => bindMicWarmup(lesson?.id), [lesson?.id]);
   const item = queue[ready[cursor] ?? 0];
 
   if (id === null || view.status === "loading") return <p className="px-4 pt-16 text-center font-bold">Đang mở bài...</p>;
@@ -64,7 +66,7 @@ export function ReadAlong() {
     setBusy(true);
     setNote("");
     try {
-      const heard = await scoreLevel1Reading(item.hanzi);
+      const heard = await scoreLevel1Reading(item.hanzi, lesson?.id);
       if (!heard.ok) {
         setNote(text(heard.reason === "denied" ? "Bật micro trong Cài đặt rồi thử lại." : "Chưa nghe rõ. Bạn nói lại nhé."));
         return;
@@ -236,6 +238,7 @@ function IntroSentenceDeck({ sentences, lessonId }: { sentences: CourseLine[]; l
   const [deckHeard, setDeckHeard] = useState<{ transcript: string; marks: Array<"good" | "bad"> } | null>(null);
   const [deckHint, setDeckHint] = useState("");
   const pointHint = usePointHint();
+  useEffect(() => bindMicWarmup(lessonId), [lessonId]);
   const deckKey = lessonId === "l1-00" ? DECK_KEY : `${DECK_KEY}:${lessonId}`;
   const line = sentences[cursor];
 
@@ -265,7 +268,7 @@ function IntroSentenceDeck({ sentences, lessonId }: { sentences: CourseLine[]; l
     stopSpeaking();
     setListening(true);
     try {
-      const heard = await scoreLevel1Reading(line.hanzi);
+      const heard = await scoreLevel1Reading(line.hanzi, lessonId);
       if (!heard.ok) {
         setDeckHeard(null);
         setDeckHint(text(heard.reason === "denied" ? "Bật micro trong Cài đặt rồi thử lại." : "Chưa nghe rõ. Bạn nói lại nhé."));
