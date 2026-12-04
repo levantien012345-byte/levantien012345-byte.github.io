@@ -9,6 +9,7 @@ import { scoreReading, splitPinyin } from "@/lib/pinyin-score";
 import type { CourseWord } from "@/lib/level-store";
 import { addPractice, removePractice } from "@/lib/intro-practice";
 import { CLIP_READY } from "@/lib/clip-ready";
+import { clipOrigin } from "@/lib/clip-id";
 import { studioPack } from "@/lib/studio-pack";
 import { listenChinese, playCue, primeAudio, speakChinese, speakLine, stopSpeaking, unlockLessonAudio } from "@/lib/speech";
 import { scoreLevel1Reading } from "@/lib/l1-mic";
@@ -72,7 +73,8 @@ function recordedReading(lessonId: string) {
 }
 
 function clipDir(lessonId: string) {
-  return lessonId === "l1-00" ? "/bai-khoa" : `/bai-khoa/${lessonId}`;
+  const path = lessonId === "l1-00" ? "/bai-khoa" : `/bai-khoa/${lessonId}`;
+  return `${clipOrigin(lessonId)}${path}`;
 }
 
 function clipFile(lessonId: string, index: number) {

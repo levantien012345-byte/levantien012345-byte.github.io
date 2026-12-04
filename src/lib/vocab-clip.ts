@@ -74,25 +74,46 @@ const missing = new Set<string>();
 let playToken = 0;
 
 const usePack = process.env.NEXT_PUBLIC_VOCAB_PACK === "1";
-let packBytes: Uint8Array | null = null;
-let packIndex: Record<string, [number, number]> | null = null;
+type AudioPack = { bytes: Uint8Array; index: Record<string, [number, number]> };
+let normalPacks: AudioPack[] | null = null;
+let slowPacksLoaded: AudioPack[] | null = null;
 let packTask: Promise<boolean> | null = null;
-let slowBytes: Uint8Array | null = null;
-let slowIndex: Record<string, [number, number]> | null = null;
 let slowTask: Promise<boolean> | null = null;
 
+function packOrigins(list: string | undefined, fallback: string) {
+  const items = (list ?? "").split(",").map((item) => item.trim()).filter(Boolean);
+  return items.length ? items : [fallback];
+}
+
+const normalOrigins = packOrigins(process.env.NEXT_PUBLIC_AUDIO_PACKS, process.env.NEXT_PUBLIC_AUDIO_ORIGIN ?? "");
+const slowOrigins = packOrigins(process.env.NEXT_PUBLIC_SLOW_PACKS, process.env.NEXT_PUBLIC_SLOW_ORIGIN || process.env.NEXT_PUBLIC_AUDIO_ORIGIN || "");
+
+async function loadPacked(origin: string, indexName: string, binName: string): Promise<AudioPack | null> {
+  const root = origin ? `${origin}/audio` : "/audio";
+  const indexResponse = await fetch(`${root}/${indexName}`);
+  if (!indexResponse.ok) return null;
+  const index = (await indexResponse.json()) as Record<string, [number, number]>;
+  const binResponse = await fetch(`${root}/${binName}`);
+  if (!binResponse.ok || !binResponse.body || typeof DecompressionStream === "undefined") return null;
+  const stream = binResponse.body.pipeThrough(new DecompressionStream("gzip"));
+  return { index, bytes: new Uint8Array(await new Response(stream).arrayBuffer()) };
+}
+
+function sliceOf(packs: AudioPack[] | null, id: string) {
+  for (const pack of packs ?? []) {
+    const span = pack.index[id];
+    if (span) return pack.bytes.slice(span[0], span[0] + span[1]);
+  }
+  return null;
+}
+
 async function loadPack() {
-  if (packBytes) return true;
+  if (normalPacks) return normalPacks.length > 0;
   if (!packTask) {
     packTask = (async () => {
-      const indexResponse = await fetch("/audio/vocab-index.json");
-      if (!indexResponse.ok) return false;
-      packIndex = (await indexResponse.json()) as Record<string, [number, number]>;
-      const binResponse = await fetch("/audio/vocab.bin.gz");
-      if (!binResponse.ok || !binResponse.body || typeof DecompressionStream === "undefined") return false;
-      const stream = binResponse.body.pipeThrough(new DecompressionStream("gzip"));
-      packBytes = new Uint8Array(await new Response(stream).arrayBuffer());
-      return true;
+      const loaded = await Promise.all(normalOrigins.map((origin) => loadPacked(origin, "vocab-index.json", "vocab.bin.gz")));
+      normalPacks = loaded.filter((pack): pack is AudioPack => Boolean(pack));
+      return normalPacks.length > 0;
     })().catch(() => false);
   }
   return packTask;
@@ -104,9 +125,8 @@ async function loadClip(text: string) {
   if (cached) return cached;
   if (usePack) {
     const ready = await loadPack();
-    const span = packIndex?.[id];
-    if (!ready || !packBytes || !span) return null;
-    const slice = packBytes.slice(span[0], span[0] + span[1]);
+    const slice = sliceOf(normalPacks, id);
+    if (!ready || !slice) return null;
     const url = URL.createObjectURL(new Blob([slice], { type: "audio/mpeg" }));
     blobs.set(id, url);
     return url;
@@ -198,17 +218,12 @@ export function playVocabClip(
 const slowMissing = new Set<string>();
 
 async function loadSlowPack() {
-  if (slowBytes) return true;
+  if (slowPacksLoaded) return slowPacksLoaded.length > 0;
   if (!slowTask) {
     slowTask = (async () => {
-      const indexResponse = await fetch("/audio/slow/vocab-slow-index.json");
-      if (!indexResponse.ok) return false;
-      slowIndex = (await indexResponse.json()) as Record<string, [number, number]>;
-      const binResponse = await fetch("/audio/slow/vocab-slow.bin.gz");
-      if (!binResponse.ok || !binResponse.body || typeof DecompressionStream === "undefined") return false;
-      const stream = binResponse.body.pipeThrough(new DecompressionStream("gzip"));
-      slowBytes = new Uint8Array(await new Response(stream).arrayBuffer());
-      return true;
+      const loaded = await Promise.all(slowOrigins.map((origin) => loadPacked(origin, "slow/vocab-slow-index.json", "slow/vocab-slow.bin.gz")));
+      slowPacksLoaded = loaded.filter((pack): pack is AudioPack => Boolean(pack));
+      return slowPacksLoaded.length > 0;
     })().catch(() => false);
   }
   return slowTask;
@@ -221,9 +236,8 @@ async function loadSlowClip(text: string) {
   if (cached) return cached;
   if (usePack) {
     const ready = await loadSlowPack();
-    const span = slowIndex?.[id];
-    if (!ready || !slowBytes || !span) return null;
-    const slice = slowBytes.slice(span[0], span[0] + span[1]);
+    const slice = sliceOf(slowPacksLoaded, id);
+    if (!ready || !slice) return null;
     const url = URL.createObjectURL(new Blob([slice], { type: "audio/mpeg" }));
     blobs.set(key, url);
     return url;

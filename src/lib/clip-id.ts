@@ -22,11 +22,31 @@ export async function vocabClipId(text: string) {
   return vocabClipIdSync(text);
 }
 
+const audioOrigin = process.env.NEXT_PUBLIC_AUDIO_ORIGIN ?? "";
+const slowOrigin = process.env.NEXT_PUBLIC_SLOW_ORIGIN || audioOrigin;
+
 export function vocabClipUrl(id: string) {
-  return `/audio/${id}.mp3`;
+  return `${audioOrigin}/audio/${id}.mp3`;
 }
 
 /** Same id as the normal clip. A missing file falls back to slow speech. */
 export function vocabSlowUrl(id: string) {
-  return `/audio/slow/${id}.mp3`;
+  return `${slowOrigin}/audio/slow/${id}.mp3`;
+}
+
+export function vocabPackUrl(file: string) {
+  return `${audioOrigin}/audio/${file}`;
+}
+
+export function slowPackUrl(file: string) {
+  return `${slowOrigin}/audio/slow/${file}`;
+}
+
+/** Empty unless a preview hosts that level's clips on another origin. */
+export function clipOrigin(lessonId: string) {
+  if (lessonId.startsWith("l1")) return process.env.NEXT_PUBLIC_CLIP_L1 ?? "";
+  if (lessonId.startsWith("l2")) return process.env.NEXT_PUBLIC_CLIP_L2 ?? "";
+  if (lessonId.startsWith("l3")) return process.env.NEXT_PUBLIC_CLIP_L3 ?? "";
+  if (lessonId.startsWith("l4")) return process.env.NEXT_PUBLIC_CLIP_L4 ?? "";
+  return "";
 }

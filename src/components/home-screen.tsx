@@ -17,6 +17,8 @@ import { Mascot } from "./mascot";
 import { useLearning } from "./providers";
 
 const SALE_KEY = "tieulong.saleEnds";
+/** This release ships levels 1–4. Levels 5–7 stay in the course data. */
+const RELEASE_LEVELS = 4;
 
 export function HomeScreen() {
   const text = useText();
@@ -37,8 +39,8 @@ export function HomeScreen() {
     const onKey = (event: KeyboardEvent) => {
       const tag = (event.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-      if (event.key === "ArrowRight") setMapLevel((levelNo) => (levelNo % 7) + 1);
-      if (event.key === "ArrowLeft") setMapLevel((levelNo) => ((levelNo + 5) % 7) + 1);
+      if (event.key === "ArrowRight") setMapLevel((levelNo) => (levelNo % RELEASE_LEVELS) + 1);
+      if (event.key === "ArrowLeft") setMapLevel((levelNo) => ((levelNo + RELEASE_LEVELS - 2) % RELEASE_LEVELS) + 1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -49,7 +51,7 @@ export function HomeScreen() {
       <LanternGarden />
       <header className="pointer-events-none sticky top-0 z-20 flex items-start justify-between px-3 pt-[max(0.55rem,env(safe-area-inset-top))]">
         <div className="pointer-events-auto flex items-center gap-1.5">
-          <button type="button" className="grid h-12 w-12 place-items-center rounded-full bg-white text-sm font-extrabold text-cinnabar shadow-md ring-4 ring-white/70" onClick={() => setMapLevel((levelNo) => (levelNo % 7) + 1)} aria-label={text("Đổi cấp")}>
+          <button type="button" className="grid h-12 w-12 place-items-center rounded-full bg-white text-sm font-extrabold text-cinnabar shadow-md ring-4 ring-white/70" onClick={() => setMapLevel((levelNo) => (levelNo % RELEASE_LEVELS) + 1)} aria-label={text("Đổi cấp")}>
             L{mapLevel}
           </button>
           <span className="rounded-full bg-white px-2.5 py-1 text-xs font-extrabold text-ink shadow-md">
