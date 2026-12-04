@@ -536,6 +536,8 @@ const th: Record<string, string> = {
   "Chưa bật được mic. Bạn bật quyền micro rồi thử lại, hoặc bấm mũi tên để bỏ qua.": "ยังเปิดไมค์ไม่ได้ เปิดสิทธิ์ไมโครโฟนแล้วลองใหม่ หรือกดลูกศรเพื่อข้าม",
   "Cài đặt > Safari > Micro": "การตั้งค่า > Safari > ไมโครโฟน",
   "Điểm ước lượng: {score}": "คะแนนโดยประมาณ: {score}",
+  "Chưa nghe rõ. Bạn nói lại nhé.": "ยังได้ยินไม่ชัด พูดอีกครั้งนะ",
+  "Bật micro trong Cài đặt rồi thử lại.": "เปิดไมค์ในการตั้งค่าแล้วลองใหม่",
   "Chưa được dùng micro. Bạn có thể bỏ qua thẻ này.": "ยังใช้ไมโครโฟนไม่ได้ ข้ามใบนี้ได้",
   "Đọc lại": "อ่านอีกครั้ง",
   "Tuyệt quá!": "เยี่ยมมาก!",

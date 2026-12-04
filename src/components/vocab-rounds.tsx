@@ -6,15 +6,15 @@ import { ChevronLeft, ChevronRight, Mic, Pause, Play, Star, Turtle, Volume2 } fr
 import { useLesson, type CourseWord } from "@/lib/level-store";
 import { useQueryParam } from "@/lib/query";
 import { useText } from "@/i18n/locale";
-import { listenChinese, playCue, playModel, primeAudio, stopSpeaking, takeLessonAudio, unlockLessonAudio } from "@/lib/speech";
+import { playCue, playModel, primeAudio, stopSpeaking, takeLessonAudio, unlockLessonAudio } from "@/lib/speech";
 import { vocabClipIdSync, vocabClipUrl, vocabSlowUrl } from "@/lib/clip-id";
 import { SLOW_CLIP_IDS } from "@/lib/slow-clip-ids";
 import { VOCAB_CLIP_IDS } from "@/lib/vocab-clip-ids";
 import { playVocabModel, playVocabSlow, preloadVocabClips } from "@/lib/vocab-clip";
-import { createPronunciationScorer, mockAssessment, mockPercentile, resultFromAssessment, type CharMark } from "@/lib/pronunciation";
-import { scoreReading } from "@/lib/pinyin-score";
+import { mockPercentile, type CharMark } from "@/lib/pronunciation";
 import { lookupGloss } from "@/lib/intro-lexicon";
 import { scoreLevel1Reading } from "@/lib/l1-mic";
+import { HeardLine } from "./heard-line";
 import { L1_NOTES } from "@/lib/l1-notes";
 import { L2_NOTES } from "@/lib/l2-notes";
 import { placeLevel1Popover } from "@/lib/l1-popover";
@@ -28,6 +28,8 @@ import { ScoreHud, ScoreSummary, useLessonScore } from "./lesson-score";
 
 const COIN = 2;
 const MIC_HELP = "Chưa bật được mic. Bạn bật quyền micro rồi thử lại, hoặc bấm mũi tên để bỏ qua.";
+const MIC_DENIED = "Bật micro trong Cài đặt rồi thử lại.";
+const MIC_UNCLEAR = "Chưa nghe rõ. Bạn nói lại nhé.";
 const MIC_SETTINGS = "Cài đặt > Safari > Micro";
 
 export function VocabRounds() {
@@ -59,6 +61,7 @@ export function VocabRounds() {
   const [pop, setPop] = useState<{ hanzi: string; sentence: string; top: number; left: number; maxHeight?: number } | null>(null);
   const [explain, setExplain] = useState(false);
   const [micNote, setMicNote] = useState("");
+  const [cardHeard, setCardHeard] = useState<{ transcript: string; marks: Array<"good" | "bad"> } | null>(null);
   const [listening, setListening] = useState(false);
   const [reviewDone, setReviewDone] = useState(false);
   const [misses, setMisses] = useState<Record<string, number>>({});
@@ -265,6 +268,8 @@ export function VocabRounds() {
   }
 
   function advance() {
+    setCardHeard(null);
+    setMicNote("");
     if (shaped) unlockLessonAudio();
     if ((shaped || level4) && steps[cursor]?.kind === "learn") {
       if (stepLock.current === cursor) return;
@@ -291,10 +296,12 @@ export function VocabRounds() {
     try {
       const heard = await scoreLevel1Reading(word.hanzi);
       if (!heard.ok) {
-        setMicNote(text(MIC_HELP));
+        setMicNote(text(heard.reason === "denied" ? MIC_DENIED : MIC_UNCLEAR));
+        setCardHeard(null);
         return;
       }
       score.awardReading(heard.score);
+      setCardHeard(heard.transcript ? { transcript: heard.transcript, marks: heard.marks } : null);
       setMicNote(heard.approximate ? text("Điểm ước lượng: {score}", { score: heard.score }) : text("{score} điểm", { score: heard.score }));
       recordSpeak(word.id, heard.score);
       playCue(heard.score >= 90 ? "jingle" : heard.score >= 40 ? "ting" : "soft", progress.muted);
@@ -308,11 +315,16 @@ export function VocabRounds() {
     setListening(true);
     setMicNote("");
     try {
-      const scorer = createPronunciationScorer();
-      const result = scorer.available() ? await scorer.score(word.hanzi) : resultFromAssessment(mockAssessment(word.hanzi), "mock");
-      score.awardReading(result.score);
-      setMicNote(text("{score} điểm", { score: result.score }));
-      recordSpeak(word.id, result.score);
+      const heard = await scoreLevel1Reading(word.hanzi);
+      if (!heard.ok) {
+        setMicNote(text(heard.reason === "denied" ? MIC_DENIED : MIC_UNCLEAR));
+        setCardHeard(null);
+        return;
+      }
+      score.awardReading(heard.score);
+      setCardHeard(heard.transcript ? { transcript: heard.transcript, marks: heard.marks } : null);
+      setMicNote(heard.approximate ? text("Điểm ước lượng: {score}", { score: heard.score }) : text("{score} điểm", { score: heard.score }));
+      recordSpeak(word.id, heard.score);
     } catch {
       setMicNote(text("Máy này không nhận được giọng nói. Bạn có thể bỏ qua thẻ này."));
     } finally {
@@ -343,7 +355,7 @@ export function VocabRounds() {
         {burst > 0 ? <p key={burst} className="vocab-float pointer-events-none absolute top-6 right-8 z-20 text-2xl font-extrabold text-[#f08a24]">+{COIN}</p> : null}
         {showCombo >= 2 && sheet?.ok ? <p className="pointer-events-none absolute top-14 right-6 z-20 text-sm font-extrabold text-[#c98412]">{text("✨ Combo x{n} ✨", { n: showCombo })}</p> : null}
         {done ? <Done lessonId={lesson.id} /> : step?.kind === "learn" ? (
-          <LearnCard key={step.id} word={byId(step.wordId)} bare={bare} hideSentence={mini} showMic readingMic={level4} note={micNote} listening={listening} muted={progress.muted} atStart={cursor === 0} onPlay={() => play(byId(step.wordId).hanzi)} onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} onSlow={() => playSlow(byId(step.wordId).hanzi)} onSlowLine={(line) => playSlow(line)} onMic={() => { const word = byId(step.wordId); if (shaped) void practiceLevel1(word); else void practice(word); }} prominentNext={shaped} onSpeak={(wordId, score) => recordSpeak(wordId, score)} onStop={() => { audio.current?.(); stopSpeaking(); }} onBack={() => setCursor((value) => Math.max(0, value - 1))} onNext={advance} backHref={`/bai/hoc/?id=${lesson.id}`} />
+          <LearnCard key={step.id} word={byId(step.wordId)} bare={bare} hideSentence={mini} showMic readingMic={level4} note={micNote} heard={cardHeard} listening={listening} muted={progress.muted} atStart={cursor === 0} onPlay={() => play(byId(step.wordId).hanzi)} onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} onSlow={() => playSlow(byId(step.wordId).hanzi)} onSlowLine={(line) => playSlow(line)} onMic={() => { const word = byId(step.wordId); if (shaped) void practiceLevel1(word); else void practice(word); }} prominentNext={shaped} onSpeak={(wordId, score) => recordSpeak(wordId, score)} onStop={() => { audio.current?.(); stopSpeaking(); }} onBack={() => setCursor((value) => Math.max(0, value - 1))} onNext={advance} backHref={`/bai/hoc/?id=${lesson.id}`} />
         ) : step?.kind === "usage" ? (
           <UsageCard key={step.id} word={byId(step.wordId)} lines={step.lines} lexicon={words.map((item) => item.hanzi)} muted={progress.muted} levelMic={shaped} onPlay={play} onSlow={playSlow} onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} onStop={() => { audio.current?.(); stopSpeaking(); }} onSpeak={(wordId, score) => recordSpeak(wordId, score)} onNext={advance} />
         ) : null}
@@ -373,7 +385,7 @@ export function VocabRounds() {
   );
 }
 
-function LearnCard({ word, bare, hideSentence, showMic, readingMic = false, prominentNext = false, note, listening, muted = false, atStart, onPlay, onWord, onSlow, onSlowLine, onMic, onSpeak, onStop, onBack, onNext, backHref }: { word: CourseWord; bare: boolean; hideSentence: boolean; showMic: boolean; readingMic?: boolean; prominentNext?: boolean; note: string; listening: boolean; muted?: boolean; atStart: boolean; onPlay: () => void; onWord: (hanzi: string, sentence: string, el: HTMLElement) => void; onSlow: () => void; onSlowLine: (hanzi: string) => void; onMic: () => void; onSpeak?: (wordId: string, score: number) => void; onStop?: () => void; onBack: () => void; onNext: () => void; backHref: string }) {
+function LearnCard({ word, bare, hideSentence, showMic, readingMic = false, prominentNext = false, note, heard = null, listening, muted = false, atStart, onPlay, onWord, onSlow, onSlowLine, onMic, onSpeak, onStop, onBack, onNext, backHref }: { word: CourseWord; bare: boolean; hideSentence: boolean; showMic: boolean; readingMic?: boolean; prominentNext?: boolean; note: string; heard?: { transcript: string; marks: Array<"good" | "bad"> } | null; listening: boolean; muted?: boolean; atStart: boolean; onPlay: () => void; onWord: (hanzi: string, sentence: string, el: HTMLElement) => void; onSlow: () => void; onSlowLine: (hanzi: string) => void; onMic: () => void; onSpeak?: (wordId: string, score: number) => void; onStop?: () => void; onBack: () => void; onNext: () => void; backHref: string }) {
   const text = useText();
   const points = useLessonScore();
   const image = cardImage(word);
@@ -382,23 +394,25 @@ function LearnCard({ word, bare, hideSentence, showMic, readingMic = false, prom
   const [block, setBlock] = useState("");
   const [score, setScore] = useState<number | null>(null);
   const [praise, setPraise] = useState("");
+  const [localHeard, setLocalHeard] = useState<{ transcript: string; marks: Array<"good" | "bad"> } | null>(null);
   async function gradeWord() {
     if (hearing) return;
     setHearing(true);
     setBlock("");
     onStop?.();
     try {
-      const heard = await listenChinese();
+      const heard = await scoreLevel1Reading(word.hanzi);
       if (!heard.ok) {
-        setBlock(heard.reason === "denied" ? "Chưa được dùng micro. Bạn có thể bỏ qua thẻ này." : "Máy này không nhận được giọng nói. Bạn có thể bỏ qua thẻ này.");
+        setLocalHeard(null);
+        setBlock(text(heard.reason === "denied" ? MIC_DENIED : MIC_UNCLEAR));
         return;
       }
-      const result = scoreReading(word.hanzi, heard.alternatives);
-      setScore(result.score);
-      setPraise(praiseFor(result.score));
-      onSpeak?.(word.id, result.score);
-      points.awardReading(result.score);
-      playCue(result.score >= 90 ? "jingle" : result.score >= 40 ? "ting" : "soft", muted);
+      setScore(heard.score);
+      setPraise(heard.approximate ? text("Điểm ước lượng: {score}", { score: heard.score }) : praiseFor(heard.score));
+      setLocalHeard(heard.transcript ? { transcript: heard.transcript, marks: heard.marks } : null);
+      onSpeak?.(word.id, heard.score);
+      points.awardReading(heard.score);
+      playCue(heard.score >= 90 ? "jingle" : heard.score >= 40 ? "ting" : "soft", muted);
     } finally {
       setHearing(false);
     }
@@ -408,6 +422,7 @@ function LearnCard({ word, bare, hideSentence, showMic, readingMic = false, prom
       {image ? <Twemoji code={image} className="mx-auto h-28 w-28" /> : null}
       {bare ? <button type="button" data-word-hit={word.hanzi} className="hanzi text-7xl" onClick={(event) => { onPlay(); onWord(word.hanzi, word.hanzi, event.currentTarget); }}>{word.hanzi}</button> : hideSentence ? <button type="button" data-word-hit={word.hanzi} className={image ? "hanzi mt-3 text-4xl" : "hanzi text-7xl"} onClick={(event) => { onPlay(); onWord(word.hanzi, word.hanzi, event.currentTarget); }}>{word.hanzi}</button> : !image ? <p className="hanzi text-7xl">{word.hanzi}</p> : <p className="hanzi mt-3 text-4xl">{word.hanzi}</p>}
       <p className="mt-1 font-bold text-jade">{word.pinyin}</p>
+      {localHeard || heard ? <HeardLine transcript={(localHeard ?? heard)!.transcript} marks={(localHeard ?? heard)!.marks} /> : null}
       <p className="mt-1 text-sm font-extrabold text-[#f08a24]">{text(word.pos)}</p>
       <p className="mt-1 text-soft">{text(word.meaning)}</p>
       {line ? (
@@ -418,10 +433,10 @@ function LearnCard({ word, bare, hideSentence, showMic, readingMic = false, prom
         </div>
       ) : null}
       {listening || hearing ? <p className="mt-3 font-extrabold text-cinnabar">{text("Đang nghe...")}</p> : null}
-      {block ? <p className="mt-2 text-sm font-bold text-cinnabar">{text(block)}</p> : null}
+      {block ? <p data-mic-note className={`mt-2 text-sm leading-5 ${block === text(MIC_UNCLEAR) || block === text(MIC_DENIED) ? "font-medium text-soft" : "font-bold text-cinnabar"}`}>{block}{block === text(MIC_DENIED) ? <span className="mt-1 block text-xs">{text(MIC_SETTINGS)}</span> : null}</p> : null}
       {score != null ? <p className="mt-2 text-sm font-extrabold">{text("{score} điểm", { score })} {text(praise)}</p> : null}
-      {note ? <p data-mic-note className={`mt-2 text-sm ${prominentNext ? "font-medium leading-5 text-soft" : "font-bold"}`}>{note}</p> : null}
-      {prominentNext && note === text(MIC_HELP) ? <p className="mt-1 text-xs leading-4 text-soft">{text(MIC_SETTINGS)}</p> : null}
+      {note ? <p data-mic-note className={`mt-2 text-sm leading-5 ${prominentNext || note === text(MIC_UNCLEAR) || note === text(MIC_DENIED) ? "font-medium text-soft" : "font-bold"}`}>{note}</p> : null}
+      {prominentNext && (note === text(MIC_HELP) || note === text(MIC_DENIED)) ? <p className="mt-1 text-xs leading-4 text-soft">{text(MIC_SETTINGS)}</p> : null}
       <div className="mt-6 flex items-center justify-between">
         {atStart ? <Link href={backHref} className="grid h-12 w-12 place-items-center rounded-full bg-white shadow-sm" aria-label={text("Quay lại")}><ChevronLeft className="h-6 w-6" /></Link> : <button type="button" className="grid h-12 w-12 place-items-center rounded-full bg-white shadow-sm" aria-label={text("Quay lại")} onClick={onBack}><ChevronLeft className="h-6 w-6" /></button>}
         <button type="button" className="grid h-14 w-14 place-items-center rounded-full bg-white shadow-sm" data-sound-control aria-label={text("Nghe")} onClick={onPlay}><Volume2 className="h-7 w-7" /></button>
@@ -447,6 +462,7 @@ function UsageCard({ word, lines, lexicon, muted, levelMic = false, onPlay, onSl
   const [tries, setTries] = useState(0);
   const [score, setScore] = useState<number | null>(null);
   const [marks, setMarks] = useState<CharMark[]>([]);
+  const [heardLine, setHeardLine] = useState<{ transcript: string; marks: Array<"good" | "bad"> } | null>(null);
   const [praise, setPraise] = useState("");
   const [block, setBlock] = useState("");
   const [listening, setListening] = useState(false);
@@ -465,6 +481,7 @@ function UsageCard({ word, lines, lexicon, muted, levelMic = false, onPlay, onSl
       setTries(0);
       setScore(null);
       setMarks([]);
+      setHeardLine(null);
       setPraise("");
       setBlock("");
       setPercentile(null);
@@ -480,38 +497,23 @@ function UsageCard({ word, lines, lexicon, muted, levelMic = false, onPlay, onSl
     setListening(true);
     setBlock("");
     try {
-      if (levelMic) {
-        const heard = await scoreLevel1Reading(line.hanzi);
-        if (!heard.ok) {
-          setBlock(MIC_HELP);
-          return;
-        }
-        const nextTries = tries + 1;
-        setTries(nextTries);
-        setScore(heard.score);
-        setPraise(heard.approximate ? text("Điểm ước lượng: {score}", { score: heard.score }) : praiseFor(heard.score));
-        onSpeak(word.id, heard.score);
-        points.awardReading(heard.score);
-        playCue(heard.score >= 90 ? "jingle" : heard.score >= 40 ? "ting" : "soft", muted);
-        if (heard.score >= 40 || nextTries >= 3) wait.current = window.setTimeout(goOn, 700);
-        return;
-      }
-      const heard = await listenChinese();
+      const heard = await scoreLevel1Reading(line.hanzi);
       if (!heard.ok) {
-        setBlock(heard.reason === "denied" ? "Chưa được dùng micro. Bạn có thể bỏ qua thẻ này." : "Máy này không nhận được giọng nói. Bạn có thể bỏ qua thẻ này.");
+        setHeardLine(null);
+        setBlock(text(heard.reason === "denied" ? MIC_DENIED : MIC_UNCLEAR));
         return;
       }
-      const result = scoreReading(line.hanzi, heard.alternatives);
       const nextTries = tries + 1;
       setTries(nextTries);
-      setScore(result.score);
-      setMarks(result.marks);
-      setPraise(praiseFor(result.score));
-      setPercentile(result.score >= 90 ? mockPercentile(result.score) : null);
-      onSpeak(word.id, result.score);
-      points.awardReading(result.score);
-      playCue(result.score >= 90 ? "jingle" : result.score >= 40 ? "ting" : "soft", muted);
-      if (result.score >= 40 || nextTries >= 3) wait.current = window.setTimeout(goOn, 700);
+      setScore(heard.score);
+      setMarks([]);
+      setHeardLine(heard.transcript ? { transcript: heard.transcript, marks: heard.marks } : null);
+      setPraise(heard.approximate ? text("Điểm ước lượng: {score}", { score: heard.score }) : praiseFor(heard.score));
+      setPercentile(!heard.approximate && heard.score >= 90 ? mockPercentile(heard.score) : null);
+      onSpeak(word.id, heard.score);
+      points.awardReading(heard.score);
+      playCue(heard.score >= 90 ? "jingle" : heard.score >= 40 ? "ting" : "soft", muted);
+      if (heard.score >= 40 || nextTries >= 3) wait.current = window.setTimeout(goOn, 700);
     } finally {
       setListening(false);
     }
@@ -526,6 +528,7 @@ function UsageCard({ word, lines, lexicon, muted, levelMic = false, onPlay, onSl
         return (
           <div key={item.hanzi} className={`mt-5 ${current ? "" : "opacity-45"}`}>
             <HanziSentence sentence={item.hanzi} lexicon={lexicon} focus={word.hanzi} marks={current ? marks : []} onWord={onWord} className="text-lg leading-8" />
+            {current && heardLine ? <HeardLine transcript={heardLine.transcript} marks={heardLine.marks} /> : null}
             <p className="mt-1 text-sm text-soft">{text(item.meaning)}</p>
             <div className="mt-2 flex justify-center gap-3">
               <button type="button" className="grid h-12 w-12 place-items-center rounded-full bg-white shadow-sm" data-sound-control aria-label={text("Nghe")} onClick={() => onPlay(item.hanzi)}><Volume2 className="h-6 w-6" /></button>
@@ -537,7 +540,7 @@ function UsageCard({ word, lines, lexicon, muted, levelMic = false, onPlay, onSl
       <p className="mt-4 text-sm font-extrabold text-cinnabar">{text("Đến lượt bạn")}</p>
       <button type="button" className={`mx-auto mt-2 grid h-14 w-14 place-items-center rounded-full text-white ${listening ? "animate-pulse bg-cinnabar" : "bg-jade"}`} data-sound-control aria-label={text("Mic")} disabled={listening} onClick={() => void grade()}><Mic className="h-7 w-7" /></button>
       {listening ? <p className="mt-3 font-extrabold text-cinnabar">{text("Đang nghe...")}</p> : null}
-      {block ? <p data-mic-note className={`mt-3 text-sm leading-5 ${block === MIC_HELP ? "font-medium text-soft" : "font-bold text-cinnabar"}`}>{text(block)}{block === MIC_HELP ? <span className="mt-1 block text-xs">{text(MIC_SETTINGS)}</span> : null}</p> : null}
+      {block ? <p data-mic-note className="mt-3 text-sm font-medium leading-5 text-soft">{block}{block === text(MIC_DENIED) ? <span className="mt-1 block text-xs">{text(MIC_SETTINGS)}</span> : null}</p> : null}
       {score != null ? (
         <div className="mt-3">
           <p className="text-lg font-extrabold">{text("{score} điểm", { score })}</p>

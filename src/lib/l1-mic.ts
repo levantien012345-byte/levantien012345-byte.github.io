@@ -1,12 +1,32 @@
 /** Level 1 mic. Speech recognition when the phone has it, otherwise an in-browser estimate. */
 
 import { vocabClipIdSync, vocabClipUrl } from "./clip-id";
-import { scoreReading } from "./pinyin-score";
-import { listenChinese, recognitionSupported } from "./speech";
+import { scoreSpoken, type HeardMark } from "./spoken-score";
+import { listenChinese, recognitionSupported, type ListenOutcome } from "./speech";
 
 export type Level1MicResult =
-  | { ok: true; score: number; approximate: boolean }
-  | { ok: false; reason: "denied" | "failed" };
+  | { ok: true; score: number; approximate: boolean; transcript: string; marks: HeardMark[] }
+  | { ok: false; reason: "denied" | "no-speech" | "failed" };
+
+function forcedListen(): ListenOutcome | null {
+  if (typeof window === "undefined") return null;
+  const hook = (window as Window & { __introHeard?: string | string[] | "silence" | "denied" | "unsupported" }).__introHeard;
+  if (hook == null) return null;
+  if (hook === "denied") return { ok: false, reason: "denied" };
+  if (hook === "unsupported") return { ok: false, reason: "unsupported" };
+  if (hook === "silence") return { ok: true, alternatives: [] };
+  const alternatives = (Array.isArray(hook) ? hook : [hook]).map((item) => item.trim()).filter(Boolean);
+  return { ok: true, alternatives };
+}
+
+function scored(target: string, alternatives: string[]): Level1MicResult {
+  let best = scoreSpoken(target, alternatives[0] ?? "");
+  for (const alternative of alternatives.slice(1)) {
+    const next = scoreSpoken(target, alternative);
+    if (next.score > best.score) best = next;
+  }
+  return { ok: true, score: best.score, approximate: false, transcript: best.transcript, marks: best.marks };
+}
 
 export function contourScore(spoken: number[], reference: number[]) {
   if (spoken.length < 2 || reference.length < 2) return 8;
@@ -104,40 +124,57 @@ async function referenceEnvelope(target: string) {
   }
 }
 
-/** Ask for the mic inside the tap. Recognition when it exists, otherwise compare the recording with the model clip. */
-export async function scoreLevel1Reading(target: string): Promise<Level1MicResult> {
-  let stream: MediaStream;
+async function estimate(stream: MediaStream, target: string): Promise<Level1MicResult> {
   try {
-    stream = await openMic();
-  } catch (error) {
-    return { ok: false, reason: denied(error) ? "denied" : "failed" };
-  }
-  try {
-    const skipRecognition = (window as Window & { __l1SkipRecognition?: boolean }).__l1SkipRecognition;
-    if (recognitionSupported() && !skipRecognition) {
-      stream.getTracks().forEach((track) => track.stop());
-      const heard = await Promise.race([
-        listenChinese(1200),
-        new Promise<{ ok: true; alternatives: string[] }>((resolve) => {
-          window.setTimeout(() => resolve({ ok: true, alternatives: [] }), 1500);
-        }),
-      ]);
-      if (heard.ok && heard.alternatives.length) {
-        return { ok: true, score: scoreReading(target, heard.alternatives).score, approximate: false };
-      }
-      try {
-        stream = await openMic();
-      } catch (error) {
-        return { ok: false, reason: denied(error) ? "denied" : "failed" };
-      }
-    }
     const spoken = await sampleEnvelope(stream, 1600);
     const reference = await referenceEnvelope(target);
     const score = reference ? contourScore(spoken, reference) : contourScore(spoken, spoken.map((value) => value * 0.8 + 0.02));
-    return { ok: true, score, approximate: true };
+    return { ok: true, score, approximate: true, transcript: "", marks: [] };
   } catch {
     return { ok: false, reason: "failed" };
   } finally {
     stream.getTracks().forEach((track) => track.stop());
   }
+}
+
+/**
+ * Mic plus Mandarin recognition, both started before the first await so iOS
+ * keeps the tap. No recognizer falls back to the on-device loudness estimate.
+ */
+export function scoreLevel1Reading(target: string): Promise<Level1MicResult> {
+  const forced = forcedListen();
+  if (forced) {
+    if (!forced.ok) return Promise.resolve({ ok: false, reason: forced.reason === "denied" ? "denied" : "failed" });
+    if (!forced.alternatives.length) return Promise.resolve({ ok: false, reason: "no-speech" });
+    return Promise.resolve(scored(target, forced.alternatives));
+  }
+  const skipRecognition = typeof window !== "undefined" && (window as Window & { __l1SkipRecognition?: boolean }).__l1SkipRecognition;
+  let micPromise: Promise<MediaStream>;
+  try {
+    micPromise = openMic();
+  } catch {
+    return Promise.resolve({ ok: false, reason: "failed" });
+  }
+  if (!recognitionSupported() || skipRecognition) {
+    return micPromise.then((stream) => estimate(stream, target)).catch((error: unknown) => ({ ok: false as const, reason: denied(error) ? "denied" as const : "failed" as const }));
+  }
+  const heardPromise = listenChinese(4500);
+  return (async () => {
+    let stream: MediaStream | null = null;
+    try {
+      stream = await micPromise;
+    } catch (error) {
+      return { ok: false as const, reason: denied(error) ? "denied" as const : "failed" as const };
+    }
+    try {
+      const heard = await heardPromise;
+      if (!heard.ok) return { ok: false as const, reason: heard.reason === "denied" ? "denied" as const : "no-speech" as const };
+      if (!heard.alternatives.length) return { ok: false as const, reason: "no-speech" as const };
+      return scored(target, heard.alternatives);
+    } catch {
+      return { ok: false as const, reason: "failed" as const };
+    } finally {
+      stream.getTracks().forEach((track) => track.stop());
+    }
+  })();
 }

@@ -5,14 +5,15 @@ import { useEffect, useRef, useState } from "react";
 import { Mic, Pause, Play, Volume2 } from "lucide-react";
 import { useText } from "@/i18n/locale";
 import { lookupGloss, lookupIntro, segmentIntro } from "@/lib/intro-lexicon";
-import { scoreReading, splitPinyin } from "@/lib/pinyin-score";
+import { splitPinyin } from "@/lib/pinyin-score";
 import type { CourseWord } from "@/lib/level-store";
 import { addPractice, removePractice } from "@/lib/intro-practice";
 import { CLIP_READY } from "@/lib/clip-ready";
 import { clipOrigin } from "@/lib/clip-id";
 import { studioPack } from "@/lib/studio-pack";
-import { listenChinese, playCue, primeAudio, speakChinese, speakLine, stopSpeaking, unlockLessonAudio } from "@/lib/speech";
+import { playCue, primeAudio, speakChinese, speakLine, stopSpeaking, unlockLessonAudio } from "@/lib/speech";
 import { scoreLevel1Reading } from "@/lib/l1-mic";
+import { HeardLine } from "./heard-line";
 import { initialClip, playVocabModel, preloadVocabClips, resolveClip, waitForPictures } from "@/lib/vocab-clip";
 import { dictPress, dictTone, DictInline, PointHint, SoundToggle, Twemoji, usePointHint } from "./lesson-flow";
 import { fillLines } from "@/lib/fill-line";
@@ -144,6 +145,8 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
   const [tries, setTries] = useState(0);
   const [score, setScore] = useState<number | null>(null);
   const [praise, setPraise] = useState("");
+  const [heardLine, setHeardLine] = useState<{ transcript: string; marks: Array<"good" | "bad"> } | null>(null);
+  const points = useLessonScore();
   const pointHint = usePointHint();
   const [highlight, setHighlight] = useState(0);
   const [talking, setTalking] = useState<Speaker | null>(null);
@@ -327,36 +330,23 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
     stopAudio();
     setListening(true);
     try {
-      if (lessonId.startsWith("l1-") || lessonId.startsWith("l2-")) {
-        const heard = await scoreLevel1Reading(line.hanzi);
-        if (!heard.ok) {
-          setPraise("Chưa bật được mic. Bạn bật quyền micro rồi thử lại, hoặc bấm mũi tên để bỏ qua.");
-          return;
-        }
-        const nextTries = tries + 1;
-        setTries(nextTries);
-        setScore(heard.score);
-        setPraise(heard.approximate ? `Điểm ước lượng: ${heard.score}` : heard.score >= 90 ? "Tuyệt quá!" : heard.score >= 70 ? "Tốt lắm!" : heard.score >= 40 ? "Đạt rồi, cố thêm chút nhé" : "Gần được rồi");
-        playCue(heard.score >= 90 ? "jingle" : heard.score >= 40 ? "ting" : "soft", progress.muted);
-        if ((heard.score >= 40 || nextTries >= 3) && index + 1 < script.length) playAt(index + 1);
-        return;
-      }
-      const heard = await listenChinese();
+      const heard = await scoreLevel1Reading(line.hanzi);
       if (!heard.ok) {
-        setPraise(heard.reason === "denied" ? "Chưa được dùng micro. Bạn có thể bỏ qua thẻ này." : "Máy này không nhận được giọng nói. Bạn có thể bỏ qua thẻ này.");
-        if (index + 1 < script.length) playAt(index + 1);
+        setHeardLine(null);
+        setPraise(heard.reason === "denied" ? "Bật micro trong Cài đặt rồi thử lại." : "Chưa nghe rõ. Bạn nói lại nhé.");
         return;
       }
-      const result = scoreReading(line.hanzi, heard.alternatives);
       const nextTries = tries + 1;
       const roleItem = { id: `role:${lessonId}:${index}`, hanzi: line.hanzi, pinyin: line.pinyin, vi: line.vi };
-      if (result.score >= 40) removePractice(roleItem.id);
+      if (heard.score >= 40) removePractice(roleItem.id);
       else if (nextTries >= 3 && addPractice(roleItem)) pointHint.flash();
       setTries(nextTries);
-      setScore(result.score);
-      setPraise(result.score >= 90 ? "Tuyệt quá!" : result.score >= 70 ? "Tốt lắm!" : result.score >= 40 ? "Đạt rồi, cố thêm chút nhé" : "Gần được rồi");
-      playCue(result.score >= 90 ? "jingle" : result.score >= 40 ? "ting" : "soft", progress.muted);
-      if ((result.score >= 40 || nextTries >= 3) && index + 1 < script.length) {
+      setScore(heard.score);
+      setHeardLine(heard.transcript ? { transcript: heard.transcript, marks: heard.marks } : null);
+      setPraise(heard.approximate ? "Điểm ước lượng: {score}" : heard.score >= 90 ? "Tuyệt quá!" : heard.score >= 70 ? "Tốt lắm!" : heard.score >= 40 ? "Đạt rồi, cố thêm chút nhé" : "Gần được rồi");
+      points.awardReading(heard.score);
+      playCue(heard.score >= 90 ? "jingle" : heard.score >= 40 ? "ting" : "soft", progress.muted);
+      if ((heard.score >= 40 || nextTries >= 3) && index + 1 < script.length) {
         const run = token.current;
         window.setTimeout(() => {
           if (token.current === run) playAt(index + 1);
@@ -403,6 +393,7 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
                 </button>
               </div>
               <LineHanzi text={item.hanzi} active={itemIndex === index ? highlight : 0} onWord={recordedReading(lessonId) ? playTappedWord : undefined} />
+              {current && heardLine ? <HeardLine transcript={heardLine.transcript} marks={heardLine.marks} /> : null}
               {showPinyin ? <p className="text-sm font-bold text-jade">{item.pinyin}</p> : null}
               {showVi ? <p className="text-sm text-soft">{text({ vi: item.vi, th: item.th })}</p> : null}
               {current && mine ? (
@@ -416,7 +407,7 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
                     if (addPractice(roleItem)) pointHint.flash();
                     if (index + 1 < script.length) playAt(index + 1);
                   }}>{text("Bỏ qua")}</button>
-                  {praise ? <p className="mt-2 text-sm font-extrabold">{score != null ? `${text("{score} điểm", { score })} · ` : ""}{text(praise)}</p> : null}
+                  {praise ? <p data-mic-note className={`mt-2 text-sm leading-5 ${praise === "Chưa nghe rõ. Bạn nói lại nhé." || praise === "Bật micro trong Cài đặt rồi thử lại." ? "font-medium text-soft" : "font-extrabold"}`}>{score != null ? `${text("{score} điểm", { score })} · ` : ""}{text(praise, praise === "Điểm ước lượng: {score}" && score != null ? { score } : undefined)}</p> : null}
                 </div>
               ) : null}
             </article>

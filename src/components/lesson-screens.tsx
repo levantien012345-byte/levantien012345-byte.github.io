@@ -17,6 +17,7 @@ import { speakChinese, unlockLessonAudio } from "@/lib/speech";
 import { VOCAB_CLIP_LESSONS } from "@/lib/clip-id";
 import { isStudioLesson } from "@/lib/studio-pack";
 import { IntroDialogue, IntroGrammar } from "./intro-stage";
+import { LessonScoreProvider } from "./lesson-score";
 
 function useGate(id: string | null) {
   const view = useLesson(id);
@@ -259,7 +260,7 @@ export function ReadingScreen() {
     );
   }
   if (isStudioLesson(slug)) {
-    return <IntroDialogue lessonId={slug} onDone={() => { finishQuiz(`reading:${slug}`, 100); window.location.assign(`/bai/hoc/?id=${slug}`); }} />;
+    return <LessonScoreProvider lessonId={slug}><IntroDialogue lessonId={slug} onDone={() => { finishQuiz(`reading:${slug}`, 100); window.location.assign(`/bai/hoc/?id=${slug}`); }} /></LessonScoreProvider>;
   }
   const done = Boolean(progress.lessons[`reading:${slug}`]);
   return (

@@ -4,14 +4,15 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useLesson, type CourseWord, type CourseLine } from "@/lib/level-store";
 import { PASS_SCORE } from "@/lib/economy";
-import { createPronunciationScorer, mockAssessment, mockPercentile, mockWrongIndexes, resultFromAssessment, type CharMark } from "@/lib/pronunciation";
-import { scoreReading } from "@/lib/pinyin-score";
+import { mockAssessment, mockPercentile, mockWrongIndexes, resultFromAssessment, type CharMark } from "@/lib/pronunciation";
 import { segmentIntro } from "@/lib/intro-lexicon";
 import { setIntroReturn } from "@/lib/intro-session";
 import { addPractice, removePractice } from "@/lib/intro-practice";
 import { isStudioLesson } from "@/lib/studio-pack";
 import { useQueryParam } from "@/lib/query";
-import { listenChinese, playCue, primeAudio, speakChinese, startRecording, stopSpeaking, unlockLessonAudio } from "@/lib/speech";
+import { playCue, primeAudio, speakChinese, stopSpeaking, unlockLessonAudio } from "@/lib/speech";
+import { scoreLevel1Reading } from "@/lib/l1-mic";
+import { HeardLine } from "./heard-line";
 import type { Gloss } from "@/i18n";
 import { useText } from "@/i18n/locale";
 import { dictPress, dictTone, ModelButtons, PointHint, SoundToggle, Twemoji, usePointHint } from "./lesson-flow";
@@ -41,6 +42,7 @@ export function ReadAlong() {
   const [order, setOrder] = useState<number[]>([]);
   const [cursor, setCursor] = useState(0);
   const [marks, setMarks] = useState<CharMark[] | null>(null);
+  const [heardLine, setHeardLine] = useState<{ transcript: string; marks: Array<"good" | "bad"> } | null>(null);
   const [score, setScore] = useState<number | null>(null);
   const [note, setNote] = useState("");
   const [coin, setCoin] = useState<number | null>(null);
@@ -61,21 +63,16 @@ export function ReadAlong() {
   async function grade() {
     setBusy(true);
     setNote("");
-    const scorer = createPronunciationScorer();
     try {
-      if (scorer.available()) {
-        const result = await scorer.score(item.hanzi);
-        show(result.score, result.marks, result.engine === "webkit" ? text("Máy nghe được: {text}", { text: result.transcript }) : "");
-      } else {
-        const recording = await startRecording();
-        await new Promise((resolve) => setTimeout(resolve, 2500));
-        await recording.stop();
-        const mode = missMode === "none" ? "alternate" : missMode;
-        const result = resultFromAssessment(mockAssessment(item.hanzi, mockWrongIndexes(item.hanzi, mode)), "mock");
-        show(result.score, result.marks, text("Bản giả lập, chưa nối Azure. Chữ đỏ là sai. Bấm chữ đỏ để nghe đúng."));
+      const heard = await scoreLevel1Reading(item.hanzi);
+      if (!heard.ok) {
+        setNote(text(heard.reason === "denied" ? "Bật micro trong Cài đặt rồi thử lại." : "Chưa nghe rõ. Bạn nói lại nhé."));
+        return;
       }
+      setHeardLine(heard.transcript ? { transcript: heard.transcript, marks: heard.marks } : null);
+      show(heard.score, [], heard.approximate ? text("Điểm ước lượng: {score}", { score: heard.score }) : text("Máy nghe được: {text}", { text: heard.transcript }));
     } catch {
-      setNote(text("Chưa nghe rõ. Bấm mic để nói lại, hoặc tự xác nhận bên dưới."));
+      setNote(text("Chưa nghe rõ. Bạn nói lại nhé."));
     } finally {
       setBusy(false);
     }
@@ -148,6 +145,7 @@ export function ReadAlong() {
           {item.pos ? <p className="mt-3 text-xs font-extrabold text-[#c98412]">{text(item.pos)}</p> : null}
           <p className="hanzi mt-2 text-4xl leading-snug">
             {colorText(item.hanzi, marks, (char) => speakChinese(char, progress.muted), (char) => text("Nghe chữ {char}", { char }))}
+            {heardLine ? <HeardLine transcript={heardLine.transcript} marks={heardLine.marks} /> : null}
           </p>
           <p className="mt-2 font-bold text-jade">{item.pinyin}</p>
           <p className="mt-1 text-soft">{text(item.meaning)}</p>
@@ -235,6 +233,8 @@ function IntroSentenceDeck({ sentences, lessonId }: { sentences: CourseLine[]; l
   const [reads, setReads] = useState<Record<string, DeckRead>>({});
   const [listening, setListening] = useState(false);
   const [burst, setBurst] = useState(0);
+  const [deckHeard, setDeckHeard] = useState<{ transcript: string; marks: Array<"good" | "bad"> } | null>(null);
+  const [deckHint, setDeckHint] = useState("");
   const pointHint = usePointHint();
   const deckKey = lessonId === "l1-00" ? DECK_KEY : `${DECK_KEY}:${lessonId}`;
   const line = sentences[cursor];
@@ -265,15 +265,15 @@ function IntroSentenceDeck({ sentences, lessonId }: { sentences: CourseLine[]; l
     stopSpeaking();
     setListening(true);
     try {
-      const heard = await listenChinese();
+      const heard = await scoreLevel1Reading(line.hanzi);
       if (!heard.ok) {
-        setReads((current) => ({
-          ...current,
-          [line.id]: { tries: 3, score: null, passed: false, flagged: true, percentile: null, block: heard.reason, marks: null },
-        }));
+        setDeckHeard(null);
+        setDeckHint(text(heard.reason === "denied" ? "Bật micro trong Cài đặt rồi thử lại." : "Chưa nghe rõ. Bạn nói lại nhé."));
         return;
       }
-      const result = scoreReading(line.hanzi, heard.alternatives);
+      setDeckHint("");
+      const result = { score: heard.score, marks: null as CharMark[] | null };
+      setDeckHeard(heard.transcript ? { transcript: heard.transcript, marks: heard.marks } : null);
       const percentile = result.score >= 90 ? mockPercentile(result.score) : null;
       const prev = reads[line.id];
       const tries = (prev?.tries ?? 0) + 1;
@@ -344,10 +344,12 @@ function IntroSentenceDeck({ sentences, lessonId }: { sentences: CourseLine[]; l
         <div className="card relative mt-3 px-4 py-6 text-center">
           {read && read.score != null && read.score >= 90 ? <DeckConfetti burst={burst} /> : null}
           <GlossLine hanzi={line.hanzi} marks={read?.marks ?? null} />
+          {deckHeard ? <HeardLine transcript={deckHeard.transcript} marks={deckHeard.marks} /> : null}
           <p className="mt-2 text-sm font-bold text-jade">{line.pinyin}</p>
           <p className="mt-1 text-soft">{text(line.meaning)}</p>
           {listening ? <p className="mt-3 text-base font-extrabold text-cinnabar">{text("Đang nghe...")}</p> : null}
           {blocked ? <p className="mt-3 text-sm font-bold text-cinnabar">{text(blocked)}</p> : null}
+          {deckHint ? <p data-mic-note className="mt-3 text-sm font-medium leading-5 text-soft">{deckHint}{deckHint === text("Bật micro trong Cài đặt rồi thử lại.") ? <span className="mt-1 block text-xs">{text("Cài đặt > Safari > Micro")}</span> : null}</p> : null}
           {read && read.score != null ? (
             <div className="mt-3">
               <p className="text-lg font-extrabold">{text("{score} điểm", { score: read.score })}</p>
