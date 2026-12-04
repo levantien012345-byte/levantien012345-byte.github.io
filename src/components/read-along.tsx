@@ -12,7 +12,7 @@ import { isStudioLesson } from "@/lib/studio-pack";
 import { useQueryParam } from "@/lib/query";
 import { playCue, primeAudio, speakChinese, stopSpeaking, unlockLessonAudio } from "@/lib/speech";
 import { scoreLevel1Reading } from "@/lib/l1-mic";
-import { bindMicWarmup } from "@/lib/mic-v2";
+import { bindMicWarmup, scoreV2Enabled } from "@/lib/mic-v2";
 import { HeardLine } from "./heard-line";
 import type { Gloss } from "@/i18n";
 import { useText } from "@/i18n/locale";
@@ -275,6 +275,7 @@ function IntroSentenceDeck({ sentences, lessonId }: { sentences: CourseLine[]; l
         return;
       }
       setDeckHint("");
+      points.markSpoken(line.id);
       const result = { score: heard.score, marks: null as CharMark[] | null };
       setDeckHeard(heard.transcript ? { transcript: heard.transcript, marks: heard.marks } : null);
       const percentile = result.score >= 90 ? mockPercentile(result.score) : null;
@@ -321,7 +322,10 @@ function IntroSentenceDeck({ sentences, lessonId }: { sentences: CourseLine[]; l
   }
 
   function skipCard() {
-    if (read?.score == null) points.skipMic();
+    if (read?.score == null) {
+      if (scoreV2Enabled(lessonId)) points.leaveUnscored(line.id);
+      else points.skipMic();
+    }
     unlockLessonAudio();
     const deckItem = { id: `deck:${line.id}`, hanzi: line.hanzi, pinyin: line.pinyin, vi: line.meaning.vi };
     if (addPractice(deckItem)) pointHint.flash();

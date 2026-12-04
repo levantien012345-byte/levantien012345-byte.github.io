@@ -13,7 +13,7 @@ import { clipOrigin } from "@/lib/clip-id";
 import { studioPack } from "@/lib/studio-pack";
 import { playCue, primeAudio, speakChinese, speakLine, stopSpeaking, unlockLessonAudio } from "@/lib/speech";
 import { scoreLevel1Reading } from "@/lib/l1-mic";
-import { bindMicWarmup } from "@/lib/mic-v2";
+import { bindMicWarmup, scoreV2Enabled } from "@/lib/mic-v2";
 import { HeardLine } from "./heard-line";
 import { initialClip, playVocabModel, preloadVocabClips, resolveClip, waitForPictures } from "@/lib/vocab-clip";
 import { dictPress, dictTone, DictInline, PointHint, SoundToggle, Twemoji, usePointHint } from "./lesson-flow";
@@ -178,6 +178,10 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
   }
 
   function playLine(next: number, advance: boolean, fromTap = false) {
+    if (next !== index && scoreV2Enabled(lessonId)) {
+      const current = script[index];
+      if (current && roleRef.current && current.speaker === roleRef.current) points.leaveUnscored(`role:${lessonId}:${index}`);
+    }
     const run = ++token.current;
     const spoken = script[next];
     if (!spoken) {
@@ -345,6 +349,7 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
       setTries(nextTries);
       setScore(heard.score);
       setHeardLine(heard.transcript ? { transcript: heard.transcript, marks: heard.marks } : null);
+      points.markSpoken(`role:${lessonId}:${index}`);
       setPraise(heard.approximate ? "Điểm ước lượng: {score}" : heard.score >= 90 ? "Tuyệt quá!" : heard.score >= 70 ? "Tốt lắm!" : heard.score >= 40 ? "Đạt rồi, cố thêm chút nhé" : "Gần được rồi");
       points.awardReading(heard.score);
       playCue(heard.score >= 90 ? "jingle" : heard.score >= 40 ? "ting" : "soft", progress.muted);

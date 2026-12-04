@@ -40,3 +40,30 @@ export function applyAnswer(state: StreakState, correct: boolean) {
 export function applySequence(flags: boolean[]) {
   return flags.reduce((state, correct) => applyAnswer(state, correct).state, emptyStreak());
 }
+
+/** A choice scores only on the first pick. A later correct pick does not move the streak. */
+export function scoreFirstTry(state: StreakState, correct: boolean, firstTry: boolean) {
+  if (!firstTry) return { state, gained: 0 };
+  return applyAnswer(state, correct);
+}
+
+/** Leaving a speaking item with no scored attempt. The total never drops below 0. */
+export function applySkipPenalty(state: StreakState) {
+  const lost = state.points > 0 ? 1 : 0;
+  return {
+    lost,
+    state: {
+      points: state.points - lost,
+      run: 0,
+      bestRun: state.bestRun,
+    },
+  };
+}
+
+/** An item is penalized once. A scored attempt, or an earlier penalty, blocks another. */
+export function claimSkip(spoken: ReadonlySet<string>, penalized: ReadonlySet<string>, itemId: string): { penalize: boolean; penalized: Set<string> } {
+  if (!itemId || spoken.has(itemId) || penalized.has(itemId)) return { penalize: false, penalized: new Set(penalized) };
+  const next = new Set(penalized);
+  next.add(itemId);
+  return { penalize: true, penalized: next };
+}

@@ -3,7 +3,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useText } from "@/i18n/locale";
 import { recordLessonPoints } from "@/lib/lesson-points";
-import { applyAnswer, emptyStreak, readingCounts, streakBadge, type StreakState } from "@/lib/score-streak";
+import { scoreV2Enabled } from "@/lib/mic-v2";
+import { applyAnswer, applySkipPenalty, claimSkip, emptyStreak, readingCounts, streakBadge, type StreakState } from "@/lib/score-streak";
 
 type Pop = { id: number; gained: number };
 
@@ -14,6 +15,8 @@ type ScoreApi = {
   pop: Pop | null;
   award: (correct: boolean) => void;
   awardReading: (score: number) => void;
+  markSpoken: (itemId: string) => void;
+  leaveUnscored: (itemId: string) => void;
   skipMic: () => void;
   finish: () => void;
 };
@@ -25,6 +28,8 @@ const fallback: ScoreApi = {
   pop: null,
   award: () => undefined,
   awardReading: () => undefined,
+  markSpoken: () => undefined,
+  leaveUnscored: () => undefined,
   skipMic: () => undefined,
   finish: () => undefined,
 };
@@ -40,8 +45,11 @@ export function LessonScoreProvider({ lessonId, children }: { lessonId: string; 
   const [pop, setPop] = useState<Pop | null>(null);
   const serial = useRef(0);
   const saved = useRef(false);
+  const spoken = useRef(new Set<string>());
+  const penalized = useRef(new Set<string>());
   const latest = useRef(state);
   latest.current = state;
+  const v2 = scoreV2Enabled(lessonId);
   const award = useCallback((correct: boolean) => {
     const next = applyAnswer(latest.current, correct);
     latest.current = next.state;
@@ -52,6 +60,20 @@ export function LessonScoreProvider({ lessonId, children }: { lessonId: string; 
     }
   }, []);
   const awardReading = useCallback((score: number) => award(readingCounts(score)), [award]);
+  const markSpoken = useCallback((itemId: string) => {
+    if (itemId) spoken.current.add(itemId);
+  }, []);
+  const leaveUnscored = useCallback((itemId: string) => {
+    if (!v2) return;
+    const claim = claimSkip(spoken.current, penalized.current, itemId);
+    penalized.current = claim.penalized;
+    if (!claim.penalize) return;
+    const next = applySkipPenalty(latest.current);
+    latest.current = next.state;
+    setState(next.state);
+    serial.current += 1;
+    setPop({ id: serial.current, gained: -1 });
+  }, [v2]);
   const finish = useCallback(() => {
     if (saved.current || !lessonId) return;
     saved.current = true;
@@ -65,9 +87,11 @@ export function LessonScoreProvider({ lessonId, children }: { lessonId: string; 
     pop,
     award,
     awardReading,
+    markSpoken,
+    leaveUnscored,
     skipMic: () => award(false),
     finish,
-  }), [award, awardReading, finish, pop, state.bestRun, state.points, state.run]);
+  }), [award, awardReading, finish, leaveUnscored, markSpoken, pop, state.bestRun, state.points, state.run]);
   return <ScoreContext.Provider value={api}>{children}</ScoreContext.Provider>;
 }
 
@@ -78,7 +102,7 @@ export function ScoreHud() {
     <div className="relative flex min-w-14 items-center justify-end gap-1">
       {badge ? <span data-streak={badge} className="rounded-full bg-white px-1.5 py-0.5 text-[10px] font-extrabold text-[#f08a24]">x{badge}</span> : null}
       <span data-lesson-score={score.points} className="text-sm font-extrabold text-[#c98412]">{score.points}</span>
-      {score.pop && score.pop.gained > 0 ? <span key={score.pop.id} data-score-pop={score.pop.gained} className="vocab-float pointer-events-none absolute -top-1 right-0 text-base font-extrabold text-[#f08a24]">+{score.pop.gained}</span> : null}
+      {score.pop && score.pop.gained !== 0 ? <span key={score.pop.id} data-score-pop={score.pop.gained} className={`vocab-float pointer-events-none absolute -top-1 right-0 text-base font-extrabold ${score.pop.gained < 0 ? "text-cinnabar" : "text-[#f08a24]"}`}>{score.pop.gained > 0 ? `+${score.pop.gained}` : score.pop.gained}</span> : null}
     </div>
   );
 }

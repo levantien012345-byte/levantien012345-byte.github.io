@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { emptyPointStore, mergeLessonPoints } from "./lesson-points";
-import { applyAnswer, applySequence, emptyStreak, readingCounts, streakBadge, STREAK_CAP } from "./score-streak";
+import { applyAnswer, applySequence, applySkipPenalty, claimSkip, emptyStreak, readingCounts, scoreFirstTry, streakBadge, STREAK_CAP } from "./score-streak";
 
 test("three correct, one wrong, one correct is 7 points", () => {
   const state = applySequence([true, true, true, false, true]);
@@ -47,6 +47,49 @@ test("a mic score of 65 earns nothing and 66 earns a point", () => {
   const hit = applyAnswer(emptyStreak(), readingCounts(66));
   assert.equal(hit.gained, 1);
   assert.equal(hit.state.points, 1);
+});
+
+test("a choice scores only on the first try", () => {
+  const first = scoreFirstTry(emptyStreak(), true, true);
+  assert.equal(first.gained, 1);
+  assert.equal(first.state.points, 1);
+  const missed = scoreFirstTry(first.state, false, true);
+  assert.equal(missed.gained, 0);
+  assert.equal(missed.state.run, 0);
+  assert.equal(missed.state.points, 1);
+  const retry = scoreFirstTry(missed.state, true, false);
+  assert.equal(retry.gained, 0);
+  assert.equal(retry.state.points, 1);
+  assert.equal(retry.state.run, 0);
+});
+
+test("leaving a speaking item subtracts one point and does not go below zero", () => {
+  const hot = applySequence([true, true]);
+  const skipped = applySkipPenalty(hot);
+  assert.equal(skipped.lost, 1);
+  assert.equal(skipped.state.points, 2);
+  assert.equal(skipped.state.run, 0);
+  assert.equal(skipped.state.bestRun, 2);
+  const floor = applySkipPenalty(emptyStreak());
+  assert.equal(floor.lost, 0);
+  assert.equal(floor.state.points, 0);
+  assert.equal(floor.state.run, 0);
+  const after = applyAnswer(skipped.state, readingCounts(66));
+  assert.equal(after.gained, 1);
+  assert.equal(after.state.points, 3);
+});
+
+test("the same speaking item is penalized only once", () => {
+  const spoken = new Set<string>();
+  const first = claimSkip(spoken, new Set(), "learn-名字");
+  assert.equal(first.penalize, true);
+  const again = claimSkip(spoken, first.penalized, "learn-名字");
+  assert.equal(again.penalize, false);
+  spoken.add("learn-名字");
+  const afterScore = claimSkip(spoken, new Set(), "learn-名字");
+  assert.equal(afterScore.penalize, false);
+  const other = claimSkip(spoken, first.penalized, "usage-1-名字");
+  assert.equal(other.penalize, true);
 });
 
 test("lesson best and the overall total keep the higher run", () => {

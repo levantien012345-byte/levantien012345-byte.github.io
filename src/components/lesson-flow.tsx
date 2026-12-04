@@ -8,7 +8,7 @@ import { useQueryParam } from "@/lib/query";
 import { useText } from "@/i18n/locale";
 import { playCue, playModel, primeAudio, speakChinese, stopSpeaking, unlockLessonAudio } from "@/lib/speech";
 import { scoreLevel1Reading } from "@/lib/l1-mic";
-import { bindMicWarmup } from "@/lib/mic-v2";
+import { bindMicWarmup, scoreV2Enabled } from "@/lib/mic-v2";
 import { HeardLine } from "./heard-line";
 import { VOCAB_CLIP_LESSONS } from "@/lib/clip-id";
 import { playVocabModel, preloadVocabClips } from "@/lib/vocab-clip";
@@ -495,6 +495,7 @@ export function LessonFlow() {
         return;
       }
       setHeardLine(heard.transcript ? { transcript: heard.transcript, marks: heard.marks } : null);
+      if (key) points.markSpoken(key);
       setMicHint(heard.approximate ? text("Điểm ước lượng: {score}", { score: heard.score }) : "");
       applyScore(key, heard.score, null);
     } finally {
@@ -572,6 +573,7 @@ export function LessonFlow() {
       setPracticePercentile(!heard.approximate && result.score >= 90 ? mockPercentile(result.score) : null);
       setMarks(result.marks);
       setHeardLine(heard.transcript ? { transcript: heard.transcript, marks: heard.marks } : null);
+      points.markSpoken(item.id);
       points.awardReading(result.score);
       playCue(result.score >= 90 ? "jingle" : result.score >= 40 ? "ting" : "soft", progress.muted);
       if (result.score >= 40) {
@@ -586,7 +588,10 @@ export function LessonFlow() {
   function skipReading() {
     if (intro) unlockLessonAudio();
     if (practicing && practiceItem) {
-      if (practiceScore == null) points.skipMic();
+      if (practiceScore == null) {
+        if (scoreV2Enabled(lesson?.id)) points.leaveUnscored(practiceItem.id);
+        else points.skipMic();
+      }
       finishPractice(false);
       return;
     }
@@ -595,7 +600,10 @@ export function LessonFlow() {
     if (!key) return;
     const prior = reads[key];
     const attempted = reviewing ? (prior?.reviewTries ?? 0) > 0 : (prior?.tries ?? 0) > 0;
-    if (!attempted) points.skipMic();
+    if (!attempted) {
+      if (scoreV2Enabled(lesson?.id)) points.leaveUnscored(key);
+      else points.skipMic();
+    }
     const item = practiceOf(step);
     if (item) missPoint(item);
     setReads((current) => {
