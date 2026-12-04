@@ -14,6 +14,7 @@ import { playVocabModel, playVocabSlow, preloadVocabClips } from "@/lib/vocab-cl
 import { mockPercentile, type CharMark } from "@/lib/pronunciation";
 import { lookupGloss } from "@/lib/intro-lexicon";
 import { scoreLevel1Reading } from "@/lib/l1-mic";
+import { usagePinyinEnabled, usagePinyinPieces } from "@/lib/usage-pinyin";
 import { HeardLine } from "./heard-line";
 import { L1_NOTES } from "@/lib/l1-notes";
 import { L2_NOTES } from "@/lib/l2-notes";
@@ -357,7 +358,7 @@ export function VocabRounds() {
         {done ? <Done lessonId={lesson.id} /> : step?.kind === "learn" ? (
           <LearnCard key={step.id} word={byId(step.wordId)} bare={bare} hideSentence={mini} showMic readingMic={level4} note={micNote} heard={cardHeard} listening={listening} muted={progress.muted} atStart={cursor === 0} onPlay={() => play(byId(step.wordId).hanzi)} onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} onSlow={() => playSlow(byId(step.wordId).hanzi)} onSlowLine={(line) => playSlow(line)} onMic={() => { const word = byId(step.wordId); if (shaped) void practiceLevel1(word); else void practice(word); }} prominentNext={shaped} onSpeak={(wordId, score) => recordSpeak(wordId, score)} onStop={() => { audio.current?.(); stopSpeaking(); }} onBack={() => setCursor((value) => Math.max(0, value - 1))} onNext={advance} backHref={`/bai/hoc/?id=${lesson.id}`} />
         ) : step?.kind === "usage" ? (
-          <UsageCard key={step.id} word={byId(step.wordId)} lines={step.lines} lexicon={words.map((item) => item.hanzi)} muted={progress.muted} levelMic={shaped} onPlay={play} onSlow={playSlow} onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} onStop={() => { audio.current?.(); stopSpeaking(); }} onSpeak={(wordId, score) => recordSpeak(wordId, score)} onNext={advance} />
+          <UsageCard key={step.id} word={byId(step.wordId)} lines={step.lines} lexicon={words.map((item) => item.hanzi)} muted={progress.muted} levelMic={shaped} showPinyin={usagePinyinEnabled(lesson.id)} onPlay={play} onSlow={playSlow} onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} onStop={() => { audio.current?.(); stopSpeaking(); }} onSpeak={(wordId, score) => recordSpeak(wordId, score)} onNext={advance} />
         ) : null}
         {step && step.kind !== "learn" && step.kind !== "usage" && !done ? <QuizBody key={step.id} step={step} words={words} detail={guided} play={play} playSlow={playSlow} onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} onCloseWord={() => setPop(null)} onGrade={finishQuiz} onContinue={(clean = true) => { if (step.kind === "match" || step.kind === "sent-match") { if (clean) { setCombo((value) => value + 1); setBurst((value) => value + 1); } grantXu(COIN); const ids = step.kind === "match" ? step.wordIds : step.items.map((item) => item.wordId); ids.forEach((wordId) => markWord(wordId, true)); } advance(); }} /> : null}
       </div>
@@ -448,6 +449,20 @@ function LearnCard({ word, bare, hideSentence, showMic, readingMic = false, prom
   );
 }
 
+function UsagePinyin({ sentence, focus }: { sentence: string; focus: string }) {
+  const pieces = usagePinyinPieces(sentence, focus);
+  return (
+    <p data-usage-pinyin={sentence} className="mt-1 text-[13px] font-medium leading-5 text-soft">
+      {pieces.map((piece, index) => (
+        <span key={`${piece.text}-${index}`}>
+          {index > 0 && !piece.tight ? " " : ""}
+          <span className={piece.highlight ? "font-extrabold text-[#f08a24]" : undefined}>{piece.text}</span>
+        </span>
+      ))}
+    </p>
+  );
+}
+
 function praiseFor(score: number) {
   if (score >= 90) return "Tuyệt quá!";
   if (score >= 70) return "Tốt lắm!";
@@ -455,7 +470,7 @@ function praiseFor(score: number) {
   return "Gần được rồi";
 }
 
-function UsageCard({ word, lines, lexicon, muted, levelMic = false, onPlay, onSlow, onWord, onStop, onSpeak, onNext }: { word: CourseWord; lines: { hanzi: string; pinyin: string; meaning: { vi: string; th: string } }[]; lexicon: string[]; muted: boolean; levelMic?: boolean; onPlay: (value: string) => void; onSlow: (value: string) => void; onWord: (hanzi: string, sentence: string, el: HTMLElement) => void; onStop: () => void; onSpeak: (wordId: string, score: number) => void; onNext: () => void }) {
+function UsageCard({ word, lines, lexicon, muted, levelMic = false, showPinyin = false, onPlay, onSlow, onWord, onStop, onSpeak, onNext }: { word: CourseWord; lines: { hanzi: string; pinyin: string; meaning: { vi: string; th: string } }[]; lexicon: string[]; muted: boolean; levelMic?: boolean; showPinyin?: boolean; onPlay: (value: string) => void; onSlow: (value: string) => void; onWord: (hanzi: string, sentence: string, el: HTMLElement) => void; onStop: () => void; onSpeak: (wordId: string, score: number) => void; onNext: () => void }) {
   const text = useText();
   const points = useLessonScore();
   const [lineIndex, setLineIndex] = useState(0);
@@ -528,6 +543,7 @@ function UsageCard({ word, lines, lexicon, muted, levelMic = false, onPlay, onSl
         return (
           <div key={item.hanzi} className={`mt-5 ${current ? "" : "opacity-45"}`}>
             <HanziSentence sentence={item.hanzi} lexicon={lexicon} focus={word.hanzi} marks={current ? marks : []} onWord={onWord} className="text-lg leading-8" />
+            {showPinyin ? <UsagePinyin sentence={item.hanzi} focus={word.hanzi} /> : null}
             {current && heardLine ? <HeardLine transcript={heardLine.transcript} marks={heardLine.marks} /> : null}
             <p className="mt-1 text-sm text-soft">{text(item.meaning)}</p>
             <div className="mt-2 flex justify-center gap-3">
