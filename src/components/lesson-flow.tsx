@@ -1564,6 +1564,8 @@ function PairMeanings({ pairs, drillId, onContinue }: { pairs: { id: string; han
   const [pick, setPick] = useIntroDrill<{ side: "l" | "r"; id: string } | null>(`${drillId}:pick`, null);
   const [locked, setLocked] = useIntroDrill<string[]>(`${drillId}:locked`, []);
   const [flash, setFlash] = useState<string[]>([]);
+  const boardWrong = useRef(false);
+  const boardPaid = useRef(false);
   function choose(side: "l" | "r", id: string) {
     if (locked.includes(id)) return;
     if (!pick) {
@@ -1575,14 +1577,24 @@ function PairMeanings({ pairs, drillId, onContinue }: { pairs: { id: string; han
       return;
     }
     if (pick.id === id) {
-      points.award(true);
+      const nextCount = locked.length + 1;
+      if (!points.v2) points.award(true);
       setLocked((current) => [...current, id]);
       setPick(null);
       hideChipGloss();
       playCue("ting", progress.muted);
+      if (points.v2 && nextCount === pairs.length && !boardWrong.current && !boardPaid.current) {
+        boardPaid.current = true;
+        points.award(true);
+      }
       return;
     }
-    points.award(false);
+    if (points.v2) {
+      if (!boardWrong.current) {
+        boardWrong.current = true;
+        points.award(false);
+      }
+    } else points.award(false);
     const wrong = [pick.id, id];
     setFlash(wrong);
     setPick(null);

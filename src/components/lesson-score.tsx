@@ -13,6 +13,7 @@ type ScoreApi = {
   run: number;
   bestRun: number;
   pop: Pop | null;
+  v2: boolean;
   award: (correct: boolean) => void;
   awardReading: (score: number) => void;
   markSpoken: (itemId: string) => void;
@@ -26,6 +27,7 @@ const fallback: ScoreApi = {
   run: 0,
   bestRun: 0,
   pop: null,
+  v2: false,
   award: () => undefined,
   awardReading: () => undefined,
   markSpoken: () => undefined,
@@ -85,13 +87,14 @@ export function LessonScoreProvider({ lessonId, children }: { lessonId: string; 
     run: state.run,
     bestRun: state.bestRun,
     pop,
+    v2,
     award,
     awardReading,
     markSpoken,
     leaveUnscored,
     skipMic: () => award(false),
     finish,
-  }), [award, awardReading, finish, leaveUnscored, markSpoken, pop, state.bestRun, state.points, state.run]);
+  }), [award, awardReading, finish, leaveUnscored, markSpoken, pop, state.bestRun, state.points, state.run, v2]);
   return <ScoreContext.Provider value={api}>{children}</ScoreContext.Provider>;
 }
 

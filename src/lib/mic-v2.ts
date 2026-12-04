@@ -1,21 +1,19 @@
-/** Pilot. Other lessons keep the shorter one-shot recognizer and the old scoring. */
-export const MIC_V2_LESSONS = ["l1-01"] as const;
-export const SCORE_V2_LESSONS = ["l1-01"] as const;
-export const USAGE_MANUAL_NEXT_LESSONS = ["l1-01"] as const;
+/** Levels 1–4. Levels 5–7 keep the shorter recognizer, auto-advance, and per-pair scoring. */
+const LEVELS_1_TO_4 = /^l[1-4]-/;
 
 export function usageManualNextEnabled(lessonId?: string | null) {
-  return Boolean(lessonId && (USAGE_MANUAL_NEXT_LESSONS as readonly string[]).includes(lessonId));
+  return Boolean(lessonId && LEVELS_1_TO_4.test(lessonId));
 }
 
 export function scoreV2Enabled(lessonId?: string | null) {
-  return Boolean(lessonId && (SCORE_V2_LESSONS as readonly string[]).includes(lessonId));
+  return Boolean(lessonId && LEVELS_1_TO_4.test(lessonId));
 }
 
 export const MIC_V2_SILENCE_MS = 1200;
 export const MIC_V2_MAX_MS = 6000;
 
 export function micV2Enabled(lessonId?: string | null) {
-  return Boolean(lessonId && (MIC_V2_LESSONS as readonly string[]).includes(lessonId));
+  return Boolean(lessonId && LEVELS_1_TO_4.test(lessonId));
 }
 
 type ResultLike = ArrayLike<{ transcript?: string }> & { isFinal?: boolean };

@@ -853,7 +853,7 @@ function QuizBody({ step, words, detail, scoreV2 = false, play, playSlow, onWord
     );
   }
   if (step.kind === "sent-match") {
-    return <PairGrid pairs={step.items.map((item) => ({ id: item.wordId, audio: item.hanzi, label: item.vi }))} play={play} playSlow={playSlow} manual={detail} onContinue={() => onContinue()} summary={step.items.map((item) => ({ id: item.wordId, left: item.hanzi, right: item.vi }))} />;
+    return <PairGrid pairs={step.items.map((item) => ({ id: item.wordId, audio: item.hanzi, label: item.vi }))} play={play} playSlow={playSlow} manual={detail} scoreV2={scoreV2} onContinue={() => onContinue()} summary={step.items.map((item) => ({ id: item.wordId, left: item.hanzi, right: item.vi }))} />;
   }
   const rights = [...step.wordIds].reverse();
   return (
@@ -898,13 +898,19 @@ function QuizBody({ step, words, detail, scoreV2 = false, play, playSlow, onWord
                   }
                   if (!leftId) return;
                   if (leftId === mean.id) {
-                    points.award(true);
+                    if (!scoreV2) points.award(true);
                     const next = [...locked, mean.id];
                     setLocked(next);
                     setLeftId(null);
                     if (next.length === step.wordIds.length) setMatched(true);
+                    payForBoard(next.length, step.wordIds.length);
                   } else if (!detail) {
-                    points.award(false);
+                    if (scoreV2) {
+                      if (!boardWrong.current) {
+                        boardWrong.current = true;
+                        points.award(false);
+                      }
+                    } else points.award(false);
                     setShake(true);
                     window.setTimeout(() => { setShake(false); setLeftId(null); }, 420);
                   } else {
@@ -928,9 +934,11 @@ function QuizBody({ step, words, detail, scoreV2 = false, play, playSlow, onWord
   );
 }
 
-function PairGrid({ pairs, play, playSlow, manual = false, onContinue, summary }: { pairs: { id: string; audio: string; label: string }[]; play: (value: string) => void; playSlow: (value: string) => void; manual?: boolean; onContinue: () => void; summary: { id: string; left: string; right: string }[] }) {
+function PairGrid({ pairs, play, playSlow, manual = false, scoreV2 = false, onContinue, summary }: { pairs: { id: string; audio: string; label: string }[]; play: (value: string) => void; playSlow: (value: string) => void; manual?: boolean; scoreV2?: boolean; onContinue: () => void; summary: { id: string; left: string; right: string }[] }) {
   const text = useText();
   const points = useLessonScore();
+  const boardWrong = useRef(false);
+  const boardPaid = useRef(false);
   const [locked, setLocked] = useState<string[]>([]);
   const [leftId, setLeftId] = useState<string | null>(null);
   const [shake, setShake] = useState(false);
@@ -972,13 +980,24 @@ function PairGrid({ pairs, play, playSlow, manual = false, onContinue, summary }
               </button>
               <button type="button" disabled={meanOn || !leftId} className={`h-20 rounded-2xl px-2 text-sm font-extrabold shadow-sm ${meanOn ? "bg-[#0f8f72] text-white" : "bg-white"}`} onClick={() => {
                 if (leftId === mean.id) {
-                  points.award(true);
+                  if (!scoreV2) points.award(true);
                   const next = [...locked, mean.id];
                   setLocked(next);
                   setLeftId(null);
-                  if (next.length === pairs.length) setMatched(true);
+                  if (next.length === pairs.length) {
+                    setMatched(true);
+                    if (scoreV2 && !boardWrong.current && !boardPaid.current) {
+                      boardPaid.current = true;
+                      points.award(true);
+                    }
+                  }
                 } else {
-                  points.award(false);
+                  if (scoreV2) {
+                    if (!boardWrong.current) {
+                      boardWrong.current = true;
+                      points.award(false);
+                    }
+                  } else points.award(false);
                   setShake(true);
                   window.setTimeout(() => { setShake(false); setLeftId(null); }, 420);
                 }

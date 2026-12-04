@@ -68,15 +68,15 @@ function installMic() {
 }
 
 describe("lesson l1-01 microphone", { concurrency: 1 }, () => {
-test("the longer mic is only on for lesson l1-01", () => {
-  assert.equal(micV2Enabled("l1-01"), true);
-  assert.equal(scoreV2Enabled("l1-01"), true);
-  assert.equal(scoreV2Enabled("l1-02"), false);
-  assert.equal(usageManualNextEnabled("l1-01"), true);
-  assert.equal(usageManualNextEnabled("l1-02"), false);
-  assert.equal(micV2Enabled("l1-00"), false);
-  assert.equal(micV2Enabled("l1-02"), false);
-  assert.equal(micV2Enabled("l4-01"), false);
+test("levels 1 to 4 use the longer mic, first-try score, and manual usage advance", () => {
+  for (const id of ["l1-00", "l1-01", "l1-02", "l2-01", "l3-05", "l4-24"]) {
+    assert.equal(micV2Enabled(id), true, id);
+    assert.equal(scoreV2Enabled(id), true, id);
+    assert.equal(usageManualNextEnabled(id), true, id);
+  }
+  assert.equal(micV2Enabled("l5-01"), false);
+  assert.equal(scoreV2Enabled("l5-01"), false);
+  assert.equal(usageManualNextEnabled("l7-01"), false);
   assert.equal(micV2Enabled(undefined), false);
 });
 
@@ -149,7 +149,7 @@ test("other lessons still stop on the first empty end", async () => {
   installMic();
   FakeRecognition.mode = "empty-twice";
   FakeRecognition.starts = 0;
-  const heard = await scoreLevel1Reading("我", "l1-02");
+  const heard = await scoreLevel1Reading("我", "l5-01");
   assert.equal(FakeRecognition.starts, 1);
   assert.deepEqual(heard, { ok: false, reason: "no-speech" });
 });
