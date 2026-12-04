@@ -560,6 +560,9 @@ const th: Record<string, string> = {
   "Vòng {n}/{total}": "รอบ {n}/{total}",
   "Ôn các từ còn yếu": "ทบทวนคำที่ยังไม่แม่น",
   "✨ Combo x{n} ✨": "✨ คอมโบ x{n} ✨",
+  "Tổng điểm {n}": "คะแนนรวม {n}",
+  "Chuỗi tốt nhất {n}": "สถิติต่อเนื่อง {n}",
+  "Kỷ lục {n}": "สถิติ {n}",
 };
 
 const UI: Record<Exclude<Locale, "vi">, Record<string, string>> = { th };

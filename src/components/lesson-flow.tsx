@@ -13,6 +13,7 @@ import { placeLevel1Popover } from "@/lib/l1-popover";
 import { createPronunciationScorer, mockAssessment, mockPercentile, mockWrongIndexes, resultFromAssessment, type CharMark } from "@/lib/pronunciation";
 import { scoreReading } from "@/lib/pinyin-score";
 import { scheduleReview, toggleStar, useStars, type MemoryCard } from "@/lib/memory";
+import { ScoreHud, ScoreSummary, useLessonScore } from "./lesson-score";
 import { EmptyState, useLearning } from "./providers";
 import { lookupGloss, lookupIntro, segmentIntro, type IntroGloss } from "@/lib/intro-lexicon";
 import { clearIntroRun, flushIntroScroll, loadIntroRun, publishIntroRun, setIntroReturn, useIntroDrill, type IntroRead } from "@/lib/intro-session";
@@ -175,6 +176,7 @@ export function LessonFlow() {
   const view = useLesson(id);
   const lesson = view.status === "ready" ? view.lesson : null;
   const { progress, grantXu } = useLearning();
+  const points = useLessonScore();
   const stars = useStars();
   const partIndex = Math.max(0, (Number(part) || 1) - 1);
   const words = useMemo(() => {
@@ -454,6 +456,7 @@ export function LessonFlow() {
       const passed = prior.passed || score >= 40;
       return { ...current, [key]: { ...prior, tries, score, passed, flagged: prior.flagged, great, percentile, block: null } };
     });
+    points.awardReading(score);
     playCue(score >= 90 ? "jingle" : score >= 40 ? "ting" : "soft", progress.muted);
   }
 
@@ -496,6 +499,7 @@ export function LessonFlow() {
       if (scorer.available()) {
         const result = await scorer.score(target);
         setMarks(result.marks);
+        points.awardReading(result.score);
         if (result.score < 60 && word) rememberWrong(word, "");
       } else {
         const recording = await startRecording();
@@ -503,6 +507,7 @@ export function LessonFlow() {
         await recording.stop();
         const result = resultFromAssessment(mockAssessment(target, mockWrongIndexes(target, "second")), "mock");
         setMarks(result.marks);
+        points.awardReading(result.score);
       }
     } catch {
       setNote(text("Chưa nghe rõ. Bấm mic để nói lại, hoặc tự xác nhận bên dưới."));
@@ -558,6 +563,7 @@ export function LessonFlow() {
       setPracticeScore(result.score);
       setPracticePercentile(result.score >= 90 ? mockPercentile(result.score) : null);
       setMarks(result.marks);
+      points.awardReading(result.score);
       playCue(result.score >= 90 ? "jingle" : result.score >= 40 ? "ting" : "soft", progress.muted);
       if (result.score >= 40) {
         removePractice(item.id);
@@ -571,12 +577,16 @@ export function LessonFlow() {
   function skipReading() {
     if (intro) unlockLessonAudio();
     if (practicing && practiceItem) {
+      if (practiceScore == null) points.skipMic();
       finishPractice(false);
       return;
     }
     if (step.type !== "word" && step.type !== "example") return;
     const key = speakKey(step);
     if (!key) return;
+    const prior = reads[key];
+    const attempted = reviewing ? (prior?.reviewTries ?? 0) > 0 : (prior?.tries ?? 0) > 0;
+    if (!attempted) points.skipMic();
     const item = practiceOf(step);
     if (item) missPoint(item);
     setReads((current) => {
@@ -589,6 +599,7 @@ export function LessonFlow() {
   }
 
   function answerExercise(ok: boolean, answer: string, word?: CourseWord) {
+    if (!(ok && answer === "")) points.award(ok);
     setSheet({ ok, answer });
     if (!ok) rememberWrong(word, answer);
   }
@@ -599,6 +610,7 @@ export function LessonFlow() {
         <Link href={`/bai/hoc/?id=${lesson.id}`} className="grid h-10 w-10 place-items-center rounded-full bg-white" aria-label={text("Quay lại")} onClick={() => { if (intro) { clearIntroRun(); clearPractice(); } }}>←</Link>
         <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#f3e0d0]"><div className="h-full bg-cinnabar" style={{ width: `${practicing ? ((practiceCursor + 1) / practice.length) * 100 : reviewing && reviewItems.length ? ((reviewCursor + 1) / reviewItems.length) * 100 : ((cursor + 1) / order.length) * 100}%` }} /></div>
         {intro ? <SoundToggle /> : null}
+        <ScoreHud />
         <button type="button" className="grid h-10 w-10 place-items-center rounded-full bg-white" aria-label={text("Tạm dừng")} onClick={() => setPaused(true)}><Pause className="h-4 w-4" /></button>
         <button type="button" className="grid h-10 w-10 place-items-center rounded-full bg-white" aria-pressed={saved} aria-label={text("Lưu từ")} onClick={() => currentWord && toggleStar(cardOf(currentWord, code))}><Star className={`h-4 w-4 ${saved ? "fill-gold text-gold-deep" : ""}`} /></button>
         <button type="button" className={`grid h-10 w-10 place-items-center rounded-full text-xs font-extrabold ${showMeaning ? "bg-ink text-white" : "bg-white"}`} aria-pressed={showMeaning} aria-label={showMeaning ? text("Ẩn nghĩa") : text("Hiện nghĩa")} onClick={() => setShowMeaning((value) => !value)}>中A</button>
@@ -628,6 +640,7 @@ export function LessonFlow() {
             <p className="text-lg font-extrabold">{text("Từ còn yếu")}</p>
             {weak.length ? <ul className="mt-3 space-y-2 text-left">{weak.map((item) => <li key={item} className="rounded-2xl bg-white px-3 py-2 font-bold">{intro ? <DictSentence text={item} className="hanzi text-2xl" /> : item}</li>)}</ul> : <p className="mt-3 text-sm text-soft">{text("Xong bài")}</p>}
             {intro ? <p className="mt-3 text-2xl font-extrabold">{text("Điểm: {n}", { n: lessonScore })}</p> : null}
+            <ScoreSummary />
             {intro && practice.length > 0 ? (
               <div className="mt-4 text-left">
                 <p className="text-center text-lg font-extrabold">{text("Cần luyện lại")}</p>
@@ -1308,6 +1321,7 @@ function ExerciseCard(props: {
   locked: boolean;
 }) {
   const text = useText();
+  const points = useLessonScore();
   const { exercise } = props;
   if (exercise.kind === "meaning") {
     if (props.intro) {
@@ -1383,8 +1397,10 @@ function ExerciseCard(props: {
             {right.map((word) => (
               <button key={word.id} type="button" className="rounded-2xl bg-white p-1" onClick={() => {
                 if (!props.leftPick) return;
-                if (props.leftPick === word.id) props.onMatch([...props.matched, word.id]);
-                else props.onAnswer(false, word.hanzi);
+                if (props.leftPick === word.id) {
+                  points.award(true);
+                  props.onMatch([...props.matched, word.id]);
+                } else props.onAnswer(false, word.hanzi);
                 props.onLeft(null);
                 if (props.leftPick === word.id && props.matched.length + 1 === exercise.pairs.length) props.onAnswer(true, "");
               }}>{word.image ? <Twemoji code={word.image} className="mx-auto h-8 w-8" /> : word.hanzi}</button>
@@ -1447,6 +1463,7 @@ function hanCount(sentence: string) {
 
 function ArrangeExercise({ drillId, tokens, answer, pinyin, vi, onContinue, onSpeak }: { drillId: string; tokens: string[]; answer: string; pinyin: string; vi: string; onContinue: () => void; onSpeak: () => void }) {
   const text = useText();
+  const points = useLessonScore();
   const { progress } = useLearning();
   const [placed, setPlaced] = useIntroDrill<number[]>(`${drillId}:placed`, []);
   const [misses, setMisses] = useIntroDrill<number>(`${drillId}:misses`, 0);
@@ -1490,11 +1507,13 @@ function ArrangeExercise({ drillId, tokens, answer, pinyin, vi, onContinue, onSp
           <button type="button" className="mt-4 h-12 w-full rounded-full bg-cinnabar font-extrabold text-white" disabled={placed.length === 0} onClick={() => {
             const got = placed.map((index) => tokens[index]).join("");
             if (got === answer) {
+              points.award(true);
               setCorrect(true);
               setNote("");
               playCue("ting", progress.muted);
               return;
             }
+            points.award(false);
             const nextMiss = misses + 1;
             setMisses(nextMiss);
             setPlaced([]);
@@ -1522,6 +1541,7 @@ function ArrangeExercise({ drillId, tokens, answer, pinyin, vi, onContinue, onSp
 
 function PairMeanings({ pairs, drillId, onContinue }: { pairs: { id: string; hanzi: string; pinyin: string; vi: string; th: string }[]; drillId: string; onContinue: () => void }) {
   const text = useText();
+  const points = useLessonScore();
   const { progress } = useLearning();
   const left = pairs;
   const right = shuffle(pairs, "vi-right");
@@ -1539,12 +1559,14 @@ function PairMeanings({ pairs, drillId, onContinue }: { pairs: { id: string; han
       return;
     }
     if (pick.id === id) {
+      points.award(true);
       setLocked((current) => [...current, id]);
       setPick(null);
       hideChipGloss();
       playCue("ting", progress.muted);
       return;
     }
+    points.award(false);
     const wrong = [pick.id, id];
     setFlash(wrong);
     setPick(null);
@@ -1570,6 +1592,7 @@ function PairMeanings({ pairs, drillId, onContinue }: { pairs: { id: string; han
 
 function PictureMatch({ pairs, drillId, onContinue }: { pairs: CourseWord[]; drillId: string; onContinue: () => void }) {
   const text = useText();
+  const points = useLessonScore();
   const { progress } = useLearning();
   const right = shuffle(pairs, "pic-right");
   const [pick, setPick] = useIntroDrill<{ side: "l" | "r"; id: string } | null>(`${drillId}:pick`, null);
@@ -1582,12 +1605,14 @@ function PictureMatch({ pairs, drillId, onContinue }: { pairs: CourseWord[]; dri
       return;
     }
     if (pick.id === id) {
+      points.award(true);
       setLocked((current) => [...current, id]);
       setPick(null);
       hideChipGloss();
       playCue("ting", progress.muted);
       return;
     }
+    points.award(false);
     setFlash([pick.id, id]);
     setPick(null);
     playCue("soft", progress.muted);
@@ -1616,6 +1641,7 @@ function PictureMatch({ pairs, drillId, onContinue }: { pairs: CourseWord[]; dri
 
 function IntroChoice({ drillId, title, prompt, options, correctId, question, answer, onContinue }: { drillId: string; title: string; prompt: ReactNode; options: { id: string; label: ReactNode; hanzi?: string; vi?: string; th?: string }[]; correctId: string; question?: { hanzi: string; pinyin: string; vi: string; th?: string }; answer: { hanzi: string; pinyin: string; vi: string; th?: string }; onContinue: () => void }) {
   const text = useText();
+  const points = useLessonScore();
   const { progress } = useLearning();
   const [wrong, setWrong] = useIntroDrill<string[]>(`${drillId}:wrong`, []);
   const [notice, setNotice] = useIntroDrill(`${drillId}:notice`, "");
@@ -1647,12 +1673,14 @@ function IntroChoice({ drillId, title, prompt, options, correctId, question, ans
   function choose(id: string) {
     if (correct || reveal || wrong.includes(id)) return;
     if (id === correctId) {
+      points.award(true);
       setCorrect(true);
       setNotice("");
       hideChipGloss();
       playCue("ting", progress.muted);
       return;
     }
+    points.award(false);
     const next = [...wrong, id];
     setWrong(next);
     playCue("soft", progress.muted);
@@ -1697,6 +1725,7 @@ function SuccessBar({ onContinue, answer }: { onContinue: () => void; answer?: {
 
 function IntroBlank({ drillId, sentence, answer, chips, image, full, pinyin, vi, th, promptVi, promptTh, onContinue }: { drillId: string; sentence: string; answer: string; chips: string[]; image?: string; full: string; pinyin: string; vi: string; th?: string; promptVi?: string; promptTh?: string; onContinue: () => void }) {
   const text = useText();
+  const points = useLessonScore();
   const { progress } = useLearning();
   const [wrong, setWrong] = useIntroDrill<string[]>(`${drillId}:wrong`, []);
   const [notice, setNotice] = useIntroDrill(`${drillId}:notice`, "");
@@ -1707,12 +1736,14 @@ function IntroBlank({ drillId, sentence, answer, chips, image, full, pinyin, vi,
   function choose(chip: string) {
     if (correct || reveal || wrong.includes(chip)) return;
     if (chip === answer) {
+      points.award(true);
       setCorrect(true);
       setNotice("");
       hideChipGloss();
       playCue("ting", progress.muted);
       return;
     }
+    points.award(false);
     const next = [...wrong, chip];
     setWrong(next);
     playCue("soft", progress.muted);

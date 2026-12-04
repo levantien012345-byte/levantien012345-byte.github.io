@@ -16,6 +16,7 @@ import { scoreLevel1Reading } from "@/lib/l1-mic";
 import { initialClip, playVocabModel, preloadVocabClips, resolveClip, waitForPictures } from "@/lib/vocab-clip";
 import { dictPress, dictTone, DictInline, PointHint, SoundToggle, Twemoji, usePointHint } from "./lesson-flow";
 import { fillLines } from "@/lib/fill-line";
+import { ScoreHud, ScoreSummary, useLessonScore } from "./lesson-score";
 import { ScreenHeader, useLearning } from "./providers";
 
 type Speaker = string;
@@ -673,6 +674,7 @@ function quizItems(words: CourseWord[], lessonId = "l1-00"): QuizItem[] {
 export function IntroQuiz({ words, onFinish, lessonId = "l1-00" }: { words: CourseWord[]; onFinish: (score: number) => number; lessonId?: string }) {
   const text = useText();
   const { progress, grantXu } = useLearning();
+  const points = useLessonScore();
   const items = quizItems(words, lessonId);
   rememberQuizWords(words);
   const [cursor, setCursor] = useState(0);
@@ -688,6 +690,7 @@ export function IntroQuiz({ words, onFinish, lessonId = "l1-00" }: { words: Cour
   const item = items[cursor];
 
   function complete(mistakes: number, review?: Miss) {
+    points.award(mistakes === 0);
     const clean = mistakes === 0;
     const nextCombo = clean ? combo + 1 : 0;
     setCombo(nextCombo);
@@ -732,6 +735,7 @@ export function IntroQuiz({ words, onFinish, lessonId = "l1-00" }: { words: Cour
         <div className="px-4 pt-4 text-center">
           <p className="text-5xl font-extrabold text-cinnabar">{score}</p>
           <p className="mt-1 font-extrabold">{text("Nhận {n} xu", { n: gained })}</p>
+          <ScoreSummary />
           <h2 className="mt-5 text-left text-lg font-extrabold">{text("Câu sai cần ôn")}</h2>
           {wrong.length === 0 ? <p className="mt-2 text-left text-soft">{text("Không có câu sai.")}</p> : (
             <ul className="mt-2 space-y-2 text-left">
@@ -759,6 +763,7 @@ export function IntroQuiz({ words, onFinish, lessonId = "l1-00" }: { words: Cour
   return (
     <div className="min-h-dvh bg-[#fff6ea] pb-36">
       <ScreenHeader title={text("Bài kiểm tra")} back={`/bai/hoc/?id=${lessonId}`} />
+      <div className="flex justify-end px-4"><ScoreHud /></div>
       <div className="px-4">
         <p className="text-sm font-bold text-soft">{text("Câu {n}/{total}", { n: cursor + 1, total: items.length })}</p>
         {item.kind === "pairs" ? <PairQuestion key={item.id} item={item} locked={solved} onMismatch={() => playCue("soft", progress.muted)} onDone={(mistakes) => complete(mistakes, mistakes ? review : undefined)} /> : null}

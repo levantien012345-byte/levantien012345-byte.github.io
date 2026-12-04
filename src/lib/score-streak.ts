@@ -1,0 +1,42 @@
+/** Points for a correct answer or a reading above 65. The multiplier caps at x5. */
+
+export const STREAK_CAP = 5;
+export const MIC_POINT_MIN = 66;
+
+export type StreakState = {
+  points: number;
+  run: number;
+  bestRun: number;
+};
+
+export const emptyStreak = (): StreakState => ({ points: 0, run: 0, bestRun: 0 });
+
+/** A reading scores a point only when it is strictly above 65. */
+export function readingCounts(score: number) {
+  return score >= MIC_POINT_MIN;
+}
+
+/** The live badge. A run of 1 is x1 and stays hidden; 6 or more stays x5. */
+export function streakBadge(run: number) {
+  if (run < 2) return null;
+  return Math.min(STREAK_CAP, run);
+}
+
+export function applyAnswer(state: StreakState, correct: boolean) {
+  if (!correct) return { state: { ...state, run: 0 }, gained: 0 };
+  const run = state.run + 1;
+  const gained = Math.min(STREAK_CAP, run);
+  return {
+    gained,
+    state: {
+      points: state.points + gained,
+      run,
+      bestRun: Math.max(state.bestRun, run),
+    },
+  };
+}
+
+/** correct, correct, correct, wrong, correct → 1+2+3+0+1. */
+export function applySequence(flags: boolean[]) {
+  return flags.reduce((state, correct) => applyAnswer(state, correct).state, emptyStreak());
+}

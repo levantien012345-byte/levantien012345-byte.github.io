@@ -16,6 +16,7 @@ import { Mascot } from "./mascot";
 import { Paywall } from "./paywall";
 import { openWordPopup, SoundToggle } from "./lesson-flow";
 import { isStudioLesson } from "@/lib/studio-pack";
+import { ScoreHud, ScoreSummary, LessonScoreProvider, useLessonScore } from "./lesson-score";
 import { IntroQuiz } from "./intro-stage";
 import { EmptyState, ScreenHeader, useLearning } from "./providers";
 import { SpeakButton } from "./speak-box";
@@ -216,12 +217,14 @@ export function QuizSession({
   const gloss = seed === "l1-00";
   const [gained, setGained] = useState(0);
   const finished = useRef(false);
+  const points = useLessonScore();
   const question = questions[index];
 
   function choose(optionId: string) {
     if (picked || !question) return;
     setPicked(optionId);
     const right = optionId === question.answerId;
+    points.award(right);
     if (right) setCorrect((count) => count + 1);
     if (gloss) playCue(right ? "ting" : "soft", progress.muted);
   }
@@ -253,6 +256,7 @@ export function QuizSession({
           <Mascot mood={score >= 60 ? "cheer" : "think"} className="mx-auto h-24 w-24" />
           <p className="mt-2 text-5xl font-extrabold text-cinnabar">{score}</p>
           <p className="font-bold">Đúng {correct}/{questions.length}</p>
+          <ScoreSummary />
           <p className="mt-1 text-sm text-soft">{gained > 0 ? `Bạn nhận ${gained} XP.` : "Lần này không cộng thêm XP. Mai học lại sẽ có."}</p>
           <Button className="mt-4" variant="outline" onClick={() => { setIndex(0); setPicked(null); setCorrect(0); setDone(false); }}>
             Làm lại
@@ -268,6 +272,7 @@ export function QuizSession({
       <div className="px-4">
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm font-bold text-soft">{text("Câu {n}/{total}", { n: index + 1, total: questions.length })}</p>
+          <ScoreHud />
           {gloss ? <SoundToggle /> : null}
         </div>
         <Progress className="mt-2" value={(index / questions.length) * 100} />
@@ -384,9 +389,14 @@ export function QuizRoute() {
       };
     });
     if (isStudioLesson(lesson.id)) {
-      return <IntroQuiz lessonId={lesson.id} words={lesson.parts.flatMap((part) => part.words)} onFinish={(score) => finishQuiz(lesson.id, score)} />;
+      return (
+        <LessonScoreProvider lessonId={lesson.id}>
+          <IntroQuiz lessonId={lesson.id} words={lesson.parts.flatMap((part) => part.words)} onFinish={(score) => finishQuiz(lesson.id, score)} />
+        </LessonScoreProvider>
+      );
     }
     return (
+      <LessonScoreProvider lessonId={lesson.id}>
       <QuizSession
         title={text("Quiz · {title}", { title: text(lesson.titles) })}
         back={`/bai/hoc/?id=${slug}`}
@@ -394,11 +404,13 @@ export function QuizRoute() {
         seed={lesson.id}
         onFinish={(score) => finishQuiz(lesson.id, score)}
       />
+      </LessonScoreProvider>
     );
   }
   return (
     <TopicGate slug={slug}>
       {(topic) => (
+        <LessonScoreProvider lessonId={topic.slug}>
         <QuizSession
           title={`Quiz · ${topic.title}`}
           back={`/bai/hoc/?id=${slug}`}
@@ -406,6 +418,7 @@ export function QuizRoute() {
           seed={topic.slug}
           onFinish={(score) => finishQuiz(topic.slug, score)}
         />
+        </LessonScoreProvider>
       )}
     </TopicGate>
   );

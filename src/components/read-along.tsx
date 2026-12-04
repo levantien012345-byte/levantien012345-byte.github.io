@@ -15,6 +15,7 @@ import { listenChinese, playCue, primeAudio, speakChinese, startRecording, stopS
 import type { Gloss } from "@/i18n";
 import { useText } from "@/i18n/locale";
 import { dictPress, dictTone, ModelButtons, PointHint, SoundToggle, Twemoji, usePointHint } from "./lesson-flow";
+import { ScoreHud, useLessonScore } from "./lesson-score";
 import { EmptyState, ScreenHeader, useLearning } from "./providers";
 
 type Item = { kind: "word" | "sentence"; id: string; hanzi: string; pinyin: string; meaning: Gloss | string; pos?: string; image?: string };
@@ -26,6 +27,7 @@ export function ReadAlong() {
   const view = useLesson(id);
   const lesson = view.status === "ready" ? view.lesson : null;
   const { progress, passSentence, passWord, finishQuiz } = useLearning();
+  const points = useLessonScore();
   const partIndex = Math.max(0, (Number(part) || 1) - 1);
   const sentences = lesson?.parts.flatMap((item) => item.sentences) ?? [];
   const queue = useMemo(() => {
@@ -80,6 +82,7 @@ export function ReadAlong() {
   }
 
   function show(nextScore: number, nextMarks: CharMark[], extra: string) {
+    points.awardReading(nextScore);
     setScore(nextScore);
     setMarks(nextMarks);
     const coinValue = item.kind === "sentence" ? passSentence(item.id, nextScore) : (passWord(item.id, nextScore), 0);
@@ -128,6 +131,7 @@ export function ReadAlong() {
   return (
     <div className="min-h-dvh bg-[#fff6ea]">
       <ScreenHeader title={text("{done}/{total} câu", { done: passedCount, total: sentences.length })} back={`/bai/hoc/?id=${lesson.id}`} />
+      <div className="flex justify-end px-4"><ScoreHud /></div>
       <div className="px-4">
         <div className="h-2 overflow-hidden rounded-full bg-[#f3e0d0]">
           <div className="h-full bg-cinnabar" style={{ width: `${((cursor + 1) / ready.length) * 100}%` }} />
@@ -224,6 +228,7 @@ function deckPraise(score: number) {
 
 function IntroSentenceDeck({ sentences, lessonId }: { sentences: CourseLine[]; lessonId: string }) {
   const text = useText();
+  const points = useLessonScore();
   const { progress } = useLearning();
   const [booted, setBooted] = useState(false);
   const [cursor, setCursor] = useState(0);
@@ -292,6 +297,7 @@ function IntroSentenceDeck({ sentences, lessonId }: { sentences: CourseLine[]; l
           },
         };
       });
+      points.awardReading(result.score);
       if (result.score >= 90) setBurst((value) => value + 1);
       playCue(result.score >= 90 ? "jingle" : result.score >= 40 ? "ting" : "soft", progress.muted);
     } finally {
@@ -304,6 +310,7 @@ function IntroSentenceDeck({ sentences, lessonId }: { sentences: CourseLine[]; l
     if (upcoming) speakChinese(upcoming.hanzi);
     else unlockLessonAudio();
     if (cursor + 1 >= sentences.length) {
+      points.finish();
       window.location.assign(`/bai/hoc/?id=${lessonId}`);
       return;
     }
@@ -311,6 +318,7 @@ function IntroSentenceDeck({ sentences, lessonId }: { sentences: CourseLine[]; l
   }
 
   function skipCard() {
+    if (read?.score == null) points.skipMic();
     unlockLessonAudio();
     const deckItem = { id: `deck:${line.id}`, hanzi: line.hanzi, pinyin: line.pinyin, vi: line.meaning.vi };
     if (addPractice(deckItem)) pointHint.flash();
@@ -329,6 +337,7 @@ function IntroSentenceDeck({ sentences, lessonId }: { sentences: CourseLine[]; l
         <Link href={`/bai/hoc/?id=${lessonId}`} className="grid h-10 w-10 place-items-center rounded-full bg-white" aria-label={text("Quay lại")}>←</Link>
         <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#f3e0d0]"><div className="h-full bg-cinnabar" style={{ width: `${((cursor + 1) / sentences.length) * 100}%` }} /></div>
         <SoundToggle />
+        <ScoreHud />
       </header>
       <div className="px-4 pt-3">
         <p className="text-center text-xs font-bold text-soft">{text("Thẻ câu")} · {cursor + 1}/{sentences.length}</p>

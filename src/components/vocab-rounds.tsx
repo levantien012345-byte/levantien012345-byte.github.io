@@ -24,6 +24,7 @@ import { toggleStar, useStars } from "@/lib/memory";
 import { blankParts, bubbleVisible, cardImage, cardLine, choiceControl, choiceStrikes, columnPick, gradeTry, listenPinyinVisible, locksLastPairAutomatically, pairReveal, placePopover, planUsageRounds, planVocabRounds, revealedChoiceFaces, retryQuiz, reviewSteps, roundTotals, segmentByWords, toggleWord, usesMiniRounds, type VocabStep } from "@/lib/vocab-rounds";
 import { EmptyState, useLearning } from "./providers";
 import { Twemoji } from "./lesson-flow";
+import { ScoreHud, ScoreSummary, useLessonScore } from "./lesson-score";
 
 const COIN = 2;
 const MIC_HELP = "Chưa bật được mic. Bạn bật quyền micro rồi thử lại, hoặc bấm mũi tên để bỏ qua.";
@@ -45,6 +46,7 @@ export function VocabRounds() {
   const planned = useMemo(() => (mini ? planUsageRounds(words) : planVocabRounds(words)), [mini, words]);
   const totals = roundTotals(words);
   const { progress, grantXu, markWord, recordSpeak } = useLearning();
+  const score = useLessonScore();
   const planKey = planned.map((item) => item.id).join("|");
   const [planSeen, setPlanSeen] = useState(planKey);
   const [steps, setSteps] = useState<VocabStep[]>(planned);
@@ -240,6 +242,7 @@ export function VocabRounds() {
   }, [pop]);
 
   function finishQuiz(ok: boolean, word: CourseWord, replay: string, title: string, failedKind: string, pinyin = word.pinyin, gloss?: { vi: string; th: string }, awardCombo = true) {
+    score.award(ok);
     if (ok) {
       if (awardCombo) {
         const next = combo + 1;
@@ -291,6 +294,7 @@ export function VocabRounds() {
         setMicNote(text(MIC_HELP));
         return;
       }
+      score.awardReading(heard.score);
       setMicNote(heard.approximate ? text("Điểm ước lượng: {score}", { score: heard.score }) : text("{score} điểm", { score: heard.score }));
       recordSpeak(word.id, heard.score);
       playCue(heard.score >= 90 ? "jingle" : heard.score >= 40 ? "ting" : "soft", progress.muted);
@@ -306,6 +310,7 @@ export function VocabRounds() {
     try {
       const scorer = createPronunciationScorer();
       const result = scorer.available() ? await scorer.score(word.hanzi) : resultFromAssessment(mockAssessment(word.hanzi), "mock");
+      score.awardReading(result.score);
       setMicNote(text("{score} điểm", { score: result.score }));
       recordSpeak(word.id, result.score);
     } catch {
@@ -331,7 +336,7 @@ export function VocabRounds() {
         <div className="h-3 flex-1 overflow-hidden rounded-full bg-[#f3d7b4]">
           <div className="h-full rounded-full bg-[#f08a24] transition-[width] duration-300" style={{ width: `${progressWidth}%` }} />
         </div>
-        <p className="min-w-14 text-right text-sm font-extrabold text-[#c98412]">{progress.xu}</p>
+        <ScoreHud />
       </header>
       <p className="px-4 pt-2 text-center text-xs font-extrabold text-soft">{roundLabel}</p>
       <div className={`relative min-h-0 flex-1 overflow-y-auto px-4 pt-3 ${sheet ? "pb-56" : "pb-28"}`}>
@@ -370,6 +375,7 @@ export function VocabRounds() {
 
 function LearnCard({ word, bare, hideSentence, showMic, readingMic = false, prominentNext = false, note, listening, muted = false, atStart, onPlay, onWord, onSlow, onSlowLine, onMic, onSpeak, onStop, onBack, onNext, backHref }: { word: CourseWord; bare: boolean; hideSentence: boolean; showMic: boolean; readingMic?: boolean; prominentNext?: boolean; note: string; listening: boolean; muted?: boolean; atStart: boolean; onPlay: () => void; onWord: (hanzi: string, sentence: string, el: HTMLElement) => void; onSlow: () => void; onSlowLine: (hanzi: string) => void; onMic: () => void; onSpeak?: (wordId: string, score: number) => void; onStop?: () => void; onBack: () => void; onNext: () => void; backHref: string }) {
   const text = useText();
+  const points = useLessonScore();
   const image = cardImage(word);
   const line = hideSentence ? undefined : cardLine(word);
   const [hearing, setHearing] = useState(false);
@@ -391,6 +397,7 @@ function LearnCard({ word, bare, hideSentence, showMic, readingMic = false, prom
       setScore(result.score);
       setPraise(praiseFor(result.score));
       onSpeak?.(word.id, result.score);
+      points.awardReading(result.score);
       playCue(result.score >= 90 ? "jingle" : result.score >= 40 ? "ting" : "soft", muted);
     } finally {
       setHearing(false);
@@ -435,6 +442,7 @@ function praiseFor(score: number) {
 
 function UsageCard({ word, lines, lexicon, muted, levelMic = false, onPlay, onSlow, onWord, onStop, onSpeak, onNext }: { word: CourseWord; lines: { hanzi: string; pinyin: string; meaning: { vi: string; th: string } }[]; lexicon: string[]; muted: boolean; levelMic?: boolean; onPlay: (value: string) => void; onSlow: (value: string) => void; onWord: (hanzi: string, sentence: string, el: HTMLElement) => void; onStop: () => void; onSpeak: (wordId: string, score: number) => void; onNext: () => void }) {
   const text = useText();
+  const points = useLessonScore();
   const [lineIndex, setLineIndex] = useState(0);
   const [tries, setTries] = useState(0);
   const [score, setScore] = useState<number | null>(null);
@@ -483,6 +491,7 @@ function UsageCard({ word, lines, lexicon, muted, levelMic = false, onPlay, onSl
         setScore(heard.score);
         setPraise(heard.approximate ? text("Điểm ước lượng: {score}", { score: heard.score }) : praiseFor(heard.score));
         onSpeak(word.id, heard.score);
+        points.awardReading(heard.score);
         playCue(heard.score >= 90 ? "jingle" : heard.score >= 40 ? "ting" : "soft", muted);
         if (heard.score >= 40 || nextTries >= 3) wait.current = window.setTimeout(goOn, 700);
         return;
@@ -500,6 +509,7 @@ function UsageCard({ word, lines, lexicon, muted, levelMic = false, onPlay, onSl
       setPraise(praiseFor(result.score));
       setPercentile(result.score >= 90 ? mockPercentile(result.score) : null);
       onSpeak(word.id, result.score);
+      points.awardReading(result.score);
       playCue(result.score >= 90 ? "jingle" : result.score >= 40 ? "ting" : "soft", muted);
       if (result.score >= 40 || nextTries >= 3) wait.current = window.setTimeout(goOn, 700);
     } finally {
@@ -535,7 +545,7 @@ function UsageCard({ word, lines, lexicon, muted, levelMic = false, onPlay, onSl
           {score >= 90 && percentile != null ? <p className="mt-1 text-sm font-bold text-soft">{text("Bạn phát âm chuẩn hơn {n}% người chơi khác", { n: percentile })}</p> : null}
         </div>
       ) : null}
-      <button type="button" className="mt-4 h-11 w-full rounded-full bg-white font-extrabold text-ink" onClick={() => { if (wait.current != null) window.clearTimeout(wait.current); goOn(); }}>{text("Bỏ qua")}</button>
+      <button type="button" className="mt-4 h-11 w-full rounded-full bg-white font-extrabold text-ink" onClick={() => { if (wait.current != null) window.clearTimeout(wait.current); if (score == null) points.skipMic(); goOn(); }}>{text("Bỏ qua")}</button>
     </div>
   );
 }
@@ -552,6 +562,7 @@ function QuizBody({ step, words, detail, play, playSlow, onWord, onCloseWord, on
   onContinue: (clean?: boolean) => void;
 }) {
   const text = useText();
+  const points = useLessonScore();
   const word = (id: string) => words.find((item) => item.id === id) ?? words[0];
   const lexicon = words.map((item) => item.hanzi);
   const [blank, setBlank] = useState<string | null>(null);
@@ -574,6 +585,7 @@ function QuizBody({ step, words, detail, play, playSlow, onWord, onCloseWord, on
     setTries(result.tries);
     setSoft(true);
     if (!result.reveal) {
+      points.award(false);
       setBlocked((list) => list.includes(key) ? list : [...list, key]);
       return;
     }
@@ -587,6 +599,7 @@ function QuizBody({ step, words, detail, play, playSlow, onWord, onCloseWord, on
   const matchKey = step.kind === "match" ? step.wordIds.join("|") : "";
   function attemptPair(left: string, right: string, total: number) {
     if (left === right) {
+      points.award(true);
       const next = [...locked, left];
       setLocked(next);
       setLeftId(null);
@@ -594,6 +607,7 @@ function QuizBody({ step, words, detail, play, playSlow, onWord, onCloseWord, on
       if (next.length === total) setMatched(true);
       return;
     }
+    points.award(false);
     const result = pairReveal(pairMiss[left] ?? 0);
     setPairMiss((current) => ({ ...current, [left]: result.misses }));
     setSoft(true);
@@ -724,6 +738,7 @@ function QuizBody({ step, words, detail, play, playSlow, onWord, onCloseWord, on
           setTries(result.tries);
           setSoft(true);
           if (!result.reveal) {
+            points.award(false);
             setBlocked((list) => list.includes(blank) ? list : [...list, blank]);
             setBlank(null);
             return;
@@ -818,11 +833,13 @@ function QuizBody({ step, words, detail, play, playSlow, onWord, onCloseWord, on
                   }
                   if (!leftId) return;
                   if (leftId === mean.id) {
+                    points.award(true);
                     const next = [...locked, mean.id];
                     setLocked(next);
                     setLeftId(null);
                     if (next.length === step.wordIds.length) setMatched(true);
                   } else if (!detail) {
+                    points.award(false);
                     setShake(true);
                     window.setTimeout(() => { setShake(false); setLeftId(null); }, 420);
                   } else {
@@ -848,6 +865,7 @@ function QuizBody({ step, words, detail, play, playSlow, onWord, onCloseWord, on
 
 function PairGrid({ pairs, play, playSlow, manual = false, onContinue, summary }: { pairs: { id: string; audio: string; label: string }[]; play: (value: string) => void; playSlow: (value: string) => void; manual?: boolean; onContinue: () => void; summary: { id: string; left: string; right: string }[] }) {
   const text = useText();
+  const points = useLessonScore();
   const [locked, setLocked] = useState<string[]>([]);
   const [leftId, setLeftId] = useState<string | null>(null);
   const [shake, setShake] = useState(false);
@@ -889,11 +907,13 @@ function PairGrid({ pairs, play, playSlow, manual = false, onContinue, summary }
               </button>
               <button type="button" disabled={meanOn || !leftId} className={`h-20 rounded-2xl px-2 text-sm font-extrabold shadow-sm ${meanOn ? "bg-[#0f8f72] text-white" : "bg-white"}`} onClick={() => {
                 if (leftId === mean.id) {
+                  points.award(true);
                   const next = [...locked, mean.id];
                   setLocked(next);
                   setLeftId(null);
                   if (next.length === pairs.length) setMatched(true);
                 } else {
+                  points.award(false);
                   setShake(true);
                   window.setTimeout(() => { setShake(false); setLeftId(null); }, 420);
                 }
@@ -912,6 +932,7 @@ function Done({ lessonId }: { lessonId: string }) {
   return (
     <div className="card px-4 py-8 text-center">
       <p className="text-2xl font-extrabold">{text("Xong bài")}</p>
+      <ScoreSummary />
       <Link href={`/bai/hoc/?id=${lessonId}`} className="mt-6 inline-flex h-14 w-full items-center justify-center rounded-full bg-[#f08a24] text-lg font-extrabold text-white">{text("Về bài học")}</Link>
     </div>
   );

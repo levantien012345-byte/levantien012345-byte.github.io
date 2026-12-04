@@ -4,6 +4,7 @@ import { Check, Lock } from "lucide-react";
 import Link from "next/link";
 import { useLesson, type CourseLesson } from "@/lib/level-store";
 import { useQueryParam } from "@/lib/query";
+import { lessonBest, readPointStore } from "@/lib/lesson-points";
 import { UNLOCK_ALL } from "@/lib/unlock";
 import { topicProgress } from "@/lib/course";
 import { studyMinutesToday, wordsLearned } from "@/lib/learn";
@@ -161,6 +162,7 @@ export function LessonDetail() {
           <div>
             <h2 className="text-lg font-extrabold">{code} {text(topic.titles)}</h2>
             <p className="mt-1 text-xs font-bold text-soft">{text("{minutes} · {words} từ · {today} phút hôm nay", { minutes: estimate.minutesLabel, words: wordsLearned(progress), today: studyMinutesToday(progress, today) })}</p>
+            {lessonBest(slug) > 0 ? <p className="mt-1 text-xs font-extrabold text-[#c98412]">{text("Kỷ lục {n}", { n: lessonBest(slug) })} · {text("Tổng điểm {n}", { n: readPointStore().overall })}</p> : null}
           </div>
         </div>
         <ul className="mt-2 space-y-2">

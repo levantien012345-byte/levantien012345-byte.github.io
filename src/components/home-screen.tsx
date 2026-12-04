@@ -14,6 +14,7 @@ import { useText } from "@/i18n/locale";
 import { DAILY_GOAL_MINUTES, studyMinutesToday, wordsLearnedInLevel } from "@/lib/learn";
 import { WORD_COUNTS } from "@/data/course-stats";
 import { Mascot } from "./mascot";
+import { lessonBest } from "@/lib/lesson-points";
 import { useLearning } from "./providers";
 
 const SALE_KEY = "tieulong.saleEnds";
@@ -172,6 +173,7 @@ function MapNodeView({
             <Check className="h-3.5 w-3.5" />
           </span>
         ) : null}
+        {lessonBest(node.topic.slug) > 0 ? <span className="absolute -top-1 left-1/2 -translate-x-1/2 rounded-full bg-[#c98412] px-1.5 text-[10px] font-extrabold text-white">{lessonBest(node.topic.slug)}</span> : null}
       </span>
     </>
   );
