@@ -6,6 +6,10 @@ on:
 jobs:
   bundle:
     runs-on: ubuntu-latest
+    env:
+      # Lesson audio and pictures stay on GitHub Pages so the app bundle stays far under the Play size limit.
+      MEDIA_ORIGIN: ${{ vars.MEDIA_ORIGIN || 'https://levantien012345-byte.github.io' }}
+      HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,27 +22,33 @@ jobs:
           java-version: 21
       - run: npm ci
       - name: Static web build
-        run: npm run build && node scripts/fix-shipstatic.mjs
+        # npm run build already runs scripts/fix-shipstatic.mjs as its postbuild step.
+        run: npm run build
         env:
           NEXT_PUBLIC_HANZI_GZ: "1"
-          NEXT_PUBLIC_VOCAB_PACK: "1"
-          NEXT_PUBLIC_AUDIO_PACKS: ${{ vars.AUDIO_PACKS }}
-          NEXT_PUBLIC_SLOW_PACKS: ${{ vars.SLOW_PACKS }}
-          NEXT_PUBLIC_CLIP_L1: ${{ vars.CLIP_L1 }}
-          NEXT_PUBLIC_CLIP_L2: ${{ vars.CLIP_L2 }}
-          NEXT_PUBLIC_CLIP_L3: ${{ vars.CLIP_L3 }}
-          NEXT_PUBLIC_CLIP_L4: ${{ vars.CLIP_L4 }}
+          NEXT_PUBLIC_AUDIO_ORIGIN: ${{ env.MEDIA_ORIGIN }}
+          NEXT_PUBLIC_CLIP_L1: ${{ env.MEDIA_ORIGIN }}
+          NEXT_PUBLIC_CLIP_L2: ${{ env.MEDIA_ORIGIN }}
+          NEXT_PUBLIC_CLIP_L3: ${{ env.MEDIA_ORIGIN }}
+          NEXT_PUBLIC_CLIP_L4: ${{ env.MEDIA_ORIGIN }}
+      - name: Leave lesson media on the website
+        run: rm -rf out/audio out/bai-khoa
       - run: npx cap sync android
-      - name: Upload keystore
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+      - name: Write upload keystore
+        if: ${{ env.HAS_KEYSTORE == 'true' }}
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > android/sayhi-upload.jks
-          cat > android/keystore.properties << EOF
-          storeFile=../sayhi-upload.jks
-          storePassword=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
-          keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
-          EOF
+          echo "$KEYSTORE_B64" | base64 -d > android/sayhi-upload.jks
+          {
+            echo "storeFile=../sayhi-upload.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > android/keystore.properties
       - name: Release bundle
         working-directory: android
         run: chmod +x ./gradlew && ./gradlew bundleRelease
