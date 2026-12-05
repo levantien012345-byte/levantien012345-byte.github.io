@@ -84,9 +84,9 @@ export async function showStudyNotification(title: string, body: string) {
   if (!("Notification" in window) || Notification.permission !== "granted") return false;
   const registration = await navigator.serviceWorker?.getRegistration();
   if (registration) {
-    await registration.showNotification(title, { body, icon: "/icons/icon-192.png", lang: document.documentElement.lang });
+    await registration.showNotification(title, { body, icon: "/icons/icon-192.png?v=panda", lang: document.documentElement.lang });
     return true;
   }
-  new Notification(title, { body, icon: "/icons/icon-192.png" });
+  new Notification(title, { body, icon: "/icons/icon-192.png?v=panda" });
   return true;
 }

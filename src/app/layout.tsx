@@ -15,10 +15,12 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      { url: "/favicon.ico?v=panda", sizes: "48x48" },
+      { url: "/icons/icon-32.png?v=panda", sizes: "32x32", type: "image/png" },
+      { url: "/icons/icon-192.png?v=panda", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png?v=panda", sizes: "512x512", type: "image/png" },
     ],
-    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+    apple: [{ url: "/icons/apple-touch-icon.png?v=panda", sizes: "180x180" }],
   },
   formatDetection: { telephone: false },
   other: {
@@ -37,8 +39,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="vi" className="h-full antialiased">
       <head>
-        <link rel="apple-touch-startup-image" href="/splash/iphone-6.7.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3)" />
-        <link rel="apple-touch-startup-image" href="/splash/iphone-6.5.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3)" />
+        <link rel="apple-touch-startup-image" href="/splash/iphone-6.7.png?v=panda" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3)" />
+        <link rel="apple-touch-startup-image" href="/splash/iphone-6.5.png?v=panda" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3)" />
       </head>
       <body>
         <Providers>

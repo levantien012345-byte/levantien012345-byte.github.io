@@ -1,4 +1,4 @@
-const CACHE = "tieulong-v5";
+const CACHE = "tieulong-v6";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();

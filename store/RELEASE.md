@@ -28,10 +28,10 @@ npm run build
 npx cap add android
 npx cap add ios
 npx cap sync
-npx @capacitor/assets generate --iconBackgroundColor "#E23D2B" --splashBackgroundColor "#FFF3E4"
+python3 scripts/make-panda-icons.py   # only if you change resources/icon-source-panda.jpg; icons and splash are already committed
 ```
 
-`npm run build` is the store web build: onboarding is on, lessons unlock in order, no paid speech service. `resources/icon.png` and `resources/splash.png` are the sources for the native icons.
+`npm run build` is the store web build: onboarding is on, lessons unlock in order, no paid speech service. `resources/icon-source-panda.jpg` is the source for every icon and splash (`scripts/make-panda-icons.py`). Ready-to-upload store icons are in `store/icons/` (`play-store-512.png`, `app-store-1024.png`).
 
 Android App Bundle, on a machine with the Android SDK:
 
