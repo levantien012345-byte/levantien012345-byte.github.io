@@ -4,14 +4,14 @@ import { Providers } from "@/components/providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Tiểu Long — Học tiếng Trung",
+  title: "Chinese SayHi — Học tiếng Trung",
   description: "Học tiếng Trung mỗi ngày cho người mới bắt đầu: từ vựng, viết chữ Hán, luyện nói.",
-  applicationName: "Tiểu Long",
+  applicationName: "Chinese SayHi",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "Tiểu Long",
+    title: "Chinese SayHi",
   },
   icons: {
     icon: [
@@ -36,6 +36,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="vi" className="h-full antialiased">
+      <head>
+        <link rel="apple-touch-startup-image" href="/splash/iphone-6.7.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3)" />
+        <link rel="apple-touch-startup-image" href="/splash/iphone-6.5.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3)" />
+      </head>
       <body>
         <Providers>
           {children}

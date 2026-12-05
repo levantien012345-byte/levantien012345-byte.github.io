@@ -1,12 +1,12 @@
-# Tiểu Long — Học tiếng Trung
+# Chinese SayHi
 
-Ứng dụng web cho người Việt mới học tiếng Trung phổ thông. Mở bằng Safari trên iPhone, rồi Thêm vào Màn hình chính.
+Ứng dụng học tiếng Trung cho người Việt và người Thái. Tên trên cửa hàng là Chinese SayHi. Nhân vật trong bài vẫn là Tiểu Long. Mở bằng Safari trên iPhone, rồi Thêm vào Màn hình chính.
 
 Mỗi từ mới mở bằng thẻ (hình, từ loại, nghĩa, nghe thường và chậm, mic, viết, lưu). Tiếp theo là một hoặc hai câu ngắn: từ mới tô cam, từ đã học gạch chấm — chạm để xem “Từ đã học · bài X”. Rồi bài tập chọn nghĩa, chọn tranh, ghép từ với hình, nghe rồi chọn tranh, điền từ, chọn câu trả lời. Sai thì hiện đáp án và xếp lại cuối bài. Từ sai vào ôn tập sau 1, 3 và 7 ngày. Sao lưu vào sổ tay. Bài mở đầu đang thử thêm hai thứ, chưa áp cho bài khác: chấm phát âm từng chữ trên câu ví dụ, và hai bài sắp xếp từ thành câu.
 
-Bảy cấp. Cấp 1 có bài mở đầu về pinyin, thanh và nét, rồi 24 bài, 150 từ. Cấp 1 đã có câu ví dụ cho từng từ. Cấp 2–7 vẫn học bằng thẻ và bài tập; câu ví dụ riêng sẽ thêm theo từng cấp. Cấp 2 có 24 bài, 300 từ. Cấp 3 có 24 bài, 600 từ. Cấp 4 có 24 bài, 1.200 từ. Cấp 5 đủ 24 bài, 2.000 từ. Cấp 6 đủ 24 bài, 3.000 từ. Cấp 7 đủ 24 bài, 5.000 từ. Lần đầu mở app chọn tiếng Việt hoặc tiếng Thái. Lựa chọn nằm trong `localStorage` và đổi lại ở màn Cá nhân. Chuỗi giao diện nằm trong `src/i18n/`. Nghĩa từ, câu, bài khóa và đáp án quiz có cả tiếng Việt và tiếng Thái trong JSON từng cấp. Thêm ngôn ngữ sau bằng cách thêm một mã vào `LOCALES`, một bảng chuỗi, và một trường trong `Gloss`. Hán tự và pinyin đối chiếu danh sách MIT ghi trong `DATA.md`.
+Bản cửa hàng gồm cấp 1–4. Cấp 5–7 nằm trong dữ liệu và hiện “sắp ra mắt”, không mở trên bản đồ. Cấp 1 có bài mở đầu về pinyin, thanh và nét, rồi 24 bài, 150 từ. Cấp 2 có 24 bài, 300 từ. Cấp 3 có 24 bài, 600 từ. Cấp 4 có 24 bài, 1.200 từ. Lần đầu mở app chọn tiếng Việt hoặc tiếng Thái, rồi tên và lời nhắc học. Lựa chọn nằm trong `localStorage`. Chuỗi giao diện nằm trong `src/i18n/`. Chính sách quyền riêng tư nằm tại `/privacy/` (tiếng Việt, English, ภาษาไทย).
 
-Bản xem thử đặt `NEXT_PUBLIC_UNLOCK_ALL=true` khi build để mở mọi cấp. Bản cửa hàng bỏ biến này. Logic trả xu và gói vẫn nằm trong mã.
+Bài mở theo thứ tự. Đừng đặt `NEXT_PUBLIC_UNLOCK_ALL` khi đóng gói cửa hàng. `NEXT_PUBLIC_SKIP_ONBOARDING=true` chỉ dùng cho bản xem thử muốn bỏ bước chọn ngôn ngữ. Chấm nói dùng Web Speech trên máy, không dùng Azure. Cách đóng gói Android và iOS nằm trong `store/RELEASE.md`.
 
 ## Chạy trên máy
 
@@ -42,7 +42,7 @@ Xu miễn phí bị trần nên không bao giờ đủ để mở cấp 3.
 
 ## Cần khóa thì mới chạy thật
 
-- **Chấm phát âm trên iPhone:** Safari không có nhận dạng giọng. Nối Azure Pronunciation Assessment (tiếng Trung). Máy chủ giữ `AZURE_SPEECH_KEY` và `AZURE_SPEECH_REGION`, trình duyệt chỉ gọi `NEXT_PUBLIC_PRONUNCIATION_URL`. Không có khóa thì người học bấm “Tự chấm”.
+- **Chấm nói:** dùng Web Speech của trình duyệt, trên máy. Không có khóa Azure và không tải âm thanh lên máy chủ của ứng dụng.
 - **Phòng nói hai người:** cần LiveKit (`LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`) hoặc Daily.co (`DAILY_API_KEY`), rồi `NEXT_PUBLIC_VOICE_ROOM_URL` trỏ tới endpoint phát token. Giao diện ghép nhóm, +15 phút (30.000đ) và hoa (10.000đ) đang giả lập.
 - **Giáo viên AI và bảng xếp hạng nhiều người:** cần cùng máy chủ tài khoản. Hiện chỉ có câu trả lời mẫu và bảng mẫu.
 - **Quảng cáo:** web dùng quảng cáo mẫu. App sau này gắn AdMob.

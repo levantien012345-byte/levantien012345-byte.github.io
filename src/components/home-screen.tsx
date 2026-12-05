@@ -67,6 +67,7 @@ export function HomeScreen() {
           <span className="text-sm font-extrabold">{Math.min(progress.streak, 5)}/5</span>
         </div>
       </header>
+      <p className="relative z-20 px-3 pt-1 text-[11px] font-extrabold text-[#6f5648]">{text("Cấp 5–7 sắp ra mắt.")}</p>
 
       {!progress.welcomed ? (
         <button type="button" className="relative z-10 mx-4 mt-3 block rounded-2xl bg-white/90 px-3 py-2 text-left text-sm shadow-sm" onClick={dismissWelcome}>

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Chinese SayHi</string>
+    <string name="title_activity_main">Chinese SayHi</string>
+    <string name="package_name">com.levantien.chinesesayhi</string>
+    <string name="custom_url_scheme">com.levantien.chinesesayhi</string>
+</resources>

@@ -130,7 +130,7 @@ export function ProfileScreen() {
             <li><b>1.</b> {text("Mở trang này bằng Safari trên iPhone.")}</li>
             <li><b>2.</b> {text("Nhấn nút Chia sẻ (hình vuông có mũi tên).")}</li>
             <li><b>3.</b> {text("Chọn Thêm vào Màn hình chính.")}</li>
-            <li><b>4.</b> {text("Nhấn Thêm. Icon Tiểu Long sẽ nằm cùng các app.")}</li>
+            <li><b>4.</b> {text("Nhấn Thêm. Icon Chinese SayHi sẽ nằm cùng các app.")}</li>
           </ol>
         )}
         <p className="mt-2 text-sm leading-6 text-soft">{text("Nếu máy không đọc được tiếng Trung, vào Cài đặt → Trợ năng → Nội dung được đọc → Giọng nói, rồi tải giọng Trung Quốc.")}</p>
@@ -168,9 +168,10 @@ export function ProfileScreen() {
       <Button className="mt-4 w-full" variant="outline" onClick={() => setConfirm(true)}>{text("Xóa tiến độ học")}</Button>
       <section className="card mt-4 p-4">
         <h2 className="font-extrabold">{text("Nguồn và giấy phép")}</h2>
-        <p className="mt-1 text-sm leading-6 text-soft">{text("Hình trên thẻ từ là Twemoji, do Twitter và những người đóng góp vẽ, giấy phép CC-BY 4.0. Hán tự và phiên âm đối chiếu danh sách complete-hsk-vocabulary (MIT). Nghĩa tiếng Việt, nghĩa tiếng Thái, câu đọc, bài khóa và quiz là nội dung riêng của Tiểu Long.")}</p>
+        <p className="mt-1 text-sm leading-6 text-soft">{text("Hình trên thẻ từ là Twemoji, do Twitter và những người đóng góp vẽ, giấy phép CC-BY 4.0. Hán tự và phiên âm đối chiếu danh sách complete-hsk-vocabulary (MIT). Nghĩa tiếng Việt, nghĩa tiếng Thái, câu đọc, bài khóa và quiz là nội dung riêng của Chinese SayHi.")}</p>
       </section>
-      <p className="mt-4 text-center text-xs leading-5 text-soft">{text("Tiểu Long viết nội dung riêng cho người mới học tiếng Trung. Không chép sách giáo khoa.")}</p>
+      <p className="mt-4 text-center text-xs leading-5 text-soft">{text("Chinese SayHi viết nội dung riêng cho người mới học tiếng Trung. Không chép sách giáo khoa.")}</p>
+      <p className="mt-2 text-center text-xs leading-5 text-soft">© 2026 Lê Văn Tiên · <Link href="/privacy/" className="font-extrabold text-cinnabar underline">{text("Chính sách quyền riêng tư")}</Link></p>
 
       <Dialog open={confirm} onOpenChange={setConfirm}>
         <DialogContent>

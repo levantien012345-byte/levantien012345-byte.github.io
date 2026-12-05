@@ -1,5 +1,5 @@
 /**
- * Prototype switch. Language picker and the study-reminder prompt stay in the app.
- * Set NEXT_PUBLIC_SKIP_ONBOARDING=false on the final build to show them again.
+ * Store builds show the language step, the name screen, and the study reminder.
+ * Set NEXT_PUBLIC_SKIP_ONBOARDING=true only for a review build that should skip them.
  */
-export const SKIP_ONBOARDING = process.env.NEXT_PUBLIC_SKIP_ONBOARDING !== "false";
+export const SKIP_ONBOARDING = process.env.NEXT_PUBLIC_SKIP_ONBOARDING === "true";

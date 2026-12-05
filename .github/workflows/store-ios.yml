@@ -1,0 +1,51 @@
+name: iOS archive
+
+on:
+  workflow_dispatch:
+
+jobs:
+  archive:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Static web build
+        run: npm run build && node scripts/fix-shipstatic.mjs
+        env:
+          NEXT_PUBLIC_HANZI_GZ: "1"
+          NEXT_PUBLIC_VOCAB_PACK: "1"
+          NEXT_PUBLIC_AUDIO_PACKS: ${{ vars.AUDIO_PACKS }}
+          NEXT_PUBLIC_SLOW_PACKS: ${{ vars.SLOW_PACKS }}
+          NEXT_PUBLIC_CLIP_L1: ${{ vars.CLIP_L1 }}
+          NEXT_PUBLIC_CLIP_L2: ${{ vars.CLIP_L2 }}
+          NEXT_PUBLIC_CLIP_L3: ${{ vars.CLIP_L3 }}
+          NEXT_PUBLIC_CLIP_L4: ${{ vars.CLIP_L4 }}
+      - run: npx cap sync ios
+      - name: Import signing
+        if: ${{ secrets.IOS_CERTIFICATE_P12_BASE64 != '' }}
+        run: |
+          echo "${{ secrets.IOS_CERTIFICATE_P12_BASE64 }}" | base64 -d > /tmp/sayhi.p12
+          echo "${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}" | base64 -d > /tmp/sayhi.mobileprovision
+          security create-keychain -p "" build.keychain
+          security default-keychain -s build.keychain
+          security unlock-keychain -p "" build.keychain
+          security import /tmp/sayhi.p12 -k build.keychain -P "${{ secrets.IOS_CERTIFICATE_PASSWORD }}" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "" build.keychain
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          cp /tmp/sayhi.mobileprovision ~/Library/MobileDevice/Provisioning\ Profiles/
+      - name: Archive
+        working-directory: ios/App
+        env:
+          IOS_P12: ${{ secrets.IOS_CERTIFICATE_P12_BASE64 }}
+          IOS_TEAM: ${{ secrets.IOS_DEVELOPMENT_TEAM }}
+          IOS_PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE_NAME }}
+        run: |
+          if [ -n "$IOS_P12" ]; then
+            xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination "generic/platform=iOS" -archivePath "$RUNNER_TEMP/SayHi.xcarchive" archive CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="$IOS_TEAM" PROVISIONING_PROFILE_SPECIFIER="$IOS_PROFILE"
+          else
+            xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination "generic/platform=iOS" -archivePath "$RUNNER_TEMP/SayHi.xcarchive" archive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+          fi

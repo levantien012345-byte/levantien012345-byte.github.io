@@ -333,19 +333,20 @@ export function Providers({ children }: { children: ReactNode }) {
   }, [chosen]);
 
   const stage = !SKIP_ONBOARDING && !chosen ? "language" : !profile ? "profile" : !SKIP_ONBOARDING && !reminders ? "reminder" : "app";
+  const privacy = pathname === "/privacy" || pathname === "/privacy/";
 
   return (
     <LearningContext.Provider value={value}>
       <div className="app-root" onPointerDown={() => primeAudio()}>
         <div className="app-frame">
-          {stage === "app" ? <DesktopNav pathname={pathname} /> : null}
-          {stage === "language" ? <LanguageScreen /> : null}
-          {stage === "profile" ? <ProfileSetup onSaveName={(name) => value.setName(name)} /> : null}
-          {stage === "reminder" ? <ReminderPrompt onDone={() => undefined} /> : null}
-          {stage === "app" ? (
+          {stage === "app" && !privacy ? <DesktopNav pathname={pathname} /> : null}
+          {stage === "language" && !privacy ? <LanguageScreen /> : null}
+          {stage === "profile" && !privacy ? <ProfileSetup onSaveName={(name) => value.setName(name)} /> : null}
+          {stage === "reminder" && !privacy ? <ReminderPrompt onDone={() => undefined} /> : null}
+          {stage === "app" || privacy ? (
             <div className={showTabs(pathname) ? "pb-[calc(5.7rem+env(safe-area-inset-bottom))] min-[900px]:pb-8" : "pb-[calc(1.25rem+env(safe-area-inset-bottom))]"}>
-              <PromoBanner premium={entitlement.premium} />
-              <ReminderClock />
+              {privacy ? null : <PromoBanner premium={entitlement.premium} />}
+              {privacy ? null : <ReminderClock />}
               {children}
             </div>
           ) : null}
@@ -380,7 +381,7 @@ function DesktopNav({ pathname }: { pathname: string }) {
   const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
   return (
     <nav className="desktop-nav" aria-label={text("Điều hướng")}>
-      <p className="px-3 text-lg font-extrabold text-cinnabar">Tiểu Long</p>
+      <p className="px-3 text-lg font-extrabold text-cinnabar">Chinese SayHi</p>
       <ul className="mt-4 space-y-1">
         {TABS.map((tab) => {
           const active = tab.href === "/" ? path === "/" : path.startsWith(tab.href);
