@@ -1,8 +1,8 @@
 import { pinyin } from "pinyin-pro";
 
-/** Levels 1–4. Every Câu vận dụng screen, including the tone lesson and later rounds. */
+/** Levels 1–7. Every Câu vận dụng screen, including the tone lesson and later rounds. */
 export function usagePinyinEnabled(lessonId?: string) {
-  return Boolean(lessonId && /^l[1-4]-/.test(lessonId));
+  return Boolean(lessonId && /^l[1-7]-/.test(lessonId));
 }
 
 export type PinyinPiece = { text: string; highlight: boolean; tight?: boolean };

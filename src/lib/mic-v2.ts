@@ -1,19 +1,19 @@
-/** Levels 1–4. Levels 5–7 keep the shorter recognizer, auto-advance, and per-pair scoring. */
-const LEVELS_1_TO_4 = /^l[1-4]-/;
+/** Levels 1–7 use the longer recognizer, first-try scoring, and manual usage advance. */
+const RELEASE_LESSONS = /^l[1-7]-/;
 
 export function usageManualNextEnabled(lessonId?: string | null) {
-  return Boolean(lessonId && LEVELS_1_TO_4.test(lessonId));
+  return Boolean(lessonId && RELEASE_LESSONS.test(lessonId));
 }
 
 export function scoreV2Enabled(lessonId?: string | null) {
-  return Boolean(lessonId && LEVELS_1_TO_4.test(lessonId));
+  return Boolean(lessonId && RELEASE_LESSONS.test(lessonId));
 }
 
 export const MIC_V2_SILENCE_MS = 1200;
 export const MIC_V2_MAX_MS = 6000;
 
 export function micV2Enabled(lessonId?: string | null) {
-  return Boolean(lessonId && LEVELS_1_TO_4.test(lessonId));
+  return Boolean(lessonId && RELEASE_LESSONS.test(lessonId));
 }
 
 type ResultLike = ArrayLike<{ transcript?: string }> & { isFinal?: boolean };

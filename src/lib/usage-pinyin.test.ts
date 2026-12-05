@@ -2,14 +2,17 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { usagePinyinEnabled, usagePinyinPieces, usagePinyinText } from "./usage-pinyin";
 
-test("textbook pinyin is on for every lesson in levels 1 to 4", () => {
+test("textbook pinyin is on for every lesson in levels 1 to 7", () => {
   assert.equal(usagePinyinEnabled("l1-00"), true);
   assert.equal(usagePinyinEnabled("l1-01"), true);
   assert.equal(usagePinyinEnabled("l2-24"), true);
   assert.equal(usagePinyinEnabled("l3-01"), true);
   assert.equal(usagePinyinEnabled("l3-18"), true);
   assert.equal(usagePinyinEnabled("l4-24"), true);
-  assert.equal(usagePinyinEnabled("l5-01"), false);
+  assert.equal(usagePinyinEnabled("l5-01"), true);
+  assert.equal(usagePinyinEnabled("l6-12"), true);
+  assert.equal(usagePinyinEnabled("l7-24"), true);
+  assert.equal(usagePinyinEnabled("l8-01"), false);
   assert.equal(usagePinyinEnabled(undefined), false);
 });
 

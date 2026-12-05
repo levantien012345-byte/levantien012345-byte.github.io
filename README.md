@@ -4,7 +4,7 @@
 
 Mỗi từ mới mở bằng thẻ (hình, từ loại, nghĩa, nghe thường và chậm, mic, viết, lưu). Tiếp theo là một hoặc hai câu ngắn: từ mới tô cam, từ đã học gạch chấm — chạm để xem “Từ đã học · bài X”. Rồi bài tập chọn nghĩa, chọn tranh, ghép từ với hình, nghe rồi chọn tranh, điền từ, chọn câu trả lời. Sai thì hiện đáp án và xếp lại cuối bài. Từ sai vào ôn tập sau 1, 3 và 7 ngày. Sao lưu vào sổ tay. Bài mở đầu đang thử thêm hai thứ, chưa áp cho bài khác: chấm phát âm từng chữ trên câu ví dụ, và hai bài sắp xếp từ thành câu.
 
-Bản cửa hàng gồm cấp 1–4. Cấp 5–7 nằm trong dữ liệu và hiện “sắp ra mắt”, không mở trên bản đồ. Cấp 1 có bài mở đầu về pinyin, thanh và nét, rồi 24 bài, 150 từ. Cấp 2 có 24 bài, 300 từ. Cấp 3 có 24 bài, 600 từ. Cấp 4 có 24 bài, 1.200 từ. Lần đầu mở app chọn tiếng Việt hoặc tiếng Thái, rồi tên và lời nhắc học. Lựa chọn nằm trong `localStorage`. Chuỗi giao diện nằm trong `src/i18n/`. Chính sách quyền riêng tư nằm tại `/privacy/` (tiếng Việt, English, ภาษาไทย).
+Bản cửa hàng gồm cấp 1–7. Cấp 5, 6 và 7 dùng nội dung hiện có và mở trên bản đồ theo thứ tự, cùng kiểu với các cấp trước. Cấp 1 có bài mở đầu về pinyin, thanh và nét, rồi 24 bài, 150 từ. Cấp 2 có 24 bài, 300 từ. Cấp 3 có 24 bài, 600 từ. Cấp 4 có 24 bài, 1.200 từ. Lần đầu mở app chọn tiếng Việt hoặc tiếng Thái, rồi tên và lời nhắc học. Lựa chọn nằm trong `localStorage`. Chuỗi giao diện nằm trong `src/i18n/`. Chính sách quyền riêng tư nằm tại `/privacy/` (tiếng Việt, English, ภาษาไทย).
 
 Bài mở theo thứ tự. Đừng đặt `NEXT_PUBLIC_UNLOCK_ALL` khi đóng gói cửa hàng. `NEXT_PUBLIC_SKIP_ONBOARDING=true` chỉ dùng cho bản xem thử muốn bỏ bước chọn ngôn ngữ. Chấm nói dùng Web Speech trên máy, không dùng Azure. Cách đóng gói Android và iOS nằm trong `store/RELEASE.md`.
 

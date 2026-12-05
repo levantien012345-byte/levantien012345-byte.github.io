@@ -8,7 +8,7 @@ import { L1_NOTES } from "./l1-notes";
 import { L2_NOTES } from "./l2-notes";
 import { L3_01_NOTES } from "./l3-01-notes";
 import { L4_NOTES } from "./l4-notes";
-import { ROUND_LESSONS, blankDistractorOk, blankParts, bubbleVisible, cardImage, cardLine, choiceControl, choiceStrikes, columnPick, fourChoicesClearSheet, gradeTry, listenPinyinVisible, listenTapSubmits, locksLastPairAutomatically, pairReveal, placePopover, planUsageRounds, planVocabRounds, practiceLines, questionsInRound, revealedChoiceFaces, retryQuiz, reviewSteps, roundTotals, segmentByWords, stepWordIds, toggleWord, usesMiniRounds, type ChoicePhase, type RoundWord } from "./vocab-rounds";
+import { ROUND_LESSONS, blankDistractorOk, blankParts, bubbleVisible, cardImage, cardLine, choiceControl, choiceStrikes, columnPick, fourChoicesClearSheet, gradeTry, listenPinyinVisible, listenTapSubmits, locksLastPairAutomatically, pairReveal, placePopover, planLaterLevels, planUsageRounds, planVocabRounds, practiceLines, questionsInRound, revealedChoiceFaces, retryQuiz, reviewSteps, roundTotals, segmentByWords, stepWordIds, toggleWord, usesMiniRounds, type ChoicePhase, type RoundWord } from "./vocab-rounds";
 
 function word(index: number, hanzi = `字${index}`): RoundWord {
   return {
@@ -187,6 +187,18 @@ test("every level 1 lesson teaches one word, one sentence, then one game", () =>
   assert.equal(today?.image, undefined);
   assert.equal(usesMiniRounds("l3-02"), false);
   assert.equal(usesMiniRounds("l5-01"), false);
+  const later = planLaterLevels(
+    [
+      { id: "l5-01-w1", hanzi: "合住", pinyin: "hézhù", pos: "động từ", meaning: { vi: "ở chung", th: "อยู่ร่วมกัน" } },
+      { id: "l5-01-w2", hanzi: "分租", pinyin: "fēnzū", pos: "động từ", meaning: { vi: "thuê từng phần", th: "เช่าแยก" } },
+    ],
+    [{ hanzi: "合住比分租省一点。", pinyin: "Hézhù bǐ fēnzū shěng yìdiǎn.", meaning: { vi: "Ở chung rẻ hơn.", th: "อยู่ร่วมกันถูกกว่า" } }],
+  );
+  assert.equal(later[0]?.kind, "learn");
+  assert.equal(later[1]?.kind, "usage");
+  if (later[1]?.kind === "usage") assert.equal(later[1].lines[0]?.hanzi, "合住比分租省一点。");
+  assert.equal(later.at(-1)?.kind, "match");
+  assert.equal(ROUND_LESSONS.has("l5-01") && ROUND_LESSONS.has("l6-01") && ROUND_LESSONS.has("l7-24"), true);
 });
 
 test("every level 1 word and tapped token has a written analysis", () => {

@@ -29,6 +29,9 @@ export const ROUND_LESSONS = new Set([
   "l3-01",
   "l3-02",
   ...Array.from({ length: 24 }, (_, index) => `l4-${String(index + 1).padStart(2, "0")}`),
+  ...Array.from({ length: 24 }, (_, index) => `l5-${String(index + 1).padStart(2, "0")}`),
+  ...Array.from({ length: 24 }, (_, index) => `l6-${String(index + 1).padStart(2, "0")}`),
+  ...Array.from({ length: 24 }, (_, index) => `l7-${String(index + 1).padStart(2, "0")}`),
 ]);
 
 /** l1, l2, l3-01, and every level 4 lesson teach one word, one sentence, then one game. */
@@ -310,6 +313,33 @@ function oneUsageLine(word: RoundWord) {
   const line = exampleLines(word)[0] ?? word.examples?.[0];
   if (line && line.hanzi.includes(word.hanzi)) return { hanzi: line.hanzi, pinyin: line.pinyin, meaning: line.meaning };
   return { hanzi: `${word.hanzi}。`, pinyin: `${word.pinyin}。`, meaning: word.meaning };
+}
+
+/**
+ * Levels 5–7 keep their stored words and lesson sentences.
+ * The first word is a speaking card, then those sentences are Câu vận dụng, then the other words, then one matching board.
+ */
+export function planLaterLevels(
+  words: RoundWord[],
+  sentences: { hanzi: string; pinyin: string; meaning: { vi: string; th: string } }[],
+): VocabStep[] {
+  const steps: VocabStep[] = [];
+  const [first, ...rest] = words;
+  if (first) steps.push({ id: `learn-${first.id}`, kind: "learn", round: 1, wordId: first.id });
+  if (first && sentences.length) {
+    steps.push({
+      id: `usage-${first.id}`,
+      kind: "usage",
+      round: 1,
+      wordId: first.id,
+      lines: sentences.map((line) => ({ hanzi: line.hanzi, pinyin: line.pinyin, meaning: line.meaning })),
+    });
+  }
+  for (const word of rest) steps.push({ id: `learn-${word.id}`, kind: "learn", round: 1, wordId: word.id });
+  if (words.length >= 2) {
+    steps.push({ id: "match-release", kind: "match", round: 1, wordIds: words.slice(0, Math.min(4, words.length)).map((word) => word.id) });
+  }
+  return steps;
 }
 
 /** l3-01: each word is a card, then its sentences, then one game. A short summary closes the round. */

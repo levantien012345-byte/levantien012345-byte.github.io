@@ -55,9 +55,11 @@ The Android and iOS workflows read GitHub **variables** `AUDIO_PACKS`, `SLOW_PAC
 
 The page is part of the static app at `/privacy/` in Vietnamese, English, and Thai. The store forms need a public `https` URL.
 
-- The ShipStatic preview works for review and expires in about three days. Do not use it as the permanent privacy URL.
-- Put the `out/` folder on a host you already control (for example the Cloudflare Pages account you use for other sites, or any static host). The privacy URL is `https://<that-host>/privacy/`.
-- Paste that URL into App Store Connect and Play Console.
+The free host that fits is GitHub Pages. `.github/workflows/pages.yml` builds the app and the audio and pictures into one site. It is not turned on yet. The phone steps are in `store/HOSTING.md`.
+
+The permanent privacy address will be `https://levantien012345-byte.github.io/privacy/` after the steps in `store/HOSTING.md`. The repository must be named `levantien012345-byte.github.io` so the app is served from the start of that address.
+
+A ShipStatic preview is only for review. It expires in about three days. Do not paste that link into the stores.
 
 ## 5. Listing and screenshots
 
