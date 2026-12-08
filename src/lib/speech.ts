@@ -468,6 +468,11 @@ function forcedHeard(): ListenOutcome | null {
   return { ok: true, alternatives: (Array.isArray(hook) ? hook : [hook]).map((item) => item.trim()).filter(Boolean) };
 }
 
+/** True when this device can recognise speech at all. iPhone app web views often cannot. */
+export function speechRecognitionAvailable() {
+  return recognitionCtor() !== null;
+}
+
 /** Listen once for Mandarin. Starts synchronously so iOS Safari keeps the user gesture. */
 export function listenChinese(timeoutMs = 8000): Promise<ListenOutcome> {
   const forced = forcedHeard();

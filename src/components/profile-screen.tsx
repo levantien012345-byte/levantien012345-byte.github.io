@@ -1,5 +1,6 @@
 "use client";
 
+import { XU_UNLOCK } from "@/lib/unlock";
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { Volume2, VolumeX } from "lucide-react";
@@ -61,7 +62,7 @@ export function ProfileScreen() {
           </button>
         ))}
       </div>
-      {premium ? null : (
+      {premium || XU_UNLOCK ? null : (
         <Link href="/mua-goi/" className="mt-4 block rounded-3xl p-4 text-white" style={{ background: "#2a1b14" }}>
           <p className="text-xs font-bold text-gold">{text("Gói đang mở")}</p>
           <p className="font-extrabold">{promo.active ? <><span className="mr-2 text-xs line-through opacity-70">150.000đ</span>135.000đ · <span className="mr-2 text-xs line-through opacity-70">500.000đ</span>450.000đ · <span className="mr-2 text-xs line-through opacity-70">2.000.000đ</span>1.800.000đ</> : text("1 tháng 150.000đ · 12 tháng 500.000đ · trọn đời 2.000.000đ")}</p>
@@ -136,6 +137,12 @@ export function ProfileScreen() {
         <p className="mt-2 text-sm leading-6 text-soft">{text("Nếu máy không đọc được tiếng Trung, vào Cài đặt → Trợ năng → Nội dung được đọc → Giọng nói, rồi tải giọng Trung Quốc.")}</p>
       </section>
 
+      {XU_UNLOCK ? (
+        <section className="card mt-4 p-4">
+          <h2 className="font-extrabold">{text("Mở bài bằng xu")}</h2>
+          <p className="mt-1 text-sm leading-6 text-soft">{text("Bạn có {n} xu. Học xong một bài, đổi xu để mở bài tiếp theo. Học xong một cấp, đổi xu để mở cấp sau.", { n: Math.floor(progress.xu) })}</p>
+        </section>
+      ) : (
       <section className="card mt-4 p-4">
         <h2 className="font-extrabold">{premium ? text("Gói học đầy đủ") : text("Gói học")}</h2>
         <p className="mt-1 text-sm leading-6 text-soft">
@@ -150,6 +157,7 @@ export function ProfileScreen() {
           </button>
         ) : null}
       </section>
+      )}
 
       <button type="button" className="mt-4 flex w-full items-center justify-between rounded-3xl bg-white px-4 py-3" aria-pressed={progress.muted} onClick={() => setMuted(!progress.muted)}>
         <span className="font-extrabold">{text(progress.muted ? "Đang tắt âm thanh" : "Tắt âm thanh")}</span>

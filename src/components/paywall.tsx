@@ -8,10 +8,12 @@ import { PROMO_PRICES } from "@/lib/promo";
 import { usePromoClock } from "./promo-banner";
 import { Mascot } from "./mascot";
 import { useLearning } from "./providers";
+import { UnlockCard } from "./unlock-card";
+import { XU_UNLOCK } from "@/lib/unlock";
 import { useText } from "@/i18n/locale";
 import { Button } from "./ui/button";
 
-export function Paywall({ topicTitle, blurb }: { topicTitle?: string; blurb?: string }) {
+export function Paywall({ topicTitle, blurb, slug }: { topicTitle?: string; blurb?: string; slug?: string }) {
   const text = useText();
   const promo = usePromoClock();
   const { premium, buy, restore } = useLearning();
@@ -33,6 +35,22 @@ export function Paywall({ topicTitle, blurb }: { topicTitle?: string; blurb?: st
     setPending(null);
   }
 
+  if (XU_UNLOCK) {
+    if (slug) return <UnlockCard topic={slug} />;
+    return (
+      <div className="px-4 pt-2">
+        <div className="card p-5">
+          <Mascot mood="think" className="h-20 w-20" />
+          <h2 className="mt-2 text-2xl font-extrabold">{text("Mở bằng xu")}</h2>
+          <p className="mt-1 text-sm leading-6 text-soft">
+            {text("Bài học và các cấp mở dần khi bạn học. Học xong một bài, đổi xu kiếm được để mở bài tiếp theo. Học xong một cấp, đổi xu để mở cấp sau. Không có gói trả phí.")}
+          </p>
+          <Button asChild className="mt-4 w-full" variant="jade"><Link href="/">{text("Vào bản đồ")}</Link></Button>
+        </div>
+      </div>
+    );
+  }
+
   if (!PURCHASES_AVAILABLE) {
     return (
       <div className="px-4 pt-2">
@@ -40,8 +58,8 @@ export function Paywall({ topicTitle, blurb }: { topicTitle?: string; blurb?: st
           <Mascot mood="think" className="h-20 w-20" />
           <h2 className="mt-2 text-2xl font-extrabold">{text("Sắp có")}</h2>
           <p className="mt-1 text-sm leading-6 text-soft">
-            {topicTitle ? text("{title} sẽ mở trong bản sau.", { title: topicTitle }) : text("Các cấp sau sẽ mở trong bản sau.")}{" "}
-            {text("Hiện bạn học miễn phí cấp 1 và đổi xu để mở cấp 2.")}
+            {topicTitle ? text("{title} chưa mở trong bản này.", { title: topicTitle }) : text("Phần này chưa mở trong bản này.")}{" "}
+            {text("Bạn vẫn học tiếp các bài đã mở và đổi xu để mở cấp 2.")}
           </p>
           <Button asChild className="mt-4 w-full" variant="jade"><Link href="/">{text("Vào bản đồ")}</Link></Button>
         </div>

@@ -7,7 +7,8 @@ import { useMemo, useRef, useState, type ReactNode } from "react";
 import { TOPIC_ICONS } from "@/lib/course";
 import { dailyTopics, getTopic, workTopics } from "@/lib/content";
 import { useLesson } from "@/lib/level-store";
-import { UNLOCK_ALL } from "@/lib/unlock";
+import { lessonUnlocked } from "@/lib/unlock-xu";
+import { XU_UNLOCK } from "@/lib/unlock";
 import { buildQuiz, isTopicUnlocked, knownInTopic, type QuizQuestion } from "@/lib/learn";
 import type { Topic, Word } from "@/lib/types";
 import { lookupIntro } from "@/lib/intro-lexicon";
@@ -26,7 +27,7 @@ import { Progress } from "./ui/progress";
 
 export function TopicCard({ topic }: { topic: Topic }) {
   const { progress, premium } = useLearning();
-  const unlocked = isTopicUnlocked(topic, premium);
+  const unlocked = isTopicUnlocked(topic, premium, progress);
   const known = knownInTopic(progress, topic);
   const href = topicPath(topic);
   return (
@@ -40,7 +41,7 @@ export function TopicCard({ topic }: { topic: Topic }) {
           {unlocked ? null : <Lock className="h-3.5 w-3.5 text-gold-deep" />}
         </span>
         <span className="mt-0.5 block text-xs font-semibold text-soft">
-          {unlocked ? `${known}/${topic.words.length} từ đã thuộc` : "Trong gói học"}
+          {unlocked ? `${known}/${topic.words.length} từ đã thuộc` : XU_UNLOCK ? "Mở bằng xu" : "Trong gói học"}
         </span>
         <Progress className="mt-2" value={unlocked ? (known / topic.words.length) * 100 : 0} />
       </span>
@@ -50,13 +51,13 @@ export function TopicCard({ topic }: { topic: Topic }) {
 
 export function TopicGate({ slug, children }: { slug: string; children: (topic: Topic) => ReactNode }) {
   const topic = getTopic(slug);
-  const { premium } = useLearning();
+  const { premium, progress } = useLearning();
   if (!topic) return <EmptyState title="Không thấy bài này" body="Bài học có thể đã đổi địa chỉ. Quay lại danh sách nhé." />;
-  if (!isTopicUnlocked(topic, premium)) {
+  if (!isTopicUnlocked(topic, premium, progress)) {
     return (
       <div>
         <ScreenHeader title={topic.title} back={topic.group === "work" ? "/di-lam/" : "/chu-de/"} />
-        <Paywall topicTitle={topic.title} blurb={topic.blurb} />
+        <Paywall topicTitle={topic.title} blurb={topic.blurb} slug={topic.slug} />
       </div>
     );
   }
@@ -369,12 +370,12 @@ export function QuizRoute() {
   if (!slug || view.status === "loading") return <p className="px-4 pt-16 text-center font-bold">Đang mở quiz...</p>;
   if (view.status === "unready") return <EmptyState title="Bài này chưa có nội dung" body="Chủ đề đã được duyệt. Quiz sẽ có khi bài được viết." />;
   if (lesson) {
-    const open = UNLOCK_ALL || lesson.level === 1 || premium || (lesson.level === 2 && progress.level2Unlocked);
+    const open = lessonUnlocked(progress, premium, lesson.level, slug);
     if (!open) {
       return (
         <div>
           <ScreenHeader title="Bài kiểm tra" back={`/bai/hoc/?id=${slug}`} />
-          <Paywall topicTitle={lesson.title} blurb="Quiz của bài này mở cùng cấp học." />
+          <Paywall topicTitle={lesson.title} blurb="Quiz của bài này mở cùng cấp học." slug={slug} />
         </div>
       );
     }
@@ -446,6 +447,15 @@ export function TopicBrowse({ group }: { group: "daily" | "work" }) {
 
 function WorkIntro() {
   const { premium } = useLearning();
+  if (XU_UNLOCK) {
+    return (
+      <div className="px-4 pb-3">
+        <p className="text-sm leading-6 text-soft">
+          Tiếng Trung cho văn phòng và công xưởng. Hai bài đầu miễn phí. Muốn mở bài tiếp theo, hãy học thuộc bài trước rồi đổi xu kiếm được khi học.
+        </p>
+      </div>
+    );
+  }
   return (
     <div className="px-4 pb-3">
       <p className="text-sm leading-6 text-soft">

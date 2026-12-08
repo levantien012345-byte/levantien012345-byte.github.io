@@ -6,6 +6,7 @@ import { UNLOCK_ALL } from "@/lib/unlock";
 import { createVoiceBackend, type VoiceSession } from "@/lib/voice-room";
 import { useText } from "@/i18n/locale";
 import { flagEmoji } from "@/lib/countries";
+import { XU_UNLOCK } from "@/lib/unlock";
 import { usePlayerProfile } from "@/lib/player-profile";
 import { ScreenHeader, useLearning } from "./providers";
 
@@ -64,7 +65,7 @@ export function VoiceMatch() {
         <p className="text-sm text-soft">{text("Đang online: 12 người (số minh họa). Mỗi lượt nói 15 phút.")}</p>
         {open ? null : (
           <p className="mt-3 rounded-2xl bg-[#fff4d8] px-3 py-3 text-sm leading-6">
-            {text("Phòng mở sau khi học xong cấp 3. Cấp 3 cần gói trả phí. Âm thanh thật cần máy chủ WebRTC (LiveKit hoặc Daily). Hiện chỉ ghép giả lập trên máy này.")}
+            {text(XU_UNLOCK ? "Phòng mở sau khi học xong cấp 3. Âm thanh thật cần máy chủ WebRTC (LiveKit hoặc Daily). Hiện chỉ ghép giả lập trên máy này." : "Phòng mở sau khi học xong cấp 3. Cấp 3 cần gói trả phí. Âm thanh thật cần máy chủ WebRTC (LiveKit hoặc Daily). Hiện chỉ ghép giả lập trên máy này.")}
           </p>
         )}
         {phase !== "live" ? (

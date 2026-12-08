@@ -11,6 +11,7 @@ import { addPractice, removePractice } from "@/lib/intro-practice";
 import { speakChinese, unlockLessonAudio } from "@/lib/speech";
 import { isStudioLesson } from "@/lib/studio-pack";
 import { Paywall } from "./paywall";
+import { XU_UNLOCK } from "@/lib/unlock";
 import { ScreenHeader, useLearning } from "./providers";
 import { DictSentence, PointHint, useModelAudio, usePointHint } from "./lesson-flow";
 import { introLessonHref } from "@/lib/intro-session";
@@ -44,11 +45,11 @@ export function WritingHub({ topicSlug }: { topicSlug?: string }) {
               <h2 className="mb-2 text-sm font-extrabold">{text(title)}</h2>
               <ul className="grid grid-cols-3 gap-2">
                 {chars.filter((item) => item.topicTitle === title).map((item) => {
-                  const unlocked = isCharUnlocked(item, premium);
+                  const unlocked = isCharUnlocked(item, premium, progress);
                   const clears = progress.chars[item.char]?.clears ?? 0;
                   return (
                     <li key={item.code}>
-                      <Link href={unlocked ? `/viet/luyen/?c=${item.code}` : "/mua-goi/"} className="card flex flex-col items-center px-2 py-3">
+                      <Link href={unlocked ? `/viet/luyen/?c=${item.code}` : XU_UNLOCK ? `/mo-cap/?bai=${item.topicSlug}` : "/mua-goi/"} className="card flex flex-col items-center px-2 py-3">
                         <span className="hanzi text-4xl">{item.char}</span>
                         <span className="mt-1 text-xs font-bold text-jade">{item.pinyin}</span>
                         <span className="text-[11px] font-semibold text-soft">{unlocked ? (clears ? text("Đã viết {n}", { n: clears }) : text("Chưa viết")) : text("Khóa")}</span>
@@ -82,13 +83,13 @@ export function WritingFromQuery() {
 export function WritingPractice({ code, thin = false }: { code: string; thin?: boolean }) {
   const found = charByCode(code);
   const item = found ?? (thin ? introChar(code) : null);
-  const { premium, recordChar } = useLearning();
+  const { premium, progress, recordChar } = useLearning();
   if (!item) return <ScreenHeader title="Luyện viết" back="/viet/" />;
-  if (!isCharUnlocked(item, premium)) {
+  if (!isCharUnlocked(item, premium, progress)) {
     return (
       <div>
         <ScreenHeader title={item.char} back="/viet/" />
-        <Paywall topicTitle={item.topicTitle} blurb={`Chữ ${item.char} nằm trong bài khóa.`} />
+        <Paywall topicTitle={item.topicTitle} blurb={`Chữ ${item.char} nằm trong bài khóa.`} slug={item.topicSlug} />
       </div>
     );
   }

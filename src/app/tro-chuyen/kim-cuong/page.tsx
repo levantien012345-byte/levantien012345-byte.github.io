@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ScreenHeader } from "@/components/providers";
 import { useText } from "@/i18n/locale";
 import { DIAMOND_PACKS, ROOM_ENTRY_DIAMONDS, useDiamonds } from "@/lib/diamonds";
+import { XU_UNLOCK } from "@/lib/unlock";
 import { useQueryParam } from "@/lib/query";
 
 export default function Page() {
@@ -38,7 +39,7 @@ export default function Page() {
         </ul>
         <p className="mt-3 text-xs font-bold text-soft">{text("Nạp thử")}</p>
         {note ? <p className="mt-2 text-sm font-bold text-jade">{note}</p> : null}
-        <Link href="/mua-goi/" className="mt-4 block text-center text-sm font-extrabold text-cinnabar">{text("Mua gói để vào miễn phí")}</Link>
+        {XU_UNLOCK ? null : <Link href="/mua-goi/" className="mt-4 block text-center text-sm font-extrabold text-cinnabar">{text("Mua gói để vào miễn phí")}</Link>}
         {diamonds.balance >= ROOM_ENTRY_DIAMONDS ? (
           <Link href="/tro-chuyen/chu-de/" className="mt-3 block h-12 rounded-full bg-cinnabar text-center leading-[3rem] font-extrabold text-white">{text("Chủ đề")}</Link>
         ) : null}

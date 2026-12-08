@@ -1,4 +1,5 @@
 import type { Topic, Word } from "./types";
+import { XU_UNLOCK } from "./unlock";
 
 export const TIME_ZONE = "Asia/Ho_Chi_Minh";
 
@@ -51,6 +52,10 @@ export type Progress = {
   sharesOn: string;
   sharesCount: number;
   level2Unlocked: boolean;
+  /** Topics opened with xu (xu unlock mode). */
+  topicsUnlocked: Record<string, true>;
+  /** Levels opened with xu (xu unlock mode). Keys are the level numbers. */
+  levelsUnlocked: Record<string, true>;
   avatar: string;
   halfXu: number;
 };
@@ -82,6 +87,8 @@ export function emptyProgress(): Progress {
     sharesOn: "",
     sharesCount: 0,
     level2Unlocked: false,
+    topicsUnlocked: {},
+    levelsUnlocked: {},
     avatar: "long",
     halfXu: 0,
   };
@@ -160,7 +167,8 @@ export function levelFor(xp: number) {
   };
 }
 
-export function isTopicUnlocked(topic: Pick<Topic, "free" | "group">, premium: boolean) {
+export function isTopicUnlocked(topic: Pick<Topic, "free" | "group"> & { slug?: string }, premium: boolean, progress?: Progress) {
+  if (XU_UNLOCK) return topic.group === "daily" || topic.free || Boolean(topic.slug && progress?.topicsUnlocked?.[topic.slug]);
   return premium || topic.free || topic.group === "daily";
 }
 
@@ -351,7 +359,7 @@ export function addStudySeconds(state: Progress, today: string, seconds: number)
 }
 
 export function capXu(state: Progress, maxFree: number, premium: boolean) {
-  if (premium || state.xu <= maxFree) return state;
+  if (XU_UNLOCK || premium || state.xu <= maxFree) return state;
   return { ...state, xu: maxFree };
 }
 

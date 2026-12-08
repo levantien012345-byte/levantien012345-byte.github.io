@@ -7,6 +7,7 @@ import { nodesInLevel, visualState } from "@/lib/course";
 import { UNLOCK_ALL } from "@/lib/unlock";
 import { allTopics, getTopic } from "@/lib/content";
 import { isTopicUnlocked } from "@/lib/learn";
+import { XU_UNLOCK } from "@/lib/unlock";
 import { browserStore } from "@/lib/purchase";
 import { createRoomTransport, emptyRooms, readRoomList, subscribeRooms, type RoomSnapshot, type RoomTransport } from "@/lib/rooms";
 import type { DialogueLine } from "@/lib/types";
@@ -17,9 +18,13 @@ import { SpeakBox, SpeakButton } from "./speak-box";
 import { useText } from "@/i18n/locale";
 import { Button } from "./ui/button";
 
+function lockedHref(slug: string) {
+  return XU_UNLOCK ? `/mo-cap/?bai=${slug}` : "/mua-goi/";
+}
+
 export function SpeakingHub() {
   const text = useText();
-  const { premium } = useLearning();
+  const { premium, progress } = useLearning();
   return (
     <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))]">
       <p className="text-xs font-extrabold tracking-wide text-cinnabar uppercase">{text("Luyện nói")}</p>
@@ -46,10 +51,10 @@ export function SpeakingHub() {
       <h2 className="mt-5 text-sm font-extrabold text-soft">{text("Luyện từng từ")}</h2>
       <ul className="mt-2 space-y-2">
         {allTopics.map((topic) => {
-          const unlocked = isTopicUnlocked(topic, premium);
+          const unlocked = isTopicUnlocked(topic, premium, progress);
           return (
             <li key={topic.slug}>
-              <Link href={unlocked ? `/noi/luyen/?bai=${topic.slug}` : "/mua-goi/"} className="card flex items-center justify-between px-4 py-3">
+              <Link href={unlocked ? `/noi/luyen/?bai=${topic.slug}` : lockedHref(topic.slug)} className="card flex items-center justify-between px-4 py-3">
                 <span className="font-extrabold">{text(topic.title)}</span>
                 <span className="text-xs font-bold text-soft">{unlocked ? text("{n} từ", { n: topic.words.length }) : text("Khóa")}</span>
               </Link>
@@ -142,14 +147,14 @@ export function DialogueFromQuery() {
 export function SpeakDrill({ slug, back = "/noi/" }: { slug: string; back?: string }) {
   const text = useText();
   const topic = getTopic(slug);
-  const { premium } = useLearning();
+  const { premium, progress } = useLearning();
   const [index, setIndex] = useState(0);
   if (!topic) return null;
-  if (!isTopicUnlocked(topic, premium)) {
+  if (!isTopicUnlocked(topic, premium, progress)) {
     return (
       <div>
         <ScreenHeader title="Luyện nói" back={back} />
-        <Paywall topicTitle={topic.title} blurb={topic.blurb} />
+        <Paywall topicTitle={topic.title} blurb={topic.blurb} slug={topic.slug} />
       </div>
     );
   }
@@ -186,16 +191,16 @@ export function SpeakDrill({ slug, back = "/noi/" }: { slug: string; back?: stri
 }
 
 export function DialogueList() {
-  const { premium } = useLearning();
+  const { premium, progress } = useLearning();
   return (
     <div>
       <ScreenHeader title="Hội thoại" back="/noi/" />
       <ul className="space-y-2 px-4">
         {allTopics.map((topic) => {
-          const unlocked = isTopicUnlocked(topic, premium);
+          const unlocked = isTopicUnlocked(topic, premium, progress);
           return (
             <li key={topic.slug}>
-              <Link href={unlocked ? `/noi/hoi-thoai/?bai=${topic.slug}` : "/mua-goi/"} className="card block p-4">
+              <Link href={unlocked ? `/noi/hoi-thoai/?bai=${topic.slug}` : lockedHref(topic.slug)} className="card block p-4">
                 <p className="text-xs font-bold text-soft">{topic.title}</p>
                 <p className="font-extrabold">{unlocked ? topic.dialogue.title : "Bài trong gói học"}</p>
                 <p className="mt-1 text-sm text-soft">{unlocked ? topic.dialogue.scene : "Mở khóa để vào hội thoại này."}</p>
@@ -210,15 +215,15 @@ export function DialogueList() {
 
 export function DialoguePlay({ slug, back = "/noi/hoi-thoai/" }: { slug: string; back?: string }) {
   const topic = getTopic(slug);
-  const { premium, finishDialogue } = useLearning();
+  const { premium, progress, finishDialogue } = useLearning();
   const [index, setIndex] = useState(0);
   const [done, setDone] = useState(false);
   if (!topic) return null;
-  if (!isTopicUnlocked(topic, premium)) {
+  if (!isTopicUnlocked(topic, premium, progress)) {
     return (
       <div>
         <ScreenHeader title="Hội thoại" back={back} />
-        <Paywall topicTitle={topic.title} blurb={topic.blurb} />
+        <Paywall topicTitle={topic.title} blurb={topic.blurb} slug={topic.slug} />
       </div>
     );
   }
@@ -310,9 +315,9 @@ export function RoomScreen() {
       <div>
         <ScreenHeader title="Ghép nhóm" back="/tro-chuyen/" />
         <div className="px-4">
-          <p className="text-sm leading-6">Phòng nói 15 phút mở sau khi bạn học xong cấp 3. Cấp 3 trở đi cần gói trả phí. Thêm 15 phút với cùng một người là 30.000đ, một bông hoa tặng là 10.000đ — sẽ gắn thanh toán thật sau.</p>
+          <p className="text-sm leading-6">{XU_UNLOCK ? "Phòng nói 15 phút mở sau khi bạn học xong cấp 3." : "Phòng nói 15 phút mở sau khi bạn học xong cấp 3. Cấp 3 trở đi cần gói trả phí. Thêm 15 phút với cùng một người là 30.000đ, một bông hoa tặng là 10.000đ — sẽ gắn thanh toán thật sau."}</p>
           <p className="mt-3 text-sm text-soft">Cần máy chủ thời gian thực (WebRTC + signaling, tài khoản người học). Có thể dùng LiveKit hoặc Daily.co. Chưa có khóa nên phòng chỉ hiện giao diện.</p>
-          <a href="/mua-goi/" className="mt-4 inline-flex h-12 items-center rounded-full bg-cinnabar px-5 font-extrabold text-white">Xem gói</a>
+          {XU_UNLOCK ? null : <a href="/mua-goi/" className="mt-4 inline-flex h-12 items-center rounded-full bg-cinnabar px-5 font-extrabold text-white">Xem gói</a>}
         </div>
       </div>
     );
@@ -356,7 +361,7 @@ export function RoomScreen() {
     );
   }
 
-  const choices = allTopics.filter((topic) => isTopicUnlocked(topic, premium));
+  const choices = allTopics.filter((topic) => isTopicUnlocked(topic, premium, progress));
   return (
     <div>
       <ScreenHeader title="Phòng luyện" back="/noi/" />

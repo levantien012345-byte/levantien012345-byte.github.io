@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useLesson, type CourseLesson } from "@/lib/level-store";
 import { useQueryParam } from "@/lib/query";
 import { lessonBest, readPointStore } from "@/lib/lesson-points";
-import { UNLOCK_ALL } from "@/lib/unlock";
+import { XU_UNLOCK } from "@/lib/unlock";
+import { courseTopicOpen, lessonUnlocked } from "@/lib/unlock-xu";
+import { UnlockCard } from "./unlock-card";
 import { topicProgress } from "@/lib/course";
 import { studyMinutesToday, wordsLearned } from "@/lib/learn";
 import { Mascot } from "./mascot";
@@ -21,9 +23,21 @@ import { LessonScoreProvider } from "./lesson-score";
 
 function useGate(id: string | null) {
   const view = useLesson(id);
+  const { progress } = useLearning();
   if (id === null || view.status === "loading") return { lesson: null, node: <p className="px-4 pt-16 text-center font-bold">Đang mở bài...</p> };
   if (view.status === "unready") return { lesson: null, node: <EmptyState title="Bài này chưa có nội dung" body="Chủ đề đã được duyệt. Bản này chưa viết từ vựng cho bài này." /> };
   if (view.status !== "ready") return { lesson: null, node: <EmptyState title="Không thấy bài" body="Quay lại bản đồ và chọn bài khác." /> };
+  if (XU_UNLOCK && !courseTopicOpen(progress, view.lesson.id)) {
+    return {
+      lesson: null,
+      node: (
+        <div>
+          <ScreenHeader title={view.lesson.title} back="/" />
+          <UnlockCard topic={view.lesson.id} />
+        </div>
+      ),
+    };
+  }
   return { lesson: view.lesson, node: null };
 }
 
@@ -113,7 +127,7 @@ export function LessonDetail() {
   const pack = flat(lesson);
   const code = lesson.index === 0 ? text("Mở đầu") : `L${lesson.level}-${lesson.index}`;
   const estimate = { minutesLabel: text("{a}-{b} phút", { a: 8 + pack.sentences.length, b: 12 + pack.sentences.length }), xp: 12 + pack.sentences.length * 2 };
-  const unlocked = UNLOCK_ALL || lesson.level === 1 || premium || (lesson.level === 2 && progress.level2Unlocked);
+  const unlocked = lessonUnlocked(progress, premium, lesson.level, slug);
   const vocab = Math.round(topicProgress(progress, pack) * 100);
   const grammarDone = Boolean(progress.lessons[`grammar:${slug}`]);
   const readingDone = Boolean(progress.lessons[`reading:${slug}`]) || progress.dialogues.includes(slug);
@@ -217,7 +231,7 @@ export function GrammarScreen() {
     return <IntroGrammar lessonId={slug} onDone={() => { finishQuiz(`grammar:${slug}`, 100); window.location.assign(`/bai/hoc/?id=${slug}`); }} />;
   }
   const done = Boolean(progress.lessons[`grammar:${slug}`]);
-  const trial = !UNLOCK_ALL && lesson.level > 1 && !premium && !(lesson.level === 2 && progress.level2Unlocked);
+  const trial = !lessonUnlocked(progress, premium, lesson.level, slug);
   return (
     <div>
       <ScreenHeader title={text("Ngữ pháp")} back={`/bai/hoc/?id=${slug}`} />
@@ -250,12 +264,12 @@ export function ReadingScreen() {
   const extra = lesson;
   const { premium, finishQuiz, progress } = useLearning();
   if (!lesson || !extra || !slug) return node;
-  const open = UNLOCK_ALL || lesson.level === 1 || premium || (lesson.level === 2 && progress.level2Unlocked);
+  const open = lessonUnlocked(progress, premium, lesson.level, slug);
   if (!open) {
     return (
       <div>
         <ScreenHeader title={text("Bài khóa")} back={`/bai/hoc/?id=${slug}`} />
-        <Paywall topicTitle={text(lesson.titles)} blurb={text(lesson.reading.title)} />
+        <Paywall topicTitle={text(lesson.titles)} blurb={text(lesson.reading.title)} slug={slug} />
       </div>
     );
   }

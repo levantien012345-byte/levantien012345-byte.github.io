@@ -1,5 +1,6 @@
 import { READY_CHARS } from "@/data/ready-chars";
-import { isHan } from "../learn";
+import { isHan, type Progress } from "../learn";
+import { XU_UNLOCK } from "../unlock";
 import { dailyTopics } from "./daily";
 import { workTopics } from "./work";
 import type { Topic } from "../types";
@@ -64,6 +65,7 @@ export function charByCode(code: string) {
   return practiceCharacters().find((item) => item.code === code.toLowerCase()) ?? null;
 }
 
-export function isCharUnlocked(item: PracticeChar, premium: boolean) {
+export function isCharUnlocked(item: PracticeChar, premium: boolean, progress?: Progress) {
+  if (XU_UNLOCK) return item.unlockedByFree || Boolean(progress?.topicsUnlocked?.[item.topicSlug]);
   return premium || item.unlockedByFree;
 }

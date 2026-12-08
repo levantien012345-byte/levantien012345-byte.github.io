@@ -16,6 +16,8 @@ import { WORD_COUNTS } from "@/data/course-stats";
 import { Mascot } from "./mascot";
 import { lessonBest } from "@/lib/lesson-points";
 import { useLearning } from "./providers";
+import { XU_UNLOCK } from "@/lib/unlock";
+import { levelOpen } from "@/lib/unlock-xu";
 
 const SALE_KEY = "tieulong.saleEnds";
 /** This release ships levels 1–7. */
@@ -28,7 +30,7 @@ export function HomeScreen() {
   const nodes = useMemo(() => nodesInLevel(mapLevel), [mapLevel]);
   const minutes = Math.min(DAILY_GOAL_MINUTES, studyMinutesToday(progress, today));
   const [notice, setNotice] = useState("");
-  const sale = useSaleClock(!premium);
+  const sale = useSaleClock(!premium && !XU_UNLOCK);
   const placed = useMemo(() => placeNodes(nodes), [nodes]);
   const height = (placed.at(-1)?.y ?? 200) + 230;
 
@@ -102,7 +104,7 @@ export function HomeScreen() {
       </div>
 
       <aside className="frame-side flex flex-col items-end gap-2.5">
-        {premium ? null : (
+        {premium || XU_UNLOCK ? null : (
           <Link href="/mua-goi/" className="grid w-16 justify-items-center text-center">
             <span className="grid h-14 w-14 place-items-center rounded-2xl bg-cinnabar shadow-lg ring-2 ring-white">
               <Mascot className="h-12 w-12" />
@@ -158,9 +160,11 @@ function MapNodeView({
   onLocked: () => void;
 }) {
   const text = useText();
+  const { progress } = useLearning();
   const { node } = spot;
   const title = text(node.topic.titles ?? node.topic.title);
-  const href = state === "premium" ? "/mua-goi/" : state === "xu" ? "/mo-cap/" : `/bai/?id=${node.topic.slug}`;
+  const xuHref = XU_UNLOCK && !levelOpen(progress, node.level) ? `/mo-cap/?cap=${node.level}` : `/mo-cap/?bai=${node.topic.slug}`;
+  const href = state === "premium" ? "/mua-goi/" : state === "xu" ? (XU_UNLOCK ? xuHref : "/mo-cap/") : `/bai/?id=${node.topic.slug}`;
   const label = `${node.code} ${title}`;
   const face = state === "done" ? "bg-white ring-jade" : state === "current" ? "bg-white" : state === "premium" || state === "xu" ? "bg-white ring-[#e7c56a]" : "bg-[#efe4d6] text-soft";
   const body = (

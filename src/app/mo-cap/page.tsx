@@ -6,8 +6,26 @@ import { PURCHASES_AVAILABLE } from "@/lib/purchase";
 import { LEVEL1_SENTENCES } from "@/data/course-stats";
 import { ScreenHeader, useLearning } from "@/components/providers";
 import { useText } from "@/i18n/locale";
+import { UnlockCard } from "@/components/unlock-card";
+import { XU_UNLOCK } from "@/lib/unlock";
+import { useQueryParam } from "@/lib/query";
+
+function XuUnlock() {
+  const topic = useQueryParam("bai");
+  const level = Number(useQueryParam("cap")) || 2;
+  return (
+    <div>
+      <ScreenHeader title={topic ? "Mở bài" : "Mở cấp"} back="/" />
+      {topic ? <UnlockCard topic={topic} /> : <UnlockCard level={level} />}
+    </div>
+  );
+}
 
 export default function Page() {
+  return XU_UNLOCK ? <XuUnlock /> : <LevelTwoUnlock />;
+}
+
+function LevelTwoUnlock() {
   const text = useText();
   const { progress, premium, unlockLevel2 } = useLearning();
   const cost = level2Cost(LEVEL1_SENTENCES, SHARE_REWARDS_ENABLED);

@@ -15,6 +15,8 @@ import { LanguageScreen } from "./language-screen";
 import { ProfileSetup, ReminderPrompt } from "./onboarding";
 import { PromoBanner } from "./promo-banner";
 import { ReminderClock } from "./reminder-clock";
+import { XU_UNLOCK } from "@/lib/unlock";
+import { migrateUnlocks, spendOnLevel, spendOnTopic } from "@/lib/unlock-xu";
 import { MOCK_ADS_ENABLED, DAILY_AD_LIMIT, DAILY_SHARE_LIMIT, LIFETIME_AD_REWARDS, LIFETIME_SHARE_REWARDS, AD_XU, SHARE_XU, SHARE_REWARDS_ENABLED, maxFreeXu } from "@/lib/economy";
 import {
   completeDaily,
@@ -76,6 +78,8 @@ type LearningContextValue = {
   watchAd: () => string;
   shareReward: () => string;
   unlockLevel2: (cost: number) => string;
+  unlockTopic: (slug: string) => string;
+  unlockLevel: (level: number) => string;
   setAvatar: (avatar: string) => void;
   buy: (productId?: string) => Promise<string>;
   restore: () => Promise<string>;
@@ -98,7 +102,7 @@ function parseProgress(raw: string): Progress {
   const base = emptyProgress();
   try {
     const parsed = JSON.parse(raw) as Partial<Progress>;
-    return {
+    const loaded: Progress = {
       ...base,
       ...parsed,
       name: parsed.name?.trim() || base.name,
@@ -121,9 +125,12 @@ function parseProgress(raw: string): Progress {
       sharesOn: parsed.sharesOn ?? "",
       sharesCount: parsed.sharesCount ?? 0,
       level2Unlocked: parsed.level2Unlocked ?? false,
+      topicsUnlocked: parsed.topicsUnlocked ?? {},
+      levelsUnlocked: parsed.levelsUnlocked ?? {},
       avatar: parsed.avatar || "long",
       halfXu: parsed.halfXu ?? 0,
     };
+    return XU_UNLOCK ? migrateUnlocks(loaded) : loaded;
   } catch {
     return base;
   }
@@ -227,7 +234,7 @@ export function Providers({ children }: { children: ReactNode }) {
   const lesson = dailyLesson(allTopics, today);
   const value: LearningContextValue = {
       progress,
-      premium: entitlement.premium,
+      premium: XU_UNLOCK ? false : entitlement.premium,
       entitlement,
       today,
       greetingText: greeting(progress.name),
@@ -296,6 +303,16 @@ export function Providers({ children }: { children: ReactNode }) {
         commitProgress(next);
         return `Nhận ${SHARE_XU} xu vì đã chia sẻ.`;
       },
+      unlockTopic: (slug) => {
+        const result = spendOnTopic(readProgressSnapshot(), slug);
+        if (result.ok) commitProgress(result.progress);
+        return result.message;
+      },
+      unlockLevel: (level) => {
+        const result = spendOnLevel(readProgressSnapshot(), level);
+        if (result.ok) commitProgress(result.progress);
+        return result.message;
+      },
       unlockLevel2: (cost) => {
         const current = readProgressSnapshot();
         if (entitlement.premium || current.level2Unlocked) return "Cấp 2 đã mở.";
@@ -346,7 +363,7 @@ export function Providers({ children }: { children: ReactNode }) {
           {stage === "reminder" && !privacy ? <ReminderPrompt onDone={() => undefined} /> : null}
           {stage === "app" || privacy ? (
             <div className={showTabs(pathname) ? "pb-[calc(5.7rem+env(safe-area-inset-bottom))] min-[900px]:pb-8" : "pb-[calc(1.25rem+env(safe-area-inset-bottom))]"}>
-              {privacy ? null : <PromoBanner premium={entitlement.premium} />}
+              {privacy || XU_UNLOCK ? null : <PromoBanner premium={entitlement.premium} />}
               {privacy ? null : <ReminderClock />}
               {children}
             </div>

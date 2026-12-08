@@ -10,7 +10,8 @@ import { setIntroReturn } from "@/lib/intro-session";
 import { addPractice, removePractice } from "@/lib/intro-practice";
 import { isStudioLesson } from "@/lib/studio-pack";
 import { useQueryParam } from "@/lib/query";
-import { playCue, primeAudio, speakChinese, stopSpeaking, unlockLessonAudio } from "@/lib/speech";
+import { playCue, primeAudio, speakChinese, speechRecognitionAvailable, stopSpeaking, unlockLessonAudio } from "@/lib/speech";
+import { XU_UNLOCK } from "@/lib/unlock";
 import { scoreLevel1Reading } from "@/lib/l1-mic";
 import { bindMicWarmup, scoreV2Enabled } from "@/lib/mic-v2";
 import { HeardLine } from "./heard-line";
@@ -99,6 +100,10 @@ export function ReadAlong() {
   }
 
   function selfPass() {
+    if (XU_UNLOCK && (progress.passed[item.id] ?? 0) >= PASS_SCORE) {
+      setNote(text("Câu này bạn đã tự chấm rồi. Sang câu tiếp theo nhé."));
+      return;
+    }
     const result = resultFromAssessment(mockAssessment(item.hanzi, []), "mock");
     show(70, result.marks, text("Tự chấm 70%. Mọi chữ tạm tô xanh."));
   }
@@ -162,8 +167,11 @@ export function ReadAlong() {
           <Link href={item.kind === "word" ? `/viet/luyen/?c=${code}` : `/viet/?bai=${lesson.id}`} className="rounded-2xl bg-white py-3 text-center text-sm font-extrabold">{text("Viết")}</Link>
           <button type="button" className="rounded-2xl bg-cinnabar py-3 text-sm font-extrabold text-white" onClick={next}>{text("Tiếp")}</button>
         </div>
-        <button type="button" className="mt-3 w-full text-sm font-bold text-soft" onClick={selfPass}>{text("Tự chấm: tạm đạt")}</button>
-        <button type="button" className="mt-2 w-full text-sm font-bold text-cinnabar" onClick={simulateWrong}>{text("Giả lập chữ sai")}</button>
+        {/* In xu mode xu are earned by really reading: self-grading only appears on a device that cannot hear speech at all. */}
+        {!XU_UNLOCK || !speechRecognitionAvailable() ? (
+          <button type="button" className="mt-3 w-full text-sm font-bold text-soft" onClick={selfPass}>{text(XU_UNLOCK ? "Máy này không nghe được giọng. Tự chấm sau khi đọc to" : "Tự chấm: tạm đạt")}</button>
+        ) : null}
+        {XU_UNLOCK ? null : <button type="button" className="mt-2 w-full text-sm font-bold text-cinnabar" onClick={simulateWrong}>{text("Giả lập chữ sai")}</button>}
       </div>
       {coin ? <div className="toast-pop pointer-events-none fixed bottom-28 left-1/2 z-40 rounded-full bg-gold px-4 py-2 text-lg font-extrabold text-ink">+{coin} xu</div> : null}
     </div>

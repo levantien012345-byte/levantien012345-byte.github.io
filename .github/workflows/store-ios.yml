@@ -40,10 +40,15 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Static web build
-        # npm run build already runs scripts/fix-shipstatic.mjs as its postbuild step.
-        run: npm run build
+        # Build exactly the committed course data (the same files GitHub Pages publishes), not a regenerated copy:
+        # `npm run build` would re-run prebuild/build-course and change some lesson text. Then pack as the postbuild step does.
+        run: |
+          npx next build
+          node scripts/fix-shipstatic.mjs
         env:
           NEXT_PUBLIC_HANZI_GZ: "1"
+          # iPhone rule: topics and levels open by studying and spending xu. Nothing is sold.
+          NEXT_PUBLIC_UNLOCK_MODE: xu
           # App Store rules: no share rewards, no sample ads, no free "mock" purchases.
           NEXT_PUBLIC_REWARD_SHARES: "false"
           NEXT_PUBLIC_MOCK_ADS: "false"

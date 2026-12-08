@@ -185,6 +185,7 @@ for (const meta of LEVEL_META) {
         ready: false,
         words: 0,
         parts: 0,
+        sentences: 0,
       });
     }
   });
@@ -230,5 +231,6 @@ function card(lesson, ready) {
     ready,
     words,
     parts: lesson.parts.length,
+    sentences: lesson.parts.reduce((sum, part) => sum + part.sentences.length, 0),
   };
 }
