@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { PACKAGES } from "@/lib/economy";
+import { PURCHASES_AVAILABLE } from "@/lib/purchase";
 import { PROMO_PRICES } from "@/lib/promo";
 import { usePromoClock } from "./promo-banner";
 import { Mascot } from "./mascot";
@@ -30,6 +31,22 @@ export function Paywall({ topicTitle, blurb }: { topicTitle?: string; blurb?: st
     setPending("restore");
     setMessage(await restore());
     setPending(null);
+  }
+
+  if (!PURCHASES_AVAILABLE) {
+    return (
+      <div className="px-4 pt-2">
+        <div className="card p-5">
+          <Mascot mood="think" className="h-20 w-20" />
+          <h2 className="mt-2 text-2xl font-extrabold">{text("Sắp có")}</h2>
+          <p className="mt-1 text-sm leading-6 text-soft">
+            {topicTitle ? text("{title} sẽ mở trong bản sau.", { title: topicTitle }) : text("Các cấp sau sẽ mở trong bản sau.")}{" "}
+            {text("Hiện bạn học miễn phí cấp 1 và đổi xu để mở cấp 2.")}
+          </p>
+          <Button asChild className="mt-4 w-full" variant="jade"><Link href="/">{text("Vào bản đồ")}</Link></Button>
+        </div>
+      </div>
+    );
   }
 
   return (

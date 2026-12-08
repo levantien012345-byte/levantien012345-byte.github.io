@@ -7,9 +7,11 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Chinese SayHi uses the microphone so you can practice speaking Mandarin. The recording stays on this device.</string>
+	<string>Chinese SayHi dùng micro để bạn luyện nói tiếng Trung; bản ghi chỉ ở trên máy. / Chinese SayHi uses the microphone so you can practice speaking Mandarin. The recording stays on this device.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Chinese SayHi uses speech recognition to score your Mandarin on this device.</string>
+	<string>Chinese SayHi dùng nhận dạng giọng nói để chấm phát âm tiếng Trung của bạn. / Chinese SayHi uses speech recognition to score your Mandarin pronunciation.</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>CFBundleDisplayName</key>
         <string>Chinese SayHi</string>
 	<key>CFBundleExecutable</key>
@@ -53,7 +55,7 @@
 	<string>Main</string>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
-		<string>armv7</string>
+		<string>arm64</string>
 	</array>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>

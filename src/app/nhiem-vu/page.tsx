@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { courseNodes, visualState } from "@/lib/course";
-import { AD_XU, DAILY_AD_LIMIT, DAILY_SHARE_LIMIT, SHARE_REWARDS_ENABLED, SHARE_XU } from "@/lib/economy";
+import { AD_XU, DAILY_AD_LIMIT, MOCK_ADS_ENABLED, DAILY_SHARE_LIMIT, SHARE_REWARDS_ENABLED, SHARE_XU } from "@/lib/economy";
 import { DAILY_GOAL_MINUTES, studyMinutesToday } from "@/lib/learn";
 import { ScreenHeader, useLearning } from "@/components/providers";
 import { useText } from "@/i18n/locale";
@@ -36,11 +36,15 @@ export default function Page() {
           </li>
         ))}
       </ul>
-      <p className="px-4 pt-3 text-sm text-soft">{text("Mục tiêu hôm nay là {goal} phút. Quảng cáo mẫu, tối đa {ads} lần một ngày, mỗi lần {xu} xu.", { goal: DAILY_GOAL_MINUTES, ads: DAILY_AD_LIMIT, xu: AD_XU })}</p>
+      {MOCK_ADS_ENABLED ? (
+        <p className="px-4 pt-3 text-sm text-soft">{text("Mục tiêu hôm nay là {goal} phút. Quảng cáo mẫu, tối đa {ads} lần một ngày, mỗi lần {xu} xu.", { goal: DAILY_GOAL_MINUTES, ads: DAILY_AD_LIMIT, xu: AD_XU })}</p>
+      ) : null}
       <div className="mt-3 grid gap-2 px-4">
-        <button type="button" className="h-12 rounded-full bg-cinnabar font-extrabold text-white" onClick={() => setNote(watchAd())}>
-          {text("Xem quảng cáo mẫu (+{xu} xu)", { xu: AD_XU })}
-        </button>
+        {MOCK_ADS_ENABLED ? (
+          <button type="button" className="h-12 rounded-full bg-cinnabar font-extrabold text-white" onClick={() => setNote(watchAd())}>
+            {text("Xem quảng cáo mẫu (+{xu} xu)", { xu: AD_XU })}
+          </button>
+        ) : null}
         {SHARE_REWARDS_ENABLED ? (
           <button type="button" className="h-12 rounded-full bg-white font-extrabold" onClick={() => setNote(shareReward())}>
             {text("Chia sẻ mẫu (+{xu} xu, tối đa {limit}/ngày)", { xu: SHARE_XU, limit: DAILY_SHARE_LIMIT })}

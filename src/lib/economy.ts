@@ -1,6 +1,9 @@
 /** Web rewards. App Store builds must set NEXT_PUBLIC_REWARD_SHARES=false — Apple disallows share rewards. */
 export const SHARE_REWARDS_ENABLED = process.env.NEXT_PUBLIC_REWARD_SHARES !== "false";
 
+/** The web build has a sample "watch an ad" button with no real ad. Store builds set NEXT_PUBLIC_MOCK_ADS=false to hide it. */
+export const MOCK_ADS_ENABLED = process.env.NEXT_PUBLIC_MOCK_ADS !== "false";
+
 export const AD_XU = 2;
 export const SHARE_XU = 2;
 export const ADS_IN_LEVEL2_FORMULA = 10;
@@ -23,20 +26,20 @@ export const PACKAGES = [
 
 export type PackageId = (typeof PACKAGES)[number]["id"];
 
-export function level2Cost(level1Sentences: number, sharesEnabled = SHARE_REWARDS_ENABLED) {
-  return level1Sentences + ADS_IN_LEVEL2_FORMULA * AD_XU + (sharesEnabled ? SHARES_IN_LEVEL2_FORMULA * SHARE_XU : 0);
+export function level2Cost(level1Sentences: number, sharesEnabled = SHARE_REWARDS_ENABLED, adsEnabled = MOCK_ADS_ENABLED) {
+  return level1Sentences + (adsEnabled ? ADS_IN_LEVEL2_FORMULA * AD_XU : 0) + (sharesEnabled ? SHARES_IN_LEVEL2_FORMULA * SHARE_XU : 0);
 }
 
 /** Highest xu a free account can hold: each Level 1 sentence once, one half-xu replay, and the capped ads and shares. */
-export function maxFreeXu(level1Sentences: number, sharesEnabled = SHARE_REWARDS_ENABLED) {
+export function maxFreeXu(level1Sentences: number, sharesEnabled = SHARE_REWARDS_ENABLED, adsEnabled = MOCK_ADS_ENABLED) {
   const replay = Math.floor(level1Sentences / 2);
-  const ads = LIFETIME_AD_REWARDS * AD_XU;
+  const ads = adsEnabled ? LIFETIME_AD_REWARDS * AD_XU : 0;
   const shares = sharesEnabled ? LIFETIME_SHARE_REWARDS * SHARE_XU : 0;
   return level1Sentences + replay + ads + shares;
 }
 
-export function level3Cost(level1Sentences: number, sharesEnabled = SHARE_REWARDS_ENABLED) {
-  return maxFreeXu(level1Sentences, sharesEnabled) + 1;
+export function level3Cost(level1Sentences: number, sharesEnabled = SHARE_REWARDS_ENABLED, adsEnabled = MOCK_ADS_ENABLED) {
+  return maxFreeXu(level1Sentences, sharesEnabled, adsEnabled) + 1;
 }
 
 export const RANKS = [

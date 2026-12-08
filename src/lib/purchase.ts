@@ -103,9 +103,32 @@ export class MockPurchaseProvider implements PurchaseProvider {
   }
 }
 
+/**
+ * Store builds before real in-app purchase is wired: nothing is sold and nothing unlocks for free.
+ * Set NEXT_PUBLIC_PURCHASE_PROVIDER=unavailable for App Store / TestFlight builds.
+ */
+export class UnavailablePurchaseProvider implements PurchaseProvider {
+  readonly id = "app-store" as const;
+
+  async getEntitlement() {
+    return EMPTY_ENTITLEMENT;
+  }
+
+  async purchase(): Promise<PurchaseResult> {
+    return { ok: false, entitlement: EMPTY_ENTITLEMENT, message: "Gói trả phí chưa mở trên bản này. Bạn vẫn học miễn phí cấp 1 và đổi xu để mở cấp 2." };
+  }
+
+  async restore() {
+    return EMPTY_ENTITLEMENT;
+  }
+}
+
+export const PURCHASES_AVAILABLE = (process.env.NEXT_PUBLIC_PURCHASE_PROVIDER ?? "mock") !== "unavailable";
+
 export function createPurchaseProvider(store: KeyValueStore): PurchaseProvider {
   const kind = process.env.NEXT_PUBLIC_PURCHASE_PROVIDER ?? "mock";
   if (kind === "mock") return new MockPurchaseProvider(store);
+  if (kind === "unavailable") return new UnavailablePurchaseProvider();
   throw new Error(
     `Nhà cung cấp thanh toán "${kind}" chưa được gắn. Thêm adapter trong src/lib/purchase.ts.`,
   );

@@ -15,7 +15,7 @@ import { LanguageScreen } from "./language-screen";
 import { ProfileSetup, ReminderPrompt } from "./onboarding";
 import { PromoBanner } from "./promo-banner";
 import { ReminderClock } from "./reminder-clock";
-import { DAILY_AD_LIMIT, DAILY_SHARE_LIMIT, LIFETIME_AD_REWARDS, LIFETIME_SHARE_REWARDS, AD_XU, SHARE_XU, SHARE_REWARDS_ENABLED, maxFreeXu } from "@/lib/economy";
+import { MOCK_ADS_ENABLED, DAILY_AD_LIMIT, DAILY_SHARE_LIMIT, LIFETIME_AD_REWARDS, LIFETIME_SHARE_REWARDS, AD_XU, SHARE_XU, SHARE_REWARDS_ENABLED, maxFreeXu } from "@/lib/economy";
 import {
   completeDaily,
   addStudySeconds,
@@ -269,6 +269,7 @@ export function Providers({ children }: { children: ReactNode }) {
         return next.xu - current.xu;
       },
       watchAd: () => {
+        if (!MOCK_ADS_ENABLED) return "Bản này không có quảng cáo.";
         const current = readProgressSnapshot();
         const count = current.adsOn === today ? current.adsCount : 0;
         if (count >= DAILY_AD_LIMIT) return "Hôm nay đã hết lượt quảng cáo.";
