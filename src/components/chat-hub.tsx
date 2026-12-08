@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { Bell, ClipboardList, Gift, MessagesSquare, Mic, Sparkles, Type } from "lucide-react";
 import { useText } from "@/i18n/locale";
+import { PURCHASES_AVAILABLE } from "@/lib/purchase";
 import { PARTNERS, simulatedOnline, topicById } from "@/lib/chat-script";
 import { useLearning } from "./providers";
 import { ChatFace } from "./chat-face";
@@ -76,7 +77,7 @@ export function ChatHub() {
       {panel === "gift" ? (
         <p className="mt-3 rounded-2xl bg-white px-3 py-3 text-sm leading-6 shadow-sm">
           {text("Phòng giả lập, không có người thật.")}{" "}
-          <Link href="/tro-chuyen/kim-cuong/" className="font-extrabold text-cinnabar">{text("Kim cương")}</Link>
+          {PURCHASES_AVAILABLE ? <Link href="/tro-chuyen/kim-cuong/" className="font-extrabold text-cinnabar">{text("Kim cương")}</Link> : text("Vào phòng là miễn phí.")}
         </p>
       ) : null}
       <div className="relative mx-auto mt-2 h-64 w-full max-w-sm">

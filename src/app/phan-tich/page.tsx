@@ -7,7 +7,8 @@ import { useText } from "@/i18n/locale";
 import { resolveAnalysis } from "@/lib/intro-lexicon";
 import { introLessonHref } from "@/lib/intro-session";
 import { useQueryParam } from "@/lib/query";
-import { speakChinese } from "@/lib/speech";
+import {  } from "@/lib/speech";
+import { speakClip } from "@/lib/vocab-clip";
 import { Volume2 } from "lucide-react";
 
 const RETRIES = 3;
@@ -34,7 +35,7 @@ export default function Page() {
             <DictSentence text={gloss.hanzi} className="hanzi text-6xl" />
             <p className="mt-2 text-xl font-extrabold text-jade">{gloss.pinyin}</p>
             <p className="mt-1 text-lg">{text({ vi: gloss.vi, th: gloss.th })}</p>
-            <button type="button" className="mx-auto mt-3 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 font-extrabold" onClick={() => speakChinese(gloss.hanzi)}><Volume2 className="h-5 w-5" />{text("Nghe")}</button>
+            <button type="button" className="mx-auto mt-3 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 font-extrabold" onClick={() => speakClip(gloss.hanzi)}><Volume2 className="h-5 w-5" />{text("Nghe")}</button>
           </div>
           <section className="card px-4 py-4">
             <h2 className="text-sm font-extrabold text-[#c98412]">{text("Từ loại")}</h2>

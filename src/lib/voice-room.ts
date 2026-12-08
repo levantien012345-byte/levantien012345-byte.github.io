@@ -1,3 +1,4 @@
+import { PURCHASES_AVAILABLE } from "./purchase";
 /** Voice rooms. LocalVoiceBackend simulates a partner on this phone.
  * A live room needs a WebRTC host: LiveKit Cloud (LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET)
  * or Daily.co (DAILY_API_KEY). Set NEXT_PUBLIC_VOICE_ROOM_URL to that service's token endpoint.
@@ -37,7 +38,7 @@ export class LocalVoiceBackend implements VoiceRoomBackend {
 
   async sendFlower() {
     await wait(300);
-    return "Đã gửi 1 bông hoa. Bản thử không trừ 10.000đ.";
+    return PURCHASES_AVAILABLE ? "Đã gửi 1 bông hoa. Bản thử không trừ 10.000đ." : "Đã gửi 1 bông hoa.";
   }
 }
 

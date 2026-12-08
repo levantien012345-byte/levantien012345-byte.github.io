@@ -7,6 +7,7 @@ import { createVoiceBackend, type VoiceSession } from "@/lib/voice-room";
 import { useText } from "@/i18n/locale";
 import { flagEmoji } from "@/lib/countries";
 import { XU_UNLOCK } from "@/lib/unlock";
+import { PURCHASES_AVAILABLE } from "@/lib/purchase";
 import { usePlayerProfile } from "@/lib/player-profile";
 import { ScreenHeader, useLearning } from "./providers";
 
@@ -48,7 +49,7 @@ export function VoiceMatch() {
     const next = await backend.extend(session);
     setSession(next);
     setLeft(secondsLeft(next));
-    setNote("Thêm 15 phút với cùng một người. Bản thử không trừ 30.000đ.");
+    setNote(PURCHASES_AVAILABLE ? "Thêm 15 phút với cùng một người. Bản thử không trừ 30.000đ." : "Thêm 15 phút với cùng một người.");
   }
 
   async function flower() {
@@ -65,7 +66,7 @@ export function VoiceMatch() {
         <p className="text-sm text-soft">{text("Đang online: 12 người (số minh họa). Mỗi lượt nói 15 phút.")}</p>
         {open ? null : (
           <p className="mt-3 rounded-2xl bg-[#fff4d8] px-3 py-3 text-sm leading-6">
-            {text(XU_UNLOCK ? "Phòng mở sau khi học xong cấp 3. Âm thanh thật cần máy chủ WebRTC (LiveKit hoặc Daily). Hiện chỉ ghép giả lập trên máy này." : "Phòng mở sau khi học xong cấp 3. Cấp 3 cần gói trả phí. Âm thanh thật cần máy chủ WebRTC (LiveKit hoặc Daily). Hiện chỉ ghép giả lập trên máy này.")}
+            {text(XU_UNLOCK ? "Phòng mở sau khi học xong cấp 3. Hiện chỉ có phòng mô phỏng, chưa có người thật." : "Phòng mở sau khi học xong cấp 3. Cấp 3 cần gói trả phí. Âm thanh thật cần máy chủ WebRTC (LiveKit hoặc Daily). Hiện chỉ ghép giả lập trên máy này.")}
           </p>
         )}
         {phase !== "live" ? (
@@ -77,10 +78,10 @@ export function VoiceMatch() {
             <p className="text-xs font-extrabold text-soft">{player ? `${flagEmoji(player.country)} ${progress.name}` : progress.name} · {text("Đang nói với")}</p>
             <p className="mt-1 text-2xl font-extrabold">{session?.partnerName}</p>
             <p className="mt-2 text-4xl font-extrabold tabular-nums">{clock}</p>
-            <p className="mt-2 text-sm text-soft">{text("Micro hai chiều chưa nối. Cần LIVEKIT_URL, LIVEKIT_API_KEY và LIVEKIT_API_SECRET trên máy chủ, rồi NEXT_PUBLIC_VOICE_ROOM_URL trỏ tới endpoint phát token.")}</p>
+            <p className="mt-2 text-sm text-soft">{text(PURCHASES_AVAILABLE ? "Micro hai chiều chưa nối. Cần LIVEKIT_URL, LIVEKIT_API_KEY và LIVEKIT_API_SECRET trên máy chủ, rồi NEXT_PUBLIC_VOICE_ROOM_URL trỏ tới endpoint phát token." : "Đây là phòng nói mô phỏng, chưa có người thật. Bạn vẫn có thể tập nói theo.")}</p>
             <div className="mt-4 grid grid-cols-2 gap-2">
-              <button type="button" className="rounded-2xl bg-white py-3 text-sm font-extrabold" onClick={() => void extend()}>{text("+15 phút · 30.000đ")}</button>
-              <button type="button" className="rounded-2xl bg-white py-3 text-sm font-extrabold" onClick={() => void flower()}>Tặng hoa · 10.000đ</button>
+              <button type="button" className="rounded-2xl bg-white py-3 text-sm font-extrabold" onClick={() => void extend()}>{PURCHASES_AVAILABLE ? text("+15 phút · 30.000đ") : text("+15 phút")}</button>
+              <button type="button" className="rounded-2xl bg-white py-3 text-sm font-extrabold" onClick={() => void flower()}>{PURCHASES_AVAILABLE ? "Tặng hoa · 10.000đ" : text("Tặng hoa")}</button>
             </div>
           </div>
         )}

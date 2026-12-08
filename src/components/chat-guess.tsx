@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useText } from "@/i18n/locale";
 import { GUESS_WORDS, PARTNERS, guessHit } from "@/lib/chat-script";
-import { listenOnce, speakChinese } from "@/lib/speech";
+import { listenOnce } from "@/lib/speech";
+import { speakClip } from "@/lib/vocab-clip";
 import { MatchSplash } from "./chat-match";
 import { ChatFace } from "./chat-face";
 import { useLearning } from "./providers";
@@ -128,7 +129,7 @@ export function GuessGame() {
         <ChatFace face={partner.face} size={48} speaking label={partner.name} />
         <p className="text-sm font-extrabold">{partner.name} · {text("Mô tả của đối tác")}</p>
       </div>
-      <button type="button" className="card mt-3 w-full p-4 text-left" onClick={() => speakChinese(word.clue.hanzi)}>
+      <button type="button" className="card mt-3 w-full p-4 text-left" onClick={() => speakClip(word.clue.hanzi)}>
         <p className="text-xs font-bold text-jade">{word.clue.pinyin}</p>
         <p className="hanzi mt-1 text-lg leading-8">{word.clue.hanzi}</p>
         <p className="mt-2 text-sm text-soft">{text({ vi: word.clue.vi, th: word.clue.th })}</p>

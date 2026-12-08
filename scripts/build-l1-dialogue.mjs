@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { encodeClip } from "./lib/clip-encode.mjs";
 
 const root = process.cwd();
 const texts = new Set();
@@ -53,7 +54,7 @@ async function record(job) {
   writeFileSync(textFile, job.text);
   try {
     await run("edge-tts", ["--voice", "zh-CN-XiaoxiaoNeural", `--rate=${job.rate}`, "--file", textFile, "--write-media", tmp, "--no-progress"]);
-    await run("ffmpeg", ["-y", "-loglevel", "error", "-i", tmp, "-ac", "1", "-b:a", "24k", job.dest]);
+    await encodeClip(tmp, job.dest);
   } finally {
     if (existsSync(textFile)) unlinkSync(textFile);
     if (existsSync(tmp)) unlinkSync(tmp);

@@ -3,7 +3,8 @@
 import { Mic, Square, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { SELF_SCORES, scoreUtterance } from "@/lib/learn";
-import { listenOnce, recognitionSupported, speakChinese, startRecording } from "@/lib/speech";
+import { listenOnce, recognitionSupported, startRecording } from "@/lib/speech";
+import { speakClip } from "@/lib/vocab-clip";
 import { useText } from "@/i18n/locale";
 import { useLearning } from "./providers";
 import { Button } from "./ui/button";
@@ -16,7 +17,7 @@ export function SpeakButton({ text: phrase, label = "Nghe" }: { text: string; la
       type="button"
       variant="outline"
       size="sm"
-      onClick={() => speakChinese(phrase, progress.muted)}
+      onClick={() => speakClip(phrase, progress.muted)}
     >
       <Volume2 className="h-4 w-4" />
       {t(label)}

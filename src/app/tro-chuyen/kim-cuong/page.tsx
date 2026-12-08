@@ -6,6 +6,7 @@ import { ScreenHeader } from "@/components/providers";
 import { useText } from "@/i18n/locale";
 import { DIAMOND_PACKS, ROOM_ENTRY_DIAMONDS, useDiamonds } from "@/lib/diamonds";
 import { XU_UNLOCK } from "@/lib/unlock";
+import { PURCHASES_AVAILABLE } from "@/lib/purchase";
 import { useQueryParam } from "@/lib/query";
 
 export default function Page() {
@@ -13,6 +14,17 @@ export default function Page() {
   const need = useQueryParam("need");
   const diamonds = useDiamonds();
   const [note, setNote] = useState("");
+  if (!PURCHASES_AVAILABLE) {
+    return (
+      <div>
+        <ScreenHeader title={text("Phòng trò chuyện")} back="/tro-chuyen/" />
+        <div className="px-4">
+          <p className="card p-4 text-sm leading-6">{text("Vào phòng trò chuyện là miễn phí. Bản này không bán gì và không có kim cương.")}</p>
+          <Link href="/tro-chuyen/" className="mt-4 block h-12 rounded-full bg-cinnabar text-center leading-[3rem] font-extrabold text-white">{text("Về sảnh")}</Link>
+        </div>
+      </div>
+    );
+  }
   return (
     <div>
       <ScreenHeader title={text("Kim cương")} back="/tro-chuyen/chu-de/" />

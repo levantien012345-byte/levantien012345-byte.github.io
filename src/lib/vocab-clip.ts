@@ -1,5 +1,5 @@
 import { vocabClipId, vocabClipIdSync, vocabClipUrl, vocabSlowUrl } from "./clip-id";
-import { playModel, takeLessonAudio, unlockLessonAudio } from "./speech";
+import { playModel, soundsMuted, speakChinese, takeLessonAudio, unlockLessonAudio } from "./speech";
 import { SLOW_CLIP_IDS } from "./slow-clip-ids";
 import { VOCAB_CLIP_IDS } from "./vocab-clip-ids";
 
@@ -355,4 +355,15 @@ export function playVocabModel(
     dead = true;
     inner?.();
   };
+}
+
+/**
+ * Listen button for any Chinese text: the recorded voice when a recording exists, device speech only when it does not.
+ * Same call shape as speakChinese, so a listen button only changes its import. Call it from a tap.
+ */
+export function speakClip(text: string, muted = false, rate = 0.86) {
+  if (!text.trim() || soundsMuted(muted)) return speakChinese(text, muted, rate);
+  if (!VOCAB_CLIP_IDS.has(vocabClipIdSync(text))) return speakChinese(text, muted, rate);
+  playVocabModel(text, { rate });
+  return true;
 }

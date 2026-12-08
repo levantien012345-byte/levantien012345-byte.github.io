@@ -7,8 +7,10 @@ import { Gift, Lightbulb, Mic, Smile, X } from "lucide-react";
 import { useText } from "@/i18n/locale";
 import { roomById, useChatRooms } from "@/lib/chat-rooms";
 import { useDiamonds } from "@/lib/diamonds";
+import { PURCHASES_AVAILABLE } from "@/lib/purchase";
 import { marksFromTranscript, scoreFromMarks } from "@/lib/pronunciation";
-import { listenOnce, speakChinese, stopSpeaking } from "@/lib/speech";
+import { listenOnce, stopSpeaking } from "@/lib/speech";
+import { speakClip } from "@/lib/vocab-clip";
 import { rememberRoom } from "./chat-hub";
 import { ChatFace } from "./chat-face";
 import { useLearning } from "./providers";
@@ -45,7 +47,7 @@ export function RoomScreen({ id }: { id: string }) {
     if (!line || phase !== "partner") return;
     setShowVi(false);
     setScore(null);
-    speakChinese(line.hanzi);
+    speakClip(line.hanzi);
     const wait = Math.min(7000, 1600 + [...line.hanzi].length * 180);
     const timer = window.setTimeout(() => setPhase("you"), wait);
     return () => {
@@ -134,7 +136,7 @@ export function RoomScreen({ id }: { id: string }) {
               {showVi ? text("Ẩn tiếng Việt") : text("Hiện tiếng Việt")}
             </button>
             {showVi ? <p className="mt-1 text-sm text-soft">{text({ vi: line.vi, th: line.th })}</p> : null}
-            <button type="button" className="mt-3 text-sm font-extrabold" onClick={() => speakChinese(line.hanzi)}>{text("Nghe câu này")}</button>
+            <button type="button" className="mt-3 text-sm font-extrabold" onClick={() => speakClip(line.hanzi)}>{text("Nghe câu này")}</button>
           </>
         )}
         {hintOn && phase !== "done" ? (
@@ -143,7 +145,7 @@ export function RoomScreen({ id }: { id: string }) {
             <p className="hanzi mt-1 text-lg">{hint.hanzi}</p>
             <p className="text-xs font-bold text-jade">{hint.pinyin}</p>
             <p className="mt-1 text-sm">{text({ vi: hint.vi, th: hint.th })}</p>
-            <button type="button" className="mt-2 text-sm font-extrabold text-cinnabar" onClick={() => speakChinese(hint.hanzi)}>{text("Nghe câu này")}</button>
+            <button type="button" className="mt-2 text-sm font-extrabold text-cinnabar" onClick={() => speakClip(hint.hanzi)}>{text("Nghe câu này")}</button>
           </div>
         ) : null}
         {score != null ? <p className="mt-3 text-sm font-extrabold text-jade">{text("Điểm phát âm: {n}", { n: score })}</p> : null}
@@ -156,7 +158,7 @@ export function RoomScreen({ id }: { id: string }) {
         </button>
         <Round label={text("Gợi ý")} onClick={() => { setHintOn(true); setHintAt((value) => value + 1); }}><Lightbulb className="h-5 w-5" /></Round>
         <Round label={text("Quà")} onClick={() => {
-          if (diamonds.balance > 0) diamonds.spend(1);
+          if (PURCHASES_AVAILABLE && diamonds.balance > 0) diamonds.spend(1);
           setNote(text("Đã tặng một bông hoa."));
         }}><Gift className="h-5 w-5" /></Round>
       </div>

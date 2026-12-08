@@ -11,11 +11,11 @@ import { addPractice, removePractice } from "@/lib/intro-practice";
 import { CLIP_READY } from "@/lib/clip-ready";
 import { clipOrigin } from "@/lib/clip-id";
 import { studioPack } from "@/lib/studio-pack";
-import { playCue, primeAudio, speakChinese, speakLine, stopSpeaking, unlockLessonAudio } from "@/lib/speech";
+import { playCue, primeAudio, speakLine, stopSpeaking, unlockLessonAudio } from "@/lib/speech";
 import { scoreLevel1Reading } from "@/lib/l1-mic";
 import { bindMicWarmup, scoreV2Enabled } from "@/lib/mic-v2";
 import { HeardLine } from "./heard-line";
-import { initialClip, playVocabModel, preloadVocabClips, resolveClip, waitForPictures } from "@/lib/vocab-clip";
+import { initialClip, playVocabModel, preloadVocabClips, resolveClip, waitForPictures, speakClip } from "@/lib/vocab-clip";
 import { dictPress, dictTone, DictInline, PointHint, SoundToggle, Twemoji, usePointHint } from "./lesson-flow";
 import { fillLines } from "@/lib/fill-line";
 import { ScoreHud, ScoreSummary, useLessonScore } from "./lesson-score";
@@ -524,7 +524,7 @@ export function IntroGrammar({ onDone, lessonId = "l1-00" }: { onDone: () => voi
           <Twemoji code={example.image} className="mx-auto h-16 w-16" />
           <ColoredSentence hanzi={example.hanzi} />
           <p className="mt-3 text-base">{text({ vi: example.vi, th: example.th })}</p>
-          <button type="button" aria-label={text("Nghe")} className="mx-auto mt-3 grid h-12 w-12 place-items-center rounded-full bg-white shadow-sm" onClick={() => speakChinese(example.hanzi, progress.muted)}>
+          <button type="button" aria-label={text("Nghe")} className="mx-auto mt-3 grid h-12 w-12 place-items-center rounded-full bg-white shadow-sm" onClick={() => speakClip(example.hanzi, progress.muted)}>
             <Volume2 className="h-6 w-6" />
           </button>
         </div>
@@ -793,7 +793,7 @@ function PairQuestion({ item, locked, onMismatch, onDone }: { item: Extract<Quiz
     if (locked || matched.includes(id)) return;
     if (!pick || pick.side === side) {
       setPick({ side, id });
-      if (side === "l") speakChinese(item.pairs.find((pair) => pair.id === id)?.hanzi ?? "", progress.muted);
+      if (side === "l") speakClip(item.pairs.find((pair) => pair.id === id)?.hanzi ?? "", progress.muted);
       return;
     }
     if (pick.id === id) {
@@ -864,7 +864,7 @@ function ChooseQuestion({ item, locked, onMiss, onCorrect }: { item: Extract<Qui
     <div className="card mt-3 px-4 py-6 text-center">
       <div className="flex items-center justify-center gap-2">
         <p className="text-sm font-extrabold text-[#c98412]">{text(item.title)}</p>
-        <button type="button" aria-label={text("Nghe")} className="grid h-8 w-8 place-items-center rounded-full bg-white" onClick={() => speakChinese(item.options.join("，"), progress.muted)}><Volume2 className="h-4 w-4" /></button>
+        <button type="button" aria-label={text("Nghe")} className="grid h-8 w-8 place-items-center rounded-full bg-white" onClick={() => speakClip(item.options.join("，"), progress.muted)}><Volume2 className="h-4 w-4" /></button>
       </div>
       <p className="mt-3 text-xl font-extrabold">{text(item.prompt)}</p>
       <div className="mt-4 grid grid-cols-2 gap-2">
@@ -896,7 +896,7 @@ function BlankQuestion({ item, locked, onMiss, onCorrect }: { item: Extract<Quiz
       const next = [...filled, word];
       setFilled(next);
       if (next.length === item.blanks.length) {
-        speakChinese(item.full, progress.muted);
+        speakClip(item.full, progress.muted);
         onCorrect(dead.length);
       }
       return;
@@ -918,7 +918,7 @@ function BlankQuestion({ item, locked, onMiss, onCorrect }: { item: Extract<Quiz
           {item.blanks.map((answer, index) => <span key={answer} className={`mx-1 inline-block min-w-10 rounded-lg px-2 ${filled[index] ? "fly-in bg-[#e7f6f1]" : "bg-white"}`}>{filled[index] ? <DictInline text={filled[index]} /> : "____"}</span>)}
           <DictInline text={item.after} />
         </p>
-        <button type="button" aria-label={text("Nghe")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white" onClick={() => speakChinese(`${item.before}${item.after}`, progress.muted)}><Volume2 className="h-5 w-5" /></button>
+        <button type="button" aria-label={text("Nghe")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white" onClick={() => speakClip(`${item.before}${item.after}`, progress.muted)}><Volume2 className="h-5 w-5" /></button>
       </div>
       <p className="mt-2 text-sm leading-snug text-soft">{text(done ? { vi: item.vi, th: item.th } : { vi: item.promptVi, th: item.promptTh })}</p>
       <div className="mt-4 flex flex-wrap justify-center gap-2">
@@ -978,7 +978,7 @@ function CorrectBar({ mistakes, replay, line, onNext }: { mistakes: number; repl
           {line ? <p className="mt-1 text-sm leading-snug">{text({ vi: line.vi, th: line.th })}</p> : null}
           {mistakes > 0 ? <p className="mt-1 font-bold">{text("Sai {n} lần", { n: mistakes })}</p> : null}
         </div>
-        <button type="button" aria-label={text("Nghe")} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white/20" onClick={() => speakChinese(replay, progress.muted)}><Volume2 className="h-6 w-6" /></button>
+        <button type="button" aria-label={text("Nghe")} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white/20" onClick={() => speakClip(replay, progress.muted)}><Volume2 className="h-6 w-6" /></button>
       </div>
       <button type="button" className="mt-3 h-12 w-full rounded-full bg-white font-extrabold text-ink" onClick={onNext}>{text("Tiếp tục")}</button>
     </div>

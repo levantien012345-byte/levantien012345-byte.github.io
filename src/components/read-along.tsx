@@ -10,7 +10,8 @@ import { setIntroReturn } from "@/lib/intro-session";
 import { addPractice, removePractice } from "@/lib/intro-practice";
 import { isStudioLesson } from "@/lib/studio-pack";
 import { useQueryParam } from "@/lib/query";
-import { playCue, primeAudio, speakChinese, speechRecognitionAvailable, stopSpeaking, unlockLessonAudio } from "@/lib/speech";
+import { playCue, primeAudio, speechRecognitionAvailable, stopSpeaking, unlockLessonAudio } from "@/lib/speech";
+import { speakClip } from "@/lib/vocab-clip";
 import { XU_UNLOCK } from "@/lib/unlock";
 import { scoreLevel1Reading } from "@/lib/l1-mic";
 import { bindMicWarmup, scoreV2Enabled } from "@/lib/mic-v2";
@@ -151,18 +152,18 @@ export function ReadAlong() {
           )}
           {item.pos ? <p className="mt-3 text-xs font-extrabold text-[#c98412]">{text(item.pos)}</p> : null}
           <p className="hanzi mt-2 text-4xl leading-snug">
-            {colorText(item.hanzi, marks, (char) => speakChinese(char, progress.muted), (char) => text("Nghe chữ {char}", { char }))}
+            {colorText(item.hanzi, marks, (char) => speakClip(char, progress.muted), (char) => text("Nghe chữ {char}", { char }))}
             {heardLine ? <HeardLine transcript={heardLine.transcript} marks={heardLine.marks} /> : null}
           </p>
           <p className="mt-2 font-bold text-jade">{item.pinyin}</p>
           <p className="mt-1 text-soft">{text(item.meaning)}</p>
-          <button type="button" className="mt-3 text-sm font-bold text-soft" onClick={() => speakChinese(item.hanzi, progress.muted)}>{text("Nghe cả thẻ")}</button>
+          <button type="button" className="mt-3 text-sm font-bold text-soft" onClick={() => speakClip(item.hanzi, progress.muted)}>{text("Nghe cả thẻ")}</button>
           {score !== null ? <p className="mt-3 text-2xl font-extrabold text-cinnabar">{score}%</p> : null}
           {coin ? <p className="mt-2 text-xl font-extrabold text-[#c98412]">+{coin} xu</p> : null}
         </div>
         {note ? <p className="mt-3 text-sm leading-6 text-soft">{note}</p> : null}
         <div className="mt-4 grid grid-cols-4 gap-2">
-          <button type="button" className="rounded-2xl bg-white py-3 text-sm font-extrabold" onClick={() => speakChinese(item.hanzi, progress.muted)}>{text("Nghe")}</button>
+          <button type="button" className="rounded-2xl bg-white py-3 text-sm font-extrabold" onClick={() => speakClip(item.hanzi, progress.muted)}>{text("Nghe")}</button>
           <button type="button" className="rounded-2xl bg-jade py-3 text-sm font-extrabold text-white" disabled={busy} onClick={() => void grade()}>{busy ? "..." : text("Mic")}</button>
           <Link href={item.kind === "word" ? `/viet/luyen/?c=${code}` : `/viet/?bai=${lesson.id}`} className="rounded-2xl bg-white py-3 text-center text-sm font-extrabold">{text("Viết")}</Link>
           <button type="button" className="rounded-2xl bg-cinnabar py-3 text-sm font-extrabold text-white" onClick={next}>{text("Tiếp")}</button>
@@ -319,7 +320,7 @@ function IntroSentenceDeck({ sentences, lessonId }: { sentences: CourseLine[]; l
 
   function next() {
     const upcoming = sentences[cursor + 1];
-    if (upcoming) speakChinese(upcoming.hanzi);
+    if (upcoming) speakClip(upcoming.hanzi);
     else unlockLessonAudio();
     if (cursor + 1 >= sentences.length) {
       points.finish();

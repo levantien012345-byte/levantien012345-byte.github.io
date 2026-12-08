@@ -6,6 +6,7 @@
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { encodeClip } from "./lib/clip-encode.mjs";
 
 const root = process.cwd();
 const rows = JSON.parse(readFileSync(join(root, "tools/l2-audio-manifest.json"), "utf8"));
@@ -39,7 +40,7 @@ async function record(job) {
   writeFileSync(textFile, job.text);
   try {
     await run("edge-tts", ["--voice", "zh-CN-XiaoxiaoNeural", `--rate=${job.rate}`, "--file", textFile, "--write-media", tmp, "--no-progress"]);
-    await run("ffmpeg", ["-y", "-loglevel", "error", "-i", tmp, "-ac", "1", "-b:a", "24k", job.dest]);
+    await encodeClip(tmp, job.dest);
   } finally {
     if (existsSync(textFile)) unlinkSync(textFile);
     if (existsSync(tmp)) unlinkSync(tmp);

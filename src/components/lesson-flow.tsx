@@ -6,12 +6,12 @@ import { Mic, Pause, PenLine, Play, Star, Turtle, Volume2, VolumeX, X } from "lu
 import { useLesson, type CourseLine, type CourseWord, type RecycleTag } from "@/lib/level-store";
 import { useQueryParam } from "@/lib/query";
 import { useText } from "@/i18n/locale";
-import { playCue, playModel, primeAudio, speakChinese, stopSpeaking, unlockLessonAudio } from "@/lib/speech";
+import { playCue, playModel, primeAudio, stopSpeaking, unlockLessonAudio } from "@/lib/speech";
 import { scoreLevel1Reading } from "@/lib/l1-mic";
 import { bindMicWarmup, scoreV2Enabled } from "@/lib/mic-v2";
 import { HeardLine } from "./heard-line";
 import { VOCAB_CLIP_LESSONS } from "@/lib/clip-id";
-import { playVocabModel, preloadVocabClips } from "@/lib/vocab-clip";
+import { playVocabModel, preloadVocabClips, speakClip } from "@/lib/vocab-clip";
 import { placeLevel1Popover } from "@/lib/l1-popover";
 import { mockPercentile, type CharMark } from "@/lib/pronunciation";
 import { scheduleReview, toggleStar, useStars, type MemoryCard } from "@/lib/memory";
@@ -389,7 +389,7 @@ export function LessonFlow() {
     const line = step?.type === "word" ? step.word.hanzi : step?.type === "example" ? step.line.hanzi : "";
     if (!line) return false;
     if (lesson && VOCAB_CLIP_LESSONS.has(lesson.id)) return false;
-    speakChinese(line);
+    speakClip(line);
     return true;
   }
 
@@ -650,9 +650,9 @@ export function LessonFlow() {
             <button type="button" className="mt-4 h-11 w-full rounded-full bg-white font-extrabold text-ink" onClick={skipReading}>{text("Bỏ qua")}</button>
           </div>
         ) : null}
-        {!practicing && step.type === "word" ? <WordCard key={readKey ?? step.word.id} word={step.word} clips={VOCAB_CLIP_LESSONS.has(lesson.id)} showPinyin={showPinyin} showMeaning={showMeaning} marks={intro ? (feedback ? marks : null) : marks} note={micHint || blockNote(read) || note} heard={heardLine} thinWrite={intro} hideSlow={intro} feedback={intro ? feedback : null} listening={intro && listening} onSpeak={(rate) => speakChinese(step.word.hanzi, progress.muted, rate)} onMic={() => intro ? void gradeSpeak() : void grade(step.word.hanzi, step.word)} onSkip={intro ? skipReading : undefined} /> : null}
-        {!practicing && step.type === "example" ? <ExampleCard key={readKey ?? step.line.id} word={step.word} line={step.line} lessonId={lesson.id} clips={VOCAB_CLIP_LESSONS.has(lesson.id)} showPinyin={showPinyin} showMeaning={showMeaning} hint={hint} onHint={setHint} onSpeak={(rate) => speakChinese(step.line.hanzi, progress.muted, rate)} onMic={() => intro ? void gradeSpeak() : void grade(step.line.hanzi, step.word)} scoreMode={intro} gated={intro} gate={intro ? feedback : null} gateMarks={intro && feedback ? marks : null} listening={intro && listening} blockNote={micHint || blockNote(read)} heard={heardLine} onSkip={intro ? skipReading : undefined} /> : null}
-        {!practicing && step.type === "exercise" ? <ExerciseCard intro={intro} exercise={step.exercise} showPinyin={showPinyin} picked={picked} matched={matched} leftPick={leftPick} onPick={setPicked} onLeft={setLeftPick} onMatch={setMatched} onSpeak={() => speakChinese(step.exercise.kind === "listen-picture" || step.exercise.kind === "picture" ? step.exercise.word.hanzi : step.exercise.kind === "reply" ? step.exercise.prompt : step.exercise.kind === "arrange" ? step.exercise.answer : "", progress.muted)} onAnswer={(ok, answer) => answerExercise(ok, answer, "word" in step.exercise ? step.exercise.word : undefined)} onContinue={next} locked={Boolean(sheet)} /> : null}
+        {!practicing && step.type === "word" ? <WordCard key={readKey ?? step.word.id} word={step.word} clips={VOCAB_CLIP_LESSONS.has(lesson.id)} showPinyin={showPinyin} showMeaning={showMeaning} marks={intro ? (feedback ? marks : null) : marks} note={micHint || blockNote(read) || note} heard={heardLine} thinWrite={intro} hideSlow={intro} feedback={intro ? feedback : null} listening={intro && listening} onSpeak={(rate) => speakClip(step.word.hanzi, progress.muted, rate)} onMic={() => intro ? void gradeSpeak() : void grade(step.word.hanzi, step.word)} onSkip={intro ? skipReading : undefined} /> : null}
+        {!practicing && step.type === "example" ? <ExampleCard key={readKey ?? step.line.id} word={step.word} line={step.line} lessonId={lesson.id} clips={VOCAB_CLIP_LESSONS.has(lesson.id)} showPinyin={showPinyin} showMeaning={showMeaning} hint={hint} onHint={setHint} onSpeak={(rate) => speakClip(step.line.hanzi, progress.muted, rate)} onMic={() => intro ? void gradeSpeak() : void grade(step.line.hanzi, step.word)} scoreMode={intro} gated={intro} gate={intro ? feedback : null} gateMarks={intro && feedback ? marks : null} listening={intro && listening} blockNote={micHint || blockNote(read)} heard={heardLine} onSkip={intro ? skipReading : undefined} /> : null}
+        {!practicing && step.type === "exercise" ? <ExerciseCard intro={intro} exercise={step.exercise} showPinyin={showPinyin} picked={picked} matched={matched} leftPick={leftPick} onPick={setPicked} onLeft={setLeftPick} onMatch={setMatched} onSpeak={() => speakClip(step.exercise.kind === "listen-picture" || step.exercise.kind === "picture" ? step.exercise.word.hanzi : step.exercise.kind === "reply" ? step.exercise.prompt : step.exercise.kind === "arrange" ? step.exercise.answer : "", progress.muted)} onAnswer={(ok, answer) => answerExercise(ok, answer, "word" in step.exercise ? step.exercise.word : undefined)} onContinue={next} locked={Boolean(sheet)} /> : null}
         {!practicing && step.type === "summary" ? (
           <div className="card px-4 py-6 text-center">
             <p className="text-lg font-extrabold">{text("Từ còn yếu")}</p>
@@ -670,7 +670,7 @@ export function LessonFlow() {
                         <p className="text-sm font-bold text-jade">{item.pinyin}</p>
                         <p className="text-sm text-soft">{item.vi}</p>
                       </div>
-                      <button type="button" aria-label={text("Nghe")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#fff1e4]" onClick={() => speakChinese(item.hanzi, progress.muted)}><Volume2 className="h-4 w-4" /></button>
+                      <button type="button" aria-label={text("Nghe")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#fff1e4]" onClick={() => speakClip(item.hanzi, progress.muted)}><Volume2 className="h-4 w-4" /></button>
                     </li>
                   ))}
                 </ul>
@@ -785,7 +785,7 @@ export function useModelAudio(line: string | null, clips = false) {
     cancelRef.current = null;
     if (!line) return;
     if (mutedRef.current) {
-      speakChinese(line, true, rate);
+      speakClip(line, true, rate);
       setReady(true);
       setHint(false);
       return;
@@ -1101,7 +1101,7 @@ function WordPopup({ gloss, onClose }: { gloss: IntroGloss & { anchorTop?: numbe
           <p className="hanzi mt-1 text-3xl">{gloss.hanzi}</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <button type="button" aria-label={text("Nghe")} className="grid h-12 w-12 place-items-center rounded-full bg-white text-ink" onClick={() => { if (level1) { unlockLessonAudio(); playVocabModel(gloss.hanzi, { onBlocked: () => playModel(gloss.hanzi, { rate: 0.86 }) }); } else speakChinese(gloss.hanzi); }}>
+          <button type="button" aria-label={text("Nghe")} className="grid h-12 w-12 place-items-center rounded-full bg-white text-ink" onClick={() => { if (level1) { unlockLessonAudio(); playVocabModel(gloss.hanzi, { onBlocked: () => playModel(gloss.hanzi, { rate: 0.86 }) }); } else speakClip(gloss.hanzi); }}>
             <Volume2 className="h-6 w-6" />
           </button>
           <button type="button" aria-label={text("Đóng")} className="grid h-12 w-12 place-items-center rounded-full bg-white text-ink" onClick={onClose}>
@@ -1244,7 +1244,7 @@ function PressWord({ hanzi, className, disabled, onTap, children }: { hanzi: str
           onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => {
             event.stopPropagation();
-            speakChinese(entry.hanzi, progress.muted);
+            speakClip(entry.hanzi, progress.muted);
           }}
         >
           <Volume2 className="h-3.5 w-3.5" />
@@ -1494,11 +1494,11 @@ function ArrangeExercise({ drillId, tokens, answer, pinyin, vi, onContinue, onSp
       <div className="card px-4 py-6 text-center">
         <p className="text-xs font-extrabold text-[#c98412]">{text("Nghe đoạn ghi âm, sắp xếp từ thành câu")}</p>
         <div className="mt-4 flex items-center justify-center gap-3">
-          <button type="button" className="grid h-20 w-20 place-items-center rounded-full bg-[#f5a623] text-white shadow-md" aria-label={text("Nghe")} onClick={() => speakChinese(spoken, progress.muted, 0.86)}>
+          <button type="button" className="grid h-20 w-20 place-items-center rounded-full bg-[#f5a623] text-white shadow-md" aria-label={text("Nghe")} onClick={() => speakClip(spoken, progress.muted, 0.86)}>
             <Volume2 className="h-10 w-10" />
           </button>
           {slow ? (
-            <button type="button" className="grid h-14 w-14 place-items-center rounded-full bg-[#f5a623] text-white shadow-md" aria-label={text("Nghe chậm")} onClick={() => speakChinese(spoken, progress.muted, 0.6)}>
+            <button type="button" className="grid h-14 w-14 place-items-center rounded-full bg-[#f5a623] text-white shadow-md" aria-label={text("Nghe chậm")} onClick={() => speakClip(spoken, progress.muted, 0.6)}>
               <Turtle className="h-7 w-7" />
             </button>
           ) : null}
@@ -1727,7 +1727,7 @@ function SheetLine({ line, showGloss }: { line: { hanzi: string; pinyin: string;
       <DictSentence text={line.hanzi} className="hanzi text-2xl text-white" />
       {showGloss && line.pinyin ? <p className="mt-1 font-bold">{line.pinyin}</p> : null}
       {showGloss && line.vi ? <p className="text-sm leading-snug">{line.th ? text({ vi: line.vi, th: line.th }) : line.vi}</p> : null}
-      <button type="button" aria-label={text("Nghe")} className="mt-2 inline-flex items-center gap-2 rounded-full bg-white/20 px-4 py-2 font-extrabold" onClick={() => speakChinese(line.hanzi, progress.muted)}>
+      <button type="button" aria-label={text("Nghe")} className="mt-2 inline-flex items-center gap-2 rounded-full bg-white/20 px-4 py-2 font-extrabold" onClick={() => speakClip(line.hanzi, progress.muted)}>
         <Volume2 className="h-5 w-5" />{text("Nghe")}
       </button>
     </div>
@@ -1822,7 +1822,7 @@ function MatchHanCard({ hanzi, pinyin, meaning, selected, locked, flash, onClick
         </>
       ) : null}
       <div className="absolute inset-x-0 bottom-1.5 flex items-center justify-center gap-1">
-        <button type="button" aria-label={`${text("Nghe")} ${hanzi}`} className={`grid h-6 w-6 place-items-center rounded-full ${locked ? "bg-white/25 text-white" : "bg-[#fff1e4]"}`} onClick={() => speakChinese(hanzi, progress.muted)}>
+        <button type="button" aria-label={`${text("Nghe")} ${hanzi}`} className={`grid h-6 w-6 place-items-center rounded-full ${locked ? "bg-white/25 text-white" : "bg-[#fff1e4]"}`} onClick={() => speakClip(hanzi, progress.muted)}>
           <Volume2 className="h-3 w-3" />
         </button>
         <button type="button" data-chip-gloss={hanzi} aria-pressed={shown} aria-label={text("dịch")} className={`h-6 rounded-full px-1.5 text-[10px] font-extrabold ${locked ? "bg-white/25 text-white" : "bg-[#fff1e4]"}`} onClick={() => toggleChipGloss(hanzi)}>{text("dịch")}</button>
