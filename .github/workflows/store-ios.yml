@@ -59,7 +59,12 @@ jobs:
           NEXT_PUBLIC_CLIP_L3: ${{ env.MEDIA_ORIGIN }}
           NEXT_PUBLIC_CLIP_L4: ${{ env.MEDIA_ORIGIN }}
       - name: Leave lesson media on the website
-        run: rm -rf out/audio out/bai-khoa
+        # Keep the Bài khóa page itself (out/bai-khoa/index.html, index.txt, __next.*); drop only its art folders and media files.
+        run: |
+          rm -rf out/audio
+          find out/bai-khoa -mindepth 1 -maxdepth 1 \( -type d -o -name '*.webp' -o -name '*.mp4' -o -name '*.png' -o -name '*.jpg' \) -exec rm -rf {} +
+          test -f out/bai-khoa/index.html
+          ls out/bai-khoa
       - run: npx cap sync ios
       - name: Import signing
         if: ${{ env.HAS_SIGNING == 'true' }}

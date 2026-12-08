@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useLearning } from "@/components/providers";
 import { useText } from "@/i18n/locale";
+import { XU_UNLOCK } from "@/lib/unlock";
 
 export default function Page() {
   const text = useText();
@@ -26,7 +27,7 @@ export default function Page() {
         <Link href="/bai/?id=l2-01" className="card block p-4">
           <p className="text-xs font-extrabold text-[#c98412]">HSK 2</p>
           <h2 className="font-extrabold">{text("Vì mưa nên đổi xe")}</h2>
-          <p className="text-sm text-soft">{text("Mẫu câu vì-nên. Mở bằng xu hoặc gói học.")}</p>
+          <p className="text-sm text-soft">{text(XU_UNLOCK ? "Mẫu câu vì-nên. Mở bằng xu." : "Mẫu câu vì-nên. Mở bằng xu hoặc gói học.")}</p>
         </Link>
       </div>
       <div className="mt-3 grid gap-2">

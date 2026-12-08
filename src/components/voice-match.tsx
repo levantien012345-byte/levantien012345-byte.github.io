@@ -63,7 +63,7 @@ export function VoiceMatch() {
     <div>
       <ScreenHeader title="Ghép nhóm" back="/tro-chuyen/" />
       <div className="px-4 pb-8">
-        <p className="text-sm text-soft">{text("Đang online: 12 người (số minh họa). Mỗi lượt nói 15 phút.")}</p>
+        <p className="text-sm text-soft">{text("Mỗi lượt nói 15 phút.")}</p>
         {open ? null : (
           <p className="mt-3 rounded-2xl bg-[#fff4d8] px-3 py-3 text-sm leading-6">
             {text(XU_UNLOCK ? "Phòng mở sau khi học xong cấp 3. Hiện chỉ có phòng mô phỏng, chưa có người thật." : "Phòng mở sau khi học xong cấp 3. Cấp 3 cần gói trả phí. Âm thanh thật cần máy chủ WebRTC (LiveKit hoặc Daily). Hiện chỉ ghép giả lập trên máy này.")}

@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Bell, ClipboardList, Gift, MessagesSquare, Mic, Sparkles, Type } from "lucide-react";
 import { useText } from "@/i18n/locale";
 import { PURCHASES_AVAILABLE } from "@/lib/purchase";
-import { PARTNERS, simulatedOnline, topicById } from "@/lib/chat-script";
+import { PARTNERS, topicById } from "@/lib/chat-script";
 import { useLearning } from "./providers";
 import { ChatFace } from "./chat-face";
 
@@ -35,16 +35,11 @@ const CARDS = [
 export function ChatHub() {
   const text = useText();
   const { progress } = useLearning();
-  const [count, setCount] = useState(438);
   const [panel, setPanel] = useState<"bell" | "history" | "gift" | null>(null);
   const [history, setHistory] = useState<string[]>([]);
 
   useEffect(() => {
-    const tick = () => setCount(simulatedOnline());
-    tick();
-    const id = window.setInterval(tick, 6000);
     setHistory(readHistory());
-    return () => window.clearInterval(id);
   }, []);
 
   return (
@@ -104,7 +99,7 @@ export function ChatHub() {
             );
           })}
         </div>
-        <p className="absolute inset-x-0 bottom-1 text-center text-sm font-extrabold">{text("Có {n} người đang tham gia", { n: count })}</p>
+        <p className="absolute inset-x-0 bottom-1 text-center text-sm font-extrabold">{text("Phòng giả lập, không có người thật.")}</p>
       </div>
       <div className="mt-2 grid grid-cols-2 gap-3">
         {CARDS.map((card) => (
