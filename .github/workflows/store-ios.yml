@@ -7,10 +7,14 @@ on:
         description: "CFBundleVersion (raise it for every new TestFlight upload)"
         required: false
         default: "1"
+      runner:
+        description: "macOS runner label (try macos-15-intel or macos-26 if macos-latest stays queued)"
+        required: false
+        default: macos-latest
 
 jobs:
   archive:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner || 'macos-latest' }}
     env:
       # Lesson audio and pictures stay on GitHub Pages so the app stays small.
       MEDIA_ORIGIN: ${{ vars.MEDIA_ORIGIN || 'https://levantien012345-byte.github.io' }}
