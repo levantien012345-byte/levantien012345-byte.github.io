@@ -1,3 +1,5 @@
+"use client";
+
 import { useText } from "@/i18n/locale";
 import { Suspense } from "react";
 import { SpeakDrillFromQuery } from "@/components/speaking";
