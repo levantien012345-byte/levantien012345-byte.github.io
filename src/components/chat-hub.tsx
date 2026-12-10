@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { Bell, ClipboardList, Gift, MessagesSquare, Mic, Sparkles, Type } from "lucide-react";
-import { useText } from "@/i18n/locale";
+import { useNameText, useText } from "@/i18n/locale";
 import { PURCHASES_AVAILABLE } from "@/lib/purchase";
 import { PARTNERS, topicById } from "@/lib/chat-script";
 import { useLearning } from "./providers";
@@ -35,6 +35,7 @@ const CARDS = [
 
 export function ChatHub() {
   const text = useText();
+  const nameText = useNameText();
   const { progress } = useLearning();
   const [panel, setPanel] = useState<"bell" | "history" | "gift" | null>(null);
   const [history, setHistory] = useState<string[]>([]);
@@ -48,7 +49,7 @@ export function ChatHub() {
       <header className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <ExitButton href="/" />
-          <ChatFace face="dragon" size={44} label="Tiểu Long" />
+          <ChatFace face="dragon" size={44} label={nameText("Tiểu Long")} />
           <div className="min-w-0">
             <p className="truncate text-lg font-extrabold">{text("Hi {name}", { name: progress.name })}</p>
             <p className="text-sm font-bold text-soft">{text("Cùng trò chuyện nào!")}</p>
@@ -95,7 +96,7 @@ export function ChatHub() {
                 style={{ left: `${50 + Math.cos(angle) * radius}%`, top: `${50 + Math.sin(angle) * radius}%`, transform: "translate(-50%, -50%)" }}
               >
                 <span className="chat-spin block" style={{ animationDirection: "reverse", animationDuration: "22s" }}>
-                  <ChatFace face={partner.face} size={36} label={partner.name} />
+                  <ChatFace face={partner.face} size={36} label={nameText(partner.name)} />
                 </span>
               </span>
             );

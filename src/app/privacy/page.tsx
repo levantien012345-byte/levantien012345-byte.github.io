@@ -50,7 +50,7 @@ const COPY: Record<Lang, { title: string; updated: string; body: string[] }> = {
 
 export default function PrivacyPage() {
   const appLocale = useLocale();
-  const [lang, setLang] = useState<Lang>(appLocale === "th" ? "th" : "vi");
+  const [lang, setLang] = useState<Lang>(appLocale);
   const page = COPY[lang];
   return (
     <main className="min-h-dvh bg-[#fff6ea] px-5 pt-[max(1.2rem,env(safe-area-inset-top))] pb-16">

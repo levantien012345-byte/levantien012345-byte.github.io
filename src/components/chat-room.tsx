@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { Gift, Lightbulb, Mic, Smile } from "lucide-react";
-import { useText } from "@/i18n/locale";
+import { useNameText, useText } from "@/i18n/locale";
 import { roomById, useChatRooms } from "@/lib/chat-rooms";
 import { useDiamonds } from "@/lib/diamonds";
 import { PURCHASES_AVAILABLE } from "@/lib/purchase";
@@ -21,6 +21,7 @@ const STICKERS = ["👏", "❤️", "😄", "👍"];
 
 export function RoomScreen({ id }: { id: string }) {
   const text = useText();
+  const nameText = useNameText();
   const router = useRouter();
   const { rooms } = useChatRooms();
   const room = roomById(rooms, id);
@@ -129,8 +130,8 @@ export function RoomScreen({ id }: { id: string }) {
               </div>
             ) : (
               <Link href={`/tro-chuyen/tin/?who=${person.id}`} className="flex flex-col items-center rounded-2xl text-center">
-                <ChatFace face={person.face} size={56} crown={person.host} speaking={phase === "partner" && speaker === index} label={person.name} />
-                <span className="mt-1 max-w-full truncate text-[11px] font-extrabold">{person.host ? text("Chủ phòng") : person.name}</span>
+                <ChatFace face={person.face} size={56} crown={person.host} speaking={phase === "partner" && speaker === index} label={nameText(person.name)} />
+                <span className="mt-1 max-w-full truncate text-[11px] font-extrabold">{person.host ? text("Chủ phòng") : nameText(person.name)}</span>
               </Link>
             )}
           </li>

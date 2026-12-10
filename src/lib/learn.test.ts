@@ -192,7 +192,7 @@ test("the lesson map opens in order and keeps paid levels behind a package", () 
 });
 
 test("the interface offers Vietnamese and Thai, with Thai lesson glosses", () => {
-  assert.deepEqual(LOCALES, ["vi", "th"]);
+  assert.deepEqual(LOCALES, ["vi", "th", "en"]);
   assert.equal(DEFAULT_LOCALE, "vi");
   assert.equal(translate("vi", "Học tập"), "Học tập");
   assert.equal(translate("th", "{done}/{goal} phút", { done: 0, goal: 30 }), "0/30 นาที");

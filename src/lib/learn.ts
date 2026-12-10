@@ -388,10 +388,10 @@ export function awardWord(state: Progress, wordId: string, score: number) {
   return { state: { ...state, passed: { ...state.passed, [wordId]: Math.max(previous, score) } }, coin: 0 };
 }
 
-export function recentDays(today: string, active: string[], count = 7) {
+export function recentDays(today: string, active: string[], count = 7, locale = "vi") {
   return Array.from({ length: count }, (_, index) => {
     const key = shiftDateKey(today, index - (count - 1));
-    const label = new Intl.DateTimeFormat("vi", {
+    const label = new Intl.DateTimeFormat(locale, {
       weekday: "narrow",
       timeZone: "UTC",
     }).format(new Date(`${key}T12:00:00Z`));

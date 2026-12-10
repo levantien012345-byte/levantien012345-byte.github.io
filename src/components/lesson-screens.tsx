@@ -22,9 +22,10 @@ import { IntroDialogue, IntroGrammar } from "./intro-stage";
 import { LessonScoreProvider } from "./lesson-score";
 
 function useGate(id: string | null) {
+  const text = useText();
   const view = useLesson(id);
   const { progress } = useLearning();
-  if (id === null || view.status === "loading") return { lesson: null, node: <p className="px-4 pt-16 text-center font-bold">Đang mở bài...</p> };
+  if (id === null || view.status === "loading") return { lesson: null, node: <p className="px-4 pt-16 text-center font-bold">{text("Đang mở bài...")}</p> };
   if (view.status === "unready") return { lesson: null, node: <EmptyState title="Bài này chưa có nội dung" body="Chủ đề đã được duyệt. Bản này chưa viết từ vựng cho bài này." /> };
   if (view.status !== "ready") return { lesson: null, node: <EmptyState title="Không thấy bài" body="Quay lại bản đồ và chọn bài khác." /> };
   if (XU_UNLOCK && !courseTopicOpen(progress, view.lesson.id)) {

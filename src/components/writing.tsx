@@ -82,6 +82,7 @@ export function WritingFromQuery() {
 }
 
 export function WritingPractice({ code, thin = false }: { code: string; thin?: boolean }) {
+  const text = useText();
   const found = charByCode(code);
   const item = found ?? (thin ? introChar(code) : null);
   const { premium, progress, recordChar } = useLearning();
@@ -90,7 +91,7 @@ export function WritingPractice({ code, thin = false }: { code: string; thin?: b
     return (
       <div>
         <ScreenHeader title={item.char} back="/viet/" />
-        <Paywall topicTitle={item.topicTitle} blurb={`Chữ ${item.char} nằm trong bài khóa.`} slug={item.topicSlug} />
+        <Paywall topicTitle={item.topicTitle} blurb={text("Chữ {char} nằm trong bài khóa.", { char: item.char })} slug={item.topicSlug} />
       </div>
     );
   }
@@ -215,6 +216,7 @@ function fadeWrongStroke(root: HTMLElement) {
 }
 
 function HanziPad({ item, thin = false, onClear, onStrokeMiss, hideNav = false, backHref }: { item: PracticeChar; thin?: boolean; onClear: (misses: number) => void; onStrokeMiss?: (count: number) => void; hideNav?: boolean; backHref?: string }) {
+  const text = useText();
   const host = useRef<HTMLDivElement>(null);
   const writerRef = useRef<{ animateCharacter: () => void; quiz: (options?: object) => void; cancelQuiz: () => void } | null>(null);
   const [status, setStatus] = useState("Xem nét chạy, rồi tô lại.");
@@ -279,10 +281,10 @@ function HanziPad({ item, thin = false, onClear, onStrokeMiss, hideNav = false, 
         {thin ? <DictSentence text={item.char} className="hanzi mt-1 text-5xl" /> : <p className="hanzi mt-1 text-5xl">{item.char}</p>}
         <p className="font-extrabold text-jade">{item.pinyin}</p>
         <div ref={host} className={`hanzi-pad card mx-auto mt-3 aspect-square w-full max-w-[320px] cursor-crosshair overflow-hidden ${thin ? "thin" : ""}`} />
-        <p className="mt-2 text-sm font-semibold text-soft">{error || status}{misses ? ` · sai ${misses} nét` : ""}</p>
+        <p className="mt-2 text-sm font-semibold text-soft">{error || status}{misses ? ` ${text("· sai {n} nét", { n: misses })}` : ""}</p>
         <div className="mt-3 grid grid-cols-2 gap-2">
           <Button variant="outline" onClick={() => { writerRef.current?.cancelQuiz(); void writerRef.current?.animateCharacter(); setStatus("Đang xem thứ tự nét."); }}>
-            Xem nét
+            {text("Xem nét")}
           </Button>
           <Button variant="jade" onClick={() => {
             setMisses(0);
@@ -304,7 +306,7 @@ function HanziPad({ item, thin = false, onClear, onStrokeMiss, hideNav = false, 
               },
             });
           }}>
-            Tập tô
+            {text("Tập tô")}
           </Button>
         </div>
         <div className="mt-3 flex justify-center"><SpeakButton text={item.char} label="Nghe chữ" /></div>

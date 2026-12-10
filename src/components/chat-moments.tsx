@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { useText } from "@/i18n/locale";
+import { useNameText, useText } from "@/i18n/locale";
 import { MOMENT_POSTS, partnerById } from "@/lib/chat-script";
 import { ScreenHeader } from "./providers";
 import { ChatFace } from "./chat-face";
 
 export function MomentsFeed() {
   const text = useText();
+  const nameText = useNameText();
   const [likes, setLikes] = useState(MOMENT_POSTS.map((post) => post.likes));
   const [liked, setLiked] = useState(MOMENT_POSTS.map(() => false));
   return (
@@ -20,8 +21,8 @@ export function MomentsFeed() {
           return (
             <li key={post.id} className="card p-4">
               <div className="flex items-center gap-2">
-                <ChatFace face={partner.face} size={40} label={partner.name} />
-                <p className="font-extrabold">{partner.name}</p>
+                <ChatFace face={partner.face} size={40} label={nameText(partner.name)} />
+                <p className="font-extrabold">{nameText(partner.name)}</p>
               </div>
               <p className="mt-2 text-xs font-bold text-jade">{post.pinyin}</p>
               <p className="hanzi mt-1 text-lg leading-8">{post.hanzi}</p>

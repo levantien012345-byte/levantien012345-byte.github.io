@@ -12,10 +12,10 @@ import { ScreenHeader, useLearning } from "./providers";
 import { useText } from "@/i18n/locale";
 import { Button } from "./ui/button";
 
-function titleOf(slug: string) {
+function titleOf(slug: string, text: (value: string) => string) {
   const meta = lessonMeta(slug);
-  if (meta) return `${meta.code} ${meta.title}`;
-  return getTopic(slug)?.title ?? slug;
+  if (meta) return `${text(meta.code)} ${text(meta.title)}`;
+  return text(getTopic(slug)?.title ?? slug);
 }
 
 function linkTo(slug: string) {
@@ -27,7 +27,7 @@ export function UnlockCard({ topic, level }: { topic?: string; level?: number })
   const text = useText();
   const { progress, unlockTopic, unlockLevel } = useLearning();
   const [message, setMessage] = useState("");
-  const label = (slug: string) => titleOf(slug);
+  const label = (slug: string) => titleOf(slug, text);
 
   let heading = "";
   let state: "open" | "need-previous" | "need-xu" | "missing" | "ahead" = "open";

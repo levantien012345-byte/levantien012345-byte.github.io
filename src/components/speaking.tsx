@@ -115,14 +115,15 @@ function ScenarioList() {
 }
 
 function AskTeacher() {
+  const t = useText();
   const [text, setText] = useState("");
   const [answer, setAnswer] = useState("");
   return (
-    <form className="card mt-4 p-3" onSubmit={(event) => { event.preventDefault(); setAnswer(text.trim() ? `Mình chưa nối mô hình giáo viên. Bạn thử đọc chậm câu 你好 trong bài Chào hỏi. Câu bạn gửi: “${text.trim()}”.` : ""); }}>
-      <label className="text-sm font-extrabold" htmlFor="hoi-ai">Hỏi giáo viên AI</label>
+    <form className="card mt-4 p-3" onSubmit={(event) => { event.preventDefault(); setAnswer(text.trim() ? t("Mình chưa nối mô hình giáo viên. Bạn thử đọc chậm câu 你好 trong bài Chào hỏi. Câu bạn gửi: “{text}”.", { text: text.trim() }) : ""); }}>
+      <label className="text-sm font-extrabold" htmlFor="hoi-ai">{t("Hỏi giáo viên AI")}</label>
       <div className="mt-2 flex gap-2">
-        <input id="hoi-ai" value={text} onChange={(event) => setText(event.target.value)} placeholder="Mình nói câu này được không?" className="h-12 min-w-0 flex-1 rounded-2xl border border-line px-3 text-base" />
-        <button type="submit" className="h-12 rounded-2xl bg-jade px-3 text-sm font-extrabold text-white">Gửi</button>
+        <input id="hoi-ai" value={text} onChange={(event) => setText(event.target.value)} placeholder={t("Mình nói câu này được không?")} className="h-12 min-w-0 flex-1 rounded-2xl border border-line px-3 text-base" />
+        <button type="submit" className="h-12 rounded-2xl bg-jade px-3 text-sm font-extrabold text-white">{t("Gửi")}</button>
       </div>
       {answer ? <p className="mt-2 text-sm leading-6 text-soft">{answer}</p> : null}
     </form>
@@ -154,7 +155,7 @@ export function SpeakDrill({ slug, back = "/noi/" }: { slug: string; back?: stri
     return (
       <div>
         <ScreenHeader title="Luyện nói" back={back} />
-        <Paywall topicTitle={topic.title} blurb={topic.blurb} slug={topic.slug} />
+        <Paywall topicTitle={text(topic.title)} blurb={text(topic.blurb)} slug={topic.slug} />
       </div>
     );
   }
@@ -162,18 +163,18 @@ export function SpeakDrill({ slug, back = "/noi/" }: { slug: string; back?: stri
   if (!word) {
     return (
       <div>
-        <ScreenHeader title={topic.title} back={back} />
+        <ScreenHeader title={text(topic.title)} back={back} />
         <div className="px-4 pt-8 text-center">
           <Mascot mood="cheer" className="mx-auto h-24 w-24" />
-          <h2 className="mt-2 text-2xl font-extrabold">Hết lượt nói</h2>
-          <Button className="mt-4" onClick={() => setIndex(0)}>Nói lại từ đầu</Button>
+          <h2 className="mt-2 text-2xl font-extrabold">{text("Hết lượt nói")}</h2>
+          <Button className="mt-4" onClick={() => setIndex(0)}>{text("Nói lại từ đầu")}</Button>
         </div>
       </div>
     );
   }
   return (
     <div>
-      <ScreenHeader title={topic.title} back={back} />
+      <ScreenHeader title={text(topic.title)} back={back} />
       <div className="px-4">
         <p className="text-sm font-bold text-soft">{index + 1}/{topic.words.length}</p>
         <div className="card mt-3 px-4 py-6 text-center">
@@ -184,13 +185,14 @@ export function SpeakDrill({ slug, back = "/noi/" }: { slug: string; back?: stri
         <div className="mt-3">
           <SpeakBox target={word.hanzi} itemId={word.id} />
         </div>
-        <Button className="mt-3 w-full" variant="outline" onClick={() => setIndex((current) => current + 1)}>Từ tiếp theo</Button>
+        <Button className="mt-3 w-full" variant="outline" onClick={() => setIndex((current) => current + 1)}>{text("Từ tiếp theo")}</Button>
       </div>
     </div>
   );
 }
 
 export function DialogueList() {
+  const text = useText();
   const { premium, progress } = useLearning();
   return (
     <div>
@@ -201,7 +203,7 @@ export function DialogueList() {
           return (
             <li key={topic.slug}>
               <Link href={unlocked ? `/noi/hoi-thoai/?bai=${topic.slug}` : lockedHref(topic.slug)} className="card block p-4">
-                <p className="text-xs font-bold text-soft">{topic.title}</p>
+                <p className="text-xs font-bold text-soft">{text(topic.title)}</p>
                 <p className="font-extrabold">{unlocked ? topic.dialogue.title : "Bài trong gói học"}</p>
                 <p className="mt-1 text-sm text-soft">{unlocked ? topic.dialogue.scene : "Mở khóa để vào hội thoại này."}</p>
               </Link>
@@ -214,6 +216,7 @@ export function DialogueList() {
 }
 
 export function DialoguePlay({ slug, back = "/noi/hoi-thoai/" }: { slug: string; back?: string }) {
+  const text = useText();
   const topic = getTopic(slug);
   const { premium, progress, finishDialogue } = useLearning();
   const [index, setIndex] = useState(0);
@@ -223,14 +226,14 @@ export function DialoguePlay({ slug, back = "/noi/hoi-thoai/" }: { slug: string;
     return (
       <div>
         <ScreenHeader title="Hội thoại" back={back} />
-        <Paywall topicTitle={topic.title} blurb={topic.blurb} slug={topic.slug} />
+        <Paywall topicTitle={text(topic.title)} blurb={text(topic.blurb)} slug={topic.slug} />
       </div>
     );
   }
   const line = topic.dialogue.lines[index];
   return (
     <div>
-      <ScreenHeader title={topic.dialogue.title} back={back} />
+      <ScreenHeader title={text(topic.dialogue.title)} back={back} />
       <div className="px-4">
         <p className="text-sm text-soft">{topic.dialogue.scene}</p>
         <ol className="mt-3 space-y-2">
@@ -241,8 +244,8 @@ export function DialoguePlay({ slug, back = "/noi/hoi-thoai/" }: { slug: string;
         {done || !line ? (
           <div className="card mt-4 p-5 text-center">
             <Mascot mood="cheer" className="mx-auto h-20 w-20" />
-            <h2 className="mt-2 text-xl font-extrabold">Hết hội thoại</h2>
-            <Button className="mt-3" onClick={() => { setIndex(0); setDone(false); }}>Diễn lại</Button>
+            <h2 className="mt-2 text-xl font-extrabold">{text("Hết hội thoại")}</h2>
+            <Button className="mt-3" onClick={() => { setIndex(0); setDone(false); }}>{text("Diễn lại")}</Button>
           </div>
         ) : (
           <LineTurn
@@ -286,14 +289,14 @@ function LineTurn({ line, onAdvance }: { line: DialogueLine; onAdvance: (scored:
         <div className="mt-3">
           <SpeakBox target={line.hanzi} itemId={line.id} onScored={() => undefined} />
           <div className="mt-2 grid grid-cols-2 gap-2">
-            <Button variant="outline" onClick={() => onAdvance(false)}>Bỏ qua</Button>
-            <Button onClick={() => onAdvance(true)}>Tiếp</Button>
+            <Button variant="outline" onClick={() => onAdvance(false)}>{text("Bỏ qua")}</Button>
+            <Button onClick={() => onAdvance(true)}>{text("Tiếp")}</Button>
           </div>
         </div>
       ) : (
         <div className="mt-3 flex gap-2">
           <SpeakButton text={line.hanzi} label="Nghe Tiểu Long" />
-          <Button onClick={() => onAdvance(false)}>Tiếp</Button>
+          <Button onClick={() => onAdvance(false)}>{text("Tiếp")}</Button>
         </div>
       )}
     </div>
@@ -301,6 +304,7 @@ function LineTurn({ line, onAdvance }: { line: DialogueLine; onAdvance: (scored:
 }
 
 export function RoomScreen() {
+  const text = useText();
   const { progress, premium, finishDialogue } = useLearning();
   const rooms = useSyncExternalStore(subscribeRooms, readRoomList, emptyRooms);
   const [transport, setTransport] = useState<RoomTransport | null>(null);
@@ -316,8 +320,8 @@ export function RoomScreen() {
         <ScreenHeader title="Ghép nhóm" back="/tro-chuyen/" />
         <div className="px-4">
           <p className="text-sm leading-6">{XU_UNLOCK ? "Phòng nói 15 phút mở sau khi bạn học xong cấp 3." : "Phòng nói 15 phút mở sau khi bạn học xong cấp 3. Cấp 3 trở đi cần gói trả phí. Thêm 15 phút với cùng một người là 30.000đ, một bông hoa tặng là 10.000đ — sẽ gắn thanh toán thật sau."}</p>
-          <p className="mt-3 text-sm text-soft">Cần máy chủ thời gian thực (WebRTC + signaling, tài khoản người học). Có thể dùng LiveKit hoặc Daily.co. Chưa có khóa nên phòng chỉ hiện giao diện.</p>
-          {XU_UNLOCK ? null : <a href="/mua-goi/" className="mt-4 inline-flex h-12 items-center rounded-full bg-cinnabar px-5 font-extrabold text-white">Xem gói</a>}
+          <p className="mt-3 text-sm text-soft">{text("Cần máy chủ thời gian thực (WebRTC + signaling, tài khoản người học). Có thể dùng LiveKit hoặc Daily.co. Chưa có khóa nên phòng chỉ hiện giao diện.")}</p>
+          {XU_UNLOCK ? null : <a href="/mua-goi/" className="mt-4 inline-flex h-12 items-center rounded-full bg-cinnabar px-5 font-extrabold text-white">{text("Xem gói")}</a>}
         </div>
       </div>
     );
@@ -369,25 +373,25 @@ export function RoomScreen() {
         <div className="card p-4">
           <Mascot className="h-16 w-16" />
           <p className="mt-2 text-sm leading-6 text-soft">
-            Phòng này luyện với Tiểu Long trên máy bạn. Mã phòng được giữ lại để sau này nối nhiều người khi có máy chủ.
+            {text("Phòng này luyện với Tiểu Long trên máy bạn. Mã phòng được giữ lại để sau này nối nhiều người khi có máy chủ.")}
           </p>
         </div>
-        <label className="mt-4 block text-sm font-extrabold">Chọn hội thoại
+        <label className="mt-4 block text-sm font-extrabold">{text("Chọn hội thoại")}
           <select className="mt-1 h-12 w-full rounded-2xl border border-line bg-white px-3 font-bold" value={slug} onChange={(event) => setSlug(event.target.value)}>
             {choices.map((topic) => (
-              <option key={topic.slug} value={topic.slug}>{topic.dialogue.title}</option>
+              <option key={topic.slug} value={topic.slug}>{text(topic.dialogue.title)}</option>
             ))}
           </select>
         </label>
-        <Button className="mt-3 w-full" onClick={() => void create()}>Tạo phòng</Button>
-        <label className="mt-4 block text-sm font-extrabold">Vào bằng mã
+        <Button className="mt-3 w-full" onClick={() => void create()}>{text("Tạo phòng")}</Button>
+        <label className="mt-4 block text-sm font-extrabold">{text("Vào bằng mã")}
           <input className="mt-1 h-12 w-full rounded-2xl border border-line bg-white px-3 font-bold tracking-[0.3em] uppercase" value={code} maxLength={6} onChange={(event) => setCode(event.target.value.toUpperCase())} placeholder="VD: K7Q2MP" />
         </label>
-        <Button className="mt-2 w-full" variant="outline" onClick={() => void join(code)}>Vào phòng</Button>
+        <Button className="mt-2 w-full" variant="outline" onClick={() => void join(code)}>{text("Vào phòng")}</Button>
         {error ? <p className="mt-2 text-sm font-bold text-cinnabar">{error}</p> : null}
         {rooms.length ? (
           <div className="mt-5">
-            <h2 className="text-sm font-extrabold text-soft">Phòng đang lưu</h2>
+            <h2 className="text-sm font-extrabold text-soft">{text("Phòng đang lưu")}</h2>
             <ul className="mt-2 space-y-2">
               {rooms.map((room) => (
                 <li key={room.code}>
@@ -416,10 +420,11 @@ function ActiveRoom({
   onChange: (room: RoomSnapshot) => void;
   onLeave: () => void;
 }) {
+  const text = useText();
   const line = room.lines[room.turn];
   return (
     <div>
-      <ScreenHeader title={`Phòng ${room.code}`} back="/noi/" />
+      <ScreenHeader title={text("Phòng {code}", { code: room.code })} back="/noi/" />
       <div className="px-4">
         <div className="flex gap-2">
           {room.participants.map((person) => (
@@ -433,8 +438,8 @@ function ActiveRoom({
         {room.status === "done" || !line ? (
           <div className="card mt-4 p-5 text-center">
             <Mascot mood="cheer" className="mx-auto h-20 w-20" />
-            <h2 className="mt-2 text-xl font-extrabold">Phòng đã luyện xong</h2>
-            <Button className="mt-3" onClick={onLeave}>Rời phòng</Button>
+            <h2 className="mt-2 text-xl font-extrabold">{text("Phòng đã luyện xong")}</h2>
+            <Button className="mt-3" onClick={onLeave}>{text("Rời phòng")}</Button>
           </div>
         ) : (
           <LineTurn
@@ -450,7 +455,7 @@ function ActiveRoom({
             }}
           />
         )}
-        <button type="button" className="mt-4 w-full text-sm font-bold text-soft" onClick={onLeave}>Rời phòng</button>
+        <button type="button" className="mt-4 w-full text-sm font-bold text-soft" onClick={onLeave}>{text("Rời phòng")}</button>
       </div>
     </div>
   );

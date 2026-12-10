@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { PARTNERS } from "@/lib/chat-script";
+import { useNameText } from "@/i18n/locale";
 import { ChatFace } from "./chat-face";
 import { ExitButton } from "./exit-button";
 
@@ -16,6 +17,7 @@ export function MatchSplash({
   onDone: () => void;
   waitMs?: number;
 }) {
+  const nameText = useNameText();
   const [arrived, setArrived] = useState(0);
   const doneRef = useRef(onDone);
   doneRef.current = onDone;
@@ -34,12 +36,12 @@ export function MatchSplash({
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
           <span className="chat-pulse absolute -inset-4 rounded-full bg-[#93c5fd]" />
           <span className="relative grid h-24 w-24 place-items-center rounded-full bg-[#3b82f6]">
-            <ChatFace face="dragon" size={78} label="Tiểu Long" />
+            <ChatFace face="dragon" size={78} label={nameText("Tiểu Long")} />
           </span>
         </div>
         {PARTNERS.slice(0, 3).map((partner, index) => arrived > index ? (
           <span key={partner.id} className="absolute transition-all duration-700" style={{ left: `${18 + index * 28}%`, top: `${8 + (index % 2) * 18}%` }}>
-            <ChatFace face={partner.face} size={48} label={partner.name} />
+            <ChatFace face={partner.face} size={48} label={nameText(partner.name)} />
           </span>
         ) : null)}
       </div>

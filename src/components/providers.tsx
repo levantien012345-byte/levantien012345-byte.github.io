@@ -7,12 +7,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { allTopics } from "@/lib/content";
 import { LEVEL1_SENTENCES } from "@/data/course-stats";
-import { setLocale, useLocaleChoice, useText } from "@/i18n/locale";
+import { startEnglishDomFallback } from "@/i18n/dom-fallback";
+import { detectLocale, setLocale, useLocaleChoice, useLocaleReady, useText } from "@/i18n/locale";
 import { SKIP_ONBOARDING } from "@/lib/flags";
 import { startPromoIfNeeded } from "@/lib/promo";
 import { usePlayerProfile } from "@/lib/player-profile";
 import { useReminders } from "@/lib/reminders";
-import { LanguageScreen } from "./language-screen";
 import { ProfileSetup, ReminderPrompt } from "./onboarding";
 import { PromoBanner } from "./promo-banner";
 import { ReminderClock } from "./reminder-clock";
@@ -190,6 +190,7 @@ function notifyEntitlement() {
 
 export function Providers({ children }: { children: ReactNode }) {
   const chosen = useLocaleChoice();
+  const localeReady = useLocaleReady();
   const profile = usePlayerProfile();
   const reminders = useReminders();
   const text = useText();
@@ -354,11 +355,18 @@ export function Providers({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
-    if (SKIP_ONBOARDING && !chosen) setLocale("vi");
+    if (chosen !== "en" || !localeReady) return;
+    return startEnglishDomFallback(document.body);
+  }, [chosen, localeReady]);
+
+  useEffect(() => {
+    if (!chosen) setLocale(SKIP_ONBOARDING ? "vi" : detectLocale());
     else if (chosen) document.documentElement.lang = chosen;
   }, [chosen]);
 
-  const stage = !SKIP_ONBOARDING && !chosen ? "language" : !profile ? "profile" : !SKIP_ONBOARDING && !reminders ? "reminder" : "app";
+  // No stored language yet: it is picked from the device on the first effect. Render nothing until then,
+  // and while the English table loads, so no Vietnamese flashes first.
+  const stage = !chosen || !localeReady ? "language" : !profile ? "profile" : !SKIP_ONBOARDING && !reminders ? "reminder" : "app";
   const privacy = pathname === "/privacy" || pathname === "/privacy/";
 
   return (
@@ -366,7 +374,6 @@ export function Providers({ children }: { children: ReactNode }) {
       <div className="app-root" onPointerDown={() => primeAudio()}>
         <div className="app-frame">
           {stage === "app" && !privacy ? <DesktopNav pathname={pathname} /> : null}
-          {stage === "language" && !privacy ? <LanguageScreen /> : null}
           {stage === "profile" && !privacy ? <ProfileSetup onSaveName={(name) => value.setName(name)} /> : null}
           {stage === "reminder" && !privacy ? <ReminderPrompt onDone={() => undefined} /> : null}
           {stage === "app" || privacy ? (

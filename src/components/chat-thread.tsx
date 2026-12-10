@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Languages } from "lucide-react";
-import { useText } from "@/i18n/locale";
+import { useNameText, useText } from "@/i18n/locale";
 import { DM_OPENERS, DM_REPLIES, partnerById, type ChatLine } from "@/lib/chat-script";
 import { ScreenHeader } from "./providers";
 import { ChatFace } from "./chat-face";
@@ -11,6 +11,7 @@ type Bubble = { id: number; mine: boolean; text: string; line?: ChatLine; transl
 
 export function ChatThread({ who }: { who: string }) {
   const text = useText();
+  const nameText = useNameText();
   const partner = partnerById(who);
   const openers = DM_OPENERS[partner.id] ?? DM_REPLIES.slice(0, 2);
   const [draft, setDraft] = useState("");
@@ -30,12 +31,12 @@ export function ChatThread({ who }: { who: string }) {
 
   return (
     <div className="flex min-h-[100dvh] flex-col">
-      <ScreenHeader title={partner.name} back="/tro-chuyen/" />
+      <ScreenHeader title={nameText(partner.name)} back="/tro-chuyen/" />
       <p className="px-4 text-xs font-bold text-soft">{text("Người mẫu")} · {text("Phòng giả lập, không có người thật.")}</p>
       <ul className="flex-1 space-y-3 px-4 py-3">
         {bubbles.map((bubble) => (
           <li key={bubble.id} className={`flex items-end gap-2 ${bubble.mine ? "justify-end" : "justify-start"}`}>
-            {bubble.mine ? null : <ChatFace face={partner.face} size={36} label={partner.name} />}
+            {bubble.mine ? null : <ChatFace face={partner.face} size={36} label={nameText(partner.name)} />}
             <div className={`max-w-[78%] rounded-2xl px-3 py-2 text-sm leading-6 ${bubble.mine ? "bg-[#dbeafe]" : "bg-white shadow-sm"}`}>
               <p>{bubble.text}</p>
               {bubble.translated && bubble.line ? <p className="mt-1 text-xs text-soft">{text({ vi: bubble.line.vi, th: bubble.line.th })}</p> : null}

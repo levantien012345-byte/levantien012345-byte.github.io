@@ -1,11 +1,12 @@
 import workPack from "../../scripts/course-src/th/work-pack.json";
 
 /**
- * UI languages. Vietnamese is the default. Thai is the second catalog.
- * Add a language by extending LOCALES and UI, then add a `th`-style field on Gloss.
- * Course meanings live in the lesson JSON as { vi, th }, not in this table.
+ * UI languages. Vietnamese is the source language and the default.
+ * Thai: UI table below, course meanings in the lesson JSON as { vi, th }.
+ * English: one table keyed by the Vietnamese text (UI and course content),
+ * loaded on demand with loadEnglish() so Vietnamese and Thai users do not download it.
  */
-export const LOCALES = ["vi", "th"] as const;
+export const LOCALES = ["vi", "th", "en"] as const;
 export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = "vi";
 
@@ -637,8 +638,52 @@ const th: Record<string, string> = {
   "Kỷ lục {n}": "สถิติ {n}",
 };
 
-const UI: Record<Exclude<Locale, "vi">, Record<string, string>> = { th };
+const UI: Record<"th", Record<string, string>> = { th };
 const CONTENT_TH: Record<string, string> = workPack;
+let EN: Record<string, string> | null = null;
+
+export function englishReady() {
+  return EN !== null;
+}
+
+let enLoad: Promise<void> | null = null;
+export function loadEnglish() {
+  enLoad ??= import("./en.json").then((module) => {
+    EN = (module.default ?? module) as Record<string, string>;
+  });
+  return enLoad;
+}
+
+/** For tests and scripts that already hold the table. */
+export function setEnglish(table: Record<string, string>) {
+  EN = table;
+}
+
+/** Character names: the chat partners are named after animals, so English uses the animal. */
+const NAMES_EN: Record<string, string> = { "Hồ": "Fox", "Gấu": "Panda", "Thỏ": "Bunny", "Mèo": "Kitty", "Cú": "Owl", "Mật": "Honey", "Tiểu Long": "Xiao Long", "Tiểu Lan": "Xiao Lan" };
+
+export function translateName(locale: Locale, name: string) {
+  return locale === "en" ? (NAMES_EN[name] ?? name) : name;
+}
+
+function english(value: string) {
+  return englishLookup(value) ?? value;
+}
+
+/** English for a Vietnamese string, or undefined when the table has none (or is not loaded). */
+export function englishLookup(value: string): string | undefined {
+  if (!EN) return undefined;
+  const hit = EN[value] ?? EN[value.trim()];
+  if (hit !== undefined) return hit;
+  // Same words with the other first-letter case: keep the caller's case.
+  const key = value.trim();
+  const first = key.charAt(0);
+  const flipped = first === first.toUpperCase() ? first.toLowerCase() + key.slice(1) : first.toUpperCase() + key.slice(1);
+  const other = EN[flipped];
+  if (other === undefined) return undefined;
+  const head = other.charAt(0);
+  return (first === first.toUpperCase() ? head.toUpperCase() : head.toLowerCase()) + other.slice(1);
+}
 
 export function format(template: string, vars?: Vars) {
   if (!vars) return template;
@@ -647,11 +692,12 @@ export function format(template: string, vars?: Vars) {
 
 export function translate(locale: Locale, value: string | Gloss | null | undefined, vars?: Vars) {
   if (value == null || value === "") return "";
+  if (locale === "en") return format(english(typeof value === "string" ? value : value.vi), vars);
   if (typeof value !== "string") return format(value[locale] || value.vi, vars);
   const template = locale === "vi" ? value : (UI[locale][value] ?? CONTENT_TH[value] ?? value);
   return format(template, vars);
 }
 
 export function uiCoverage(locale: Exclude<Locale, "vi">) {
-  return Object.keys(UI[locale]).length;
+  return locale === "en" ? Object.keys(EN ?? {}).length : Object.keys(UI[locale]).length;
 }

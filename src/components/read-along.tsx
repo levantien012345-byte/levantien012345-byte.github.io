@@ -60,7 +60,7 @@ export function ReadAlong() {
   useEffect(() => bindMicWarmup(lesson?.id), [lesson?.id]);
   const item = queue[ready[cursor] ?? 0];
 
-  if (id === null || view.status === "loading") return <p className="px-4 pt-16 text-center font-bold">Đang mở bài...</p>;
+  if (id === null || view.status === "loading") return <p className="px-4 pt-16 text-center font-bold">{text("Đang mở bài...")}</p>;
   if (view.status === "unready") return <EmptyState title="Bài này chưa có nội dung" body="Chủ đề đã được duyệt. Bản này chưa có thẻ đọc." />;
   if (!lesson || !item) return <EmptyState title="Không có thẻ" body="Bài này chưa có câu để đọc." />;
   if (isStudioLesson(lesson.id) && part === "cau") {

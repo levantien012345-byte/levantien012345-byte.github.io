@@ -79,7 +79,7 @@ export function HomeScreen() {
 
       {!progress.welcomed ? (
         <button type="button" className="relative z-10 mx-4 mt-3 block rounded-2xl bg-white/90 px-3 py-2 text-left text-sm shadow-sm" onClick={dismissWelcome}>
-          <b>Tiểu Long:</b> {text(XU_UNLOCK ? "Đi theo lối đèn lồng. Đọc đúng hết các câu của một bài để qua bài, rồi đổi xu mở bài sau." : "Đi theo lối đèn lồng. Làm xong một bài thì bài sau mở.")}
+          <b>{text("Tiểu Long:")}</b> {text(XU_UNLOCK ? "Đi theo lối đèn lồng. Đọc đúng hết các câu của một bài để qua bài, rồi đổi xu mở bài sau." : "Đi theo lối đèn lồng. Làm xong một bài thì bài sau mở.")}
         </button>
       ) : null}
 
@@ -181,7 +181,7 @@ function MapNodeView({
       : isNextTopic(progress, node.topic.slug)
         ? (() => { const access = topicAccess(progress, node.topic.slug); return access.state === "need-xu" || access.state === "need-previous" ? access.cost : 0; })()
         : 0;
-  const label = price ? `${node.code} ${title} · ${text("{n} xu", { n: price })}` : `${node.code} ${title}`;
+  const label = price ? `${text(node.code)} ${title} · ${text("{n} xu", { n: price })}` : `${text(node.code)} ${title}`;
   const face = state === "done" ? "bg-white ring-jade" : state === "current" ? "bg-white" : state === "premium" || state === "xu" ? "bg-white ring-[#e7c56a]" : "bg-[#efe4d6] text-soft";
   const body = (
     <>
@@ -216,7 +216,7 @@ function MapNodeView({
         </Link>
       )}
       <p className={`absolute top-4 w-36 rounded-2xl bg-white/85 px-2 py-1 text-sm leading-5 font-extrabold text-ink shadow-sm ${spot.labelSide === "right" ? "left-[84px] text-left" : "right-[84px] text-right"}`}>
-        <span className="text-cinnabar">{node.code}</span> {title}
+        <span className="text-cinnabar">{text(node.code)}</span> {title}
         {price ? <span className="block text-xs font-extrabold text-[#c98412]">{text("Mở bằng {n} xu", { n: price })}</span> : null}
       </p>
     </div>

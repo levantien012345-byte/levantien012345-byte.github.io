@@ -8,7 +8,8 @@ import { rankFor } from "@/lib/economy";
 import { recentDays, studyMinutesToday, studyMinutesTotal, wordsLearned } from "@/lib/learn";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 import { useLearning } from "./providers";
-import { setLocale, useLocale, useText } from "@/i18n/locale";
+import { useLocale, useText } from "@/i18n/locale";
+import { LanguagePicker } from "./language-picker";
 import { countryByCode, countryOptions, flagEmoji } from "@/lib/countries";
 import { savePlayerProfile, usePlayerProfile } from "@/lib/player-profile";
 import { requestReminderPermission, saveReminders, useReminders } from "@/lib/reminders";
@@ -27,7 +28,7 @@ export function ProfileScreen() {
   const { progress, level, premium, today, setName, setMuted, setAvatar, resetProgress, revokeMock, entitlement } = useLearning();
   const [confirm, setConfirm] = useState(false);
   const standalone = useSyncExternalStore(subscribeStandalone, readStandalone, () => false);
-  const days = recentDays(today, progress.activeDates);
+  const days = recentDays(today, progress.activeDates, 7, locale);
 
   const rank = rankFor(progress.xuEarned);
   const learned = wordsLearned(progress);
@@ -57,7 +58,7 @@ export function ProfileScreen() {
       <p className="mt-1 text-xs font-bold text-soft">{rank.next ? text("{left} xu nữa tới {name}", { left: rank.next.min - progress.xuEarned, name: text(rank.next.name) }) : text("Hạng cao nhất")} · {text("chuỗi {streak} ngày · {days} ngày · {level}", { streak: progress.streak, days: progress.activeDates.length, level: text(level.name) })}</p>
       <div className="mt-3 flex gap-2">
         {AVATARS.map((item) => (
-          <button key={item.id} type="button" className={`grid h-12 w-12 place-items-center rounded-2xl bg-white text-2xl ${item.id === avatar.id ? "ring-2 ring-cinnabar" : ""}`} onClick={() => setAvatar(item.id)} aria-label={item.label}>
+          <button key={item.id} type="button" className={`grid h-12 w-12 place-items-center rounded-2xl bg-white text-2xl ${item.id === avatar.id ? "ring-2 ring-cinnabar" : ""}`} onClick={() => setAvatar(item.id)} aria-label={text(item.label)}>
             {item.emoji}
           </button>
         ))}
@@ -65,7 +66,7 @@ export function ProfileScreen() {
       {premium || XU_UNLOCK ? null : (
         <Link href="/mua-goi/" className="mt-4 block rounded-3xl p-4 text-white" style={{ background: "#2a1b14" }}>
           <p className="text-xs font-bold text-gold">{text("Gói đang mở")}</p>
-          <p className="font-extrabold">{promo.active ? <><span className="mr-2 text-xs line-through opacity-70">150.000đ</span>135.000đ · <span className="mr-2 text-xs line-through opacity-70">500.000đ</span>450.000đ · <span className="mr-2 text-xs line-through opacity-70">2.000.000đ</span>1.800.000đ</> : text("1 tháng 150.000đ · 12 tháng 500.000đ · trọn đời 2.000.000đ")}</p>
+          <p className="font-extrabold">{promo.active ? <><span className="mr-2 text-xs line-through opacity-70">{text("150.000đ")}</span>{text("135.000đ · ")}<span className="mr-2 text-xs line-through opacity-70">{text("500.000đ")}</span>{text("450.000đ · ")}<span className="mr-2 text-xs line-through opacity-70">{text("2.000.000đ")}</span>{text("1.800.000đ")}</> : text("1 tháng 150.000đ · 12 tháng 500.000đ · trọn đời 2.000.000đ")}</p>
           {promo.active ? <p className="mt-1 text-xs font-bold text-gold">{text("Giảm 10% cho người mới")} · {text("Còn {time}", { time: promo.left })}</p> : null}
         </Link>
       )}
@@ -165,10 +166,7 @@ export function ProfileScreen() {
       </button>
       <section className="card mt-4 p-4">
         <h2 className="font-extrabold">{text("Ngôn ngữ")}</h2>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <button type="button" className={`h-12 rounded-2xl font-extrabold ${locale === "vi" ? "bg-cinnabar text-white" : "bg-white"}`} onClick={() => setLocale("vi")} aria-pressed={locale === "vi"}>Tiếng Việt</button>
-          <button type="button" className={`h-12 rounded-2xl font-extrabold ${locale === "th" ? "bg-cinnabar text-white" : "bg-white"}`} onClick={() => setLocale("th")} aria-pressed={locale === "th"}>ภาษาไทย</button>
-        </div>
+        <LanguagePicker />
       </section>
       <Link href="/so-tay/" className="card mt-4 block px-4 py-3 font-extrabold">{text("Sổ tay")}</Link>
       <Link href="/xep-hang/" className="card mt-2 block px-4 py-3 font-extrabold">{text("Bảng xếp hạng")}</Link>
