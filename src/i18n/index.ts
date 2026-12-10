@@ -92,6 +92,7 @@ const th: Record<string, string> = {
   "Cúp cấp {level}": "ถ้วยระดับ {level}",
   "Hết bài sẽ nhận cúp": "เรียนจบจะได้ถ้วย",
   "Làm xong bài trước đã.": "เรียนบทก่อนหน้าให้จบก่อน",
+  "Học xong bài trước để mở": "เรียนบทก่อนหน้าให้จบเพื่อเปิด",
   "Mua gói": "ซื้อแพ็กเกจ",
   "Nhiệm vụ": "ภารกิจ",
   "Nghe": "ฟัง",

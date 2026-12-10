@@ -173,3 +173,46 @@ test("the older work track follows the same rule", () => {
     assert.equal(learn.isTopicUnlocked(workTopics[2], false, paid.progress), true);
   }
 });
+
+test("only the single next topic or level shows a price; everything further ahead is a plain lock", () => {
+  const courseIds = index.levels.flatMap((level) => level.lessons.map((lesson) => lesson.id));
+  const priced = (progress: ReturnType<typeof fresh>) => courseIds.filter((id) => rules.isNextTopic(progress, id));
+  const pricedLevels = (progress: ReturnType<typeof fresh>) => index.levels.map((level) => level.level).filter((level) => rules.isNextLevel(progress, level));
+
+  // New learner: l1-02 is next (needs l1-01 passed first). Nothing else, no level.
+  let progress = fresh();
+  assert.deepEqual(rules.nextUnlock(progress), { kind: "topic", slug: "l1-02" });
+  assert.deepEqual(priced(progress), ["l1-02"]);
+  assert.deepEqual(pricedLevels(progress), []);
+  assert.equal(rules.isNextTopic(progress, "l1-03"), false);
+  assert.equal(rules.isNextLevel(progress, 2), false);
+
+  // Passed l1-01 and opened l1-02 + l1-03: the next one is l1-04, even before l1-03 is passed.
+  progress = finish(finish(progress, "l1-00"), "l1-01");
+  progress = { ...progress, topicsUnlocked: { "l1-02": true, "l1-03": true } };
+  progress = finish(progress, "l1-02");
+  assert.deepEqual(priced(progress), ["l1-04"]);
+  assert.equal(rules.topicAccess(progress, "l1-04").state, "need-previous");
+  progress = finish(progress, "l1-03");
+  assert.deepEqual(priced(progress), ["l1-04"]);
+  assert.equal(rules.topicAccess(progress, "l1-04").state, "need-xu");
+
+  // Every level-1 topic opened: the next thing is level 2 as a whole, no topic price anywhere.
+  const level1 = index.levels[0].lessons.map((lesson) => lesson.id);
+  progress = { ...progress, topicsUnlocked: Object.fromEntries(level1.map((id) => [id, true])) };
+  assert.deepEqual(rules.nextUnlock(progress), { kind: "level", level: 2 });
+  assert.deepEqual(priced(progress), []);
+  assert.deepEqual(pricedLevels(progress), [2]);
+  assert.equal(rules.isNextLevel(progress, 3), false);
+
+  // Level 2 opened: its second topic is next; level 3 shows no price.
+  progress = { ...progress, levelsUnlocked: { "2": true } };
+  assert.deepEqual(priced(progress), [index.levels[1].lessons[1].id]);
+  assert.deepEqual(pricedLevels(progress), []);
+});
+
+test("work track: only the first locked work topic is the next one", () => {
+  const progress = fresh();
+  const next = workTopics.filter((topic) => rules.isNextTopic(progress, topic.slug)).map((topic) => topic.slug);
+  assert.deepEqual(next, [workTopics[2].slug]);
+});

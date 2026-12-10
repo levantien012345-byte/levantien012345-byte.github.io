@@ -6,7 +6,7 @@ import { lessonMeta } from "@/lib/course";
 import { getTopic } from "@/lib/content";
 import { useQueryParam } from "@/lib/query";
 import { XU_UNLOCK } from "@/lib/unlock";
-import { courseTopicOpen, lastLevel, levelAccess, levelCost, topicAccess, workAccess } from "@/lib/unlock-xu";
+import { courseTopicOpen, isNextLevel, isNextTopic, lastLevel, levelAccess, levelCost, topicAccess, workAccess } from "@/lib/unlock-xu";
 import { Mascot } from "./mascot";
 import { ScreenHeader, useLearning } from "./providers";
 import { useText } from "@/i18n/locale";
@@ -30,7 +30,7 @@ export function UnlockCard({ topic, level }: { topic?: string; level?: number })
   const label = (slug: string) => titleOf(slug);
 
   let heading = "";
-  let state: "open" | "need-previous" | "need-xu" | "missing" = "open";
+  let state: "open" | "need-previous" | "need-xu" | "missing" | "ahead" = "open";
   let cost = 0;
   let previous: string | null = null;
   let previousLabel = "";
@@ -47,7 +47,8 @@ export function UnlockCard({ topic, level }: { topic?: string; level?: number })
     else if (access.state === "need-level") {
       return <UnlockCard level={access.level} />;
     } else if (access.state === "need-previous") {
-      state = "need-previous";
+      // Only the single next topic shows a price. Topics further ahead just say to finish the one before.
+      state = isNextTopic(progress, topic) ? "need-previous" : "ahead";
       cost = access.cost;
       previous = access.previous;
     } else {
@@ -64,7 +65,7 @@ export function UnlockCard({ topic, level }: { topic?: string; level?: number })
     nextHref = "/";
     onSpend = () => unlockLevel(target);
     if (access.state === "open") state = "open";
-    else if (access.state === "need-previous-level") state = "missing";
+    else if (access.state === "need-previous-level") state = isNextLevel(progress, target) ? "missing" : "ahead";
     else state = "need-xu";
   }
 
@@ -82,6 +83,9 @@ export function UnlockCard({ topic, level }: { topic?: string; level?: number })
             {text("Đọc đúng hết các câu trong phần Luyện nói của bài «{prev}» để qua bài. Sau đó đổi {cost} xu để mở bài này.", { prev: previousLabel, cost })}
           </p>
         ) : null}
+        {state === "ahead" ? (
+          <p className="mt-1 text-sm leading-6 text-soft" data-ahead>{text("Học xong bài trước để mở")}</p>
+        ) : null}
         {state === "missing" ? (
           <p className="mt-1 text-sm leading-6 text-soft">
             {text("Qua hết các bài của cấp {prev} trước. Sau đó đổi {cost} xu để mở cấp này.", { prev: Math.max(1, (level ?? 2) - 1), cost })}
@@ -96,7 +100,7 @@ export function UnlockCard({ topic, level }: { topic?: string; level?: number })
             </p>
           </>
         ) : null}
-        {state !== "open" ? <p className="mt-3 text-3xl font-extrabold">{Math.floor(progress.xu)}/{cost} xu</p> : null}
+        {state !== "open" && state !== "ahead" ? <p className="mt-3 text-3xl font-extrabold">{Math.floor(progress.xu)}/{cost} xu</p> : null}
         {state === "need-xu" && !enough ? (
           <p className="mt-1 text-sm leading-6 text-soft">{text("Còn thiếu {n} xu. Mỗi câu đọc đúng trong phần Luyện nói được +1 xu. Đọc lại bài cũ để kiếm thêm.", { n: Math.ceil(cost - progress.xu) })}</p>
         ) : null}

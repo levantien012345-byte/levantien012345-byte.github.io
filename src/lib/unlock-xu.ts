@@ -131,6 +131,38 @@ export function courseTopicOpen(progress: Progress, slug: string) {
   return topicAccess(progress, slug).state === "open";
 }
 
+/**
+ * The one thing the learner can open next: the first locked item in course order.
+ * Only this item shows an xu price. Everything further ahead shows a plain lock.
+ */
+export type NextUnlock = { kind: "topic"; slug: string } | { kind: "level"; level: number } | null;
+
+export function nextUnlock(progress: Progress): NextUnlock {
+  for (const level of LEVELS) {
+    if (!levelOpen(progress, level.level)) return { kind: "level", level: level.level };
+    for (const lesson of level.lessons) {
+      if (topicAccess(progress, lesson.id).state !== "open") return { kind: "topic", slug: lesson.id };
+    }
+  }
+  return null;
+}
+
+/** True only for the single next topic (course or work track). */
+export function isNextTopic(progress: Progress, slug: string) {
+  if (workTopics.some((topic) => topic.slug === slug)) {
+    const next = workTopics.find((topic) => workAccess(progress, topic.slug)?.state !== "open");
+    return next?.slug === slug;
+  }
+  const next = nextUnlock(progress);
+  return next?.kind === "topic" && next.slug === slug;
+}
+
+/** True only when this closed level is the next thing to open. */
+export function isNextLevel(progress: Progress, level: number) {
+  const next = nextUnlock(progress);
+  return next?.kind === "level" && next.level === level;
+}
+
 export type LevelAccess =
   | { state: "open" }
   | { state: "need-previous-level"; cost: number }

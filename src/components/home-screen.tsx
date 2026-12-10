@@ -17,7 +17,7 @@ import { Mascot } from "./mascot";
 import { lessonBest } from "@/lib/lesson-points";
 import { useLearning } from "./providers";
 import { XU_UNLOCK } from "@/lib/unlock";
-import { levelCost, levelOpen, topicAccess } from "@/lib/unlock-xu";
+import { isNextLevel, isNextTopic, levelCost, levelOpen, topicAccess } from "@/lib/unlock-xu";
 
 const SALE_KEY = "tieulong.saleEnds";
 /** This release ships levels 1–7. */
@@ -105,7 +105,7 @@ export function HomeScreen() {
             spot={spot}
             state={visualState(spot.node, nodes, progress, premium)}
             ratio={topicProgress(progress, spot.node.topic)}
-            onLocked={() => setNotice(text("Làm xong bài trước đã."))}
+            onLocked={() => setNotice(text("Học xong bài trước để mở"))}
           />
         ))}
       </div>
@@ -172,12 +172,15 @@ function MapNodeView({
   const title = text(node.topic.titles ?? node.topic.title);
   const xuHref = XU_UNLOCK && !levelOpen(progress, node.level) ? `/mo-cap/?cap=${node.level}` : `/mo-cap/?bai=${node.topic.slug}`;
   const href = state === "premium" ? "/mua-goi/" : state === "xu" ? (XU_UNLOCK ? xuHref : "/mo-cap/") : `/bai/?id=${node.topic.slug}`;
-  // Xu price shown under a locked node (iPhone build): the first node of a closed level shows the level price.
+  // Xu price shown only on the single next thing to open (iPhone build): the next topic, or the first node of the next level.
+  // Everything further ahead shows a plain lock with no number.
   const price = !XU_UNLOCK || (state !== "xu" && state !== "locked")
     ? 0
     : !levelOpen(progress, node.level)
-      ? (state === "xu" ? levelCost(node.level) : 0)
-      : (() => { const access = topicAccess(progress, node.topic.slug); return access.state === "need-xu" || access.state === "need-previous" ? access.cost : 0; })();
+      ? (state === "xu" && isNextLevel(progress, node.level) ? levelCost(node.level) : 0)
+      : isNextTopic(progress, node.topic.slug)
+        ? (() => { const access = topicAccess(progress, node.topic.slug); return access.state === "need-xu" || access.state === "need-previous" ? access.cost : 0; })()
+        : 0;
   const label = price ? `${node.code} ${title} · ${text("{n} xu", { n: price })}` : `${node.code} ${title}`;
   const face = state === "done" ? "bg-white ring-jade" : state === "current" ? "bg-white" : state === "premium" || state === "xu" ? "bg-white ring-[#e7c56a]" : "bg-[#efe4d6] text-soft";
   const body = (
