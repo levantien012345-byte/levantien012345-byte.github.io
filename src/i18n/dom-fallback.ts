@@ -8,7 +8,8 @@ const SKIP = "input,textarea,script,style,[contenteditable],[data-no-translate]"
 function swap(value: string) {
   if (!VIETNAMESE.test(value)) return null;
   const core = value.trim();
-  const english = englishLookup(core);
+  // Exact match only: a capitalised name such as "Tiên" must not pick up the lower-case word "tiên".
+  const english = englishLookup(core, true);
   if (english === undefined || english === core) return null;
   const lead = value.slice(0, value.indexOf(core));
   return lead + english + value.slice(lead.length + core.length);

@@ -671,10 +671,10 @@ function english(value: string) {
 }
 
 /** English for a Vietnamese string, or undefined when the table has none (or is not loaded). */
-export function englishLookup(value: string): string | undefined {
+export function englishLookup(value: string, exact = false): string | undefined {
   if (!EN) return undefined;
   const hit = EN[value] ?? EN[value.trim()];
-  if (hit !== undefined) return hit;
+  if (hit !== undefined || exact) return hit;
   // Same words with the other first-letter case: keep the caller's case.
   const key = value.trim();
   const first = key.charAt(0);

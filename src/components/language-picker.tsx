@@ -13,7 +13,7 @@ const OPTIONS: { locale: Locale; label: string }[] = [
 export function LanguagePicker() {
   const locale = useLocale();
   return (
-    <div className="mt-3 grid grid-cols-3 gap-2" data-language-picker>
+    <div className="mt-3 grid grid-cols-3 gap-2" data-language-picker data-no-translate>
       {OPTIONS.map((option) => (
         <button key={option.locale} type="button" lang={option.locale} className={`h-12 rounded-2xl px-1 text-sm font-extrabold ${locale === option.locale ? "bg-cinnabar text-white" : "bg-white"}`} onClick={() => setLocale(option.locale)} aria-pressed={locale === option.locale}>
           {option.label}

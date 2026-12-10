@@ -75,7 +75,7 @@ export function VoiceMatch() {
           </button>
         ) : (
           <div className="card mt-4 p-4 text-center">
-            <p className="text-xs font-extrabold text-soft">{player ? `${flagEmoji(player.country)} ${progress.name}` : progress.name} · {text("Đang nói với")}</p>
+            <p className="text-xs font-extrabold text-soft" data-no-translate>{player ? `${flagEmoji(player.country)} ${progress.name}` : progress.name} · {text("Đang nói với")}</p>
             <p className="mt-1 text-2xl font-extrabold">{session?.partnerName}</p>
             <p className="mt-2 text-4xl font-extrabold tabular-nums">{clock}</p>
             <p className="mt-2 text-sm text-soft">{text(PURCHASES_AVAILABLE ? "Micro hai chiều chưa nối. Cần LIVEKIT_URL, LIVEKIT_API_KEY và LIVEKIT_API_SECRET trên máy chủ, rồi NEXT_PUBLIC_VOICE_ROOM_URL trỏ tới endpoint phát token." : "Đây là phòng nói mô phỏng, chưa có người thật. Bạn vẫn có thể tập nói theo.")}</p>

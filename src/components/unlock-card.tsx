@@ -100,7 +100,7 @@ export function UnlockCard({ topic, level }: { topic?: string; level?: number })
             </p>
           </>
         ) : null}
-        {state !== "open" && state !== "ahead" ? <p className="mt-3 text-3xl font-extrabold">{Math.floor(progress.xu)}/{cost} xu</p> : null}
+        {state !== "open" && state !== "ahead" ? <p className="mt-3 text-3xl font-extrabold">{Math.floor(progress.xu)}/{text("{n} xu", { n: cost })}</p> : null}
         {state === "need-xu" && !enough ? (
           <p className="mt-1 text-sm leading-6 text-soft">{text("Còn thiếu {n} xu. Mỗi câu đọc đúng trong phần Luyện nói được +1 xu. Đọc lại bài cũ để kiếm thêm.", { n: Math.ceil(cost - progress.xu) })}</p>
         ) : null}

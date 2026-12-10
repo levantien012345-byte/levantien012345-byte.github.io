@@ -169,7 +169,7 @@ export function ReadAlong() {
           <p className="mt-1 text-soft">{text(item.meaning)}</p>
           <button type="button" className="mt-3 text-sm font-bold text-soft" onClick={() => speakClip(item.hanzi, progress.muted)}>{text("Nghe cả thẻ")}</button>
           {score !== null ? <p className="mt-3 text-2xl font-extrabold text-cinnabar">{score}%</p> : null}
-          {coin ? <p className="mt-2 text-xl font-extrabold text-[#c98412]">+{coin} xu</p> : null}
+          {coin ? <p className="mt-2 text-xl font-extrabold text-[#c98412]">+{text("{n} xu", { n: coin })}</p> : null}
         </div>
         {note ? <p className="mt-3 text-sm leading-6 text-soft">{note}</p> : null}
         <div className="mt-4 grid grid-cols-4 gap-2">
@@ -184,7 +184,7 @@ export function ReadAlong() {
         ) : null}
         {XU_UNLOCK ? null : <button type="button" className="mt-2 w-full text-sm font-bold text-cinnabar" onClick={simulateWrong}>{text("Giả lập chữ sai")}</button>}
       </div>
-      {coin ? <div className="toast-pop pointer-events-none fixed bottom-28 left-1/2 z-40 rounded-full bg-gold px-4 py-2 text-lg font-extrabold text-ink">+{coin} xu</div> : null}
+      {coin ? <div className="toast-pop pointer-events-none fixed bottom-28 left-1/2 z-40 rounded-full bg-gold px-4 py-2 text-lg font-extrabold text-ink">+{text("{n} xu", { n: coin })}</div> : null}
     </div>
   );
 }

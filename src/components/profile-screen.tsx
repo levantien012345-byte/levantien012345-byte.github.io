@@ -47,8 +47,8 @@ export function ProfileScreen() {
           <span className="absolute -right-1 -bottom-1 text-2xl">{player ? flagEmoji(player.country) : ""}</span>
         </span>
         <div>
-          <p className="text-sm font-bold text-soft">{progress.name}</p>
-          <h1 className="text-2xl font-extrabold">{text(rank.name)} · {progress.xu} xu</h1>
+          <p className="text-sm font-bold text-soft" data-no-translate>{progress.name}</p>
+          <h1 className="text-2xl font-extrabold">{text(rank.name)} · {text("{n} xu", { n: progress.xu })}</h1>
           <p className="text-sm text-soft">{text("{minutes} phút hôm nay · {total} phút đã học · {words} từ", { minutes, total: totalMinutes, words: learned })}</p>
         </div>
       </div>
