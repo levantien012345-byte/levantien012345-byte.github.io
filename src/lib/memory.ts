@@ -85,10 +85,25 @@ export function passReview(id: string) {
   emit();
 }
 
+const NO_STARS: MemoryCard[] = [];
+
 export function useStars() {
-  return useSyncExternalStore(subscribe, readStars, () => []);
+  return useSyncExternalStore(subscribe, readStars, () => NO_STARS);
+}
+
+const NO_REVIEWS: ReviewItem[] = [];
+let dueCache: { source: ReviewItem[]; day: string; value: ReviewItem[] } | null = null;
+
+/** Stable snapshot: the filtered list is rebuilt only when the stored reviews or the day change. */
+function dueReviews(): ReviewItem[] {
+  const source = readReviews();
+  const day = todayKey();
+  if (dueCache && dueCache.source === source && dueCache.day === day) return dueCache.value;
+  const value = source.filter((item) => item.due <= day);
+  dueCache = { source, day, value };
+  return value;
 }
 
 export function useDueReviews() {
-  return useSyncExternalStore(subscribe, () => readReviews().filter((item) => item.due <= todayKey()), () => []);
+  return useSyncExternalStore(subscribe, dueReviews, () => NO_REVIEWS);
 }

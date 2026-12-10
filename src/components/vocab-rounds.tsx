@@ -26,14 +26,19 @@ import { L4_NOTES } from "@/lib/l4-notes";
 import { toggleStar, useStars } from "@/lib/memory";
 import { blankParts, bubbleVisible, cardImage, cardLine, choiceControl, choiceStrikes, columnPick, gradeTry, listenPinyinVisible, locksLastPairAutomatically, pairReveal, placePopover, planLaterLevels, planUsageRounds, planVocabRounds, revealedChoiceFaces, retryQuiz, reviewSteps, roundTotals, segmentByWords, toggleWord, usesMiniRounds, type VocabStep } from "@/lib/vocab-rounds";
 import { EmptyState, useLearning } from "./providers";
+import { clearLessonRun, isLessonDone, loadLessonRun, markLessonDone, saveLessonRun } from "@/lib/lesson-run";
+import { EntryChoiceDialog } from "./entry-choice";
+import { ExitButton } from "./exit-button";
 import { Twemoji } from "./lesson-flow";
 import { ScoreHud, ScoreSummary, useLessonScore } from "./lesson-score";
 
-const COIN = 2;
 const MIC_HELP = "Chưa bật được mic. Bạn bật quyền micro rồi thử lại, hoặc bấm mũi tên để bỏ qua.";
 const MIC_DENIED = "Bật micro trong Cài đặt rồi thử lại.";
 const MIC_UNCLEAR = "Chưa nghe rõ. Bạn nói lại nhé.";
 const MIC_SETTINGS = "Cài đặt > Safari > Micro";
+
+type Sheet = { ok: boolean; title: string; replay: string; hanzi: string; pinyin: string; vi?: string; th?: string };
+type VocabRun = { planKey: string; cursor: number; steps: VocabStep[]; reviewDone: boolean; sheet: Sheet | null; misses: Record<string, number>; combo: number };
 
 export function VocabRounds() {
   const text = useText();
@@ -55,17 +60,19 @@ export function VocabRounds() {
     [later, mini, sentences, words],
   );
   const totals = roundTotals(words);
-  const { progress, grantXu, markWord, recordSpeak } = useLearning();
+  const { progress, markWord, recordSpeak } = useLearning();
   const score = useLessonScore();
   const planKey = planned.map((item) => item.id).join("|");
-  const [planSeen, setPlanSeen] = useState(planKey);
+  // null = saved-run check not done yet (also covers data ready on the very first render, as in the bundled iOS app).
+  const [planSeen, setPlanSeen] = useState<string | null>(null);
+  const [entryAsk, setEntryAsk] = useState<{ kind: "resume" | "completed"; saved: VocabRun | null } | null>(null);
   const [steps, setSteps] = useState<VocabStep[]>(planned);
   const [cursor, setCursor] = useState(0);
   const [paused, setPaused] = useState(false);
   const [combo, setCombo] = useState(0);
   const [burst, setBurst] = useState(0);
   const [showCombo, setShowCombo] = useState(0);
-  const [sheet, setSheet] = useState<{ ok: boolean; title: string; replay: string; hanzi: string; pinyin: string; vi?: string; th?: string } | null>(null);
+  const [sheet, setSheet] = useState<Sheet | null>(null);
   const [pop, setPop] = useState<{ hanzi: string; sentence: string; top: number; left: number; maxHeight?: number } | null>(null);
   const [explain, setExplain] = useState(false);
   const [micNote, setMicNote] = useState("");
@@ -75,13 +82,31 @@ export function VocabRounds() {
   const [misses, setMisses] = useState<Record<string, number>>({});
   const audio = useRef<(() => void) | null>(null);
   const stepLock = useRef(-1);
-  if (planKey !== planSeen) {
+  if (lesson && planned.length > 0 && planKey !== planSeen) {
     setPlanSeen(planKey);
-    setSteps(planned);
-    setCursor(0);
-    setReviewDone(false);
-    setSheet(null);
-    setMisses({});
+    const saved = lesson ? loadLessonRun<VocabRun>(lesson.id) : null;
+    if (saved && saved.planKey === planKey && saved.steps.length > 0 && (saved.cursor > 0 || saved.sheet) && saved.cursor < saved.steps.length) {
+      // Saved progress: start fresh underneath and ask "Học tiếp" / "Học lại từ đầu".
+      setEntryAsk({ kind: "resume", saved });
+      setSteps(planned);
+      setCursor(0);
+      setReviewDone(false);
+      setSheet(null);
+      setMisses({});
+    } else if (lesson && isLessonDone(lesson.id)) {
+      setEntryAsk({ kind: "completed", saved: null });
+      setSteps(planned);
+      setCursor(0);
+      setReviewDone(false);
+      setSheet(null);
+      setMisses({});
+    } else {
+      setSteps(planned);
+      setCursor(0);
+      setReviewDone(false);
+      setSheet(null);
+      setMisses({});
+    }
   }
   const step = steps[cursor];
 
@@ -258,6 +283,56 @@ export function VocabRounds() {
     return () => document.removeEventListener("pointerdown", down);
   }, [pop]);
 
+  const lessonId = lesson?.id ?? null;
+  const saveRun = () => {
+    if (entryAsk || planSeen === null) return;
+    if (!lessonId || steps.length === 0) return;
+    if (cursor >= steps.length) markLessonDone(lessonId);
+    if (cursor >= steps.length) {
+      clearLessonRun(lessonId);
+      return;
+    }
+    if (cursor === 0 && !sheet) {
+      clearLessonRun(lessonId);
+      return;
+    }
+    saveLessonRun(lessonId, { planKey, cursor, steps, reviewDone, sheet, misses, combo });
+  };
+  const resumeSaved = () => {
+    const saved = entryAsk?.saved;
+    if (saved) {
+      setSteps(saved.steps);
+      setCursor(saved.cursor);
+      setReviewDone(saved.reviewDone);
+      setSheet(saved.sheet);
+      setMisses(saved.misses);
+      setCombo(saved.combo);
+    }
+    setEntryAsk(null);
+  };
+  const restartFresh = () => {
+    if (lessonId) clearLessonRun(lessonId);
+    setSteps(planned);
+    setCursor(0);
+    setReviewDone(false);
+    setSheet(null);
+    setMisses({});
+    setCombo(0);
+    setEntryAsk(null);
+  };
+  const saveRunRef = useRef(saveRun);
+  useEffect(() => {
+    saveRunRef.current = saveRun;
+  });
+  useEffect(() => {
+    saveRunRef.current();
+  }, [lessonId, planKey, cursor, steps, reviewDone, sheet, misses, combo]);
+  useEffect(() => {
+    const flush = () => saveRunRef.current();
+    window.addEventListener("pagehide", flush);
+    return () => window.removeEventListener("pagehide", flush);
+  }, []);
+
   const scoreV2 = scoreV2Enabled(lesson?.id);
   function leaveSpeaking() {
     const current = steps[cursor];
@@ -273,7 +348,6 @@ export function VocabRounds() {
         setBurst((value) => value + 1);
         if (next >= 2) setShowCombo(next);
       }
-      grantXu(COIN);
       markWord(word.id, true);
     } else {
       setCombo(0);
@@ -363,8 +437,9 @@ export function VocabRounds() {
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-[#fff3e4]">
-      <header className="flex items-center gap-3 px-4 pt-[max(0.6rem,env(safe-area-inset-top))]">
-        <button type="button" className="grid h-11 w-11 place-items-center rounded-full bg-white shadow-sm" aria-label={paused ? text("Tiếp tục") : text("Tạm dừng")} onClick={() => { audio.current?.(); setPaused((value) => !value); }}>
+      <header className="flex items-center gap-2 px-4 pt-[max(0.6rem,env(safe-area-inset-top))]">
+        <ExitButton href={`/bai/hoc/?id=${lesson.id}`} onClick={() => { audio.current?.(); saveRunRef.current(); }} />
+        <button type="button" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white shadow-sm" aria-label={paused ? text("Tiếp tục") : text("Tạm dừng")} onClick={() => { audio.current?.(); setPaused((value) => !value); }}>
           {paused ? <Play className="h-5 w-5" /> : <Pause className="h-5 w-5" />}
         </button>
         <div className="h-3 flex-1 overflow-hidden rounded-full bg-[#f3d7b4]">
@@ -374,14 +449,14 @@ export function VocabRounds() {
       </header>
       <p className="px-4 pt-2 text-center text-xs font-extrabold text-soft">{roundLabel}</p>
       <div className={`relative min-h-0 flex-1 overflow-y-auto px-4 pt-3 ${sheet ? "pb-56" : "pb-28"}`}>
-        {burst > 0 ? <p key={burst} className="vocab-float pointer-events-none absolute top-6 right-8 z-20 text-2xl font-extrabold text-[#f08a24]">+{COIN}</p> : null}
+        {burst > 0 ? <p key={burst} className="vocab-float pointer-events-none absolute top-6 right-8 z-20 text-2xl font-extrabold text-[#f08a24]">✓</p> : null}
         {showCombo >= 2 && sheet?.ok ? <p className="pointer-events-none absolute top-14 right-6 z-20 text-sm font-extrabold text-[#c98412]">{text("✨ Combo x{n} ✨", { n: showCombo })}</p> : null}
         {done ? <Done lessonId={lesson.id} /> : step?.kind === "learn" ? (
           <LearnCard key={step.id} word={byId(step.wordId)} bare={bare} hideSentence={mini} showMic readingMic={level4} note={micNote} heard={cardHeard} listening={listening} armPulse={micV2Enabled(lesson.id) && listening} muted={progress.muted} atStart={cursor === 0} onPlay={() => play(byId(step.wordId).hanzi)} onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} onSlow={() => playSlow(byId(step.wordId).hanzi)} onSlowLine={(line) => playSlow(line)} onMic={() => { const word = byId(step.wordId); if (shaped || later) void practiceLevel1(word); else void practice(word); }} prominentNext={shaped} onSpeak={(wordId, score) => recordSpeak(wordId, score)} onStop={() => { audio.current?.(); stopSpeaking(); }} onBack={() => { leaveSpeaking(); setCursor((value) => Math.max(0, value - 1)); }} onLeave={leaveSpeaking} onNext={advance} backHref={`/bai/hoc/?id=${lesson.id}`} />
         ) : step?.kind === "usage" ? (
           <UsageCard key={step.id} word={byId(step.wordId)} lines={step.lines} lexicon={words.map((item) => item.hanzi)} muted={progress.muted} levelMic={shaped} lessonId={lesson.id} itemId={step.id} manualNext={usageManualNextEnabled(lesson.id)} showPinyin={usagePinyinEnabled(lesson.id)} onPlay={play} onSlow={playSlow} onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} onStop={() => { audio.current?.(); stopSpeaking(); }} onSpeak={(wordId, score) => recordSpeak(wordId, score)} onBack={() => { leaveSpeaking(); setCursor((value) => Math.max(0, value - 1)); }} onNext={advance} />
         ) : null}
-        {step && step.kind !== "learn" && step.kind !== "usage" && !done ? <QuizBody key={step.id} step={step} words={words} detail={guided} scoreV2={scoreV2} play={play} playSlow={playSlow} onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} onCloseWord={() => setPop(null)} onGrade={finishQuiz} onContinue={(clean = true) => { if (step.kind === "match" || step.kind === "sent-match") { if (clean) { setCombo((value) => value + 1); setBurst((value) => value + 1); } grantXu(COIN); const ids = step.kind === "match" ? step.wordIds : step.items.map((item) => item.wordId); ids.forEach((wordId) => markWord(wordId, true)); } advance(); }} /> : null}
+        {step && step.kind !== "learn" && step.kind !== "usage" && !done ? <QuizBody key={step.id} step={step} words={words} detail={guided} scoreV2={scoreV2} play={play} playSlow={playSlow} onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} onCloseWord={() => setPop(null)} onGrade={finishQuiz} onContinue={(clean = true) => { if (step.kind === "match" || step.kind === "sent-match") { if (clean) { setCombo((value) => value + 1); setBurst((value) => value + 1); } const ids = step.kind === "match" ? step.wordIds : step.items.map((item) => item.wordId); ids.forEach((wordId) => markWord(wordId, true)); } advance(); }} /> : null}
       </div>
       {sheet ? (
         <div data-answer-sheet className={`vocab-sheet fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-[480px] rounded-t-3xl px-5 pt-5 pb-[max(1.2rem,env(safe-area-inset-bottom))] text-white ${sheet.ok ? "bg-[#0f8f72]" : "bg-[#e23d2b]"}`}>
@@ -398,9 +473,21 @@ export function VocabRounds() {
         </div>
       ) : null}
       {pop && guided ? <WordPop pop={pop} words={words} explain={explain} allowExplain={bare || level4 || shaped} level1={shaped} level2={level2} starCode={bare ? "L3-1" : level4 ? `L4-${Number(lesson?.id.split("-")[1] ?? 1)}` : level2 ? `L2-${Number(lesson?.id.split("-")[1] ?? 1)}` : `L1-${Number(lesson?.id.split("-")[1] ?? 0)}`} onPlay={play} onWord={openWord} onExplain={() => setExplain(true)} onClose={() => { setPop(null); setExplain(false); }} /> : null}
+      {entryAsk ? (
+        <EntryChoiceDialog
+          kind={entryAsk.kind}
+          hint={entryAsk.saved ? text("Bạn đang học tới câu {x}/{y}", { x: entryAsk.saved.cursor + 1, y: entryAsk.saved.steps.length }) : undefined}
+          backHref={`/bai/hoc/?id=${lesson.id}`}
+          onContinue={resumeSaved}
+          onRestart={restartFresh}
+        />
+      ) : null}
       {paused ? (
         <div className="fixed inset-0 z-40 grid place-items-center bg-ink/45 px-6">
-          <button type="button" className="h-14 w-full max-w-xs rounded-full bg-white text-lg font-extrabold" onClick={() => setPaused(false)}>{text("Tiếp tục")}</button>
+          <div className="flex w-full max-w-xs flex-col gap-3">
+            <button type="button" className="h-14 w-full rounded-full bg-white text-lg font-extrabold" onClick={() => setPaused(false)}>{text("Tiếp tục")}</button>
+            <Link href={`/bai/hoc/?id=${lesson.id}`} className="grid h-14 w-full place-items-center rounded-full border-2 border-white bg-ink text-lg font-extrabold text-white" onClick={() => { audio.current?.(); saveRunRef.current(); }}>{text("Thoát")}</Link>
+          </div>
         </div>
       ) : null}
     </div>

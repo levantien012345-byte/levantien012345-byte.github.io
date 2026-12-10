@@ -140,7 +140,7 @@ export function ProfileScreen() {
       {XU_UNLOCK ? (
         <section className="card mt-4 p-4">
           <h2 className="font-extrabold">{text("Mở bài bằng xu")}</h2>
-          <p className="mt-1 text-sm leading-6 text-soft">{text("Bạn có {n} xu. Học xong một bài, đổi xu để mở bài tiếp theo. Học xong một cấp, đổi xu để mở cấp sau.", { n: Math.floor(progress.xu) })}</p>
+          <p className="mt-1 text-sm leading-6 text-soft">{text("Bạn có {n} xu. Mỗi câu đọc đúng trong phần Luyện nói được +1 xu. Đọc đúng hết các câu mới qua bài. Qua bài rồi đổi xu để mở bài tiếp theo. Xu miễn phí, không mua được.", { n: Math.floor(progress.xu) })}</p>
         </section>
       ) : (
       <section className="card mt-4 p-4">

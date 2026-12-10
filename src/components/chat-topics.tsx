@@ -1,4 +1,5 @@
 "use client";
+import { ExitButton } from "./exit-button";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -19,7 +20,10 @@ export function TopicList() {
   const custom = rooms.filter((room) => room.mine);
   return (
     <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-28">
-      <h1 className="text-2xl font-extrabold">{text("Chủ đề")}</h1>
+      <div className="flex items-center gap-3">
+        <ExitButton href="/tro-chuyen/" onClick={(event) => { if (open && draft.trim() && !window.confirm(text("Thoát và bỏ nội dung đang nhập?"))) event.preventDefault(); }} />
+        <h1 className="text-2xl font-extrabold">{text("Chủ đề")}</h1>
+      </div>
       <p className="mt-1 text-sm text-soft">{text("Phòng giả lập, không có người thật.")}</p>
       <ul className="mt-4 space-y-3">
         {custom.map((room) => (

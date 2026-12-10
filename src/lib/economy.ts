@@ -13,6 +13,15 @@ export const DAILY_SHARE_LIMIT = 2;
 export const LIFETIME_AD_REWARDS = 10;
 export const LIFETIME_SHARE_REWARDS = 10;
 export const PASS_SCORE = 40;
+/**
+ * Version 1.1 xu rule. Xu come only from reading a lesson sentence correctly (score >= PASS_SCORE) in the
+ * "Luyện nói" sentence cards: XU_PER_SENTENCE for each sentence, once per run through the cards.
+ * Vocabulary, matching, quizzes and the chat guessing game give points/XP but no xu.
+ * A topic counts as passed only when one run reads every sentence correctly.
+ * A locked topic costs TOPIC_COST_PASSES full runs of the topic before it (sentences x XU_PER_SENTENCE x passes).
+ */
+export const XU_PER_SENTENCE = 1;
+export const TOPIC_COST_PASSES = 2;
 /** Intro lesson completion bonus, before pronunciation misses and 90+ bonuses. */
 export const INTRO_LESSON_XU = 10;
 export const INTRO_MISS_XU = 5;

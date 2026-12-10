@@ -28,7 +28,7 @@ export default function Page() {
 
   return (
     <div className="intro-large">
-      <ScreenHeader title={text("Phân tích")} back={introLessonHref()} historyBack />
+      <ScreenHeader title={text("Phân tích")} back={introLessonHref()} />
       {gloss ? (
         <article className="space-y-3 px-4 pb-16">
           <div className="card px-4 py-5 text-center">

@@ -8,6 +8,7 @@ import { PURCHASES_AVAILABLE } from "@/lib/purchase";
 import { PARTNERS, topicById } from "@/lib/chat-script";
 import { useLearning } from "./providers";
 import { ChatFace } from "./chat-face";
+import { ExitButton } from "./exit-button";
 
 const HISTORY_KEY = "tieulong.chat-history.v1";
 
@@ -45,8 +46,9 @@ export function ChatHub() {
   return (
     <div className="px-4 pt-[max(0.8rem,env(safe-area-inset-top))]">
       <header className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <ChatFace face="dragon" size={52} label="Tiểu Long" />
+        <div className="flex min-w-0 items-center gap-2">
+          <ExitButton href="/" />
+          <ChatFace face="dragon" size={44} label="Tiểu Long" />
           <div className="min-w-0">
             <p className="truncate text-lg font-extrabold">{text("Hi {name}", { name: progress.name })}</p>
             <p className="text-sm font-bold text-soft">{text("Cùng trò chuyện nào!")}</p>

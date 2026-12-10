@@ -1,15 +1,17 @@
 "use client";
+import { ExitButton } from "./exit-button";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { Gift, Lightbulb, Mic, Smile, X } from "lucide-react";
+import { Gift, Lightbulb, Mic, Smile } from "lucide-react";
 import { useText } from "@/i18n/locale";
 import { roomById, useChatRooms } from "@/lib/chat-rooms";
 import { useDiamonds } from "@/lib/diamonds";
 import { PURCHASES_AVAILABLE } from "@/lib/purchase";
 import { marksFromTranscript, scoreFromMarks } from "@/lib/pronunciation";
-import { listenOnce, stopSpeaking } from "@/lib/speech";
+import { stopSpeaking } from "@/lib/speech";
+import { listenMandarinV2 } from "@/lib/mic-v2";
 import { speakClip } from "@/lib/vocab-clip";
 import { rememberRoom } from "./chat-hub";
 import { ChatFace } from "./chat-face";
@@ -68,7 +70,19 @@ export function RoomScreen({ id }: { id: string }) {
     setHeard(true);
     setNote("");
     try {
-      const transcript = await listenOnce(7000);
+      const mic = navigator.mediaDevices?.getUserMedia ? navigator.mediaDevices.getUserMedia({ audio: true }).catch(() => null) : null;
+      const heard = await listenMandarinV2();
+      if (mic) void mic.then((stream) => stream?.getTracks().forEach((track) => track.stop()));
+      if (!heard.ok) {
+        setMicBlocked(true);
+        setNote(text("Máy này không nghe được. Bấm nút bên dưới để tự chấm."));
+        return;
+      }
+      const transcript = heard.alternatives.join(" ");
+      if (!transcript) {
+        setNote(text("Chưa nghe rõ. Bạn nói lại nhé."));
+        return;
+      }
       const marks = marksFromTranscript(hint.hanzi, transcript);
       const next = scoreFromMarks(marks);
       setScore(next);
@@ -96,9 +110,7 @@ export function RoomScreen({ id }: { id: string }) {
   return (
     <div className="flex min-h-[100dvh] flex-col bg-[#fff8f3] px-4 pt-[max(0.6rem,env(safe-area-inset-top))] pb-4">
       <div className="flex items-center justify-between">
-        <button type="button" className="grid h-11 w-11 place-items-center rounded-full bg-white shadow-sm" aria-label={text("Thoát")} onClick={() => setLeaving(true)}>
-          <X className="h-5 w-5" />
-        </button>
+        <ExitButton icon="close" onClick={() => setLeaving(true)} />
         <p className="text-xs font-extrabold text-soft">{text("Phòng giả lập, không có người thật.")}</p>
         <span className="w-11" />
       </div>

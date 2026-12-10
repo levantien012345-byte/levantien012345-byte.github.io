@@ -79,31 +79,35 @@ export function UnlockCard({ topic, level }: { topic?: string; level?: number })
         ) : null}
         {state === "need-previous" && previous ? (
           <p className="mt-1 text-sm leading-6 text-soft">
-            {text("Học xong bài «{prev}» trước. Sau đó đổi {cost} xu để mở bài này.", { prev: previousLabel, cost })}
+            {text("Đọc đúng hết các câu trong phần Luyện nói của bài «{prev}» để qua bài. Sau đó đổi {cost} xu để mở bài này.", { prev: previousLabel, cost })}
           </p>
         ) : null}
         {state === "missing" ? (
           <p className="mt-1 text-sm leading-6 text-soft">
-            {text("Học xong hết cấp {prev} trước. Sau đó đổi {cost} xu (bằng số câu của cấp {prev}) để mở cấp này.", { prev: Math.max(1, (level ?? 2) - 1), cost })}
+            {text("Qua hết các bài của cấp {prev} trước. Sau đó đổi {cost} xu để mở cấp này.", { prev: Math.max(1, (level ?? 2) - 1), cost })}
           </p>
         ) : null}
         {state === "need-xu" ? (
           <>
             <p className="mt-1 text-sm leading-6 text-soft">
               {topic
-                ? text("Bạn đã học xong bài trước. Đổi {cost} xu (bằng số câu của bài trước) để mở bài này.", { cost })
-                : text("Bạn đã học xong cấp trước. Đổi {cost} xu (bằng số câu của cấp trước) để mở cấp này.", { cost })}
+                ? text("Bạn đã qua bài trước. Đổi {cost} xu để mở bài này.", { cost })
+                : text("Bạn đã qua hết cấp trước. Đổi {cost} xu để mở cấp này.", { cost })}
             </p>
           </>
         ) : null}
         {state !== "open" ? <p className="mt-3 text-3xl font-extrabold">{Math.floor(progress.xu)}/{cost} xu</p> : null}
         {state === "need-xu" && !enough ? (
-          <p className="mt-1 text-sm leading-6 text-soft">{text("Còn thiếu {n} xu. Kiếm xu bằng cách đọc theo từng câu, làm bài tập từ vựng và ôn lại câu cũ.", { n: Math.ceil(cost - progress.xu) })}</p>
+          <p className="mt-1 text-sm leading-6 text-soft">{text("Còn thiếu {n} xu. Mỗi câu đọc đúng trong phần Luyện nói được +1 xu. Đọc lại bài cũ để kiếm thêm.", { n: Math.ceil(cost - progress.xu) })}</p>
         ) : null}
         {state === "need-xu" ? (
           <Button className="mt-4 w-full" variant="jade" disabled={!enough} onClick={() => setMessage(onSpend())}>
             {text("Đổi {cost} xu để mở", { cost })}
           </Button>
+        ) : null}
+        {state !== "open" ? <p className="mt-2 text-xs leading-5 text-soft">{text("Xu miễn phí, chỉ kiếm được khi học. Không mua được xu.")}</p> : null}
+        {previous && state !== "open" && lessonMeta(previous) ? (
+          <Button asChild className="mt-4 w-full" variant="jade"><Link href={`/doc/?id=${previous}&phan=cau`}>{text("Luyện nói bài trước để kiếm xu")}</Link></Button>
         ) : null}
         {previous && state !== "open" ? (
           <Button asChild className="mt-3 w-full" variant="outline"><Link href={linkTo(previous)}>{text("Về bài trước")}</Link></Button>

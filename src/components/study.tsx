@@ -118,7 +118,7 @@ export function FlashcardSession({ topic }: { topic: Topic }) {
   const [flipped, setFlipped] = useState(false);
   const [known, setKnown] = useState(0);
   const word = topic.words[index];
-  const back = `/bai/hoc/?id=${topic.slug}`;
+  const back = topicPath(topic);
 
   if (!word) {
     return (
@@ -414,7 +414,7 @@ export function QuizRoute() {
         <LessonScoreProvider lessonId={topic.slug}>
         <QuizSession
           title={`Quiz · ${topic.title}`}
-          back={`/bai/hoc/?id=${slug}`}
+          back={topicPath(topic)}
           words={topic.words}
           seed={topic.slug}
           onFinish={(score) => finishQuiz(topic.slug, score)}

@@ -2,13 +2,15 @@ import indexJson from "@/data/course-index.json";
 import { workTopics } from "@/lib/content/work";
 import { isTopicComplete, type Progress } from "./learn";
 import { UNLOCK_ALL, XU_UNLOCK } from "./unlock";
+import { TOPIC_COST_PASSES, XU_PER_SENTENCE } from "./economy";
 
 /**
  * Unlock rules for the iPhone build (NEXT_PUBLIC_UNLOCK_MODE=xu). Everything here is pure so it can be tested.
  *
  *  - Free from the start: "Mở đầu" (l1-00) and "Giới thiệu bản thân" (l1-01), no xu.
- *  - Every other topic opens when the topic before it is finished AND its cost in xu is paid.
- *    Cost = number of sentences in the topic before it (the xu you earn by reading that topic once).
+ *  - Every other topic opens when the topic before it is passed AND its cost in xu is paid.
+ *    Passed = one run of its "Luyện nói" sentence cards with every sentence read correctly (topicPassed).
+ *    Cost = TOPIC_COST_PASSES x the sentences in the topic before it (1 xu per correct sentence, so 2 full runs).
  *  - The first topic of levels 2-7 opens with its level. A level opens when the whole previous level is
  *    finished AND xu are paid. Cost = total sentences of the previous level (level 2 = 99, as before).
  *  - Nothing is ever sold and nothing is opened for free.
@@ -58,6 +60,26 @@ export function levelCost(level: number) {
   return level <= 1 ? 0 : levelSentences(level - 1);
 }
 
+/** xu one full, all-correct run of this topic's sentence cards pays. */
+export function xuPerPass(slug: string) {
+  return topicSentences(slug) * XU_PER_SENTENCE;
+}
+
+/** xu to open the topic that comes after `previous`. */
+export function costAfter(previous: string) {
+  return xuPerPass(previous) * TOPIC_COST_PASSES;
+}
+
+/** Progress key written when a run reads every sentence of the topic correctly. */
+export function passKey(slug: string) {
+  return `cau:${slug}`;
+}
+
+/** 1.1 rule: a topic is passed only after one run that reads every one of its sentences correctly. */
+export function topicPassed(progress: Progress, slug: string) {
+  return Boolean(progress.lessons[passKey(slug)]);
+}
+
 export function previousTopicId(slug: string) {
   const hit = find(slug);
   if (!hit || hit.position === 0) return null;
@@ -65,13 +87,12 @@ export function previousTopicId(slug: string) {
 }
 
 export function topicDone(progress: Progress, slug: string) {
-  const hit = find(slug);
-  return hit ? isTopicComplete(progress, lessonStub(hit.lesson)) : false;
+  return find(slug) ? topicPassed(progress, slug) : false;
 }
 
 export function isLevelFinished(progress: Progress, level: number) {
   const hit = LEVELS.find((item) => item.level === level);
-  return Boolean(hit) && hit!.lessons.every((lesson) => isTopicComplete(progress, lessonStub(lesson)));
+  return Boolean(hit) && hit!.lessons.every((lesson) => topicPassed(progress, lesson.id));
 }
 
 export function levelOpen(progress: Progress, level: number) {
@@ -82,7 +103,7 @@ export function levelOpen(progress: Progress, level: number) {
 export function topicCost(slug: string) {
   if (FREE_TOPIC_IDS.includes(slug)) return 0;
   const previous = previousTopicId(slug);
-  return previous ? topicSentences(previous) : 0;
+  return previous ? costAfter(previous) : 0;
 }
 
 export type Access =
@@ -101,7 +122,7 @@ export function topicAccess(progress: Progress, slug: string): Access {
   }
   if (hit.position === 0 || progress.topicsUnlocked?.[slug]) return { state: "open" };
   const previous = hit.level.lessons[hit.position - 1].id;
-  const cost = topicSentences(previous);
+  const cost = costAfter(previous);
   if (!topicDone(progress, previous)) return { state: "need-previous", previous, cost };
   return { state: "need-xu", cost, previous };
 }
@@ -190,7 +211,7 @@ export function migrateUnlocks(progress: Progress): Progress {
   };
   for (const id of Object.keys(progress.passed)) note(id);
   for (const [id, value] of Object.entries(progress.words)) if (value?.known) note(id);
-  for (const id of Object.keys(progress.lessons)) note(id.replace(/^(grammar|reading):/, ""));
+  for (const id of Object.keys(progress.lessons)) note(id.replace(/^(grammar|reading|cau):/, ""));
   for (const id of progress.dialogues) note(id);
   const topicsUnlocked = { ...progress.topicsUnlocked };
   const levelsUnlocked = { ...progress.levelsUnlocked };
@@ -204,9 +225,20 @@ export function migrateUnlocks(progress: Progress): Progress {
     if (level.level >= 2) levelsUnlocked[String(level.level)] = true;
     for (let position = 0; position <= last; position += 1) topicsUnlocked[level.lessons[position].id] = true;
   }
+  // One-time move to the 1.1 pass rule: topics a learner already finished under the 1.0 rule count as passed.
+  let lessons = progress.lessons;
+  if (!progress.passRuleV2) {
+    lessons = { ...progress.lessons };
+    for (const level of LEVELS) {
+      for (const lesson of level.lessons) {
+        if (isTopicComplete(progress, lessonStub(lesson)) && !lessons[passKey(lesson.id)]) lessons[passKey(lesson.id)] = { score: 100 };
+      }
+    }
+  }
   const same = Object.keys(topicsUnlocked).length === Object.keys(progress.topicsUnlocked ?? {}).length
-    && Object.keys(levelsUnlocked).length === Object.keys(progress.levelsUnlocked ?? {}).length;
-  return same ? progress : { ...progress, topicsUnlocked, levelsUnlocked };
+    && Object.keys(levelsUnlocked).length === Object.keys(progress.levelsUnlocked ?? {}).length
+    && progress.passRuleV2;
+  return same ? progress : { ...progress, topicsUnlocked, levelsUnlocked, lessons, passRuleV2: true };
 }
 
 /** Whether a course lesson's screens (vocabulary, grammar, reading, quiz, speaking) are open. */

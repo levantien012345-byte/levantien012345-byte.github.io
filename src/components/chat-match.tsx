@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { PARTNERS } from "@/lib/chat-script";
 import { ChatFace } from "./chat-face";
+import { ExitButton } from "./exit-button";
 
 export function MatchSplash({
   caption,
@@ -28,6 +29,7 @@ export function MatchSplash({
   }, [waitMs]);
   return (
     <div className="flex min-h-[100dvh] flex-col bg-gradient-to-b from-[#d7f6ff] via-[#f4e9ff] to-[#ffd6e8] px-6 pt-[max(2rem,env(safe-area-inset-top))] pb-10">
+      <ExitButton href="/tro-chuyen/" icon="close" className="fixed top-[max(0.75rem,env(safe-area-inset-top))] left-3 z-30" />
       <div className="relative mx-auto mt-10 h-72 w-full max-w-xs">
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
           <span className="chat-pulse absolute -inset-4 rounded-full bg-[#93c5fd]" />

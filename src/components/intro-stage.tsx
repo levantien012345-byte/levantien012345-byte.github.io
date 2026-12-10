@@ -671,7 +671,7 @@ function quizItems(words: CourseWord[], lessonId = "l1-00"): QuizItem[] {
 
 export function IntroQuiz({ words, onFinish, lessonId = "l1-00" }: { words: CourseWord[]; onFinish: (score: number) => number; lessonId?: string }) {
   const text = useText();
-  const { progress, grantXu } = useLearning();
+  const { progress } = useLearning();
   const points = useLessonScore();
   const items = quizItems(words, lessonId);
   rememberQuizWords(words);
@@ -683,7 +683,6 @@ export function IntroQuiz({ words, onFinish, lessonId = "l1-00" }: { words: Cour
   const [correctCount, setCorrectCount] = useState(0);
   const [wrong, setWrong] = useState<Miss[]>([]);
   const [done, setDone] = useState(false);
-  const [gained, setGained] = useState(0);
   const paid = useRef(false);
   const item = items[cursor];
 
@@ -709,12 +708,9 @@ export function IntroQuiz({ words, onFinish, lessonId = "l1-00" }: { words: Cour
     stopSpeaking();
     if (cursor + 1 >= items.length) {
       const score = Math.round((correctCount / items.length) * 100);
-      const xu = correctCount;
       if (!paid.current) {
         paid.current = true;
         onFinish(score);
-        if (xu > 0) grantXu(xu);
-        setGained(xu);
       }
       setDone(true);
       playCue("celebrate", progress.muted);
@@ -732,7 +728,6 @@ export function IntroQuiz({ words, onFinish, lessonId = "l1-00" }: { words: Cour
         <ScreenHeader title={text("Bài kiểm tra")} back={`/bai/hoc/?id=${lessonId}`} />
         <div className="px-4 pt-4 text-center">
           <p className="text-5xl font-extrabold text-cinnabar">{score}</p>
-          <p className="mt-1 font-extrabold">{text("Nhận {n} xu", { n: gained })}</p>
           <ScoreSummary />
           <h2 className="mt-5 text-left text-lg font-extrabold">{text("Câu sai cần ôn")}</h2>
           {wrong.length === 0 ? <p className="mt-2 text-left text-soft">{text("Không có câu sai.")}</p> : (

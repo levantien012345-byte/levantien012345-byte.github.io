@@ -16,13 +16,15 @@ import { placeLevel1Popover } from "@/lib/l1-popover";
 import { mockPercentile, type CharMark } from "@/lib/pronunciation";
 import { scheduleReview, toggleStar, useStars, type MemoryCard } from "@/lib/memory";
 import { ScoreHud, ScoreSummary, useLessonScore } from "./lesson-score";
-import { EmptyState, useLearning } from "./providers";
+import { EmptyState, ScreenHeader, useLearning } from "./providers";
 import { lookupGloss, lookupIntro, segmentIntro, type IntroGloss } from "@/lib/intro-lexicon";
+import { clearLessonRun, isLessonDone, loadLessonRun, markLessonDone, saveLessonRun } from "@/lib/lesson-run";
+import { EntryChoiceDialog } from "./entry-choice";
+import { ExitButton } from "./exit-button";
 import { clearIntroRun, flushIntroScroll, loadIntroRun, publishIntroRun, setIntroReturn, useIntroDrill, type IntroRead } from "@/lib/intro-session";
 import { addPractice, clearPractice, loadPractice, removePractice, type PracticeItem } from "@/lib/intro-practice";
 import { isStudioLesson, studioPack } from "@/lib/studio-pack";
 import { fillLines } from "@/lib/fill-line";
-import { INTRO_GREAT_XU, INTRO_LESSON_XU, INTRO_MISS_XU } from "@/lib/economy";
 
 type Exercise =
   | { id: string; kind: "meaning"; word: CourseWord; options: { vi: string; th: string }[] }
@@ -171,13 +173,30 @@ function blockNote(read: IntroRead | undefined) {
   return "";
 }
 
+type FlowRun = {
+  cursor: number;
+  queue: number[];
+  sheet: { ok: boolean; answer: string } | null;
+  picked: string | null;
+  matched: string[];
+  leftPick: string | null;
+  note: string;
+  weak: string[];
+  hint: string;
+  reads: Record<string, IntroRead>;
+  phase: "learn" | "review" | "summary" | "practice";
+  reviewCursor: number;
+  practiceCursor: number;
+  rewarded: boolean;
+};
+
 export function LessonFlow() {
   const text = useText();
   const id = useQueryParam("id");
   const part = useQueryParam("phan");
   const view = useLesson(id);
   const lesson = view.status === "ready" ? view.lesson : null;
-  const { progress, grantXu } = useLearning();
+  const { progress } = useLearning();
   const points = useLessonScore();
   const stars = useStars();
   const partIndex = Math.max(0, (Number(part) || 1) - 1);
@@ -218,13 +237,21 @@ export function LessonFlow() {
   const [rewarded, setRewarded] = useState(false);
   const [listening, setListening] = useState(false);
   const [bootFor, setBootFor] = useState<string | null>(null);
+  const [flowAsk, setFlowAsk] = useState<{ kind: "resume" | "completed"; saved: FlowRun | null } | null>(null);
   const pendingScroll = useRef<number | null>(null);
   const seenCard = useRef<string | null>(null);
 
   useLayoutEffect(() => {
     if (!intro || !id || bootFor === id) return;
     const step = new URLSearchParams(window.location.search).get("buoc");
-    if (step == null) {
+    const stored = step == null ? loadLessonRun<FlowRun>(id) : null;
+    if (stored && stored.phase !== "summary" && (stored.cursor > 0 || stored.phase !== "learn" || stored.sheet)) {
+      // Saved progress: start fresh underneath and ask "Học tiếp" / "Học lại từ đầu".
+      setFlowAsk({ kind: "resume", saved: stored });
+    } else if (step == null && isLessonDone(id)) {
+      setFlowAsk({ kind: "completed", saved: null });
+    } else if (step == null) {
+      clearLessonRun(id);
       clearIntroRun();
       clearPractice();
       setPractice([]);
@@ -333,12 +360,31 @@ export function LessonFlow() {
     if (!intro || phase !== "summary" || rewarded || granted.current) return;
     granted.current = true;
     playCue("celebrate", progress.muted);
-    const misses = Object.values(reads).filter((item) => item.finalMiss).length;
-    const greats = Object.values(reads).filter((item) => item.great).length;
-    const payout = Math.max(1, INTRO_LESSON_XU + greats * INTRO_GREAT_XU - misses * INTRO_MISS_XU);
-    grantXu(payout);
+    // 1.1: xu come only from reading lesson sentences in Luyện nói, so finishing this lesson pays none.
     setRewarded(true);
-  }, [intro, phase, rewarded, reads, grantXu, progress.muted]);
+  }, [intro, phase, rewarded, progress.muted]);
+
+  const saveFlow = () => {
+    if (!intro || !id || bootFor !== id) return;
+    if (flowAsk) return;
+    if (phase === "summary") {
+      clearLessonRun(id);
+      markLessonDone(id);
+      return;
+    }
+    if (cursor === 0 && phase === "learn" && reviewCursor === 0 && !sheet) {
+      clearLessonRun(id);
+      return;
+    }
+    saveLessonRun(id, { cursor, queue, sheet, picked, matched, leftPick, note, weak, hint, reads, phase, reviewCursor, practiceCursor, rewarded });
+  };
+  const saveFlowRef = useRef(saveFlow);
+  useEffect(() => {
+    saveFlowRef.current = saveFlow;
+  });
+  useEffect(() => {
+    saveFlowRef.current();
+  }, [intro, id, bootFor, cursor, queue, sheet, picked, matched, leftPick, note, weak, hint, reads, phase, reviewCursor, practiceCursor, rewarded]);
 
   if (id === null || view.status === "loading") return <p className="px-4 pt-16 text-center font-bold">{text("Đang mở bài...")}</p>;
   if (view.status === "unready") return <EmptyState title="Bài này chưa có nội dung" body="Chủ đề đã được duyệt. Bản này chưa có thẻ đọc." />;
@@ -363,9 +409,6 @@ export function LessonFlow() {
   const continueLocked = Boolean(readKey && !read?.block && !(reviewing ? (read?.reviewPassed || (read?.reviewTries ?? 0) >= 3) : (read?.passed || (read?.tries ?? 0) >= 3)));
   const attempted = reviewing ? (read?.reviewTries ?? 0) > 0 : (read?.tries ?? 0) > 0;
   const feedback = !read || read.score == null || !attempted ? null : { score: read.score, line: praise(read.score), bonus: read.great && read.score >= 90, percentile: read.percentile, burst: read.tries + read.reviewTries };
-  const missCount = Object.values(reads).filter((item) => item.finalMiss).length;
-  const greatCount = Object.values(reads).filter((item) => item.great).length;
-  const payout = Math.max(1, INTRO_LESSON_XU + greatCount * INTRO_GREAT_XU - missCount * INTRO_MISS_XU);
   const speakCount = steps.filter((item) => item.type === "word" || item.type === "example").length;
   const lessonScore = Math.max(0, speakCount - practice.length);
   const practiceItem = practice[practiceCursor];
@@ -624,7 +667,7 @@ export function LessonFlow() {
   return (
     <div className={`min-h-dvh bg-[#fff6ea] pb-28 ${intro ? "intro-large" : ""}`}>
       <header className="sticky top-0 z-20 flex items-center gap-2 bg-paper/95 px-3 pt-[max(0.6rem,env(safe-area-inset-top))] pb-2 backdrop-blur">
-        <Link href={`/bai/hoc/?id=${lesson.id}`} className="grid h-10 w-10 place-items-center rounded-full bg-white" aria-label={text("Quay lại")} onClick={() => { if (intro) { clearIntroRun(); clearPractice(); } }}>←</Link>
+        <ExitButton href={`/bai/hoc/?id=${lesson.id}`} onClick={() => saveFlowRef.current()} />
         <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#f3e0d0]"><div className="h-full bg-cinnabar" style={{ width: `${practicing ? ((practiceCursor + 1) / practice.length) * 100 : reviewing && reviewItems.length ? ((reviewCursor + 1) / reviewItems.length) * 100 : ((cursor + 1) / order.length) * 100}%` }} /></div>
         {intro ? <SoundToggle /> : null}
         <ScoreHud />
@@ -677,9 +720,6 @@ export function LessonFlow() {
                 <button type="button" className="mt-3 h-12 w-full rounded-full bg-ink font-extrabold text-white" onClick={startPractice}>{text("Luyện lại các câu này")}</button>
               </div>
             ) : null}
-            {intro && missCount > 0 ? <p className="mt-3 font-extrabold text-cinnabar">{text("Đọc chưa đạt {n} thẻ: -{xu} xu", { n: missCount, xu: missCount * INTRO_MISS_XU })}</p> : null}
-            {intro && greatCount > 0 ? <p className="mt-1 font-extrabold text-[#c98412]">{text("Tuyệt quá {n} thẻ: +{xu} xu", { n: greatCount, xu: greatCount * INTRO_GREAT_XU })}</p> : null}
-            {intro ? <p className="mt-2 text-xl font-extrabold text-jade">{text("Nhận {n} xu", { n: payout })}</p> : null}
             <Link href={`/bai/hoc/?id=${lesson.id}`} className="mt-4 inline-flex h-12 items-center rounded-full bg-cinnabar px-5 font-extrabold text-white" onClick={() => { if (intro) { clearIntroRun(); clearPractice(); } }}>{text("Về bài học")}</Link>
           </div>
         ) : null}
@@ -694,9 +734,59 @@ export function LessonFlow() {
           <button type="button" className="mt-3 h-12 w-full rounded-full bg-white font-extrabold text-ink" onClick={next}>{text("Tiếp tục")}</button>
         </div>
       ) : null}
+      {flowAsk && lesson ? (
+        <EntryChoiceDialog
+          kind={flowAsk.kind}
+          hint={flowAsk.saved ? text("Bạn đang học tới câu {x}/{y}", { x: flowAsk.saved.cursor + 1, y: Math.max(flowAsk.saved.queue.length, steps.length, flowAsk.saved.cursor + 1) }) : undefined}
+          backHref={`/bai/hoc/?id=${lesson.id}`}
+          onContinue={() => {
+            const saved = flowAsk.saved;
+            if (saved) {
+              setCursor(saved.cursor);
+              setQueue(saved.queue);
+              setSheet(saved.sheet);
+              setPicked(saved.picked);
+              setMatched(saved.matched);
+              setLeftPick(saved.leftPick);
+              setNote(saved.note);
+              setWeak(saved.weak);
+              setHint(saved.hint);
+              setReads(saved.reads ?? {});
+              setPhase(saved.phase ?? "learn");
+              setReviewCursor(saved.reviewCursor ?? 0);
+              setPracticeCursor(saved.practiceCursor ?? 0);
+              setRewarded(saved.rewarded ?? false);
+            }
+            setFlowAsk(null);
+          }}
+          onRestart={() => {
+            if (id) clearLessonRun(id);
+            clearIntroRun();
+            clearPractice();
+            setPractice([]);
+            setCursor(0);
+            setQueue([]);
+            setSheet(null);
+            setPicked(null);
+            setMatched([]);
+            setLeftPick(null);
+            setNote("");
+            setWeak([]);
+            setHint("");
+            setReads({});
+            setPhase("learn");
+            setReviewCursor(0);
+            setPracticeCursor(0);
+            setFlowAsk(null);
+          }}
+        />
+      ) : null}
       {paused ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-ink/50 px-6">
-          <button type="button" className="flex items-center gap-2 rounded-full bg-white px-5 py-3 font-extrabold" onClick={() => setPaused(false)}><Play className="h-4 w-4" />{text("Học tiếp")}</button>
+        <div className="fixed inset-0 z-50 grid place-items-center bg-ink/75 px-6">
+          <div className="flex w-full max-w-xs flex-col gap-3">
+            <button type="button" className="flex h-14 items-center justify-center gap-2 rounded-full bg-white px-5 font-extrabold" onClick={() => setPaused(false)}><Play className="h-4 w-4" />{text("Học tiếp")}</button>
+            <Link href={`/bai/hoc/?id=${lesson.id}`} className="grid h-14 w-full place-items-center rounded-full border-2 border-white bg-ink font-extrabold text-white" onClick={() => saveFlowRef.current()}>{text("Thoát")}</Link>
+          </div>
         </div>
       ) : null}
     </div>
@@ -734,7 +824,6 @@ function SpeakResult({ feedback }: { feedback: SpeakFeedback }) {
       <p className="text-lg font-extrabold">{text("{score} điểm", { score: feedback.score })}</p>
       <p className={`text-base font-extrabold ${feedback.score < 40 ? "text-cinnabar" : "text-jade"}`}>{text(feedback.line)}</p>
       {feedback.score >= 90 && feedback.percentile != null ? <p className="mt-1 text-sm font-bold text-soft">{text("Bạn phát âm chuẩn hơn {n}% người chơi khác", { n: feedback.percentile })}</p> : null}
-      {feedback.bonus ? <p className="mt-1 text-base font-extrabold text-[#c98412]">{text("+1 xu")}</p> : null}
     </div>
   );
 }
@@ -1850,10 +1939,20 @@ export function ReviewDeck({ cards, onDone }: { cards: MemoryCard[]; onDone: (id
   const text = useText();
   const [index, setIndex] = useState(0);
   const card = cards[index];
-  if (!card) return <p className="px-4 pt-8 text-center font-bold">{text("Xong bài")}</p>;
+  if (!card) {
+    return (
+      <div>
+        <ScreenHeader title={text("Ôn tập")} back="/" />
+        <p className="px-4 pt-8 text-center font-bold">{text("Xong bài")}</p>
+        <div className="px-4"><Link href="/" className="mt-4 grid h-12 w-full place-items-center rounded-full bg-cinnabar font-extrabold text-white">{text("Vào bản đồ")}</Link></div>
+      </div>
+    );
+  }
   const options = shuffle([card, ...cards.filter((item) => item.id !== card.id).slice(0, 2)], card.id);
   return (
-    <div className="px-4 pt-6">
+    <div>
+    <ScreenHeader title={text("Ôn tập")} back="/" />
+    <div className="px-4 pt-2">
       <p className="text-sm font-extrabold text-[#c98412]">{text("Ôn các từ đến hạn")} · {index + 1}/{cards.length}</p>
       <div className="card mt-3 px-4 py-6 text-center">
         {card.image ? <Twemoji code={card.image} className="mx-auto h-16 w-16" /> : null}
@@ -1864,6 +1963,7 @@ export function ReviewDeck({ cards, onDone }: { cards: MemoryCard[]; onDone: (id
           ))}
         </div>
       </div>
+    </div>
     </div>
   );
 }

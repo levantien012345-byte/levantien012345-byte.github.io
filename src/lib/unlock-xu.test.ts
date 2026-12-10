@@ -10,7 +10,8 @@ const index = require("../data/course-index.json") as { levels: { level: number;
 const { workTopics } = require("./content/work") as typeof import("./content/work");
 
 const fresh = () => learn.emptyProgress();
-const finish = (progress: ReturnType<typeof fresh>, slug: string) => ({ ...progress, lessons: { ...progress.lessons, [slug]: { score: 100 } } });
+/** 1.1 rule: "finished" means one run of the topic's sentence cards read every sentence correctly. */
+const finish = (progress: ReturnType<typeof fresh>, slug: string) => learn.passTopic(progress, "2026-12-11", slug).state;
 const withXu = (progress: ReturnType<typeof fresh>, xu: number) => ({ ...progress, xu });
 
 test("a new learner has exactly the two free level-1 topics open", () => {
@@ -29,8 +30,9 @@ test("topics open only when the one before is finished AND its xu are paid", () 
   let progress = fresh();
   // Finished the free topics but no xu yet.
   progress = finish(finish(progress, "l1-00"), "l1-01");
-  const cost = rules.topicSentences("l1-01");
-  assert.ok(cost > 0);
+  const cost = rules.topicSentences("l1-01") * 2;
+  assert.equal(cost, 8);
+  assert.equal(rules.topicCost("l1-02"), 8);
   assert.deepEqual(rules.topicAccess(progress, "l1-02"), { state: "need-xu", cost, previous: "l1-01" });
   const refused = rules.spendOnTopic(progress, "l1-02");
   assert.equal(refused.ok, false);
@@ -78,25 +80,45 @@ test("level 3 unlocks with xu once level 2 is finished, in order", () => {
   }
 });
 
-/** xu a lesson can pay from its word games: 2 per question (the same plans the app plays). */
-function gameXu(level: number, id: string) {
-  const { readFileSync } = require("node:fs") as typeof import("node:fs");
-  const plans = require("./vocab-rounds") as typeof import("./vocab-rounds");
-  const data = JSON.parse(readFileSync(`public/course/level-${level}.json`, "utf8")) as { lessons: { id: string; parts: { words: never[]; sentences: never[] }[] }[] };
-  const lesson = data.lessons.find((item) => item.id === id)!;
-  const words = lesson.parts.flatMap((part) => part.words);
-  const sentences = lesson.parts.flatMap((part) => part.sentences);
-  const steps = level >= 5 ? plans.planLaterLevels(words, sentences) : plans.usesMiniRounds(id) ? plans.planUsageRounds(words) : plans.planVocabRounds(words);
-  return steps.filter((step: { kind: string }) => step.kind !== "learn" && step.kind !== "usage").length * 2;
-}
-
-test("a learner who studies normally can always afford the next topic and level", () => {
-  // Worst case we model: every sentence read once (+1 each) and only HALF of the game xu earned.
+test("xu come only from correct sentence reads: 1 per sentence per run", () => {
   let progress = fresh();
-  let lowest = Infinity;
-  let lowestAt = "";
+  let result = learn.awardSentence(progress, "l1-01-s1", 85, true);
+  assert.equal(result.coin, 1);
+  progress = result.state;
+  // Same sentence again in the same run (pay=false): no xu.
+  result = learn.awardSentence(progress, "l1-01-s1", 95, false);
+  assert.equal(result.coin, 0);
+  // Wrong read: no xu.
+  result = learn.awardSentence(result.state, "l1-01-s2", 20, true);
+  assert.equal(result.coin, 0);
+  assert.equal(result.state.xu, 1);
+  // A word answer never pays xu.
+  assert.equal(learn.awardWord(result.state, "l1-01-w1", 100).state.xu, 1);
+});
+
+test("opening the next topic takes 2 full all-correct runs of the topic before it", () => {
+  for (const level of index.levels.slice(0, 2)) {
+    level.lessons.forEach((lesson, position) => {
+      if (position === 0 || rules.FREE_TOPIC_IDS.includes(lesson.id)) return;
+      const previous = level.lessons[position - 1];
+      assert.equal(rules.topicCost(lesson.id), previous.sentences * 2, lesson.id);
+      assert.equal(rules.topicCost(lesson.id) / rules.xuPerPass(previous.id), 2, lesson.id);
+    });
+  }
+});
+
+test("a learner who reads every topic twice can always afford the next topic; levels need extra runs", () => {
+  // Model: each topic is read twice in full (2 x its sentences in xu), and when a level costs more,
+  // the learner re-reads topics of the finished level until the price is reached. Count those extra runs.
+  let progress = fresh();
+  const extraRuns: Record<number, number> = {};
   for (const level of index.levels) {
     if (level.level > 1) {
+      const previous = index.levels[level.level - 2].lessons;
+      const perRun = Math.round(previous.reduce((sum, lesson) => sum + lesson.sentences, 0) / previous.length);
+      let runs = 0;
+      while (progress.xu < rules.levelCost(level.level)) { progress = { ...progress, xu: progress.xu + perRun }; runs += 1; }
+      extraRuns[level.level] = runs;
       const bought = rules.spendOnLevel(progress, level.level);
       assert.ok(bought.ok, `level ${level.level} should open (xu ${progress.xu})`);
       if (bought.ok) progress = bought.progress;
@@ -108,19 +130,18 @@ test("a learner who studies normally can always afford the next topic and level"
         if (bought.ok) progress = bought.progress;
       }
       assert.equal(rules.topicAccess(progress, lesson.id).state, "open");
-      progress = { ...finish(progress, lesson.id), xu: progress.xu + lesson.sentences + Math.floor(gameXu(level.level, lesson.id) / 2) };
-      if (progress.xu < lowest) { lowest = progress.xu; lowestAt = lesson.id; }
+      progress = { ...finish(progress, lesson.id), xu: progress.xu + lesson.sentences * 2 };
+      assert.ok(progress.xu >= 0);
     });
   }
-  assert.ok(lowest >= 0, `lowest balance ${lowest} at ${lowestAt}`);
   assert.equal(rules.levelOpen(progress, 7), true);
-  console.log(`  lowest xu balance on the way: ${lowest} (after ${lowestAt}), end: ${progress.xu}`);
+  console.log(`  extra full runs to afford each level: ${JSON.stringify(extraRuns)}`);
 });
 
 test("old devices keep what they already opened", () => {
   const words: Record<string, { known: boolean }> = {};
   for (let i = 1; i <= 4; i += 1) words[`l1-05-w${i}`] = { known: true };
-  const legacy = { ...fresh(), level2Unlocked: true, words, passed: { "l2-03-s1": 80 } } as ReturnType<typeof fresh>;
+  const legacy = { ...fresh(), level2Unlocked: true, words, lessons: { "l1-03": { score: 80 } }, passed: { "l2-03-s1": 80 } } as ReturnType<typeof fresh>;
   const moved = rules.migrateUnlocks(legacy);
   for (const id of ["l1-00", "l1-01", "l1-02", "l1-03", "l1-04", "l1-05"]) assert.equal(rules.topicAccess(moved, id).state, "open", id);
   assert.equal(rules.topicAccess(moved, "l1-06").state, "need-previous");
@@ -129,6 +150,9 @@ test("old devices keep what they already opened", () => {
   assert.equal(rules.topicAccess(moved, "l2-04").state, "need-previous");
   assert.equal(rules.levelOpen(moved, 3), false);
   assert.equal(rules.migrateUnlocks(moved), moved);
+  // Topics finished under 1.0 (quiz done or every word known) count as passed once; started ones do not.
+  assert.equal(rules.topicPassed(moved, "l1-03"), true);
+  assert.equal(rules.topicPassed(moved, "l1-05"), false);
   assert.equal(rules.topicAccess(rules.migrateUnlocks(fresh()), "l1-02").state, "need-previous");
 });
 

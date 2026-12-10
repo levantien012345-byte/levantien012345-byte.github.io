@@ -2,7 +2,7 @@ import type { Gloss } from "@/i18n";
 import indexJson from "@/data/course-index.json";
 import { isTopicComplete, type Progress } from "./learn";
 import { UNLOCK_ALL, XU_UNLOCK } from "./unlock";
-import { courseTopicOpen, levelOpen, topicAccess } from "./unlock-xu";
+import { courseTopicOpen, levelOpen, topicAccess, topicPassed } from "./unlock-xu";
 
 export type IndexLesson = {
   id: string;
@@ -98,7 +98,7 @@ export function visualState(node: MapNode, nodes: MapNode[], progress: Progress,
   if (UNLOCK_ALL) return isTopicComplete(progress, node.topic) ? "done" : "current";
   if (XU_UNLOCK) {
     if (!levelOpen(progress, node.level)) return node.order === nodes.findIndex((item) => item.level === node.level) ? "xu" : "locked";
-    if (isTopicComplete(progress, node.topic) && courseTopicOpen(progress, node.topic.slug)) return "done";
+    if (topicPassed(progress, node.topic.slug) && courseTopicOpen(progress, node.topic.slug)) return "done";
     const access = topicAccess(progress, node.topic.slug);
     if (access.state === "open") return "current";
     return access.state === "need-xu" ? "xu" : "locked";
