@@ -428,12 +428,11 @@ export function LessonFlow() {
     if (label) setNote(label);
   }
 
+  // Cards read themselves when they appear (useModelAudio in ModelButtons), on entry and on every
+  // advance, so moving to the next card never starts the same line a second time from here.
   function speakStep(step: Step | undefined) {
-    const line = step?.type === "word" ? step.word.hanzi : step?.type === "example" ? step.line.hanzi : "";
-    if (!line) return false;
-    if (lesson && VOCAB_CLIP_LESSONS.has(lesson.id)) return false;
-    speakClip(line);
-    return true;
+    void step;
+    return false;
   }
 
   function next() {
@@ -693,8 +692,8 @@ export function LessonFlow() {
             <button type="button" className="mt-4 h-11 w-full rounded-full bg-white font-extrabold text-ink" onClick={skipReading}>{text("Bỏ qua")}</button>
           </div>
         ) : null}
-        {!practicing && step.type === "word" ? <WordCard key={readKey ?? step.word.id} word={step.word} clips={VOCAB_CLIP_LESSONS.has(lesson.id)} showPinyin={showPinyin} showMeaning={showMeaning} marks={intro ? (feedback ? marks : null) : marks} note={micHint || blockNote(read) || note} heard={heardLine} thinWrite={intro} hideSlow={intro} feedback={intro ? feedback : null} listening={intro && listening} onSpeak={(rate) => speakClip(step.word.hanzi, progress.muted, rate)} onMic={() => intro ? void gradeSpeak() : void grade(step.word.hanzi, step.word)} onSkip={intro ? skipReading : undefined} /> : null}
-        {!practicing && step.type === "example" ? <ExampleCard key={readKey ?? step.line.id} word={step.word} line={step.line} lessonId={lesson.id} clips={VOCAB_CLIP_LESSONS.has(lesson.id)} showPinyin={showPinyin} showMeaning={showMeaning} hint={hint} onHint={setHint} onSpeak={(rate) => speakClip(step.line.hanzi, progress.muted, rate)} onMic={() => intro ? void gradeSpeak() : void grade(step.line.hanzi, step.word)} scoreMode={intro} gated={intro} gate={intro ? feedback : null} gateMarks={intro && feedback ? marks : null} listening={intro && listening} blockNote={micHint || blockNote(read)} heard={heardLine} onSkip={intro ? skipReading : undefined} /> : null}
+        {!practicing && step.type === "word" ? <WordCard key={readKey ?? step.word.id} word={step.word} clips={VOCAB_CLIP_LESSONS.has(lesson.id)} showPinyin={showPinyin} showMeaning={showMeaning} marks={intro ? (feedback ? marks : null) : marks} note={micHint || blockNote(read) || note} heard={heardLine} thinWrite={intro} hideSlow={intro} holdAudio={flowAsk != null || (intro && bootFor !== id)} feedback={intro ? feedback : null} listening={intro && listening} onSpeak={(rate) => speakClip(step.word.hanzi, progress.muted, rate)} onMic={() => intro ? void gradeSpeak() : void grade(step.word.hanzi, step.word)} onSkip={intro ? skipReading : undefined} /> : null}
+        {!practicing && step.type === "example" ? <ExampleCard key={readKey ?? step.line.id} word={step.word} line={step.line} lessonId={lesson.id} clips={VOCAB_CLIP_LESSONS.has(lesson.id)} showPinyin={showPinyin} showMeaning={showMeaning} hint={hint} onHint={setHint} onSpeak={(rate) => speakClip(step.line.hanzi, progress.muted, rate)} onMic={() => intro ? void gradeSpeak() : void grade(step.line.hanzi, step.word)} holdAudio={flowAsk != null || (intro && bootFor !== id)} scoreMode={intro} gated={intro} gate={intro ? feedback : null} gateMarks={intro && feedback ? marks : null} listening={intro && listening} blockNote={micHint || blockNote(read)} heard={heardLine} onSkip={intro ? skipReading : undefined} /> : null}
         {!practicing && step.type === "exercise" ? <ExerciseCard intro={intro} exercise={step.exercise} showPinyin={showPinyin} picked={picked} matched={matched} leftPick={leftPick} onPick={setPicked} onLeft={setLeftPick} onMatch={setMatched} onSpeak={() => speakClip(step.exercise.kind === "listen-picture" || step.exercise.kind === "picture" ? step.exercise.word.hanzi : step.exercise.kind === "reply" ? step.exercise.prompt : step.exercise.kind === "arrange" ? step.exercise.answer : "", progress.muted)} onAnswer={(ok, answer) => answerExercise(ok, answer, "word" in step.exercise ? step.exercise.word : undefined)} onContinue={next} locked={Boolean(sheet)} /> : null}
         {!practicing && step.type === "summary" ? (
           <div className="card px-4 py-6 text-center">
@@ -828,7 +827,7 @@ function SpeakResult({ feedback }: { feedback: SpeakFeedback }) {
   );
 }
 
-export function useModelAudio(line: string | null, clips = false) {
+export function useModelAudio(line: string | null, clips = false, hold = false) {
   const { progress } = useLearning();
   const [ready, setReady] = useState(line == null);
   const [hint, setHint] = useState(false);
@@ -840,6 +839,12 @@ export function useModelAudio(line: string | null, clips = false) {
     cancelRef.current?.();
     cancelRef.current = null;
     if (!line) {
+      setReady(true);
+      setHint(false);
+      return;
+    }
+    // Held while the "Học tiếp / Học lại từ đầu" question is open; reads as soon as it closes.
+    if (hold) {
       setReady(true);
       setHint(false);
       return;
@@ -867,7 +872,7 @@ export function useModelAudio(line: string | null, clips = false) {
       cancelRef.current?.();
       cancelRef.current = null;
     };
-  }, [line, clips]);
+  }, [line, clips, hold]);
 
   function replay(rate = 0.86) {
     cancelRef.current?.();
@@ -898,9 +903,9 @@ export function useModelAudio(line: string | null, clips = false) {
   return { ready, hint, replay };
 }
 
-export function ModelButtons({ line, listening, onMic, slow, extra, clips = false }: { line: string; listening: boolean; onMic: () => void; slow?: boolean; extra?: ReactNode; clips?: boolean }) {
+export function ModelButtons({ line, listening, onMic, slow, extra, clips = false, hold = false }: { line: string; listening: boolean; onMic: () => void; slow?: boolean; extra?: ReactNode; clips?: boolean; hold?: boolean }) {
   const text = useText();
-  const audio = useModelAudio(line, clips);
+  const audio = useModelAudio(line, clips, hold);
   return (
     <>
       <div className="mt-4 flex items-center justify-center gap-3">
@@ -914,7 +919,7 @@ export function ModelButtons({ line, listening, onMic, slow, extra, clips = fals
   );
 }
 
-function WordCard({ word, showPinyin, showMeaning, marks, note, heard = null, thinWrite, hideSlow, feedback, listening, onSpeak, onMic, onSkip, clips = false }: { word: CourseWord; showPinyin: boolean; showMeaning: boolean; marks: CharMark[] | null; note: string; heard?: { transcript: string; marks: Array<"good" | "bad"> } | null; thinWrite: boolean; hideSlow: boolean; feedback: SpeakFeedback | null; listening: boolean; onSpeak: (rate?: number) => void; onMic: () => void; onSkip?: () => void; clips?: boolean }) {
+function WordCard({ word, showPinyin, showMeaning, marks, note, heard = null, thinWrite, hideSlow, feedback, listening, onSpeak, onMic, onSkip, clips = false, holdAudio = false }: { word: CourseWord; showPinyin: boolean; showMeaning: boolean; marks: CharMark[] | null; note: string; heard?: { transcript: string; marks: Array<"good" | "bad"> } | null; thinWrite: boolean; hideSlow: boolean; holdAudio?: boolean; feedback: SpeakFeedback | null; listening: boolean; onSpeak: (rate?: number) => void; onMic: () => void; onSkip?: () => void; clips?: boolean }) {
   const text = useText();
   const code = word.hanzi.codePointAt(0)?.toString(16) ?? "";
   const writeHref = thinWrite ? `/viet/luyen/?c=${code}&net=mong` : `/viet/luyen/?c=${code}`;
@@ -928,7 +933,7 @@ function WordCard({ word, showPinyin, showMeaning, marks, note, heard = null, th
       {showPinyin ? <p className="mt-2 font-bold text-jade">{word.pinyin}</p> : null}
       {showMeaning ? <p className="mt-1 text-soft">{text(word.meaning)}</p> : null}
       {hideSlow ? (
-        <ModelButtons line={word.hanzi} clips={clips} listening={listening} onMic={onMic} extra={<Link href={writeHref} aria-label={text("Viết")} className="grid h-14 w-14 place-items-center rounded-full bg-white shadow-sm" onClick={() => { if (thinWrite) flushIntroScroll(); }}><PenLine className="h-7 w-7" /></Link>} />
+        <ModelButtons line={word.hanzi} hold={holdAudio} clips={clips} listening={listening} onMic={onMic} extra={<Link href={writeHref} aria-label={text("Viết")} className="grid h-14 w-14 place-items-center rounded-full bg-white shadow-sm" onClick={() => { if (thinWrite) flushIntroScroll(); }}><PenLine className="h-7 w-7" /></Link>} />
       ) : (
         <div className="mt-4 flex justify-center gap-3">
           <button type="button" className="rounded-full bg-white px-3 py-2 text-sm font-extrabold" onClick={() => onSpeak(0.86)}>{text("Nghe")}</button>
@@ -945,7 +950,7 @@ function WordCard({ word, showPinyin, showMeaning, marks, note, heard = null, th
   );
 }
 
-function ExampleCard({ word, line, lessonId, showPinyin, showMeaning, hint, onHint, onSpeak, onMic, scoreMode, gated, gate, gateMarks, listening, blockNote: blocked, heard = null, onSkip, clips = false }: { word: CourseWord; line: CourseLine; lessonId?: string; showPinyin: boolean; showMeaning: boolean; hint: string; onHint: (value: string) => void; onSpeak: (rate?: number) => void; onMic: () => void; scoreMode: boolean; gated: boolean; gate: SpeakFeedback | null; gateMarks: CharMark[] | null; listening: boolean; blockNote: string; heard?: { transcript: string; marks: Array<"good" | "bad"> } | null; onSkip?: () => void; clips?: boolean }) {
+function ExampleCard({ word, line, lessonId, showPinyin, showMeaning, hint, onHint, onSpeak, onMic, scoreMode, gated, gate, gateMarks, listening, blockNote: blocked, heard = null, onSkip, clips = false, holdAudio = false }: { word: CourseWord; line: CourseLine; holdAudio?: boolean; lessonId?: string; showPinyin: boolean; showMeaning: boolean; hint: string; onHint: (value: string) => void; onSpeak: (rate?: number) => void; onMic: () => void; scoreMode: boolean; gated: boolean; gate: SpeakFeedback | null; gateMarks: CharMark[] | null; listening: boolean; blockNote: string; heard?: { transcript: string; marks: Array<"good" | "bad"> } | null; onSkip?: () => void; clips?: boolean }) {
   const text = useText();
   const points = useLessonScore();
   const [marks, setMarks] = useState<CharMark[] | null>(null);
@@ -994,7 +999,7 @@ function ExampleCard({ word, line, lessonId, showPinyin, showMeaning, hint, onHi
       {listening ? <p className="mt-3 text-base font-extrabold text-cinnabar">{text("Đang nghe...")}</p> : null}
       {blocked ? <p data-mic-note className={`mt-3 text-sm leading-5 ${blocked === "Chưa nghe rõ. Bạn nói lại nhé." || blocked === text("Chưa nghe rõ. Bạn nói lại nhé.") || blocked === "Bật micro trong Cài đặt rồi thử lại." || blocked === text("Bật micro trong Cài đặt rồi thử lại.") ? "font-medium text-soft" : "font-bold text-cinnabar"}`}>{text(blocked)}{blocked === "Bật micro trong Cài đặt rồi thử lại." || blocked === text("Bật micro trong Cài đặt rồi thử lại.") ? <span className="mt-1 block text-xs">{text("Cài đặt > Safari > Micro")}</span> : null}</p> : null}
       {gated ? (gate ? <SpeakResult feedback={gate} /> : null) : scoreMode && shownScore != null ? <p className="mt-3 text-lg font-extrabold">{text("{score} điểm", { score: shownScore })}</p> : null}
-      {gated ? <ModelButtons line={line.hanzi} clips={clips} listening={listening || busy} onMic={onMic} slow={hanCount(line.hanzi) > 5} /> : <div className="mt-4 flex items-center justify-center gap-3">
+      {gated ? <ModelButtons line={line.hanzi} hold={holdAudio} clips={clips} listening={listening || busy} onMic={onMic} slow={hanCount(line.hanzi) > 5} /> : <div className="mt-4 flex items-center justify-center gap-3">
         {scoreMode ? (
           <>
             <IconButton label={text("Nghe")} tone="h-14 w-14 bg-white" onClick={() => onSpeak(0.86)}><Volume2 className="h-7 w-7" /></IconButton>

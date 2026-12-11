@@ -367,3 +367,94 @@ export function speakClip(text: string, muted = false, rate = 0.86) {
   playVocabModel(text, { rate });
   return true;
 }
+
+// Bài khóa pictures (animated + still WebP) kept as in-memory blob URLs. A blob <img> that mounts
+// starts an animated WebP at frame 1 and paints at once, so a preloaded line never waits on the network
+// or shows a blank frame while it decodes.
+const pictureBlobs = new Map<string, string>();
+const pictureJobs = new Map<string, Promise<string>>();
+
+/** The blob URL for a picture that finished preloading, otherwise the original URL. */
+export function pictureSrc(url: string) {
+  if (!url) return "";
+  return pictureBlobs.get(url) ?? url;
+}
+
+export function pictureReady(url: string) {
+  return Boolean(url) && pictureBlobs.has(url);
+}
+
+function decodePicture(src: string) {
+  return new Promise<void>((resolve) => {
+    const image = new Image();
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      resolve();
+    };
+    image.onload = finish;
+    image.onerror = finish;
+    image.src = src;
+    if (typeof image.decode === "function") image.decode().then(finish).catch(finish);
+  });
+}
+
+/** Fetch one picture into a blob URL and decode it. Resolves with the blob URL, or the URL itself if that fails. */
+export function preloadPicture(url: string): Promise<string> {
+  if (!url || typeof window === "undefined") return Promise.resolve(url);
+  const cached = pictureBlobs.get(url);
+  if (cached) return Promise.resolve(cached);
+  const job = pictureJobs.get(url);
+  if (job) return job;
+  const task = (async () => {
+    try {
+      const response = await fetch(url);
+      if (!response.ok) return url;
+      const blobUrl = URL.createObjectURL(await response.blob());
+      await decodePicture(blobUrl);
+      pictureBlobs.set(url, blobUrl);
+      return blobUrl;
+    } catch {
+      return url;
+    } finally {
+      pictureJobs.delete(url);
+    }
+  })();
+  pictureJobs.set(url, task);
+  return task;
+}
+
+/**
+ * Warm a lesson's pictures. The first `priority` URLs (the opening lines) load together first,
+ * then the rest load one after another so they do not compete with the line being played.
+ */
+export function preloadPictures(urls: string[], priority = 6) {
+  const list = [...new Set(urls.filter(Boolean))];
+  const head = list.slice(0, priority);
+  const tail = list.slice(priority);
+  void Promise.all(head.map((url) => preloadPicture(url))).then(async () => {
+    for (const url of tail) await preloadPicture(url);
+  });
+}
+
+/**
+ * Wait until these pictures are preloaded (or the wait runs out), then call done.
+ * Pictures already in the blob cache finish synchronously, so a preloaded line starts at once.
+ */
+export function waitForPreloaded(urls: string[], timeoutMs: number, done: () => void) {
+  const list = [...new Set(urls.filter(Boolean))];
+  let settled = false;
+  const finish = () => {
+    if (settled) return;
+    settled = true;
+    window.clearTimeout(timer);
+    done();
+  };
+  const timer = window.setTimeout(finish, timeoutMs);
+  void Promise.all(list.map((url) => preloadPicture(url))).then(finish);
+  return () => {
+    settled = true;
+    window.clearTimeout(timer);
+  };
+}

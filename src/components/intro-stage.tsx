@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Mic, Pause, Play, Volume2 } from "lucide-react";
 import { useText } from "@/i18n/locale";
 import { lookupGloss, lookupIntro, segmentIntro } from "@/lib/intro-lexicon";
@@ -15,7 +15,7 @@ import { playCue, primeAudio, speakLine, stopSpeaking, unlockLessonAudio } from 
 import { scoreLevel1Reading } from "@/lib/l1-mic";
 import { bindMicWarmup, scoreV2Enabled } from "@/lib/mic-v2";
 import { HeardLine } from "./heard-line";
-import { initialClip, playVocabModel, preloadVocabClips, resolveClip, waitForPictures, speakClip } from "@/lib/vocab-clip";
+import { pictureReady, pictureSrc, playVocabModel, preloadPicture, preloadPictures, preloadVocabClips, waitForPreloaded, speakClip } from "@/lib/vocab-clip";
 import { dictPress, dictTone, DictInline, PointHint, SoundToggle, Twemoji, usePointHint } from "./lesson-flow";
 import { fillLines } from "@/lib/fill-line";
 import { ScoreHud, ScoreSummary, useLessonScore } from "./lesson-score";
@@ -66,9 +66,18 @@ function speakerLabel(speaker: string) {
 
 const RATES = [0.75, 1, 1.25];
 
+/** Pause between one bài khóa line ending and the next one starting. */
+const LINE_GAP_MS = 160;
+
+/** Animated + still picture URLs for every line of a lesson, in reading order. */
+function lessonPictureUrls(lessonId: string, count: number) {
+  if (!CLIP_READY.has(lessonId)) return [];
+  return Array.from({ length: count }, (_, index) => [clipMotion(lessonId, index), clipStill(lessonId, index)]).flat();
+}
+
 // Bài khóa art for every lesson: public/bai-khoa/<lessonId>/line-01.webp … line-08.webp
 // (looping animated WebP, 480px, 12fps) and line-01-still.webp … (first frame).
-// On enter, fetch every file into a blob URL and decode it. Idle shows the still.
+// On enter, fetch every file into a blob URL and decode it (preloadPictures). Idle shows the still.
 // Playback remounts <img src={blob}> so the loop restarts at frame 1 without a
 // cache-busting query. l1-00 keeps its files at public/bai-khoa/.
 function recordedReading(lessonId: string) {
@@ -218,7 +227,7 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
       if (!advance || pausedRef.current || next + 1 >= script.length) return;
       window.setTimeout(() => {
         if (token.current === run && !pausedRef.current) playLine(next + 1, true);
-      }, 700);
+      }, LINE_GAP_MS);
     };
     if (!recordedReading(lessonId) || mutedRef.current) {
       setCueing(false);
@@ -236,7 +245,14 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
     }
     // Unlock inside the tap, then hold the real play() until the picture is ready.
     if (fromTap) unlockLessonAudio();
-    preloadVocabClips([spoken.hanzi]);
+    preloadVocabClips([spoken.hanzi, script[next + 1]?.hanzi ?? "", script[next + 2]?.hanzi ?? ""].filter(Boolean));
+    if (CLIP_READY.has(lessonId)) {
+      for (const ahead of [next, next + 1, next + 2]) {
+        if (ahead >= script.length) continue;
+        void preloadPicture(clipMotion(lessonId, ahead));
+        void preloadPicture(clipStill(lessonId, ahead));
+      }
+    }
     setCueing(true);
     setClipRun(null);
     setTalking(null);
@@ -267,7 +283,7 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
         },
       });
     };
-    const cancelPictures = waitForPictures([still, motion], 3000, begin);
+    const cancelPictures = waitForPreloaded([motion, still], 3000, begin);
     stop.current = () => {
       cancelPictures();
       clock?.();
@@ -296,6 +312,14 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
     setLessonSeen(lessonId);
     setPaused(false);
   }
+  useEffect(() => {
+    // Warm the whole lesson: audio for every line, pictures for lines 1–3 first, then the rest.
+    preloadVocabClips(script.map((item) => item.hanzi));
+    preloadPictures(lessonPictureUrls(lessonId, script.length), 6);
+    // scriptFor is keyed by lessonId.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lessonId]);
+
   useEffect(() => {
     pausedRef.current = false;
     playAt(0);
@@ -357,7 +381,7 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
         const run = token.current;
         window.setTimeout(() => {
           if (token.current === run) playAt(index + 1);
-        }, 700);
+        }, LINE_GAP_MS);
       }
     } finally {
       setListening(false);
@@ -386,7 +410,7 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
         }}>{role == null ? text("Đóng vai") : speakerLabel(role)}</button>
         <SoundToggle />
       </div>
-      <Scene still={CLIP_READY.has(lessonId) ? clipStill(lessonId, index) : ""} motion={CLIP_READY.has(lessonId) ? clipMotion(lessonId, index) : ""} run={clipRun} cueing={cueing} />
+      <Scene lessonId={lessonId} still={CLIP_READY.has(lessonId) ? clipStill(lessonId, index) : ""} motion={CLIP_READY.has(lessonId) ? clipMotion(lessonId, index) : ""} run={clipRun} cueing={cueing} />
       </div>
       <div className="space-y-2 px-4 pt-3">
         {script.map((item, itemIndex) => {
@@ -446,29 +470,126 @@ function LineHanzi({ text: value, active, onWord }: { text: string; active: numb
   );
 }
 
-function Scene({ still, motion, run, cueing }: { still: string; motion: string; run: number | null; cueing: boolean }) {
-  return <ClipFrame key={`${still}|${motion}|${run ?? "idle"}`} still={still} motion={motion} playing={run != null} cueing={cueing} />;
+type SceneLayer = { key: string; src: string; fallback: string; shown: boolean };
+
+/** Crossfade length between two bài khóa scenes. */
+const SCENE_FADE_MS = 170;
+
+/**
+ * Bài khóa picture. The previous scene stays visible underneath while the next one mounts on top and
+ * fades in, so moving to the next line never flashes a blank, still, or loading frame.
+ * A new `run` remounts the animated WebP (from its blob URL when preloaded) so it restarts at frame 1
+ * together with the voice. While the next line is being prepared (cueing) or a line has ended,
+ * the current picture simply stays on screen.
+ */
+function Scene({ lessonId, still, motion, run, cueing }: { lessonId: string; still: string; motion: string; run: number | null; cueing: boolean }) {
+  const [layers, setLayers] = useState<SceneLayer[]>([]);
+  const layersRef = useRef<SceneLayer[]>([]);
+  const seq = useRef(0);
+  const timers = useRef<number[]>([]);
+  const scheduled = useRef(new Set<string>());
+  const commit = (next: SceneLayer[]) => {
+    layersRef.current = next;
+    setLayers(next);
+  };
+
+  const [sceneLesson, setSceneLesson] = useState(lessonId);
+  if (sceneLesson !== lessonId) {
+    // A new lesson starts from an empty frame.
+    setSceneLesson(lessonId);
+    layersRef.current = [];
+    setLayers([]);
+  }
+
+  useEffect(() => () => {
+    for (const timer of timers.current) window.clearTimeout(timer);
+  }, []);
+
+  useLayoutEffect(() => {
+    const current = layersRef.current;
+    const top = current[current.length - 1];
+    let wanted: { src: string; fallback: string } | null = null;
+    if (run != null && motion) {
+      wanted = { src: pictureSrc(motion), fallback: motion };
+    } else if (!top && !cueing && still) {
+      wanted = { src: pictureSrc(still), fallback: still };
+    }
+    if (!wanted) return;
+    const key = `${run ?? "idle"}|${wanted.fallback}|${seq.current}`;
+    if (top && top.key === key) return;
+    // Same idle still already showing.
+    if (top && run == null && top.fallback === wanted.fallback) return;
+    const layer: SceneLayer = { key, src: wanted.src, fallback: wanted.fallback, shown: current.length === 0 };
+    commit([...current.slice(-1), layer]);
+    // If the new picture never reports back, show it anyway.
+    const guard = window.setTimeout(() => reveal(key), 1200);
+    timers.current.push(guard);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [run, motion, still, cueing, lessonId]);
+
+  function reveal(key: string) {
+    const current = layersRef.current;
+    const index = current.findIndex((layer) => layer.key === key);
+    if (index < 0 || current[index].shown || scheduled.current.has(key)) return;
+    if (index > 0) {
+      // Let the new picture paint once at opacity 0, then fade it in over the previous scene.
+      scheduled.current.add(key);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        scheduled.current.delete(key);
+        show(key);
+      }));
+      return;
+    }
+    show(key);
+  }
+
+  function show(key: string) {
+    const current = layersRef.current;
+    const index = current.findIndex((layer) => layer.key === key);
+    if (index < 0 || current[index].shown) return;
+    commit(current.map((layer, i) => (i === index ? { ...layer, shown: true } : layer)));
+    const drop = window.setTimeout(() => {
+      const latest = layersRef.current;
+      const at = latest.findIndex((layer) => layer.key === key);
+      if (at > 0) commit(latest.slice(at));
+    }, SCENE_FADE_MS + 40);
+    timers.current.push(drop);
+  }
+
+  const waiting = layers.length === 0 && (cueing || Boolean(still || motion));
+  return (
+    <div className="relative mx-4 mt-2 aspect-video overflow-hidden rounded-3xl bg-[#d7f3e8]" data-scene-layers={layers.length}>
+      {layers.map((layer, index) => (
+        <img
+          key={layer.key}
+          src={layer.src}
+          alt=""
+          data-scene-top={index === layers.length - 1 ? "1" : "0"}
+          className="absolute inset-0 h-full w-full object-cover"
+          style={{ opacity: layer.shown ? 1 : 0, transition: `opacity ${SCENE_FADE_MS}ms ease-out` }}
+          ref={(node) => {
+            // A blob picture that is already decoded can be shown before the first paint.
+            if (node && !layer.shown && node.complete && node.naturalWidth > 0) reveal(layer.key);
+          }}
+          onLoad={() => reveal(layer.key)}
+          onError={(event) => {
+            const image = event.currentTarget;
+            if (layer.src !== layer.fallback && !image.src.endsWith(layer.fallback)) {
+              image.src = layer.fallback;
+              return;
+            }
+            reveal(layer.key);
+          }}
+        />
+      ))}
+      {waiting && !pictureReady(motion) ? <ClipSpinner /> : null}
+    </div>
+  );
 }
 
 function ClipSpinner() {
   const text = useText();
   return <span data-clip-wait className="absolute top-3 right-3 h-8 w-8 animate-spin rounded-full border-2 border-white/50 border-t-white" role="status" aria-label={text("Đang tải hình…")} />;
-}
-
-function ClipFrame({ still, motion, playing, cueing }: { still: string; motion: string; playing: boolean; cueing: boolean }) {
-  const [view, setView] = useState(() => initialClip(still, motion, playing));
-  useEffect(() => {
-    const timer = window.setTimeout(() => setView((current) => resolveClip({ still, motion, playing, src: current.src, event: "timeout" })), 2500);
-    return () => window.clearTimeout(timer);
-  }, [motion, playing, still]);
-  const spinner = view.loading || cueing ? <ClipSpinner /> : null;
-  if (!view.src) return <div className="relative mx-4 mt-2 aspect-video overflow-hidden rounded-3xl bg-[#d7f3e8]">{spinner}</div>;
-  return (
-    <div className="relative mx-4 mt-2 aspect-video overflow-hidden rounded-3xl bg-[#d7f3e8]">
-      <img key={`${playing ? "run" : "still"}-${view.src}`} src={view.src} alt="" className="h-full w-full object-cover" onLoad={() => setView((current) => resolveClip({ still, motion, playing, src: current.src, event: "load" }))} onError={() => setView((current) => resolveClip({ still, motion, playing, src: current.src, event: "error" }))} />
-      {spinner}
-    </div>
-  );
 }
 
 const GRAMMAR = [

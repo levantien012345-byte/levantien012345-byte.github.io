@@ -4,7 +4,7 @@ import { EXIT_CLASS } from "./exit-button";
 import { ChevronLeft, Compass, House, MessageCircle, Mic, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { allTopics } from "@/lib/content";
 import { LEVEL1_SENTENCES } from "@/data/course-stats";
 import { startEnglishDomFallback } from "@/i18n/dom-fallback";
@@ -204,7 +204,9 @@ export function Providers({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const today = dateKey();
 
-  useEffect(() => {
+  // Layout effect: stop the previous screen's audio before the next screen's effects run, so a card that
+  // auto-plays on entry (Từ vựng) is not silenced right after it starts when opened from another screen.
+  useLayoutEffect(() => {
     stopSpeaking();
   }, [pathname]);
 
