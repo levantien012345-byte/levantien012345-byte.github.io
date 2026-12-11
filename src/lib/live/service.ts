@@ -34,7 +34,8 @@ export type RoomState = {
   members: Record<string, Member>;
   banned: Record<string, true>;
 };
-export type Gift = { id: string; from: string; to: string; at: number };
+/** A gift event in rooms/{rid}/gifts. from/to are the sender and recipient uids; type "rose" (older flowers have no type); names are for the chat line. */
+export type Gift = { id: string; from: string; to: string; at: number; type?: string; fromName?: string; toName?: string };
 export type InboxGift = { id: string; from: string; name: string; rid: string; at: number };
 export type Signal = { key: string; from: string; t: string; d: string };
 export type SocialStats = { likes: number; followers: number; liked: boolean; following: boolean };
@@ -216,8 +217,8 @@ export class RoomService {
   }
 
   /** A flower, after the purchase succeeded: shown in the room and queued in the receiver's inbox (they get the xu). */
-  async sendGift(rid: string, to: string, myName: string) {
-    await push(ref(this.db, `rooms/${rid}/gifts`), { from: this.uid, to, at: serverTimestamp() });
+  async sendGift(rid: string, to: string, myName: string, toName = "") {
+    await push(ref(this.db, `rooms/${rid}/gifts`), { from: this.uid, to, at: serverTimestamp(), type: "rose", fromName: cleanName(myName) ?? "Học viên", toName: cleanName(toName) ?? "Học viên" });
     await push(ref(this.db, `inbox/${to}`), { from: this.uid, name: cleanName(myName) ?? "Học viên", rid, at: serverTimestamp() });
   }
 

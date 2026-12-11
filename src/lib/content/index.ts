@@ -1,6 +1,7 @@
 import { READY_CHARS } from "@/data/ready-chars";
 import { isHan, type Progress } from "../learn";
 import { XU_UNLOCK } from "../unlock";
+import { isReviewUnlocked } from "../review-unlock";
 import { dailyTopics } from "./daily";
 import { workTopics } from "./work";
 import type { Topic } from "../types";
@@ -66,6 +67,6 @@ export function charByCode(code: string) {
 }
 
 export function isCharUnlocked(item: PracticeChar, premium: boolean, progress?: Progress) {
-  if (XU_UNLOCK) return item.unlockedByFree || Boolean(progress?.topicsUnlocked?.[item.topicSlug]);
+  if (XU_UNLOCK) return item.unlockedByFree || isReviewUnlocked(item.topicSlug) || Boolean(progress?.topicsUnlocked?.[item.topicSlug]);
   return premium || item.unlockedByFree;
 }

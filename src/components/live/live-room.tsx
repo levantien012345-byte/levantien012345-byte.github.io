@@ -17,6 +17,8 @@ import { marksFromTranscript, scoreFromMarks } from "@/lib/pronunciation";
 import { stopSpeaking } from "@/lib/speech";
 import { speakClip } from "@/lib/vocab-clip";
 import { RoomAvatar } from "./room-avatar";
+import { shouldAnimateRose, type Box } from "@/lib/live/rose";
+import { RoseFlights, type RoseTrip } from "./rose-flights";
 import { roomAvatar } from "@/lib/avatar-photo";
 import { ExitButton } from "../exit-button";
 import { useLearning } from "../providers";
@@ -56,10 +58,14 @@ function LiveRoomInner({ id }: { id: string }) {
   const [score, setScore] = useState<number | null>(null);
   const [listening, setListening] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [roses, setRoses] = useState<RoseTrip[]>([]);
   const [seen, setSeen] = useState<Record<string, Participant>>({});
   const mesh = useRef<VoiceMesh | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   const seatRef = useRef<string | null>(null);
+  // Avatar elements of the top row by participant id (the rose flies between their on-screen positions).
+  const avatarRefs = useRef<Map<string, HTMLElement>>(new Map());
+  const blockedRef = useRef<Set<string>>(new Set());
 
   // Join, then watch the room.
   useEffect(() => {
@@ -76,6 +82,7 @@ function LiveRoomInner({ id }: { id: string }) {
         }
         const blocks = await service.loadBlocks();
         setBlocked(blocks);
+        blockedRef.current = blocks;
         const result = await service.joinRoom(id, { name: progress.name, face: faceFor(service.uid), photo: roomAvatar(faceFor(service.uid)) });
         if (!alive) return;
         if (!result.ok) {
@@ -84,8 +91,14 @@ function LiveRoomInner({ id }: { id: string }) {
         }
         seatRef.current = result.seat;
         setStatus("in");
+        // Roses sent before this moment (server clock) are history: they appear in the chat but do not fly again.
+        const joinedAt = service.now() - 2000;
         // Everyone seen in the room during this session goes on the summary at the end (people who left early stay listed).
-        stop = service.watchRoom(id, (state) => { setRoom(state); setSeen((current) => rememberParticipants(current, state.members)); }, (message) => setMessages((list) => (list.some((item) => item.id === message.id) ? list : [...list, message].slice(-150))), (gift) => setGifts((list) => [...list, gift].slice(-30)));
+        stop = service.watchRoom(id, (state) => { setRoom(state); setSeen((current) => rememberParticipants(current, state.members)); }, (message) => setMessages((list) => (list.some((item) => item.id === message.id) ? list : [...list, message].slice(-150))), (gift) => {
+          setGifts((list) => (list.some((item) => item.id === gift.id) ? list : [...list, gift].slice(-30)));
+          if (!shouldAnimateRose(gift, joinedAt, service.now()) || blockedRef.current.has(gift.from)) return;
+          setRoses((list) => (list.some((item) => item.id === gift.id) ? list : [...list, { id: gift.id, from: gift.from, to: gift.to }].slice(-12)));
+        });
         const voiceMesh = new VoiceMesh(service, id, setVoice);
         for (const uid of blocks) voiceMesh.setPeerMuted(uid, true);
         voiceMesh.start();
@@ -110,6 +123,10 @@ function LiveRoomInner({ id }: { id: string }) {
     const timer = window.setInterval(() => setNow(svc ? svc.now() : Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, [svc]);
+
+  useEffect(() => {
+    blockedRef.current = blocked;
+  }, [blocked]);
 
   const memberIds = useMemo(() => Object.keys(room.members), [room.members]);
   const seated = seatedCount(room.seats);
@@ -262,7 +279,7 @@ function LiveRoomInner({ id }: { id: string }) {
     const result = await buy("flower");
     if (result.ok) {
       try {
-        await svc.sendGift(id, to, progress.name);
+        await svc.sendGift(id, to, progress.name, room.members[to]?.name ?? "");
         setNote(text("Đã tặng một bông hoa."));
       } catch {
         setNote(text("Đã mua nhưng chưa gửi được hoa. Bạn thử lại nhé."));
@@ -273,7 +290,18 @@ function LiveRoomInner({ id }: { id: string }) {
   }
 
   const visibleMessages = messages.filter((message) => !blocked.has(message.uid));
-  const giftLines = gifts.slice(-3).map((gift) => ({ ...gift, fromName: room.members[gift.from]?.name ?? "…", toName: gift.to === me ? text("bạn") : room.members[gift.to]?.name ?? "…" }));
+  const giftLines = gifts.slice(-3).map((gift) => ({
+    ...gift,
+    fromName: gift.from === me ? text("Bạn") : room.members[gift.from]?.name ?? gift.fromName?.slice(0, 20) ?? "…",
+    toName: gift.to === me ? text("bạn") : room.members[gift.to]?.name ?? gift.toName?.slice(0, 20) ?? "…",
+  }));
+  const rectOf = (uid: string): Box | null => {
+    const el = avatarRefs.current.get(uid);
+    if (!el || !el.isConnected) return null;
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) return null;
+    return { left: r.left, top: r.top, width: r.width, height: r.height };
+  };
   const cols = (meta?.cap ?? 4) > 4 ? "grid-cols-5" : "grid-cols-4";
 
   return (
@@ -295,9 +323,11 @@ function LiveRoomInner({ id }: { id: string }) {
           const mine = uid === me;
            const connected = mine || voice[uid] === "connected";
           return (
-            <li key={seatId}>
+            <li key={seatId} data-participant-id={uid}>
               <button type="button" disabled={mine} className="flex w-full flex-col items-center rounded-2xl text-center" onClick={() => { setPicked(uid); setSheet("person"); }}>
-                <RoomAvatar uid={uid} face={member?.face} photo={member?.photo} size={(meta?.cap ?? 4) > 4 ? 44 : 56} crown={meta?.owner === uid} label={member?.name} />
+                <span ref={(node) => { if (node) avatarRefs.current.set(uid, node); else avatarRefs.current.delete(uid); }} data-avatar-of={uid} className="inline-grid">
+                  <RoomAvatar uid={uid} face={member?.face} photo={member?.photo} size={(meta?.cap ?? 4) > 4 ? 44 : 56} crown={meta?.owner === uid} label={member?.name} />
+                </span>
                 <span className="mt-1 max-w-full truncate text-[11px] font-extrabold">{mine ? text("Bạn") : blocked.has(uid) ? text("Đã chặn") : member?.name ?? "…"}</span>
                 <span className="text-[10px] font-bold text-soft" aria-hidden>{member?.mic ? (connected ? "🎙️" : "…") : ""}</span>
               </button>
@@ -336,7 +366,7 @@ function LiveRoomInner({ id }: { id: string }) {
           </div>
         ))}
         {giftLines.map((gift) => (
-          <p key={gift.id} className="text-center text-xs font-extrabold text-[#d9468f]">{text("{from} tặng {to} một bông hoa 🌸", { from: gift.fromName, to: gift.toName })}</p>
+          <p key={gift.id} className="text-center text-xs font-extrabold text-[#d9468f]">{text("{from} vừa tặng hoa hồng cho {to} 🌹", { from: gift.fromName, to: gift.toName })}</p>
         ))}
       </div>
 
@@ -357,6 +387,8 @@ function LiveRoomInner({ id }: { id: string }) {
       </div>
       {note ? <p className="fixed inset-x-4 bottom-28 z-30 mx-auto max-w-sm rounded-2xl bg-ink px-4 py-3 text-center text-sm font-bold text-white" role="status">{note}</p> : null}
 
+      <RoseFlights trips={roses} rectOf={rectOf} onDone={(rid) => setRoses((list) => list.filter((item) => item.id !== rid))} />
+
       {sheet === "leave" ? (
         <Sheet title={text("Xác nhận thoát ra?")} onClose={() => setSheet(null)}>
           <button type="button" className="h-12 w-full rounded-full bg-[#3b82f6] font-extrabold text-white" onClick={() => setSheet(null)}>{text("Tiếp tục trò chuyện")}</button>
@@ -369,7 +401,7 @@ function LiveRoomInner({ id }: { id: string }) {
           <p className="text-sm text-soft">{text("Người nhận được {n} xu để mở phòng chủ đề.", { n: FLOWER_XU })}</p>
           <div className="mt-3 grid gap-2">
             {people.filter((person) => person.uid !== me && !blocked.has(person.uid)).map((person) => (
-              <button key={person.uid} type="button" disabled={busy} className="h-12 rounded-full bg-[#ffe4f1] font-extrabold disabled:opacity-50" onClick={() => void sendFlower(person.uid)}>🌸 {person.member?.name ?? "…"}</button>
+              <button key={person.uid} type="button" disabled={busy} className="h-12 rounded-full bg-[#ffe4f1] font-extrabold disabled:opacity-50" onClick={() => void sendFlower(person.uid)}>🌹 {person.member?.name ?? "…"}</button>
             ))}
             {people.length < 2 ? <p className="text-sm font-bold text-soft">{text("Chưa có ai khác trong phòng.")}</p> : null}
           </div>

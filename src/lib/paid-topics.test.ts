@@ -4,6 +4,8 @@ import test from "node:test";
 process.env.NEXT_PUBLIC_UNLOCK_MODE = "xu";
 
 /* eslint-disable @typescript-eslint/no-require-imports */
+// These tests cover the normal rules: the Build 12 review switch is off here (see review-unlock.test.ts).
+require("./review-unlock").setReviewUnlock(false);
 const rules = require("./unlock-xu") as typeof import("./unlock-xu");
 const learn = require("./learn") as typeof import("./learn");
 const course = require("./course") as typeof import("./course");

@@ -1,5 +1,6 @@
 import type { Topic, Word } from "./types";
 import { XU_UNLOCK } from "./unlock";
+import { isReviewUnlocked } from "./review-unlock";
 import { XU_PER_SENTENCE } from "./economy";
 
 export const TIME_ZONE = "Asia/Ho_Chi_Minh";
@@ -173,7 +174,7 @@ export function levelFor(xp: number) {
 }
 
 export function isTopicUnlocked(topic: Pick<Topic, "free" | "group"> & { slug?: string }, premium: boolean, progress?: Progress) {
-  if (XU_UNLOCK) return premium || topic.group === "daily" || topic.free || Boolean(topic.slug && progress?.topicsUnlocked?.[topic.slug]);
+  if (XU_UNLOCK) return premium || topic.group === "daily" || topic.free || isReviewUnlocked(topic.slug) || Boolean(topic.slug && progress?.topicsUnlocked?.[topic.slug]);
   return premium || topic.free || topic.group === "daily";
 }
 
