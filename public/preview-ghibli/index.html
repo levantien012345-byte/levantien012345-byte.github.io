@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="pg-marker" content="pg-player-v2">
-<title>Chinese SayHi — Bài khóa Chủ đề 1 (xem thử Ghibli)</title>
+<meta name="pg-marker" content="pg-player-v3-tabs">
+<title>Chinese SayHi — Bài khóa (xem thử Ghibli)</title>
 <style>
 :root{--bg:#fff6ea;--ink:#2b2a26;--soft:#7a7364;--gold:#f5a623;--jade:#2e8b6a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -35,6 +35,7 @@ button{font:inherit;border:0;cursor:pointer}
 .py{font-size:15px;font-weight:700;color:var(--jade);margin-top:1px}
 .vi{font-size:14px;color:#6b6556;margin-top:1px}
 .hide-py .py{display:none}.hide-vi .vi{display:none}
+.tabs{max-width:640px;margin:0 auto;display:flex;gap:6px;padding:2px 14px 6px}.tab{flex:1;height:36px;border-radius:999px;background:#fff;font-weight:800;font-size:14px;color:#7a7364;box-shadow:0 1px 3px #0001}.tab.on{background:#f5a623;color:#fff}
 .foot{max-width:640px;margin:0 auto;text-align:center;color:#9a937f;font-size:12px;padding:0 16px 40px}
 .hint{max-width:640px;margin:0 auto;text-align:center;color:#8a8372;font-size:13px;padding:2px 16px 8px}
 .spin{position:absolute;right:12px;top:12px;width:26px;height:26px;border-radius:50%;border:3px solid #fff8;border-top-color:#fff;animation:sp .8s linear infinite;display:none}
@@ -43,9 +44,10 @@ button{font:inherit;border:0;cursor:pointer}
 </head>
 <body class="hide-py">
 <div class="top" id="top">
+  <div class="tabs" role="tablist"><button class="tab" id="tab1" type="button" role="tab">Chủ đề 1</button><button class="tab" id="tab2" type="button" role="tab">Chủ đề 2</button></div>
   <div class="bar">
-    <h1>Bài khóa · Chủ đề 1</h1>
-    <span class="badge" title="Từ mới thay cho 麻 (má)"><b>忙</b> máng — bận</span>
+    <h1 id="ttl">Bài khóa · Chủ đề 2</h1>
+    <span class="badge" id="badge" title="Từ mới thay cho 麻 (má)"><b>忙</b> máng — bận</span>
   </div>
   <div class="ctrl">
     <button class="playbtn" id="playBtn" type="button" aria-label="Phát cả bài">▶&nbsp; Phát cả bài</button>
@@ -56,7 +58,7 @@ button{font:inherit;border:0;cursor:pointer}
   </div>
   <div class="stage" id="stage">
     <img id="pic" alt="" decoding="async">
-    <span class="tag" id="tag">1/8 · Con</span>
+    <span class="tag" id="tag">1/8</span>
     <span class="spin" id="spin"></span>
   </div>
 </div>
@@ -68,7 +70,8 @@ button{font:inherit;border:0;cursor:pointer}
 <script>
 (function(){
 "use strict";
-var LINES=[
+var TOPICS={
+ 1:{title:"Bài khóa · Chủ đề 1",base:"",who:{child:"Con",mom:"Mẹ"},lines:[
  {s:"child",h:"妈，早饭好了。",p:"Mā, zǎofàn hǎo le.",v:"Mẹ ơi, cơm sáng xong rồi."},
  {s:"mom",h:"我今天很忙。",p:"Wǒ jīntiān hěn máng.",v:"Hôm nay tôi rất bận."},
  {s:"child",h:"妈，你忙吗？",p:"Mā, nǐ máng ma?",v:"Mẹ ơi, mẹ có bận không?"},
@@ -76,44 +79,66 @@ var LINES=[
  {s:"child",h:"去看马吧。",p:"Qù kàn mǎ ba.",v:"Đi xem ngựa đi."},
  {s:"mom",h:"这匹马很忙。",p:"Zhè pǐ mǎ hěn máng.",v:"Con ngựa này bận lắm."},
  {s:"child",h:"妈很少骂我。",p:"Mā hěn shǎo mà wǒ.",v:"Mẹ hiếm khi mắng tôi."},
- {s:"mom",h:"不要骂马。",p:"Búyào mà mǎ.",v:"Đừng mắng ngựa."}
-];
-var N=LINES.length;
+ {s:"mom",h:"不要骂马。",p:"Búyào mà mǎ.",v:"Đừng mắng ngựa."}]},
+ 2:{title:"Bài khóa · Chủ đề 2",base:"t2/",who:{lan:"Tiểu Lan",an:"An"},lines:[
+ {s:"lan",h:"你好！我叫小兰。",p:"Nǐ hǎo! Wǒ jiào Xiǎo Lán.",v:"Xin chào! Tôi tên là Tiểu Lan."},
+ {s:"an",h:"你叫什么名字？",p:"Nǐ jiào shénme míngzi?",v:"Bạn tên là gì?"},
+ {s:"lan",h:"我叫小兰。你呢？",p:"Wǒ jiào Xiǎo Lán. Nǐ ne?",v:"Tôi tên là Tiểu Lan. Còn bạn?"},
+ {s:"an",h:"我叫安。",p:"Wǒ jiào Ān.",v:"Tôi tên là An."},
+ {s:"lan",h:"你是学生吗？",p:"Nǐ shì xuésheng ma?",v:"Bạn là học sinh phải không?"},
+ {s:"an",h:"我是学生。他也是学生。",p:"Wǒ shì xuésheng. Tā yě shì xuésheng.",v:"Tôi là học sinh. Anh ấy cũng là học sinh."},
+ {s:"lan",h:"她叫明。",p:"Tā jiào Míng.",v:"Cô ấy tên là Minh."},
+ {s:"an",h:"认识你很高兴。",p:"Rènshi nǐ hěn gāoxìng.",v:"Rất vui được làm quen với bạn."}]}
+};
+var topic=(/[?#&]t=1/.test(location.search+location.hash))?1:2;
+var T=TOPICS[topic],LINES=T.lines,N=LINES.length;
 var pad=function(i){return String(i+1).padStart(2,"0");};
-var stillUrl=function(i){return "line-"+pad(i)+"-still.webp";};
-var motionUrl=function(i){return "line-"+pad(i)+".webp";};
-var audioUrl=function(i){return "audio/"+pad(i)+".mp3";};
-var who=function(i){return LINES[i].s==="child"?"Con":"Mẹ";};
+var stillUrl=function(i){return T.base+"line-"+pad(i)+"-still.webp";};
+var motionUrl=function(i){return T.base+"line-"+pad(i)+".webp";};
+var audioUrl=function(i){return T.base+"audio/"+pad(i)+".mp3";};
+var who=function(i){return T.who[LINES[i].s];};
 
 var $=function(id){return document.getElementById(id);};
 var pic=$("pic"),tag=$("tag"),playBtn=$("playBtn"),list=$("list"),aud=$("aud"),top=$("top"),spin=$("spin");
 
 /* ---- preload everything into blob URLs so scene switches are instant ---- */
-var blobs={still:[],motion:[],audio:[]};
-function preload(kind,url,i){
+var cache={};
+function blobsFor(t){ if(!cache[t]) cache[t]={still:[],motion:[],audio:[]}; return cache[t]; }
+function preload(t,kind,url,i){
   return fetch(url).then(function(r){return r.ok?r.blob():null;}).then(function(b){
     if(!b) return;
     var u=URL.createObjectURL(b);
-    blobs[kind][i]=u;
+    blobsFor(t)[kind][i]=u;
     if(kind!=="audio"){var im=new Image();im.src=u;if(im.decode){im.decode().catch(function(){});}}
   }).catch(function(){});
 }
-var jobs=[];
-for(var k=0;k<N;k++){jobs.push(preload("still",stillUrl(k),k));jobs.push(preload("motion",motionUrl(k),k));jobs.push(preload("audio",audioUrl(k),k));}
-var getStill=function(i){return blobs.still[i]||stillUrl(i);};
-var getMotion=function(i){return blobs.motion[i]||motionUrl(i);};
-var getAudio=function(i){return blobs.audio[i]||audioUrl(i);};
+function preloadTopic(t){
+  if(cache[t]&&cache[t].started) return; blobsFor(t).started=true;
+  var tt=TOPICS[t];
+  for(var k=0;k<tt.lines.length;k++){
+    ["still","motion","audio"].forEach(function(kind){
+      var u=kind==="still"?tt.base+"line-"+pad(k)+"-still.webp":kind==="motion"?tt.base+"line-"+pad(k)+".webp":tt.base+"audio/"+pad(k)+".mp3";
+      preload(t,kind,u,k);
+    });
+  }
+}
+var getStill=function(i){return blobsFor(topic).still[i]||stillUrl(i);};
+var getMotion=function(i){return blobsFor(topic).motion[i]||motionUrl(i);};
+var getAudio=function(i){return blobsFor(topic).audio[i]||audioUrl(i);};
 
 /* ---- build list ---- */
-LINES.forEach(function(l,i){
-  var a=document.createElement("article");
-  a.className="line";a.id="line-"+i;a.setAttribute("role","button");a.tabIndex=0;
-  a.innerHTML='<div class="who"><span>'+who(i)+'</span><span class="spk">🔊</span></div>'+
-    '<div class="han">'+l.h+'</div><div class="py">'+l.p+'</div><div class="vi">'+l.v+'</div>';
-  a.addEventListener("click",function(){tapLine(i);});
-  a.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();tapLine(i);}});
-  list.appendChild(a);
-});
+function buildList(){
+  list.innerHTML="";
+  LINES.forEach(function(l,i){
+    var a=document.createElement("article");
+    a.className="line";a.id="line-"+i;a.setAttribute("role","button");a.tabIndex=0;
+    a.innerHTML='<div class="who"><span>'+who(i)+'</span><span class="spk">🔊</span></div>'+
+      '<div class="han">'+l.h+'</div><div class="py">'+l.p+'</div><div class="vi">'+l.v+'</div>';
+    a.addEventListener("click",function(){tapLine(i);});
+    a.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();tapLine(i);}});
+    list.appendChild(a);
+  });
+}
 
 /* ---- state ---- */
 var index=0;          // active line
@@ -227,8 +252,25 @@ $("viBtn").addEventListener("click",function(){
   this.classList.toggle("on",!hidden);this.setAttribute("aria-pressed",!hidden);
 });
 
-setPic(0,false);
-render();
+function selectTopic(t){
+  stopAll();playAll=false;finishedAll=false;
+  topic=t;T=TOPICS[t];LINES=T.lines;N=LINES.length;index=0;
+  $("ttl").textContent=T.title;
+  $("badge").style.display=t===1?"":"none";
+  $("tab1").classList.toggle("on",t===1);$("tab2").classList.toggle("on",t===2);
+  $("tab1").setAttribute("aria-selected",t===1);$("tab2").setAttribute("aria-selected",t===2);
+  document.documentElement.dataset.topic=t;
+  history.replaceState(null,"","?t="+t);
+  buildList();
+  preloadTopic(t);
+  setPic(0,false);render();
+  window.scrollTo({top:0});
+}
+$("tab1").addEventListener("click",function(){unlock();if(topic!==1)selectTopic(1);});
+$("tab2").addEventListener("click",function(){unlock();if(topic!==2)selectTopic(2);});
+selectTopic(topic);
+setTimeout(function(){preloadTopic(topic===1?2:1);},4000);
+
 })();
 </script>
 </body>
