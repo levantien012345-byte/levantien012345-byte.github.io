@@ -1,43 +1,235 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>Chinese SayHi — Chủ đề 1 (xem thử Ghibli)</title>
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="pg-marker" content="pg-player-v2">
+<title>Chinese SayHi — Bài khóa Chủ đề 1 (xem thử Ghibli)</title>
 <style>
-body{margin:0;background:#fff8ec;color:#2b2a26;font-family:-apple-system,system-ui,"Be Vietnam Pro",sans-serif}
-header{padding:18px 16px 6px;text-align:center}h1{font-size:20px;margin:0 0 4px}p.sub{margin:0;color:#6b6556;font-size:14px}
-.word{margin:12px auto;max-width:640px;background:#e8f4e8;border-radius:16px;padding:12px 16px;text-align:center}
-.word b{font-size:34px}.card{max-width:640px;margin:16px auto;background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 2px 10px #0002}
-.pic{position:relative;line-height:0}.pic img{width:100%;height:auto;display:block;background:#ddd}
-.n{position:absolute;left:10px;top:10px;background:#000a;color:#fff;font-size:12px;line-height:1.4;padding:3px 10px;border-radius:12px}
-.txt{padding:12px 16px 16px}.han{font-size:28px;font-weight:700}.py{color:#b4561e;font-size:16px;margin:2px 0}.vi{color:#555;font-size:15px}
-button{margin-top:10px;border:0;background:#2e7d4f;color:#fff;font-size:15px;padding:10px 16px;border-radius:12px}
-footer{text-align:center;color:#8a8372;font-size:12px;padding:16px 16px 40px}
-</style></head><body>
-<header><h1>Chủ đề 1 · Tổng quan về tiếng Trung</h1><p class="sub">Bản xem thử phong cách 2 (2D Anime / Ghibli) · 8 câu Bài khóa</p></header>
-<div class="word"><b>忙</b> &nbsp; máng — bận (thanh 2)<br><small>Thay cho 麻 (má). Thanh: 妈 mā · 忙 máng · 马 mǎ · 骂 mà</small></div>
-<section class="card"><div class="pic"><img src="line-01.webp" width="768" height="432" alt="Câu 1" loading="eager"><span class="n">1/8 · Con</span></div>
-<div class="txt"><div class="han">妈，早饭好了。</div><div class="py">Mā, zǎofàn hǎo le.</div><div class="vi">Mẹ ơi, cơm sáng xong rồi.</div>
-<button onclick="play(1)">🔊 Nghe câu 1</button></div></section>
-<section class="card"><div class="pic"><img src="line-02.webp" width="768" height="432" alt="Câu 2" loading="eager"><span class="n">2/8 · Mẹ</span></div>
-<div class="txt"><div class="han">我今天很忙。</div><div class="py">Wǒ jīntiān hěn máng.</div><div class="vi">Hôm nay tôi rất bận.</div>
-<button onclick="play(2)">🔊 Nghe câu 2</button></div></section>
-<section class="card"><div class="pic"><img src="line-03.webp" width="768" height="432" alt="Câu 3" loading="lazy"><span class="n">3/8 · Con</span></div>
-<div class="txt"><div class="han">妈，你忙吗？</div><div class="py">Mā, nǐ máng ma?</div><div class="vi">Mẹ ơi, mẹ có bận không?</div>
-<button onclick="play(3)">🔊 Nghe câu 3</button></div></section>
-<section class="card"><div class="pic"><img src="line-04.webp" width="768" height="432" alt="Câu 4" loading="lazy"><span class="n">4/8 · Mẹ</span></div>
-<div class="txt"><div class="han">不忙，休息一下。</div><div class="py">Bù máng, xiūxi yíxià.</div><div class="vi">Không bận, nghỉ một chút.</div>
-<button onclick="play(4)">🔊 Nghe câu 4</button></div></section>
-<section class="card"><div class="pic"><img src="line-05.webp" width="768" height="432" alt="Câu 5" loading="lazy"><span class="n">5/8 · Con</span></div>
-<div class="txt"><div class="han">去看马吧。</div><div class="py">Qù kàn mǎ ba.</div><div class="vi">Đi xem ngựa đi.</div>
-<button onclick="play(5)">🔊 Nghe câu 5</button></div></section>
-<section class="card"><div class="pic"><img src="line-06.webp" width="768" height="432" alt="Câu 6" loading="lazy"><span class="n">6/8 · Mẹ</span></div>
-<div class="txt"><div class="han">这匹马很忙。</div><div class="py">Zhè pǐ mǎ hěn máng.</div><div class="vi">Con ngựa này bận lắm.</div>
-<button onclick="play(6)">🔊 Nghe câu 6</button></div></section>
-<section class="card"><div class="pic"><img src="line-07.webp" width="768" height="432" alt="Câu 7" loading="lazy"><span class="n">7/8 · Con</span></div>
-<div class="txt"><div class="han">妈很少骂我。</div><div class="py">Mā hěn shǎo mà wǒ.</div><div class="vi">Mẹ hiếm khi mắng tôi.</div>
-<button onclick="play(7)">🔊 Nghe câu 7</button></div></section>
-<section class="card"><div class="pic"><img src="line-08.webp" width="768" height="432" alt="Câu 8" loading="lazy"><span class="n">8/8 · Mẹ</span></div>
-<div class="txt"><div class="han">不要骂马。</div><div class="py">Búyào mà mǎ.</div><div class="vi">Đừng mắng ngựa.</div>
-<button onclick="play(8)">🔊 Nghe câu 8</button></div></section>
-<footer>Trang xem thử riêng — chưa thay vào app. Anh duyệt xong mới làm 19 chủ đề còn lại.</footer>
-<audio id="a" preload="none"></audio>
-<script>function play(i){var a=document.getElementById('a');a.src='audio/'+String(i).padStart(2,'0')+'.mp3';a.currentTime=0;a.play();}</script>
-</body></html>
+:root{--bg:#fff6ea;--ink:#2b2a26;--soft:#7a7364;--gold:#f5a623;--jade:#2e8b6a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,"Be Vietnam Pro",sans-serif}
+button{font:inherit;border:0;cursor:pointer}
+.top{position:sticky;top:0;z-index:30;background:var(--bg);padding:max(6px,env(safe-area-inset-top)) 0 10px}
+.bar{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:8px;padding:4px 14px 6px}
+.bar h1{font-size:19px;margin:0;font-weight:800;flex:1}
+.badge{display:inline-flex;align-items:baseline;gap:5px;background:#e3f3e6;border-radius:999px;padding:5px 11px;font-size:12px;color:#2f6b4c;white-space:nowrap}
+.badge b{font-size:20px;line-height:1}
+.ctrl{max-width:640px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 14px 8px}
+.playbtn{display:inline-flex;align-items:center;gap:8px;background:var(--gold);color:#fff;font-weight:800;font-size:15px;padding:10px 18px;border-radius:999px;box-shadow:0 2px 6px #0002;min-width:150px;justify-content:center}
+.playbtn.paused-state{background:#2b2a26}
+.toggles{display:flex;gap:6px}
+.tog{height:38px;min-width:40px;padding:0 10px;border-radius:999px;background:#fff;font-size:13px;font-weight:800;color:var(--ink);box-shadow:0 1px 3px #0001}
+.tog.on{background:var(--ink);color:#fff}
+.stage{position:relative;max-width:608px;margin:0 auto;aspect-ratio:16/9;border-radius:24px;overflow:hidden;background:#d7f3e8;box-shadow:0 3px 12px #0002}
+@media (max-width:640px){.stage{margin:0 14px}}
+.stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.tag{position:absolute;left:10px;top:10px;background:#0009;color:#fff;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px}
+.list{max-width:640px;margin:0 auto;padding:6px 14px 40px;display:flex;flex-direction:column;gap:8px}
+.line{background:transparent;border-radius:16px;padding:9px 12px;transition:background .2s;cursor:pointer;position:relative}
+.line.on{background:#fff;box-shadow:0 1px 4px #0001;outline:2px solid var(--gold)}
+.who{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;color:#c98412}
+.spk{width:28px;height:28px;border-radius:50%;background:#fff1e4;display:grid;place-items:center;font-size:13px}
+.han{font-size:25px;line-height:1.35;font-weight:600;margin-top:2px}
+.py{font-size:15px;font-weight:700;color:var(--jade);margin-top:1px}
+.vi{font-size:14px;color:#6b6556;margin-top:1px}
+.hide-py .py{display:none}.hide-vi .vi{display:none}
+.foot{max-width:640px;margin:0 auto;text-align:center;color:#9a937f;font-size:12px;padding:0 16px 40px}
+.hint{max-width:640px;margin:0 auto;text-align:center;color:#8a8372;font-size:13px;padding:2px 16px 8px}
+.spin{position:absolute;right:12px;top:12px;width:26px;height:26px;border-radius:50%;border:3px solid #fff8;border-top-color:#fff;animation:sp .8s linear infinite;display:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body class="hide-py">
+<div class="top" id="top">
+  <div class="bar">
+    <h1>Bài khóa · Chủ đề 1</h1>
+    <span class="badge" title="Từ mới thay cho 麻 (má)"><b>忙</b> máng — bận</span>
+  </div>
+  <div class="ctrl">
+    <button class="playbtn" id="playBtn" type="button" aria-label="Phát cả bài">▶&nbsp; Phát cả bài</button>
+    <div class="toggles">
+      <button class="tog" id="pyBtn" type="button" aria-pressed="false" aria-label="Hiện phiên âm">pī</button>
+      <button class="tog on" id="viBtn" type="button" aria-pressed="true" aria-label="Ẩn nghĩa">中A</button>
+    </div>
+  </div>
+  <div class="stage" id="stage">
+    <img id="pic" alt="" decoding="async">
+    <span class="tag" id="tag">1/8 · Con</span>
+    <span class="spin" id="spin"></span>
+  </div>
+</div>
+<p class="hint">Chạm vào câu bất kỳ bên dưới để nghe câu đó. Bấm “Phát cả bài” để nghe liền mạch.</p>
+<div class="list" id="list"></div>
+<p class="foot">Bản xem thử phong cách 2 (2D Anime / Ghibli) — chưa thay vào app.</p>
+<audio id="aud" preload="auto" playsinline></audio>
+
+<script>
+(function(){
+"use strict";
+var LINES=[
+ {s:"child",h:"妈，早饭好了。",p:"Mā, zǎofàn hǎo le.",v:"Mẹ ơi, cơm sáng xong rồi."},
+ {s:"mom",h:"我今天很忙。",p:"Wǒ jīntiān hěn máng.",v:"Hôm nay tôi rất bận."},
+ {s:"child",h:"妈，你忙吗？",p:"Mā, nǐ máng ma?",v:"Mẹ ơi, mẹ có bận không?"},
+ {s:"mom",h:"不忙，休息一下。",p:"Bù máng, xiūxi yíxià.",v:"Không bận, nghỉ một chút."},
+ {s:"child",h:"去看马吧。",p:"Qù kàn mǎ ba.",v:"Đi xem ngựa đi."},
+ {s:"mom",h:"这匹马很忙。",p:"Zhè pǐ mǎ hěn máng.",v:"Con ngựa này bận lắm."},
+ {s:"child",h:"妈很少骂我。",p:"Mā hěn shǎo mà wǒ.",v:"Mẹ hiếm khi mắng tôi."},
+ {s:"mom",h:"不要骂马。",p:"Búyào mà mǎ.",v:"Đừng mắng ngựa."}
+];
+var N=LINES.length;
+var pad=function(i){return String(i+1).padStart(2,"0");};
+var stillUrl=function(i){return "line-"+pad(i)+"-still.webp";};
+var motionUrl=function(i){return "line-"+pad(i)+".webp";};
+var audioUrl=function(i){return "audio/"+pad(i)+".mp3";};
+var who=function(i){return LINES[i].s==="child"?"Con":"Mẹ";};
+
+var $=function(id){return document.getElementById(id);};
+var pic=$("pic"),tag=$("tag"),playBtn=$("playBtn"),list=$("list"),aud=$("aud"),top=$("top"),spin=$("spin");
+
+/* ---- preload everything into blob URLs so scene switches are instant ---- */
+var blobs={still:[],motion:[],audio:[]};
+function preload(kind,url,i){
+  return fetch(url).then(function(r){return r.ok?r.blob():null;}).then(function(b){
+    if(!b) return;
+    var u=URL.createObjectURL(b);
+    blobs[kind][i]=u;
+    if(kind!=="audio"){var im=new Image();im.src=u;if(im.decode){im.decode().catch(function(){});}}
+  }).catch(function(){});
+}
+var jobs=[];
+for(var k=0;k<N;k++){jobs.push(preload("still",stillUrl(k),k));jobs.push(preload("motion",motionUrl(k),k));jobs.push(preload("audio",audioUrl(k),k));}
+var getStill=function(i){return blobs.still[i]||stillUrl(i);};
+var getMotion=function(i){return blobs.motion[i]||motionUrl(i);};
+var getAudio=function(i){return blobs.audio[i]||audioUrl(i);};
+
+/* ---- build list ---- */
+LINES.forEach(function(l,i){
+  var a=document.createElement("article");
+  a.className="line";a.id="line-"+i;a.setAttribute("role","button");a.tabIndex=0;
+  a.innerHTML='<div class="who"><span>'+who(i)+'</span><span class="spk">🔊</span></div>'+
+    '<div class="han">'+l.h+'</div><div class="py">'+l.p+'</div><div class="vi">'+l.v+'</div>';
+  a.addEventListener("click",function(){tapLine(i);});
+  a.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();tapLine(i);}});
+  list.appendChild(a);
+});
+
+/* ---- state ---- */
+var index=0;          // active line
+var playing=false;    // audio of active line is playing (animation shown)
+var playAll=false;    // continuous mode
+var token=0;          // invalidates stale callbacks
+var gapTimer=null;
+var unlocked=false;
+
+function setPic(i,motion){
+  var src=motion?getMotion(i):getStill(i);
+  pic.dataset.i=i;pic.dataset.m=motion?1:0;
+  // remount so the animated WebP restarts from frame 1
+  var fresh=pic.cloneNode(false);fresh.src=src;
+  pic.parentNode.replaceChild(fresh,pic);pic=fresh;
+}
+function render(){
+  tag.textContent=(index+1)+"/"+N+" · "+who(index);
+  for(var i=0;i<N;i++){$("line-"+i).classList.toggle("on",i===index&&(playing||playAll));}
+  if(playing){playBtn.innerHTML="❚❚&nbsp; Tạm dừng";playBtn.classList.add("paused-state");playBtn.setAttribute("aria-label","Tạm dừng");}
+  else if(playAll){playBtn.innerHTML="▶&nbsp; Học tiếp";playBtn.classList.remove("paused-state");}
+  else{playBtn.innerHTML="▶&nbsp; Phát cả bài";playBtn.classList.remove("paused-state");playBtn.setAttribute("aria-label","Phát cả bài");}
+}
+function scrollToLine(i){
+  var el=$("line-"+i);if(!el)return;
+  var bottom=top.getBoundingClientRect().bottom+8;
+  var r=el.getBoundingClientRect();
+  if(r.top<bottom||r.bottom>window.innerHeight-12){
+    window.scrollTo({top:Math.max(0,r.top+window.scrollY-bottom),behavior:"smooth"});
+  }
+}
+
+/* iOS: unlock the audio element inside the first tap */
+function unlock(){
+  if(unlocked)return;
+  try{
+    var p=aud.play();
+    if(p&&p.then){p.then(function(){aud.pause();}).catch(function(){});}
+  }catch(e){}
+  unlocked=true;
+}
+
+function stopAll(){
+  token++;
+  if(gapTimer){clearTimeout(gapTimer);gapTimer=null;}
+  try{aud.pause();}catch(e){}
+  playing=false;
+}
+
+function playLine(i,continuous){
+  stopAll();
+  var my=++token;
+  index=i;playAll=continuous;
+  // switch the top scene right away
+  setPic(i,true);
+  playing=true;
+  render();
+  scrollToLine(i);
+  aud.src=getAudio(i);
+  aud.currentTime=0;
+  var done=function(){
+    if(token!==my)return;
+    playing=false;
+    setPic(index,false);
+    render();
+    if(playAll){
+      if(index+1<N){
+        gapTimer=setTimeout(function(){if(token===my)playLine(index+1,true);},700);
+      }else{
+        playAll=false;render();setIdleHighlight();
+      }
+    }
+  };
+  aud.onended=done;
+  aud.onerror=function(){ if(token===my){ setTimeout(done,1500);} };
+  var p=aud.play();
+  if(p&&p.catch){p.catch(function(){/* blocked: keep animation, retry not needed */});}
+}
+
+function tapLine(i){
+  unlock();
+  // jump to that line, play its audio, top video switches immediately.
+  // If a continuous run was going, continue from there.
+  playLine(i,playAll);
+}
+
+function setIdleHighlight(){for(var j=0;j<N;j++)$("line-"+j).classList.remove("on");}
+playBtn.addEventListener("click",function(){
+  unlock();
+  if(playing){
+    // pause: stop audio, show the still
+    stopAll();playAll=false;setPic(index,false);render();setIdleHighlight();
+    return;
+  }
+  if(gapTimer){clearTimeout(gapTimer);gapTimer=null;}
+  if(playAll){ // paused in the gap between two lines -> continue with the next line
+    playAll=false;playLine(Math.min(index+1,N-1),true);return;
+  }
+  // start continuous play from the current line; after the last line finished, start over
+  playLine(finishedAll?0:index,true);
+});
+var finishedAll=false;
+aud.addEventListener("ended",function(){ finishedAll=(index===N-1); });
+
+$("pyBtn").addEventListener("click",function(){
+  var hidden=document.body.classList.toggle("hide-py");
+  this.classList.toggle("on",!hidden);this.setAttribute("aria-pressed",!hidden);
+});
+$("viBtn").addEventListener("click",function(){
+  var hidden=document.body.classList.toggle("hide-vi");
+  this.classList.toggle("on",!hidden);this.setAttribute("aria-pressed",!hidden);
+});
+
+setPic(0,false);
+render();
+})();
+</script>
+</body>
+</html>
