@@ -17,6 +17,7 @@ import { Mascot } from "./mascot";
 import { lessonBest } from "@/lib/lesson-points";
 import { useLearning } from "./providers";
 import { XU_UNLOCK } from "@/lib/unlock";
+import { reviewOpenCount } from "@/lib/review-unlock";
 import { courseOrder, FREE_COURSE_TOPICS, isNextLevel, isNextTopic, levelCost, levelOpen, topicAccess } from "@/lib/unlock-xu";
 
 const SALE_KEY = "tieulong.saleEnds";
@@ -218,7 +219,7 @@ function MapNodeView({
       <p className={`absolute top-4 w-36 rounded-2xl bg-white/85 px-2 py-1 text-sm leading-5 font-extrabold text-ink shadow-sm ${spot.labelSide === "right" ? "left-[84px] text-left" : "right-[84px] text-right"}`}>
         <span className="text-cinnabar">{text(node.code)}</span> {title}
         {price ? <span className="block text-xs font-extrabold text-[#c98412]">{text("Mở bằng {n} xu", { n: price })}</span> : null}
-        {XU_UNLOCK && state === "premium" && courseOrder(node.topic.slug) === FREE_COURSE_TOPICS ? <span className="block text-xs font-extrabold text-[#c98412]">👑 {text("Mở bằng gói học")}</span> : null}
+        {XU_UNLOCK && state === "premium" && courseOrder(node.topic.slug) === Math.max(FREE_COURSE_TOPICS, reviewOpenCount()) ? <span className="block text-xs font-extrabold text-[#c98412]">👑 {text("Mở bằng gói học")}</span> : null}
       </p>
     </div>
   );

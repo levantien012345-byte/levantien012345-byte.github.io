@@ -97,6 +97,7 @@ const th: Record<string, string> = {
   "Chấm phát âm": "ตรวจการออกเสียง",
   "Chào mọi người bằng tiếng Trung nhé! 你好！": "ทักทายทุกคนเป็นภาษาจีนเลย! 你好！",
   "{from} tặng {to} một bông hoa 🌸": "{from} ส่งดอกไม้ให้ {to} 🌸",
+  "{from} vừa tặng hoa hồng cho {to} 🌹": "{from} ส่งดอกกุหลาบให้ {to} 🌹",
   "Nhắn tin...": "พิมพ์ข้อความ...",
   "Đang mở mic": "ไมค์เปิดอยู่",
   "Bật mic để nói": "เปิดไมค์เพื่อพูด",

@@ -4,6 +4,7 @@ import { isTopicComplete, type Progress } from "./learn";
 import { UNLOCK_ALL, XU_UNLOCK } from "./unlock";
 import { TOPIC_COST_PASSES, XU_PER_SENTENCE } from "./economy";
 import { readEntitlement } from "./purchase";
+import { isReviewUnlocked } from "./review-unlock";
 
 /**
  * Unlock rules for the iPhone build (NEXT_PUBLIC_UNLOCK_MODE=xu). Everything here is pure so it can be tested.
@@ -164,6 +165,8 @@ export function topicAccess(progress: Progress, slug: string): Access {
   if (!hit) return { state: "open" };
   if (FREE_TOPIC_IDS.includes(slug)) return { state: "open" };
   if (hasLearningPass()) return { state: "open" };
+  // Review build: the first 20 topics are open (see review-unlock.ts, one line to turn off).
+  if (isReviewUnlocked(slug)) return { state: "open" };
   const level = hit.level.level;
   if (isPaidTopic(slug)) {
     const grandfathered = progress.topicsUnlocked?.[slug] || (hit.position === 0 && level >= 2 && levelOpen(progress, level));
