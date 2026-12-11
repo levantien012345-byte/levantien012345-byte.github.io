@@ -6,7 +6,7 @@ import { ChevronLeft, ChevronRight, Mic, Pause, Play, Star, Turtle, Volume2 } fr
 import { useLesson, type CourseWord } from "@/lib/level-store";
 import { useQueryParam } from "@/lib/query";
 import { useText } from "@/i18n/locale";
-import { playCue, playModel, primeAudio, stopSpeaking, takeLessonAudio, unlockLessonAudio } from "@/lib/speech";
+import { playCue, playModel, primeAudio, soundsMuted, stopSpeaking, takeLessonAudio, unlockLessonAudio } from "@/lib/speech";
 import { vocabClipIdSync, vocabClipUrl, vocabSlowUrl } from "@/lib/clip-id";
 import { SLOW_CLIP_IDS } from "@/lib/slow-clip-ids";
 import { VOCAB_CLIP_IDS } from "@/lib/vocab-clip-ids";
@@ -125,19 +125,21 @@ export function VocabRounds() {
     preloadVocabClips(words.flatMap((word) => [word.hanzi, ...(word.examples ?? []).map((line) => line.hanzi)]));
   }, [lesson, words]);
 
-  const learnHanzi = mini && step?.kind === "learn" ? words.find((word) => word.id === step.wordId)?.hanzi ?? "" : "";
+  // While "Học tiếp / Học lại từ đầu" is asking, the card underneath waits; it reads once the learner picks.
+  const holding = entryAsk != null || planSeen === null;
+  const learnHanzi = mini && !holding && step?.kind === "learn" ? words.find((word) => word.id === step.wordId)?.hanzi ?? "" : "";
   const learnKey = step?.kind === "learn" ? step.id : "";
   useEffect(() => {
-    if (!learnHanzi || shaped) return;
+    if (!learnHanzi || shaped || soundsMuted()) return;
     primeAudio();
     audio.current?.();
     audio.current = playVocabModel(learnHanzi);
   }, [learnHanzi, learnKey, shaped]);
 
-  const cueKey = guided && step && (step.kind === "judge" || step.kind === "listen" || step.kind === "sent-listen" || step.kind === "blank" || step.kind === "meaning") ? step.id : "";
+  const cueKey = guided && !holding && step && (step.kind === "judge" || step.kind === "listen" || step.kind === "sent-listen" || step.kind === "blank" || step.kind === "meaning") ? step.id : "";
   const cueText = cueFor(step, words);
   useEffect(() => {
-    if (!cueKey || !cueText || shaped) return;
+    if (!cueKey || !cueText || shaped || soundsMuted()) return;
     primeAudio();
     audio.current?.();
     audio.current = playVocabModel(cueText);
@@ -194,12 +196,12 @@ export function VocabRounds() {
   }, [shaped, packed, playFile]);
 
   useEffect(() => {
-    if (!shaped || !learnHanzi) return;
+    if (!shaped || !learnHanzi || soundsMuted()) return;
     play(learnHanzi);
   }, [shaped, learnHanzi, learnKey, play]);
 
   useEffect(() => {
-    if (!shaped || !cueKey || !cueText) return;
+    if (!shaped || !cueKey || !cueText || soundsMuted()) return;
     play(cueText);
   }, [shaped, cueKey, cueText, play]);
 
@@ -595,7 +597,7 @@ function UsageCard({ word, lines, lexicon, muted, levelMic = false, lessonId, it
   const line = lines[Math.min(lineIndex, lines.length - 1)];
   const spoken = line?.hanzi ?? "";
   useEffect(() => {
-    if (!spoken) return;
+    if (!spoken || soundsMuted()) return;
     onPlay(spoken);
   }, [onPlay, spoken]);
   useEffect(() => () => { if (wait.current != null) window.clearTimeout(wait.current); }, []);
