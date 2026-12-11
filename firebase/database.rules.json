@@ -138,6 +138,36 @@
       }
     },
 
+    "likes": {
+      "$target": {
+        ".read": "auth != null",
+        "$from": {
+          ".write": "auth != null && auth.uid === $from && $from !== $target && $target.length <= 128",
+          ".validate": "newData.val() === true"
+        }
+      }
+    },
+
+    "followers": {
+      "$target": {
+        ".read": "auth != null",
+        "$from": {
+          ".write": "auth != null && auth.uid === $from && $from !== $target && $target.length <= 128",
+          ".validate": "newData.val() === true"
+        }
+      }
+    },
+
+    "follows": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$target": {
+          ".write": "auth != null && auth.uid === $uid && $uid !== $target && $target.length <= 128",
+          ".validate": "newData.val() === true"
+        }
+      }
+    },
+
     "blocks": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",

@@ -154,3 +154,52 @@ test("signaling reaches only the addressee", async () => {
   await denied(get(ref(a.db, `rooms/${rid}/signal/${b.uid}`)));
   await denied(c.svc.sendSignal(rid, b.uid, "offer", "x"));
 });
+
+test("1.3: the clock starts with 1 person, the lobby lists the room with its topic, late joiners share the same end time", async () => {
+  await fetch("http://127.0.0.1:9000/.json?ns=demo-sayhi-default-rtdb", { method: "DELETE", headers: { Authorization: "Bearer owner" } });
+  const a = await user("Solo");
+  const b = await user("Late");
+  const r = await a.svc.matchRoom(a.profile, new Set(), "du-lich");
+  assert.ok(r.ok);
+  const rid = r.ok ? r.rid : "";
+  const meta = (await get(ref(a.db, `rooms/${rid}/meta`))).val();
+  assert.equal(meta.topic, "du-lich", "system-picked topic is saved");
+  assert.equal(await a.svc.maybeStart(rid, meta, 1), true, "starts with one person");
+  const live = (await get(ref(a.db, `rooms/${rid}/meta`))).val();
+  assert.equal(live.status, "live");
+  assert.ok(live.startAt > 0);
+  const rooms: [string, { topic?: string; startAt?: number; n: number }][] = await new Promise((resolve) => {
+    const stop = b.svc.watchLobby((list) => {
+      if (list.some(([id]) => id === rid)) {
+        stop();
+        resolve(list);
+      }
+    });
+  });
+  const entry = rooms.find(([id]) => id === rid)?.[1];
+  assert.equal(entry?.topic, "du-lich");
+  assert.equal(entry?.startAt, live.startAt);
+  const join = await b.svc.joinRoom(rid, b.profile);
+  assert.ok(join.ok);
+  const seen = (await get(ref(b.db, `rooms/${rid}/meta`))).val();
+  assert.equal(seen.startAt, live.startAt, "late joiner sees the same start");
+});
+
+test("1.3: likes and follows after a session", async () => {
+  const a = await user("Liker");
+  const b = await user("Star");
+  await a.svc.setLike(b.uid, true);
+  await a.svc.setFollow(b.uid, true);
+  let stats = await a.svc.socialStats(b.uid);
+  assert.deepEqual(stats, { likes: 1, followers: 1, liked: true, following: true });
+  assert.equal((await get(ref(a.db, `follows/${a.uid}/${b.uid}`))).val(), true);
+  // cannot like on behalf of someone else, cannot like yourself, cannot read someone's follow list
+  await denied(set(ref(a.db, `likes/${a.uid}/${b.uid}`), true));
+  await denied(set(ref(a.db, `likes/${a.uid}/${a.uid}`), true));
+  await denied(set(ref(a.db, `likes/${b.uid}/${a.uid}`), 5));
+  await denied(get(ref(b.db, `follows/${a.uid}`)));
+  await a.svc.setLike(b.uid, false);
+  await a.svc.setFollow(b.uid, false);
+  stats = await a.svc.socialStats(b.uid);
+  assert.deepEqual(stats, { likes: 0, followers: 0, liked: false, following: false });
+});

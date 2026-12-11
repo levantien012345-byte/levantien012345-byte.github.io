@@ -105,7 +105,7 @@ export class MockPurchaseProvider implements PurchaseProvider {
 
 /**
  * Store builds before real in-app purchase is wired: nothing is sold and nothing unlocks for free.
- * Set NEXT_PUBLIC_PURCHASE_PROVIDER=unavailable for App Store / TestFlight builds.
+ * Set NEXT_PUBLIC_PURCHASE_PROVIDER=unavailable for a store build without in-app purchases.
  */
 export class UnavailablePurchaseProvider implements PurchaseProvider {
   readonly id = "app-store" as const;
@@ -123,12 +123,129 @@ export class UnavailablePurchaseProvider implements PurchaseProvider {
   }
 }
 
-export const PURCHASES_AVAILABLE = (process.env.NEXT_PUBLIC_PURCHASE_PROVIDER ?? "mock") !== "unavailable";
+/** A store transaction, as @capgo/native-purchases returns it (only the fields used here). */
+export type StoreTransaction = { productIdentifier: string; purchaseDate?: string; revocationDate?: string; transactionId?: string };
+
+export function packageForStoreId(storeId: string) {
+  return PACKAGES.find((pack) => pack.storeId === storeId) ?? null;
+}
+
+/**
+ * Learning packages from the store's transaction history. 1 tháng and 1 năm are non-renewing:
+ * each purchase adds its days after the previous one ends (buying again while active extends it).
+ * Trọn đời never expires. Revoked (refunded) transactions are ignored.
+ */
+export function entitlementFromTransactions(transactions: StoreTransaction[], now = Date.now()): Entitlement {
+  const passes = transactions
+    .filter((tx) => !tx.revocationDate && packageForStoreId(tx.productIdentifier))
+    .map((tx) => ({ pack: packageForStoreId(tx.productIdentifier)!, at: Date.parse(tx.purchaseDate ?? "") || now }))
+    .sort((a, b) => a.at - b.at);
+  if (passes.length === 0) return EMPTY_ENTITLEMENT;
+  const lifetime = passes.find((item) => item.pack.days === null);
+  if (lifetime) {
+    return { premium: true, productId: lifetime.pack.id, purchasedAt: new Date(lifetime.at).toISOString(), expiresAt: null, source: "app-store" };
+  }
+  let end = 0;
+  let last = passes[0];
+  for (const item of passes) {
+    const start = Math.max(item.at, end);
+    end = start + (item.pack.days ?? 0) * 86400000;
+    last = item;
+  }
+  if (end <= now) return EMPTY_ENTITLEMENT;
+  return { premium: true, productId: last.pack.id, purchasedAt: new Date(last.at).toISOString(), expiresAt: new Date(end).toISOString(), source: "app-store" };
+}
+
+type NativeModule = typeof import("@capgo/native-purchases");
+
+function nativeApp() {
+  if (typeof window === "undefined") return false;
+  const cap = (window as Window & { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+  return Boolean(cap?.isNativePlatform?.());
+}
+
+let nativeModule: Promise<NativeModule | null> | null = null;
+function nativePurchases() {
+  nativeModule ??= nativeApp() ? import("@capgo/native-purchases").catch(() => null) : Promise.resolve(null);
+  return nativeModule;
+}
+
+/**
+ * Real App Store in-app purchase (StoreKit 2 through @capgo/native-purchases) for the three learning packages.
+ * The entitlement is cached on the phone and rebuilt from the Apple ID's transaction history on restore
+ * and on every app start, so it follows the buyer to a new phone.
+ */
+export class AppStorePurchaseProvider implements PurchaseProvider {
+  readonly id = "app-store" as const;
+
+  constructor(private readonly store: KeyValueStore) {}
+
+  async getEntitlement() {
+    return readEntitlement(this.store);
+  }
+
+  private save(entitlement: Entitlement) {
+    if (entitlement.premium) this.store.set(ENTITLEMENT_KEY, JSON.stringify(entitlement));
+    else this.store.remove(ENTITLEMENT_KEY);
+    return entitlement;
+  }
+
+  /** Re-reads the Apple ID's purchases without any sign-in prompt. Returns null when the store can't be reached. */
+  async refresh(): Promise<Entitlement | null> {
+    const mod = await nativePurchases();
+    if (!mod) return null;
+    try {
+      const { purchases } = await mod.NativePurchases.getPurchases({ productType: mod.PURCHASE_TYPE.INAPP });
+      return this.save(entitlementFromTransactions(purchases as StoreTransaction[]));
+    } catch {
+      return null;
+    }
+  }
+
+  async purchase(productId: ProductId): Promise<PurchaseResult> {
+    const pack = PACKAGES.find((item) => item.id === productId) ?? (productId === "goi-day-du" ? PACKAGES[2] : null);
+    if (!pack) return { ok: false, entitlement: await this.getEntitlement(), message: "Không có gói này." };
+    const mod = await nativePurchases();
+    if (!mod) return { ok: false, entitlement: await this.getEntitlement(), message: "Chỉ mua được trong app trên điện thoại." };
+    try {
+      const tx = await mod.NativePurchases.purchaseProduct({ productIdentifier: pack.storeId, productType: mod.PURCHASE_TYPE.INAPP, quantity: 1, isConsumable: false });
+      const fresh = await this.refresh();
+      const entitlement = fresh?.premium
+        ? fresh
+        : this.save(entitlementFromTransactions([{ productIdentifier: pack.storeId, purchaseDate: (tx as StoreTransaction).purchaseDate ?? new Date().toISOString() }]));
+      return { ok: true, entitlement, message: "Đã mở gói học. Cảm ơn bạn!" };
+    } catch (error) {
+      const message = String((error as { message?: string })?.message ?? error);
+      const cancelled = /cancel/i.test(message);
+      return { ok: false, entitlement: await this.getEntitlement(), message: cancelled ? "Đã hủy mua." : "Chưa mua được. Bạn thử lại sau nhé." };
+    }
+  }
+
+  async restore() {
+    const mod = await nativePurchases();
+    if (!mod) return this.getEntitlement();
+    try {
+      await mod.NativePurchases.restorePurchases();
+    } catch {
+      // keep going: the history may still be readable
+    }
+    return (await this.refresh()) ?? this.getEntitlement();
+  }
+}
+
+export type PurchaseKind = "mock" | "unavailable" | "app-store";
+export const PURCHASE_KIND = (process.env.NEXT_PUBLIC_PURCHASE_PROVIDER ?? "mock") as PurchaseKind;
+export const PURCHASES_AVAILABLE = PURCHASE_KIND !== "unavailable";
+/** Web / test build with the free "mock" purchases (sample screens that would otherwise sell things). */
+export const MOCK_PURCHASES = PURCHASE_KIND === "mock";
+/** True when the learning packages are sold through the App Store (iPhone builds). */
+export const REAL_STORE = PURCHASE_KIND === "app-store";
 
 export function createPurchaseProvider(store: KeyValueStore): PurchaseProvider {
-  const kind = process.env.NEXT_PUBLIC_PURCHASE_PROVIDER ?? "mock";
+  const kind = PURCHASE_KIND;
   if (kind === "mock") return new MockPurchaseProvider(store);
   if (kind === "unavailable") return new UnavailablePurchaseProvider();
+  if (kind === "app-store") return new AppStorePurchaseProvider(store);
   throw new Error(
     `Nhà cung cấp thanh toán "${kind}" chưa được gắn. Thêm adapter trong src/lib/purchase.ts.`,
   );

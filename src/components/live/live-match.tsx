@@ -4,12 +4,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useText } from "@/i18n/locale";
 import { roomService } from "@/lib/live/client";
-import { faceFor } from "@/lib/live/logic";
+import { CHAT_TOPICS } from "@/lib/chat-script";
+import { faceFor, pickTopic } from "@/lib/live/logic";
 import { MatchSplash } from "../chat-match";
 import { useLearning } from "../providers";
 import { rememberRoom } from "../chat-hub";
 
-/** Ghép nhóm: put this person in a random 4-person room with real learners. */
+/** Ghép nhóm: put this person in a random 4-person room with real learners (a new room gets a topic picked by the system). */
 export function LiveMatch() {
   const text = useText();
   const router = useRouter();
@@ -26,7 +27,7 @@ export function LiveMatch() {
         return;
       }
       const blocked = await svc.loadBlocks();
-      const result = await svc.matchRoom({ name: progress.name, face: faceFor(svc.uid) }, blocked);
+      const result = await svc.matchRoom({ name: progress.name, face: faceFor(svc.uid) }, blocked, pickTopic(CHAT_TOPICS).id);
       if (!result.ok) {
         setError(text("Chưa ghép được phòng. Bạn thử lại nhé."));
         return;

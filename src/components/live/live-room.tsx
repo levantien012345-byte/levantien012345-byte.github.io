@@ -5,10 +5,10 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Ban, Clock, Flag, Gift, Lightbulb, Mic, MicOff, Send, UserX, Volume2 } from "lucide-react";
 import { useText } from "@/i18n/locale";
 import { CHAT_TOPICS, type FaceId } from "@/lib/chat-script";
-import { FLOWER_XU, MATCH_EARLY_START_MS, MESSAGE_MAX } from "@/lib/live/config";
+import { FLOWER_XU, MESSAGE_MAX, ROOM_MS } from "@/lib/live/config";
 import { roomService } from "@/lib/live/client";
 import { cleanText } from "@/lib/live/moderation";
-import { faceFor, formatClock, remainingMs, seatedCount, type ChatMessage } from "@/lib/live/logic";
+import { faceFor, formatClock, isRoomOver, rememberParticipants, remainingMs, seatedCount, summaryPeople, type ChatMessage, type Participant } from "@/lib/live/logic";
 import type { Gift as RoomGift, RoomService, RoomState } from "@/lib/live/service";
 import { buy, loadPrices, priceLabel, purchasesAvailable } from "@/lib/live/store";
 import { VoiceMesh } from "@/lib/live/voice";
@@ -21,6 +21,7 @@ import { ExitButton } from "../exit-button";
 import { useLearning } from "../providers";
 import { GiftInbox } from "./gift-inbox";
 import { RoomGate } from "./room-terms";
+import { SessionSummary } from "./session-summary";
 
 const REPORT_REASONS = ["Chửi tục, xúc phạm", "Quấy rối", "Nội dung tình dục", "Lừa đảo, quảng cáo", "Khác"];
 const FACE_IDS: FaceId[] = ["dragon", "fox", "panda", "rabbit", "cat", "owl", "bear"];
@@ -39,7 +40,7 @@ function LiveRoomInner({ id }: { id: string }) {
   const router = useRouter();
   const { progress } = useLearning();
   const [svc, setSvc] = useState<RoomService | null>(null);
-  const [status, setStatus] = useState<"joining" | "in" | "full" | "banned" | "ended" | "missing" | "error" | "kicked">("joining");
+  const [status, setStatus] = useState<"joining" | "in" | "full" | "banned" | "ended" | "missing" | "error" | "kicked" | "summary">("joining");
   const [room, setRoom] = useState<RoomState>({ meta: null, seats: {}, members: {}, banned: {} });
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [gifts, setGifts] = useState<RoomGift[]>([]);
@@ -55,7 +56,7 @@ function LiveRoomInner({ id }: { id: string }) {
   const [score, setScore] = useState<number | null>(null);
   const [listening, setListening] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [joinedAt] = useState(() => Date.now());
+  const [seen, setSeen] = useState<Record<string, Participant>>({});
   const mesh = useRef<VoiceMesh | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   const seatRef = useRef<string | null>(null);
@@ -83,7 +84,8 @@ function LiveRoomInner({ id }: { id: string }) {
         }
         seatRef.current = result.seat;
         setStatus("in");
-        stop = service.watchRoom(id, setRoom, (message) => setMessages((list) => (list.some((item) => item.id === message.id) ? list : [...list, message].slice(-150))), (gift) => setGifts((list) => [...list, gift].slice(-30)));
+        // Everyone seen in the room during this session goes on the summary at the end (people who left early stay listed).
+        stop = service.watchRoom(id, (state) => { setRoom(state); setSeen((current) => rememberParticipants(current, state.members)); }, (message) => setMessages((list) => (list.some((item) => item.id === message.id) ? list : [...list, message].slice(-150))), (gift) => setGifts((list) => [...list, gift].slice(-30)));
         const voiceMesh = new VoiceMesh(service, id, setVoice);
         for (const uid of blocks) voiceMesh.setPeerMuted(uid, true);
         voiceMesh.start();
@@ -113,7 +115,7 @@ function LiveRoomInner({ id }: { id: string }) {
   const seated = seatedCount(room.seats);
   const meta = room.meta;
   const left = meta ? remainingMs(meta, now) : null;
-  const timeUp = left === 0;
+  const timeUp = Boolean(meta && isRoomOver(meta, now));
   const me = svc?.uid ?? "";
   const iAmOwner = Boolean(meta && meta.kind === "owner" && meta.owner === me);
 
@@ -131,7 +133,24 @@ function LiveRoomInner({ id }: { id: string }) {
     }
   }, [kicked]);
 
-  // Start the clock when enough people are here.
+  // 00:00: the room closes. Everyone leaves it automatically and sees the session summary.
+  useEffect(() => {
+    if (status !== "in" || !timeUp) return;
+    const timer = window.setTimeout(() => {
+      const seat = seatRef.current;
+      seatRef.current = null;
+      mesh.current?.stop();
+      mesh.current = null;
+      setMicOn(false);
+      setSheet(null);
+      stopSpeaking();
+      setStatus("summary");
+      void roomService().then((service) => service.leaveRoom(id, seat)).catch(() => undefined);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [status, timeUp, id]);
+
+  // Start the 10-minute clock as soon as someone is in the room.
   useEffect(() => {
     if (status === "in" && svc && meta && meta.status === "waiting") void svc.maybeStart(id, meta, seated);
   }, [status, svc, meta, seated, id]);
@@ -150,6 +169,9 @@ function LiveRoomInner({ id }: { id: string }) {
   const hint = topic.hints[hintAt % topic.hints.length];
 
   const shown = kicked ? "kicked" : status;
+  if (shown === "summary" && svc) {
+    return <SessionSummary svc={svc} title={meta?.title || text({ vi: topic.vi, th: topic.th })} people={summaryPeople(seen, svc.uid, blocked)} onDone={() => router.push("/tro-chuyen/chu-de/")} />;
+  }
   if (shown !== "in") {
     const messagesFor: Record<string, string> = {
       joining: "Đang vào phòng...",
@@ -158,6 +180,7 @@ function LiveRoomInner({ id }: { id: string }) {
       ended: "Phòng đã hết giờ.",
       missing: "Không thấy phòng này.",
       error: "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại nhé.",
+      summary: "Phòng đã hết giờ.",
       kicked: "Chủ phòng đã mời bạn ra khỏi phòng.",
     };
     return (
@@ -251,7 +274,6 @@ function LiveRoomInner({ id }: { id: string }) {
 
   const visibleMessages = messages.filter((message) => !blocked.has(message.uid));
   const giftLines = gifts.slice(-3).map((gift) => ({ ...gift, fromName: room.members[gift.from]?.name ?? "…", toName: gift.to === me ? text("bạn") : room.members[gift.to]?.name ?? "…" }));
-  const canStartEarly = meta?.kind === "match" && meta.status === "waiting" && seated >= 2 && now - joinedAt > MATCH_EARLY_START_MS;
   const cols = (meta?.cap ?? 4) > 4 ? "grid-cols-5" : "grid-cols-4";
 
   return (
@@ -264,18 +286,9 @@ function LiveRoomInner({ id }: { id: string }) {
         </div>
         <span className={`flex h-9 shrink-0 items-center gap-1 rounded-full px-3 text-sm font-extrabold ${left != null && left < 60_000 ? "bg-cinnabar text-white" : "bg-white shadow-sm"}`} aria-label={text("Thời gian còn lại")}>
           <Clock className="h-4 w-4" aria-hidden />
-          {left == null ? text("Chờ") : formatClock(left)}
+          {formatClock(left ?? ROOM_MS)}
         </span>
       </div>
-
-      {meta?.status === "waiting" ? (
-        <div className="card mt-2 p-3 text-center text-sm font-bold" role="status">
-          {meta.kind === "match" ? text("Đang chờ đủ {cap} người ({n}/{cap}). Đồng hồ 10 phút chạy khi đủ người.", { n: seated, cap: meta.cap }) : text("Đang chờ người vào phòng. Đồng hồ 10 phút chạy khi có người thứ hai.")}
-          {canStartEarly ? (
-            <button type="button" className="mt-2 block w-full rounded-full bg-[#3b82f6] py-2 font-extrabold text-white" onClick={() => svc && meta && void svc.maybeStart(id, meta, seated, true)}>{text("Bắt đầu luôn với {n} người", { n: seated })}</button>
-          ) : null}
-        </div>
-      ) : null}
 
       <ul className={`mt-3 grid ${cols} gap-2`}>
         {people.map(({ seatId, uid, member }) => {
@@ -344,14 +357,6 @@ function LiveRoomInner({ id }: { id: string }) {
         <button type="button" disabled={busy} className="h-12 rounded-full bg-white px-3 text-xs font-extrabold shadow-sm disabled:opacity-50" onClick={() => void extend()}>{text("+10 phút · {price}", { price: priceLabel("extend") })}</button>
       </div>
       {note ? <p className="fixed inset-x-4 bottom-28 z-30 mx-auto max-w-sm rounded-2xl bg-ink px-4 py-3 text-center text-sm font-bold text-white" role="status">{note}</p> : null}
-
-      {timeUp ? (
-        <Sheet title={text("Hết giờ")}>
-          <p className="text-sm text-soft">{text("Mua thêm 10 phút cho cả phòng, hoặc về sảnh.")}</p>
-          <button type="button" disabled={busy} className="mt-4 h-12 w-full rounded-full bg-cinnabar font-extrabold text-white disabled:opacity-50" onClick={() => void extend()}>{text("+10 phút · {price}", { price: priceLabel("extend") })}</button>
-          <button type="button" className="mt-2 h-12 w-full rounded-full font-extrabold text-soft" onClick={() => router.push("/tro-chuyen/")}>{text("Về sảnh")}</button>
-        </Sheet>
-      ) : null}
 
       {sheet === "leave" ? (
         <Sheet title={text("Xác nhận thoát ra?")} onClose={() => setSheet(null)}>

@@ -28,9 +28,9 @@ export const INTRO_MISS_XU = 5;
 export const INTRO_GREAT_XU = 1;
 
 export const PACKAGES = [
-  { id: "thang", title: "1 tháng", priceLabel: "150.000đ", days: 30, blurb: "Mở mọi cấp trong 30 ngày." },
-  { id: "nam", title: "12 tháng", priceLabel: "500.000đ", days: 365, blurb: "Mở mọi cấp trong một năm." },
-  { id: "doi", title: "Trọn đời", priceLabel: "2.000.000đ", days: null, blurb: "Mở mọi cấp, không hết hạn." },
+  { id: "thang", title: "1 tháng", priceLabel: "150.000đ", days: 30, storeId: "com.levantien.chinesesayhi.goi1thang", blurb: "Mở mọi bài học và từ vựng trong 30 ngày." },
+  { id: "nam", title: "12 tháng", priceLabel: "500.000đ", days: 365, storeId: "com.levantien.chinesesayhi.goi1nam", blurb: "Mở mọi bài học và từ vựng trong một năm." },
+  { id: "doi", title: "Trọn đời", priceLabel: "2.000.000đ", days: null, storeId: "com.levantien.chinesesayhi.goitrondoi", blurb: "Mở mọi bài học và từ vựng, không hết hạn." },
 ] as const;
 
 export type PackageId = (typeof PACKAGES)[number]["id"];

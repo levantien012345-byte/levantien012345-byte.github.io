@@ -61,6 +61,8 @@ export type Progress = {
   halfXu: number;
   /** Set once old "finished" topics were copied into the 1.1 sentence-pass rule (see migrateUnlocks). */
   passRuleV2?: boolean;
+  /** 1.3: set once saved progress went through the paid-topic migration (topics past the free part are no longer opened by having been started). */
+  paidRuleV3?: boolean;
 };
 
 export function emptyProgress(): Progress {
@@ -171,7 +173,7 @@ export function levelFor(xp: number) {
 }
 
 export function isTopicUnlocked(topic: Pick<Topic, "free" | "group"> & { slug?: string }, premium: boolean, progress?: Progress) {
-  if (XU_UNLOCK) return topic.group === "daily" || topic.free || Boolean(topic.slug && progress?.topicsUnlocked?.[topic.slug]);
+  if (XU_UNLOCK) return premium || topic.group === "daily" || topic.free || Boolean(topic.slug && progress?.topicsUnlocked?.[topic.slug]);
   return premium || topic.free || topic.group === "daily";
 }
 

@@ -14,7 +14,7 @@ export default function Page() {
         <h1 className="text-xl font-extrabold">{text("Điều khoản sử dụng phòng trò chuyện")}</h1>
         <RoomRulesList />
         <p>{text("Khi dùng phòng trò chuyện, bạn đồng ý với Điều khoản sử dụng tiêu chuẩn của Apple (EULA) và các quy định trên. Vi phạm có thể bị xóa nội dung, mời ra khỏi phòng hoặc cấm vĩnh viễn mà không báo trước.")}</p>
-        <p>{text("Mua trong app: hoa, thêm 10 phút và gói chủ phòng được thanh toán qua App Store. Hoa và thêm giờ dùng một lần. Gói chủ phòng mua một lần và khôi phục được bằng nút Khôi phục giao dịch.")}</p>
+        <p>{text("Mua trong app: gói học, hoa và thêm 10 phút được thanh toán qua App Store. Hoa và thêm giờ dùng một lần. Gói học 1 tháng hoặc 1 năm không tự gia hạn, gói trọn đời mua một lần; gói học còn hạn có quyền chủ phòng và khôi phục được bằng nút Khôi phục giao dịch.")}</p>
         <p>{text("Báo cáo vi phạm: bấm vào tên người đó trong phòng rồi chọn Báo cáo, hoặc liên hệ nhà phát triển qua trang hỗ trợ ghi trên App Store.")}</p>
       </article>
     </div>

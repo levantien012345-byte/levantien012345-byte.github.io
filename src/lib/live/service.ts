@@ -23,7 +23,7 @@ import {
 } from "firebase/database";
 import { MATCH_SIZE, OWNER_ROOM_SIZE, TOPIC_ROOM_SIZE } from "./config";
 import { cleanName, cleanText } from "./moderation";
-import { endsAt, freeSeats, rankMatchRooms, seatedCount, shouldStart, type ChatMessage, type LobbyEntry, type Member, type RoomKind, type RoomMeta } from "./logic";
+import { endsAt, freeSeats, lobbyRooms, rankMatchRooms, seatedCount, shouldStart, type ChatMessage, type LobbyEntry, type Member, type RoomKind, type RoomMeta } from "./logic";
 
 export type Profile = { name: string; face: string };
 export type JoinResult = { ok: true; rid: string; seat: string } | { ok: false; reason: "full" | "banned" | "ended" | "missing" | "error" };
@@ -36,6 +36,7 @@ export type RoomState = {
 export type Gift = { id: string; from: string; to: string; at: number };
 export type InboxGift = { id: string; from: string; name: string; rid: string; at: number };
 export type Signal = { key: string; from: string; t: string; d: string };
+export type SocialStats = { likes: number; followers: number; liked: boolean; following: boolean };
 
 const val = <T>(snap: DataSnapshot): T | null => (snap.exists() ? (snap.val() as T) : null);
 
@@ -62,15 +63,15 @@ export class RoomService {
     return { name: cleanName(profile.name) ?? "Học viên", face: profile.face.slice(0, 12) || "panda" };
   }
 
-  /** Random match: join the best waiting room with a free seat, or open a new 4-person room. */
-  async matchRoom(profile: Profile, blocked: Set<string> = new Set()): Promise<JoinResult> {
+  /** Random match: join the best room with a free seat, or open a new 4-person room on `topic` (picked by the system). */
+  async matchRoom(profile: Profile, blocked: Set<string> = new Set(), topic = ""): Promise<JoinResult> {
     const since = this.now() - 30 * 60_000;
     const lobby = val<Record<string, LobbyEntry>>(await get(query(ref(this.db, "lobby"), orderByChild("createdAt"), startAt(since), limitToLast(60)))) ?? {};
     for (const rid of rankMatchRooms(lobby, this.now())) {
       const result = await this.joinRoom(rid, profile, blocked);
       if (result.ok) return result;
     }
-    return this.createRoom("match", "", "", profile);
+    return this.createRoom("match", topic, "", profile);
   }
 
   async createRoom(kind: RoomKind, topic: string, title: string, profile: Profile): Promise<JoinResult> {
@@ -181,9 +182,9 @@ export class RoomService {
     return () => stops.forEach((stop) => stop());
   }
 
-  /** Start the 10-minute clock (any seated member may do it; the rules allow it once). */
-  async maybeStart(rid: string, meta: RoomMeta, seated: number, earlyAsked = false) {
-    if (!shouldStart(meta, seated, earlyAsked)) return false;
+  /** Start the 10-minute clock as soon as someone is in the room (any seated member may do it; the rules allow it once). */
+  async maybeStart(rid: string, meta: RoomMeta, seated: number) {
+    if (!shouldStart(meta, seated)) return false;
     try {
       await update(ref(this.db, `rooms/${rid}/meta`), { status: "live", startAt: serverTimestamp() });
       await this.refreshLobby(rid);
@@ -258,16 +259,28 @@ export class RoomService {
     }
   }
 
-  /** Open topic and owner rooms for the Chủ đề list. */
-  watchTopicRooms(onRooms: (rooms: [string, LobbyEntry][]) => void) {
-    const since = this.now() - 30 * 60_000;
-    return onValue(query(ref(this.db, "lobby"), orderByChild("createdAt"), startAt(since), limitToLast(60)), (snap) => {
-      const all = (val<Record<string, LobbyEntry>>(snap) ?? {});
-      const now = this.now();
-      onRooms(Object.entries(all)
-        .filter(([, entry]) => entry.kind !== "match" && entry.n > 0 && entry.n < entry.cap && (!entry.startAt || endsAt({ startAt: entry.startAt, ext: entry.ext ?? 0 }) > now))
-        .sort(([, a], [, b]) => b.createdAt - a.createdAt));
+  /** Every open room (random match, xu topic rooms and owner rooms) for the lobby, with its topic and time left. */
+  watchLobby(onRooms: (rooms: [string, LobbyEntry][]) => void) {
+    const since = this.now() - 3 * 60 * 60_000;
+    return onValue(query(ref(this.db, "lobby"), orderByChild("createdAt"), startAt(since), limitToLast(100)), (snap) => {
+      onRooms(lobbyRooms(val<Record<string, LobbyEntry>>(snap) ?? {}, this.now()));
     }, () => onRooms([]));
+  }
+
+  /* Session summary: likes and follows (likes/$target/$from, followers/$target/$from, follows/$from/$target). */
+  async socialStats(target: string): Promise<SocialStats> {
+    const [likes, followers] = await Promise.all([get(ref(this.db, `likes/${target}`)), get(ref(this.db, `followers/${target}`))]);
+    return { likes: likes.size, followers: followers.size, liked: likes.child(this.uid).exists(), following: followers.child(this.uid).exists() };
+  }
+
+  async setLike(target: string, on: boolean) {
+    if (target === this.uid) return;
+    await set(ref(this.db, `likes/${target}/${this.uid}`), on ? true : null);
+  }
+
+  async setFollow(target: string, on: boolean) {
+    if (target === this.uid) return;
+    await update(ref(this.db), { [`follows/${this.uid}/${target}`]: on ? true : null, [`followers/${target}/${this.uid}`]: on ? true : null });
   }
 
   async setMic(rid: string, on: boolean) {

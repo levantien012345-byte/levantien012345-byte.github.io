@@ -142,6 +142,10 @@ export function ProfileScreen() {
         <section className="card mt-4 p-4">
           <h2 className="font-extrabold">{text("Mở bài bằng xu")}</h2>
           <p className="mt-1 text-sm leading-6 text-soft">{text("Bạn có {n} xu. Mỗi câu đọc đúng trong phần Luyện nói được +1 xu. Đọc đúng hết các câu mới qua bài. Qua bài rồi đổi xu để mở bài tiếp theo. Xu miễn phí, không mua được.", { n: Math.floor(progress.xu) })}</p>
+          <p className="mt-2 text-sm leading-6 text-soft">{premium ? (entitlement.expiresAt ? text("Gói học còn hạn đến {date}.", { date: new Date(entitlement.expiresAt).toLocaleDateString() }) : text("Gói học trọn đời, không hết hạn.")) : text("{n} bài đầu học bằng xu. Từ bài {next} trở đi, mua một gói học để mở toàn bộ bài học và từ vựng.", { n: 15, next: 16 })}</p>
+          <Button asChild className="mt-3" variant={premium ? "outline" : "default"}>
+            <Link href="/mua-goi/">{premium ? text("Xem gói") : text("Mua gói học")}</Link>
+          </Button>
         </section>
       ) : (
       <section className="card mt-4 p-4">

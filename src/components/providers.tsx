@@ -39,6 +39,7 @@ import {
   type Progress,
 } from "@/lib/learn";
 import {
+  AppStorePurchaseProvider,
   browserStore,
   createPurchaseProvider,
   EMPTY_ENTITLEMENT,
@@ -220,6 +221,14 @@ export function Providers({ children }: { children: ReactNode }) {
     return () => setMutedNotice(null);
   }, []);
 
+  // iPhone build: rebuild the learning package from the Apple ID's purchases (no sign-in prompt), so a package
+  // bought on another phone, an expired 1 tháng / 1 năm, or a refund shows up on launch.
+  useEffect(() => {
+    const provider = providerRef.current ?? createPurchaseProvider(browserStore());
+    providerRef.current = provider;
+    if (provider instanceof AppStorePurchaseProvider) void provider.refresh().then(() => notifyEntitlement());
+  }, []);
+
   useEffect(() => {
     const prime = () => primeAudio();
     window.addEventListener("pointerdown", prime, { once: true });
@@ -241,7 +250,7 @@ export function Providers({ children }: { children: ReactNode }) {
   const lesson = dailyLesson(allTopics, today);
   const value: LearningContextValue = {
       progress,
-      premium: XU_UNLOCK ? false : entitlement.premium,
+      premium: entitlement.premium,
       entitlement,
       today,
       greetingText: greeting(progress.name),
@@ -350,7 +359,7 @@ export function Providers({ children }: { children: ReactNode }) {
         providerRef.current = provider;
         const next = await provider.restore();
         notifyEntitlement();
-        return next.premium ? "Gói học vẫn còn trên máy này." : "Chưa thấy gói nào trên máy này.";
+        return next.premium ? "Đã khôi phục gói học." : "Chưa thấy gói học nào trên tài khoản này.";
       },
       revokeMock: async () => {
         const provider = providerRef.current;

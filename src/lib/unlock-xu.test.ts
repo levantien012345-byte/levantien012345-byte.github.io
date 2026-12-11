@@ -5,6 +5,10 @@ process.env.NEXT_PUBLIC_UNLOCK_MODE = "xu";
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const rules = require("./unlock-xu") as typeof import("./unlock-xu");
+// These tests cover the xu mechanics on their own (the pre-1.3 all-xu course). The 15-topic paid boundary
+// and the learning packages are tested in paid-topics.test.ts.
+rules.setPaidBoundary(Infinity);
+rules.setLearningPassCheck(() => false);
 const learn = require("./learn") as typeof import("./learn");
 const index = require("../data/course-index.json") as { levels: { level: number; lessons: { id: string; sentences: number }[] }[] };
 const { workTopics } = require("./content/work") as typeof import("./content/work");
@@ -23,7 +27,7 @@ test("a new learner has exactly the two free level-1 topics open", () => {
   assert.equal(rules.topicAccess(progress, "l1-12").state, "need-previous");
   assert.equal(rules.topicAccess(progress, "l2-01").state, "need-level");
   assert.equal(rules.topicAccess(progress, "l7-24").state, "need-level");
-  assert.equal(learn.isTopicUnlocked({ free: false, group: "work", slug: workTopics[3].slug }, true, progress), false);
+  assert.equal(learn.isTopicUnlocked({ free: false, group: "work", slug: workTopics[3].slug }, false, progress), false);
 });
 
 test("topics open only when the one before is finished AND its xu are paid", () => {

@@ -8,6 +8,7 @@ import { useQueryParam } from "@/lib/query";
 import { XU_UNLOCK } from "@/lib/unlock";
 import { courseTopicOpen, isNextLevel, isNextTopic, lastLevel, levelAccess, levelCost, topicAccess, workAccess } from "@/lib/unlock-xu";
 import { Mascot } from "./mascot";
+import { PassOffer } from "./pass-offer";
 import { ScreenHeader, useLearning } from "./providers";
 import { useText } from "@/i18n/locale";
 import { Button } from "./ui/button";
@@ -43,6 +44,7 @@ export function UnlockCard({ topic, level }: { topic?: string; level?: number })
     heading = label(topic);
     nextHref = linkTo(topic);
     onSpend = () => unlockTopic(topic);
+    if (access.state === "need-pass") return <PassOffer topicTitle={heading} />;
     if (access.state === "open") state = "open";
     else if (access.state === "need-level") {
       return <UnlockCard level={access.level} />;
@@ -64,6 +66,7 @@ export function UnlockCard({ topic, level }: { topic?: string; level?: number })
     cost = levelCost(target);
     nextHref = "/";
     onSpend = () => unlockLevel(target);
+    if (access.state === "need-pass") return <PassOffer topicTitle={heading} />;
     if (access.state === "open") state = "open";
     else if (access.state === "need-previous-level") state = isNextLevel(progress, target) ? "missing" : "ahead";
     else state = "need-xu";

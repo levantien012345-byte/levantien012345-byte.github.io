@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { level2Cost, level3Cost, MOCK_ADS_ENABLED, SHARE_REWARDS_ENABLED } from "@/lib/economy";
-import { PURCHASES_AVAILABLE } from "@/lib/purchase";
+import { MOCK_PURCHASES } from "@/lib/purchase";
 import { LEVEL1_SENTENCES } from "@/data/course-stats";
 import { ScreenHeader, useLearning } from "@/components/providers";
 import { useText } from "@/i18n/locale";
@@ -45,7 +45,7 @@ function LevelTwoUnlock() {
           <button type="button" className="mt-4 h-12 w-full rounded-full bg-cinnabar font-extrabold text-white" onClick={() => unlockLevel2(cost)} disabled={premium || progress.level2Unlocked || progress.xu < cost}>
             {progress.level2Unlocked || premium ? text("Đã mở") : text("Đổi xu")}
           </button>
-          {PURCHASES_AVAILABLE ? (
+          {MOCK_PURCHASES ? (
             <Link href="/mua-goi/" className="mt-3 block text-center text-sm font-extrabold text-cinnabar">{text("Hoặc mua gói để mở mọi cấp")}</Link>
           ) : null}
         </div>
