@@ -79,6 +79,8 @@ type LearningContextValue = {
   passTopic: (slug: string) => void;
   passWord: (wordId: string, score: number) => void;
   grantXu: (amount: number) => number;
+  /** Spend xu on something outside the course (topic chat rooms). False when the balance is short. */
+  spendXu: (amount: number) => boolean;
   watchAd: () => string;
   shareReward: () => string;
   unlockLevel2: (cost: number) => string;
@@ -283,6 +285,12 @@ export function Providers({ children }: { children: ReactNode }) {
         );
         commitProgress(next);
         return next.xu - current.xu;
+      },
+      spendXu: (amount) => {
+        const current = readProgressSnapshot();
+        if (amount <= 0 || current.xu < amount) return false;
+        commitProgress({ ...current, xu: current.xu - amount });
+        return true;
       },
       watchAd: () => {
         if (!MOCK_ADS_ENABLED) return "Bản này không có quảng cáo.";

@@ -10,6 +10,15 @@
 	<string>Chinese SayHi dùng micro để bạn luyện nói tiếng Trung; bản ghi chỉ ở trên máy. / Chinese SayHi uses the microphone so you can practice speaking Mandarin. The recording stays on this device.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Chinese SayHi dùng nhận dạng giọng nói để chấm phát âm tiếng Trung của bạn. / Chinese SayHi uses speech recognition to score your Mandarin pronunciation.</string>
+	<key>GADApplicationIdentifier</key>
+	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<key>SKAdNetworkItems</key>
+	<array>
+		<dict>
+			<key>SKAdNetworkIdentifier</key>
+			<string>cstr6suwn9.skadnetwork</string>
+		</dict>
+	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>CFBundleDisplayName</key>
