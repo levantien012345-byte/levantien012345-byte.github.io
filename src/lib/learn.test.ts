@@ -181,17 +181,18 @@ test("the lesson map opens in order and keeps paid levels behind a package", () 
   const first = awardSentence(emptyProgress(), "l1-01-s1", 80);
   assert.equal(first.coin, 1);
   assert.equal(first.state.xu, 1);
-  const replay = awardSentence(first.state, "l1-01-s1", 90);
-  assert.equal(replay.coin, 0.5);
+  // 1.1: a new run through the sentence cards pays again (1 per correct sentence); a repeat inside the run does not.
+  const replay = awardSentence(first.state, "l1-01-s1", 90, false);
+  assert.equal(replay.coin, 0);
   assert.equal(replay.state.xu, 1);
-  const replayAgain = awardSentence(replay.state, "l1-01-s1", 90);
-  assert.equal(replayAgain.state.xu, 2);
+  const nextRun = awardSentence(replay.state, "l1-01-s1", 90, true);
+  assert.equal(nextRun.state.xu, 2);
   const miss = awardSentence(emptyProgress(), "l1-01-s2", 20);
   assert.equal(miss.coin, 0);
 });
 
 test("the interface offers Vietnamese and Thai, with Thai lesson glosses", () => {
-  assert.deepEqual(LOCALES, ["vi", "th"]);
+  assert.deepEqual(LOCALES, ["vi", "th", "en"]);
   assert.equal(DEFAULT_LOCALE, "vi");
   assert.equal(translate("vi", "Học tập"), "Học tập");
   assert.equal(translate("th", "{done}/{goal} phút", { done: 0, goal: 30 }), "0/30 นาที");

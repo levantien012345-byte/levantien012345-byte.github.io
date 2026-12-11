@@ -1,11 +1,12 @@
 import workPack from "../../scripts/course-src/th/work-pack.json";
 
 /**
- * UI languages. Vietnamese is the default. Thai is the second catalog.
- * Add a language by extending LOCALES and UI, then add a `th`-style field on Gloss.
- * Course meanings live in the lesson JSON as { vi, th }, not in this table.
+ * UI languages. Vietnamese is the source language and the default.
+ * Thai: UI table below, course meanings in the lesson JSON as { vi, th }.
+ * English: one table keyed by the Vietnamese text (UI and course content),
+ * loaded on demand with loadEnglish() so Vietnamese and Thai users do not download it.
  */
-export const LOCALES = ["vi", "th"] as const;
+export const LOCALES = ["vi", "th", "en"] as const;
 export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = "vi";
 
@@ -13,7 +14,192 @@ export type Gloss = { vi: string; th: string };
 export type Vars = Record<string, string | number>;
 
 const th: Record<string, string> = {
+  // custom profile photo
+  "Chọn ảnh từ thư viện": "เลือกรูปจากคลังรูป",
+  "Đang xử lý ảnh...": "กำลังประมวลผลรูป...",
+  "Bỏ ảnh, dùng avatar có sẵn": "ลบรูป ใช้รูปประจำตัวที่มีให้",
+  "Ảnh đại diện": "รูปโปรไฟล์",
+  "Chọn một ảnh có sẵn hoặc chọn ảnh từ thư viện. Bạn đổi lại được trong mục Cá nhân.": "เลือกรูปประจำตัวที่มีให้หรือเลือกรูปจากคลังรูป เปลี่ยนได้ภายหลังในหน้าโปรไฟล์",
+  "Tệp này không phải ảnh. Bạn chọn một ảnh khác nhé.": "ไฟล์นี้ไม่ใช่รูปภาพ เลือกรูปอื่นนะ",
+  "Ảnh này quá lớn. Bạn chọn ảnh khác nhé.": "รูปนี้ใหญ่เกินไป เลือกรูปอื่นนะ",
+  "Không đọc được ảnh này. Bạn chọn ảnh khác nhé.": "อ่านรูปนี้ไม่ได้ เลือกรูปอื่นนะ",
+  // 1.3: learning packages, open-room lobby, session summary
+  "Mở bằng gói học": "เปิดด้วยแพ็กเรียน",
+  "Bài này cần gói học.": "บทนี้ต้องใช้แพ็กเรียน",
+  "Bạn có quyền chủ phòng": "คุณมีสิทธิ์เจ้าของห้อง",
+  "Chưa lưu được. Kiểm tra mạng rồi thử lại nhé.": "ยังบันทึกไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่นะ",
+  "Chưa thấy gói học nào trên tài khoản này.": "ไม่พบแพ็กเรียนในบัญชีนี้",
+  "Chủ đề có từ không phù hợp. Bạn đổi chủ đề khác nhé.": "หัวข้อมีคำที่ไม่เหมาะสม เปลี่ยนหัวข้ออื่นนะ",
+  "Chủ đề phòng của bạn": "หัวข้อห้องของคุณ",
+  "Cảm ơn bạn đã luyện nói. Bấm Thích hoặc Theo dõi những bạn vừa nói chuyện cùng nhé!": "ขอบคุณที่ฝึกพูด! กดถูกใจหรือติดตามคนที่เพิ่งคุยด้วยกันนะ",
+  "Cấp này cần gói học.": "ระดับนี้ต้องใช้แพ็กเรียน",
+  "Gói học còn hạn đến {date}.": "แพ็กเรียนใช้ได้ถึง {date}",
+  "Gói học của bạn đang còn hạn: mở phòng miễn phí tối đa {n} người, tự đặt chủ đề và mời người gây rối ra khỏi phòng.": "แพ็กเรียนของคุณยังใช้ได้: เปิดห้องฟรีได้สูงสุด {n} คน ตั้งหัวข้อเอง และเชิญคนก่อกวนออกจากห้อง",
+  "Gói học trọn đời, không hết hạn.": "แพ็กเรียนตลอดชีพ ไม่มีวันหมดอายุ",
+  "Hết giờ! Phòng đã đóng": "หมดเวลา! ห้องปิดแล้ว",
+  "Lần này chỉ có mình bạn trong phòng.": "รอบนี้มีแค่คุณในห้อง",
+  "Mua gói học 1 tháng, 1 năm hoặc trọn đời để mở toàn bộ bài học và có quyền chủ phòng trong thời hạn gói: mở phòng miễn phí tối đa {n} người, tự đặt chủ đề, mời người gây rối ra khỏi phòng.": "ซื้อแพ็กเรียน 1 เดือน 1 ปี หรือตลอดชีพ เพื่อเปิดทุกบทเรียนและได้สิทธิ์เจ้าของห้องตลอดอายุแพ็ก: เปิดห้องฟรีสูงสุด {n} คน ตั้งหัวข้อเอง เชิญคนก่อกวนออกจากห้อง",
+  "Mua trong app: gói học, hoa và thêm 10 phút được thanh toán qua App Store. Hoa và thêm giờ dùng một lần. Gói học 1 tháng hoặc 1 năm không tự gia hạn, gói trọn đời mua một lần; gói học còn hạn có quyền chủ phòng và khôi phục được bằng nút Khôi phục giao dịch.": "การซื้อในแอป: แพ็กเรียน ดอกไม้ และเวลาเพิ่ม 10 นาทีชำระผ่าน App Store ดอกไม้และเวลาเพิ่มใช้ครั้งเดียว แพ็ก 1 เดือนหรือ 1 ปีไม่ต่ออายุอัตโนมัติ แพ็กตลอดชีพซื้อครั้งเดียว แพ็กที่ยังใช้ได้มีสิทธิ์เจ้าของห้องและกู้คืนได้ด้วยปุ่มกู้คืนการซื้อ",
+  "Mở mọi bài học": "เปิดทุกบทเรียน",
+  "Mở mọi bài học và từ vựng trong 30 ngày.": "เปิดทุกบทเรียนและคำศัพท์ 30 วัน",
+  "Mở mọi bài học và từ vựng trong một năm.": "เปิดทุกบทเรียนและคำศัพท์ 1 ปี",
+  "Mở mọi bài học và từ vựng, không hết hạn.": "เปิดทุกบทเรียนและคำศัพท์ ไม่มีวันหมดอายุ",
+  "Mở toàn bộ bài học và từ vựng của 7 cấp": "เปิดบทเรียนและคำศัพท์ทั้ง 7 ระดับ",
+  "Những người trong phòng ({n})": "คนในห้อง ({n})",
+  "Phòng mở bằng xu được hệ thống chọn ngẫu nhiên một chủ đề.": "ห้องที่เปิดด้วย xu ระบบจะสุ่มหัวข้อให้",
+  "Phòng đang mở": "ห้องที่เปิดอยู่",
+  "Quyền chủ phòng có trong gói học": "สิทธิ์เจ้าของห้องมาพร้อมแพ็กเรียน",
+  "Quyền chủ phòng: mở phòng trò chuyện miễn phí tối đa {n} người, tự đặt chủ đề, mời người gây rối ra khỏi phòng": "สิทธิ์เจ้าของห้อง: เปิดห้องแชตฟรีสูงสุด {n} คน ตั้งหัวข้อเอง เชิญคนก่อกวนออกจากห้อง",
+  "Sắp có": "เร็วๆ นี้",
+  "Thanh toán một lần qua App Store. Gói 1 tháng và 1 năm không tự gia hạn: hết hạn thì bạn mua lại nếu muốn học tiếp. Gói dùng được trên mọi iPhone đăng nhập cùng Apple ID, bấm Khôi phục giao dịch để mở lại.": "ชำระครั้งเดียวผ่าน App Store แพ็ก 1 เดือนและ 1 ปีไม่ต่ออายุอัตโนมัติ เมื่อหมดอายุซื้อใหม่ได้ถ้าต้องการเรียนต่อ แพ็กใช้ได้กับ iPhone ทุกเครื่องที่ใช้ Apple ID เดียวกัน กดกู้คืนการซื้อเพื่อเปิดอีกครั้ง",
+  "Theo dõi": "ติดตาม",
+  "Trò chuyện tự do": "คุยอิสระ",
+  "Tạo phòng {n} người · miễn phí": "เปิดห้อง {n} คน · ฟรี",
+  "Tất cả phòng có người thật đang mở. Mỗi phòng có một chủ đề, bấm để vào nói chuyện.": "ห้องคนจริงที่เปิดอยู่ทั้งหมด แต่ละห้องมีหัวข้อ กดเพื่อเข้าไปคุย",
+  "Vào phòng": "เข้าห้อง",
+  "Ví dụ: Luyện phỏng vấn tiếng Trung": "เช่น ฝึกสัมภาษณ์งานภาษาจีน",
+  "Về sảnh phòng": "กลับไปที่ห้อง",
+  "Xem gói học": "ดูแพ็กเรียน",
+  "{likes} lượt thích · {followers} người theo dõi": "ถูกใจ {likes} · ผู้ติดตาม {followers}",
+  "{n} bài đầu học bằng xu. Từ bài {next} trở đi, mua một gói học để mở toàn bộ bài học và từ vựng.": "{n} บทแรกเปิดด้วย xu ตั้งแต่บทที่ {next} ซื้อแพ็กเรียนเพื่อเปิดทุกบทเรียนและคำศัพท์",
+  "«{title}» nằm sau {n} bài đầu. Mua một gói học để mở tiếp.": "«{title}» อยู่หลัง {n} บทแรก ซื้อแพ็กเรียนเพื่อเรียนต่อ",
+  "Đang theo dõi": "กำลังติดตาม",
+  "Đang xử lý...": "กำลังดำเนินการ...",
+  "Đã hủy mua.": "ยกเลิกการซื้อแล้ว",
+  "Đã khôi phục gói học.": "กู้คืนแพ็กเรียนแล้ว",
+  "Đã mở gói học. Cảm ơn bạn!": "เปิดแพ็กเรียนแล้ว ขอบคุณนะ!",
+  "Đã thích": "ถูกใจแล้ว",
+  "Để trống thì hệ thống chọn ngẫu nhiên một chủ đề. Chủ đề có lời tục sẽ bị chặn.": "เว้นว่างไว้ระบบจะสุ่มหัวข้อ หัวข้อที่มีคำหยาบจะถูกบล็อก",
+  "Đủ người": "เต็มแล้ว",
+  // 1.3 real-person rooms
+  "bạn": "คุณ",
+  "{name} tặng bạn một bông hoa 🌸 +{xu} xu": "{name} ส่งดอกไม้ให้คุณ 🌸 +{xu} xu",
+  "Tài khoản này đã bị cấm vào phòng trò chuyện vì vi phạm quy định.": "บัญชีนี้ถูกห้ามเข้าห้องแชตเพราะทำผิดกฎ",
+  "Chưa ghép được phòng. Bạn thử lại nhé.": "ยังจับคู่ห้องไม่ได้ ลองอีกครั้งนะ",
+  "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại nhé.": "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่นะ",
+  "Một số từ đã bị che theo quy định phòng.": "บางคำถูกซ่อนตามกฎของห้อง",
+  "Chưa gửi được tin nhắn.": "ยังส่งข้อความไม่ได้",
+  "Chưa mở được micro. Bạn vẫn nhắn tin được.": "ยังเปิดไมโครโฟนไม่ได้ คุณยังพิมพ์ข้อความได้",
+  "Chỉ mua được trong app trên điện thoại.": "ซื้อได้เฉพาะในแอปบนโทรศัพท์",
+  "Cả phòng được thêm 10 phút.": "ทั้งห้องได้เวลาเพิ่ม 10 นาที",
+  "Đã mua nhưng chưa cộng được giờ. Bạn thử lại nhé.": "ซื้อแล้วแต่ยังเพิ่มเวลาไม่ได้ ลองอีกครั้งนะ",
+  "Chưa mua được. Bạn thử lại sau nhé.": "ยังซื้อไม่สำเร็จ ลองใหม่ภายหลังนะ",
+  "Đã mua nhưng chưa gửi được hoa. Bạn thử lại nhé.": "ซื้อแล้วแต่ยังส่งดอกไม้ไม่ได้ ลองอีกครั้งนะ",
+  "Người thật · {n}/{cap} người": "คนจริง · {n}/{cap} คน",
+  "Thời gian còn lại": "เวลาที่เหลือ",
+  "Chờ": "รอ",
+  "Đang chờ đủ {cap} người ({n}/{cap}). Đồng hồ 10 phút chạy khi đủ người.": "กำลังรอให้ครบ {cap} คน ({n}/{cap}) นาฬิกา 10 นาทีจะเริ่มเมื่อครบ",
+  "Đang chờ người vào phòng. Đồng hồ 10 phút chạy khi có người thứ hai.": "กำลังรอคนเข้าห้อง นาฬิกา 10 นาทีจะเริ่มเมื่อมีคนที่สอง",
+  "Bắt đầu luôn với {n} người": "เริ่มเลยกับ {n} คน",
+  "Đã chặn": "บล็อกแล้ว",
+  "Gợi ý câu nói": "ประโยคแนะนำ",
+  "Câu khác": "ประโยคอื่น",
+  "Chấm phát âm": "ตรวจการออกเสียง",
+  "Chào mọi người bằng tiếng Trung nhé! 你好！": "ทักทายทุกคนเป็นภาษาจีนเลย! 你好！",
+  "{from} tặng {to} một bông hoa 🌸": "{from} ส่งดอกไม้ให้ {to} 🌸",
+  "Nhắn tin...": "พิมพ์ข้อความ...",
+  "Đang mở mic": "ไมค์เปิดอยู่",
+  "Bật mic để nói": "เปิดไมค์เพื่อพูด",
+  "Máy này chưa hỗ trợ nói bằng giọng. Bạn nhắn tin nhé.": "เครื่องนี้ยังไม่รองรับการพูดด้วยเสียง พิมพ์ข้อความแทนนะ",
+  "+10 phút · {price}": "+10 นาที · {price}",
+  "Hết giờ": "หมดเวลา",
+  "Mua thêm 10 phút cho cả phòng, hoặc về sảnh.": "ซื้อเวลาเพิ่ม 10 นาทีให้ทั้งห้อง หรือกลับล็อบบี้",
+  "Tặng hoa · {price}": "ส่งดอกไม้ · {price}",
+  "Người nhận được {n} xu để mở phòng chủ đề.": "ผู้รับได้ {n} xu สำหรับเปิดห้องหัวข้อ",
+  "Chưa có ai khác trong phòng.": "ยังไม่มีใครอื่นในห้อง",
+  "Báo cáo": "รายงาน",
+  "Đã chặn. Bạn sẽ không thấy tin nhắn và không nghe giọng người này nữa.": "บล็อกแล้ว คุณจะไม่เห็นข้อความและไม่ได้ยินเสียงของคนนี้อีก",
+  "Chặn người này": "บล็อกคนนี้",
+  "Chưa mời ra được.": "ยังเชิญออกไม่ได้",
+  "Mời ra khỏi phòng": "เชิญออกจากห้อง",
+  "Báo cáo {name}": "รายงาน {name}",
+  "Cảm ơn bạn. Chúng tôi sẽ xem báo cáo trong vòng 24 giờ.": "ขอบคุณ เราจะตรวจสอบรายงานภายใน 24 ชั่วโมง",
+  "Cần {n} xu để mở phòng chủ đề. Bạn có {have} xu.": "ต้องใช้ {n} xu เพื่อเปิดห้องหัวข้อ คุณมี {have} xu",
+  "Chưa tạo được phòng. Bạn thử lại nhé.": "ยังสร้างห้องไม่ได้ ลองอีกครั้งนะ",
+  "Bạn đã có gói chủ phòng trọn đời.": "คุณมีแพ็กเจ้าของห้องตลอดชีพแล้ว",
+  "Phòng có người thật đang mở. Bấm để vào nói chuyện.": "ห้องที่มีคนจริงเปิดอยู่ แตะเพื่อเข้าไปคุย",
+  "Đang mở…": "กำลังเปิด…",
+  "Chưa có phòng nào đang mở. Bạn mở phòng đầu tiên nhé!": "ยังไม่มีห้องที่เปิดอยู่ เปิดห้องแรกเลย!",
+  "Phòng của chủ phòng": "ห้องของเจ้าของห้อง",
+  "Gói chủ phòng trọn đời": "แพ็กเจ้าของห้องตลอดชีพ",
+  "Mở phòng tối đa {n} người, không tốn xu, và mời người khác ra khỏi phòng của bạn. Mua một lần, dùng mãi.": "เปิดห้องได้สูงสุด {n} คนโดยไม่ใช้ xu และเชิญคนออกจากห้องของคุณได้ ซื้อครั้งเดียวใช้ได้ตลอด",
+  "Tạo phòng {n} người": "สร้างห้อง {n} คน",
+  "Mua gói chủ phòng · {price}": "ซื้อแพ็กเจ้าของห้อง · {price}",
+  "Đã khôi phục gói chủ phòng.": "กู้คืนแพ็กเจ้าของห้องแล้ว",
+  "Chưa thấy gói chủ phòng trên tài khoản này.": "ไม่พบแพ็กเจ้าของห้องในบัญชีนี้",
+  "Chọn chủ đề": "เลือกหัวข้อ",
+  "Tên phòng (không bắt buộc)": "ชื่อห้อง (ไม่บังคับ)",
+  "Tạo phòng · {n} xu": "สร้างห้อง · {n} xu",
+  "+ Tạo phòng {n} người · {xu} xu": "+ สร้างห้อง {n} คน · {xu} xu",
+  "Chưa có quảng cáo. Bạn thử lại sau nhé.": "ยังไม่มีโฆษณา ลองใหม่ภายหลังนะ",
+  "Xem quảng cáo +{n} xu (còn {left}/{max} hôm nay)": "ดูโฆษณา +{n} xu (เหลือ {left}/{max} วันนี้)",
+  "Phòng trò chuyện sắp mở": "ห้องแชตกำลังจะเปิด",
+  "Máy chủ phòng trò chuyện chưa được bật trên bản này. Bạn vẫn học và chơi Đoán từ bình thường.": "เซิร์ฟเวอร์ห้องแชตยังไม่เปิดในรุ่นนี้ คุณยังเรียนและเล่นทายคำได้ตามปกติ",
+  "Học xong cấp {n} để vào phòng": "เรียนจบระดับ {n} เพื่อเข้าห้อง",
+  "Phòng trò chuyện mở cho người đã học xong cấp {n}.": "ห้องแชตเปิดให้ผู้ที่เรียนจบระดับ {n} แล้ว",
+  "Quy định phòng trò chuyện": "กฎของห้องแชต",
+  "Tên hiển thị trong phòng": "ชื่อที่แสดงในห้อง",
+  "Tôi đồng ý với quy định và Điều khoản sử dụng. Tôi hiểu nội dung phản cảm và hành vi quấy rối không được chấp nhận.": "ฉันยอมรับกฎและข้อกำหนดการใช้งาน ฉันเข้าใจว่าไม่ยอมรับเนื้อหาไม่เหมาะสมและผู้ใช้ที่ก่อกวนโดยเด็ดขาด",
+  "Đọc Điều khoản sử dụng": "อ่านข้อกำหนดการใช้งาน",
+  "Tên này không dùng được. Bạn chọn tên khác nhé.": "ใช้ชื่อนี้ไม่ได้ เลือกชื่ออื่นนะ",
+  "Đồng ý và vào phòng": "ยอมรับและเข้าห้อง",
+  "Phòng trò chuyện có người thật. Bạn nói chuyện bằng giọng nói và tin nhắn với người học khác.": "ห้องแชตมีคนจริง คุณคุยด้วยเสียงและข้อความกับผู้เรียนคนอื่น",
+  "Không chấp nhận nội dung phản cảm hay người dùng quấy rối: không chửi tục, xúc phạm, quấy rối, nội dung tình dục, bạo lực, thù ghét, lừa đảo, quảng cáo, chia sẻ thông tin cá nhân hay đường link.": "ไม่ยอมรับเนื้อหาไม่เหมาะสมหรือผู้ใช้ที่ก่อกวนโดยเด็ดขาด: ห้ามคำหยาบ ดูหมิ่น คุกคาม เนื้อหาทางเพศ ความรุนแรง ความเกลียดชัง หลอกลวง โฆษณา ข้อมูลส่วนตัว หรือลิงก์",
+  "Lời tục và đường link bị tự động che. Bạn có thể báo cáo hoặc chặn bất kỳ ai. Người bị chặn sẽ bị ẩn tin nhắn và tắt tiếng trên máy bạn.": "คำหยาบและลิงก์จะถูกซ่อนอัตโนมัติ คุณรายงานหรือบล็อกใครก็ได้ คนที่ถูกบล็อกจะถูกซ่อนข้อความและปิดเสียงบนเครื่องของคุณ",
+  "Chúng tôi xem các báo cáo trong vòng 24 giờ, gỡ nội dung vi phạm và cấm vĩnh viễn người vi phạm khỏi phòng trò chuyện.": "เราตรวจสอบรายงานภายใน 24 ชั่วโมง ลบเนื้อหาที่ผิดกฎ และแบนผู้ทำผิดออกจากห้องแชตถาวร",
+  "Giọng nói đi thẳng giữa các máy, không được ghi lại. Tin nhắn được lưu tạm trên máy chủ để hiện trong phòng và để xem xét khi có báo cáo.": "เสียงส่งตรงระหว่างเครื่องและไม่ถูกบันทึก ข้อความถูกเก็บบนเซิร์ฟเวอร์เพื่อแสดงในห้องและเพื่อตรวจสอบรายงาน",
+  "Phòng dành cho người từ 13 tuổi trở lên.": "ห้องสำหรับผู้ที่อายุ 13 ปีขึ้นไป",
+  "Trong phòng, bấm vào một người để tặng hoa ({price}). Người nhận được {n} xu.": "ในห้อง แตะที่คนเพื่อส่งดอกไม้ ({price}) ผู้รับได้ {n} xu",
+  "Nói chuyện với người học thật": "คุยกับผู้เรียนตัวจริง",
+  "Điều khoản sử dụng phòng trò chuyện": "ข้อกำหนดการใช้งานห้องแชต",
+  "Khi dùng phòng trò chuyện, bạn đồng ý với Điều khoản sử dụng tiêu chuẩn của Apple (EULA) và các quy định trên. Vi phạm có thể bị xóa nội dung, mời ra khỏi phòng hoặc cấm vĩnh viễn mà không báo trước.": "เมื่อใช้ห้องแชต คุณยอมรับข้อกำหนดการใช้งานมาตรฐานของ Apple (EULA) และกฎข้างต้น การทำผิดอาจถูกลบเนื้อหา เชิญออกจากห้อง หรือแบนถาวรโดยไม่แจ้งล่วงหน้า",
+  "Mua trong app: hoa, thêm 10 phút và gói chủ phòng được thanh toán qua App Store. Hoa và thêm giờ dùng một lần. Gói chủ phòng mua một lần và khôi phục được bằng nút Khôi phục giao dịch.": "การซื้อในแอป: ดอกไม้ เวลาเพิ่ม 10 นาที และแพ็กเจ้าของห้องชำระผ่าน App Store ดอกไม้และเวลาเพิ่มใช้ครั้งเดียว แพ็กเจ้าของห้องซื้อครั้งเดียวและกู้คืนได้ด้วยปุ่มกู้คืนการซื้อ",
+  "Báo cáo vi phạm: bấm vào tên người đó trong phòng rồi chọn Báo cáo, hoặc liên hệ nhà phát triển qua trang hỗ trợ ghi trên App Store.": "รายงานการละเมิด: แตะชื่อของคนนั้นในห้องแล้วเลือกรายงาน หรือติดต่อนักพัฒนาผ่านหน้าสนับสนุนบน App Store",
+  "Đang vào phòng...": "กำลังเข้าห้อง...",
+  "Chửi tục, xúc phạm": "คำหยาบหรือดูหมิ่น",
+  "Quấy rối": "คุกคาม",
+  "Nội dung tình dục": "เนื้อหาทางเพศ",
+  "Lừa đảo, quảng cáo": "หลอกลวงหรือโฆษณา",
+  "Khác": "อื่น ๆ",
+  "Phòng đã đủ người.": "ห้องนี้เต็มแล้ว",
+  "Bạn không vào được phòng này.": "คุณเข้าห้องนี้ไม่ได้",
+  "Phòng đã hết giờ.": "ห้องนี้หมดเวลาแล้ว",
+  "Không thấy phòng này.": "ไม่พบห้องนี้",
+  "Chủ phòng đã mời bạn ra khỏi phòng.": "เจ้าของห้องเชิญคุณออกจากห้องแล้ว",
+  "Ghép ngẫu nhiên 4 người thật, nói và nhắn tin": "จับคู่สุ่ม 4 คนจริง คุยและพิมพ์",
+  "Vào phòng chủ đề đang mở hoặc tự mở phòng": "เข้าห้องหัวข้อที่เปิดอยู่หรือเปิดห้องเอง",
   "Cấp {n}": "ระดับ {n}",
+  "Bạn có {n} xu": "คุณมี {n} xu",
+  "Bạn có {n} xu. Mỗi câu đọc đúng trong phần Luyện nói được +1 xu. Đọc đúng hết các câu mới qua bài. Qua bài rồi đổi xu để mở bài tiếp theo. Xu miễn phí, không mua được.": "คุณมี {n} xu ทุกประโยคที่อ่านถูกในส่วนฝึกพูดได้ +1 xu ต้องอ่านถูกทุกประโยคจึงจะผ่านบท ผ่านบทแล้วใช้ xu เปิดบทถัดไป xu ได้ฟรี ซื้อไม่ได้",
+  "Bạn muốn học tiếp không?": "จะเรียนต่อไหม?",
+  "Bạn đang học tới câu {x}/{y}": "คุณเรียนถึงประโยคที่ {x}/{y}",
+  "Bạn đã học xong chủ đề này": "คุณเรียนหัวข้อนี้จบแล้ว",
+  "Bạn đã qua bài trước. Đổi {cost} xu để mở bài này.": "คุณผ่านบทก่อนหน้าแล้ว ใช้ {cost} xu เพื่อเปิดบทนี้",
+  "Bạn đã qua hết cấp trước. Đổi {cost} xu để mở cấp này.": "คุณผ่านระดับก่อนหน้าครบแล้ว ใช้ {cost} xu เพื่อเปิดระดับนี้",
+  "Bạn đã đoán đúng {n} từ.": "คุณทายถูก {n} คำ",
+  "Bạn đọc đúng hết {n} câu.": "คุณอ่านถูกครบทั้ง {n} ประโยค",
+  "Chơi tiếp": "เล่นต่อ",
+  "Chưa qua bài": "ยังไม่ผ่านบท",
+  "Còn thiếu {n} xu. Mỗi câu đọc đúng trong phần Luyện nói được +1 xu. Đọc lại bài cũ để kiếm thêm.": "ยังขาดอีก {n} xu ทุกประโยคที่อ่านถูกในส่วนฝึกพูดได้ +1 xu อ่านบทเก่าซ้ำเพื่อสะสมเพิ่ม",
+  "Còn {n}/{total} câu chưa đọc đúng. Phải đọc đúng hết các câu mới qua bài.": "ยังอ่านไม่ถูก {n}/{total} ประโยค ต้องอ่านถูกทุกประโยคจึงจะผ่านบท",
+  "Cấp": "ระดับ",
+  "Cấp {n} · {name}": "ระดับ {n} · {name}",
+  "Học lại từ đầu": "เรียนใหม่ตั้งแต่ต้น",
+  "Luyện nói bài trước để kiếm xu": "ฝึกพูดบทก่อนหน้าเพื่อสะสม xu",
+  "Lần này +{n} xu · Bạn có {balance} xu": "รอบนี้ +{n} xu · คุณมี {balance} xu",
+  "Mở bằng {n} xu": "เปิดด้วย {n} xu",
+  "Qua bài rồi!": "ผ่านบทแล้ว!",
+  "Qua hết các bài của cấp {prev} trước. Sau đó đổi {cost} xu để mở cấp này.": "ผ่านทุกบทของระดับ {prev} ก่อน แล้วใช้ {cost} xu เพื่อเปิดระดับนี้",
+  "Thoát trò chơi?": "ออกจากเกมไหม?",
+  "Thoát và bỏ nội dung đang nhập?": "ออกและทิ้งข้อความที่พิมพ์ไว้ไหม?",
+  "Xu miễn phí, chỉ kiếm được khi học. Không mua được xu.": "xu ได้ฟรีจากการเรียนเท่านั้น ซื้อ xu ไม่ได้",
+  "{n} xu": "{n} xu",
+  "Ôn lại từ đầu": "ทบทวนใหม่ตั้งแต่ต้น",
+  "Đi theo lối đèn lồng. Đọc đúng hết các câu của một bài để qua bài, rồi đổi xu mở bài sau.": "เดินตามทางโคมไฟ อ่านถูกทุกประโยคของบทเพื่อผ่านบท แล้วใช้ xu เปิดบทถัดไป",
+  "Đúng rồi!": "ถูกต้อง!",
+  "Đọc lại để kiếm thêm xu": "อ่านซ้ำเพื่อสะสม xu เพิ่ม",
+  "Đọc đúng +1 xu": "อ่านถูก +1 xu",
+  "Đọc đúng hết các câu trong phần Luyện nói của bài «{prev}» để qua bài. Sau đó đổi {cost} xu để mở bài này.": "อ่านถูกทุกประโยคในส่วนฝึกพูดของบท «{prev}» เพื่อผ่านบท แล้วใช้ {cost} xu เพื่อเปิดบทนี้",
   "Đã mở. Vào học thôi.": "เปิดแล้ว เข้าไปเรียนกันเลย",
   "Học xong bài «{prev}» trước. Sau đó đổi {cost} xu để mở bài này.": "เรียนบท «{prev}» ให้จบก่อน แล้วใช้ {cost} xu เพื่อเปิดบทนี้",
   "Học xong hết cấp {prev} trước. Sau đó đổi {cost} xu (bằng số câu của cấp {prev}) để mở cấp này.": "เรียนระดับ {prev} ให้จบทั้งหมดก่อน แล้วใช้ {cost} xu (เท่ากับจำนวนประโยคของระดับ {prev}) เพื่อเปิดระดับนี้",
@@ -61,6 +247,7 @@ const th: Record<string, string> = {
   "Cúp cấp {level}": "ถ้วยระดับ {level}",
   "Hết bài sẽ nhận cúp": "เรียนจบจะได้ถ้วย",
   "Làm xong bài trước đã.": "เรียนบทก่อนหน้าให้จบก่อน",
+  "Học xong bài trước để mở": "เรียนบทก่อนหน้าให้จบเพื่อเปิด",
   "Mua gói": "ซื้อแพ็กเกจ",
   "Nhiệm vụ": "ภารกิจ",
   "Nghe": "ฟัง",
@@ -605,8 +792,52 @@ const th: Record<string, string> = {
   "Kỷ lục {n}": "สถิติ {n}",
 };
 
-const UI: Record<Exclude<Locale, "vi">, Record<string, string>> = { th };
+const UI: Record<"th", Record<string, string>> = { th };
 const CONTENT_TH: Record<string, string> = workPack;
+let EN: Record<string, string> | null = null;
+
+export function englishReady() {
+  return EN !== null;
+}
+
+let enLoad: Promise<void> | null = null;
+export function loadEnglish() {
+  enLoad ??= import("./en.json").then((module) => {
+    EN = (module.default ?? module) as Record<string, string>;
+  });
+  return enLoad;
+}
+
+/** For tests and scripts that already hold the table. */
+export function setEnglish(table: Record<string, string>) {
+  EN = table;
+}
+
+/** Character names: the chat partners are named after animals, so English uses the animal. */
+const NAMES_EN: Record<string, string> = { "Hồ": "Fox", "Gấu": "Panda", "Thỏ": "Bunny", "Mèo": "Kitty", "Cú": "Owl", "Mật": "Honey", "Tiểu Long": "Xiao Long", "Tiểu Lan": "Xiao Lan" };
+
+export function translateName(locale: Locale, name: string) {
+  return locale === "en" ? (NAMES_EN[name] ?? name) : name;
+}
+
+function english(value: string) {
+  return englishLookup(value) ?? value;
+}
+
+/** English for a Vietnamese string, or undefined when the table has none (or is not loaded). */
+export function englishLookup(value: string, exact = false): string | undefined {
+  if (!EN) return undefined;
+  const hit = EN[value] ?? EN[value.trim()];
+  if (hit !== undefined || exact) return hit;
+  // Same words with the other first-letter case: keep the caller's case.
+  const key = value.trim();
+  const first = key.charAt(0);
+  const flipped = first === first.toUpperCase() ? first.toLowerCase() + key.slice(1) : first.toUpperCase() + key.slice(1);
+  const other = EN[flipped];
+  if (other === undefined) return undefined;
+  const head = other.charAt(0);
+  return (first === first.toUpperCase() ? head.toUpperCase() : head.toLowerCase()) + other.slice(1);
+}
 
 export function format(template: string, vars?: Vars) {
   if (!vars) return template;
@@ -615,11 +846,12 @@ export function format(template: string, vars?: Vars) {
 
 export function translate(locale: Locale, value: string | Gloss | null | undefined, vars?: Vars) {
   if (value == null || value === "") return "";
+  if (locale === "en") return format(english(typeof value === "string" ? value : value.vi), vars);
   if (typeof value !== "string") return format(value[locale] || value.vi, vars);
   const template = locale === "vi" ? value : (UI[locale][value] ?? CONTENT_TH[value] ?? value);
   return format(template, vars);
 }
 
 export function uiCoverage(locale: Exclude<Locale, "vi">) {
-  return Object.keys(UI[locale]).length;
+  return locale === "en" ? Object.keys(EN ?? {}).length : Object.keys(UI[locale]).length;
 }

@@ -13,15 +13,24 @@ export const DAILY_SHARE_LIMIT = 2;
 export const LIFETIME_AD_REWARDS = 10;
 export const LIFETIME_SHARE_REWARDS = 10;
 export const PASS_SCORE = 40;
+/**
+ * Version 1.1 xu rule. Xu come only from reading a lesson sentence correctly (score >= PASS_SCORE) in the
+ * "Luyện nói" sentence cards: XU_PER_SENTENCE for each sentence, once per run through the cards.
+ * Vocabulary, matching, quizzes and the chat guessing game give points/XP but no xu.
+ * A topic counts as passed only when one run reads every sentence correctly.
+ * A locked topic costs TOPIC_COST_PASSES full runs of the topic before it (sentences x XU_PER_SENTENCE x passes).
+ */
+export const XU_PER_SENTENCE = 1;
+export const TOPIC_COST_PASSES = 2;
 /** Intro lesson completion bonus, before pronunciation misses and 90+ bonuses. */
 export const INTRO_LESSON_XU = 10;
 export const INTRO_MISS_XU = 5;
 export const INTRO_GREAT_XU = 1;
 
 export const PACKAGES = [
-  { id: "thang", title: "1 tháng", priceLabel: "150.000đ", days: 30, blurb: "Mở mọi cấp trong 30 ngày." },
-  { id: "nam", title: "12 tháng", priceLabel: "500.000đ", days: 365, blurb: "Mở mọi cấp trong một năm." },
-  { id: "doi", title: "Trọn đời", priceLabel: "2.000.000đ", days: null, blurb: "Mở mọi cấp, không hết hạn." },
+  { id: "thang", title: "1 tháng", priceLabel: "150.000đ", days: 30, storeId: "com.levantien.chinesesayhi.goi1thang", blurb: "Mở mọi bài học và từ vựng trong 30 ngày." },
+  { id: "nam", title: "12 tháng", priceLabel: "500.000đ", days: 365, storeId: "com.levantien.chinesesayhi.goi1nam", blurb: "Mở mọi bài học và từ vựng trong một năm." },
+  { id: "doi", title: "Trọn đời", priceLabel: "2.000.000đ", days: null, storeId: "com.levantien.chinesesayhi.goitrondoi", blurb: "Mở mọi bài học và từ vựng, không hết hạn." },
 ] as const;
 
 export type PackageId = (typeof PACKAGES)[number]["id"];

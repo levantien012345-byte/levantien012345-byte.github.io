@@ -1,5 +1,9 @@
 "use client";
 
+import { AvatarImage, AvatarPicker } from "./avatar-picker";
+import { useCustomAvatar } from "@/lib/avatar-photo";
+import { SYSTEM_AVATARS } from "@/lib/system-avatars";
+
 import { XU_UNLOCK } from "@/lib/unlock";
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
@@ -8,7 +12,8 @@ import { rankFor } from "@/lib/economy";
 import { recentDays, studyMinutesToday, studyMinutesTotal, wordsLearned } from "@/lib/learn";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 import { useLearning } from "./providers";
-import { setLocale, useLocale, useText } from "@/i18n/locale";
+import { useLocale, useText } from "@/i18n/locale";
+import { LanguagePicker } from "./language-picker";
 import { countryByCode, countryOptions, flagEmoji } from "@/lib/countries";
 import { savePlayerProfile, usePlayerProfile } from "@/lib/player-profile";
 import { requestReminderPermission, saveReminders, useReminders } from "@/lib/reminders";
@@ -27,13 +32,14 @@ export function ProfileScreen() {
   const { progress, level, premium, today, setName, setMuted, setAvatar, resetProgress, revokeMock, entitlement } = useLearning();
   const [confirm, setConfirm] = useState(false);
   const standalone = useSyncExternalStore(subscribeStandalone, readStandalone, () => false);
-  const days = recentDays(today, progress.activeDates);
+  const days = recentDays(today, progress.activeDates, 7, locale);
 
   const rank = rankFor(progress.xuEarned);
   const learned = wordsLearned(progress);
   const minutes = studyMinutesToday(progress, today);
   const totalMinutes = studyMinutesTotal(progress);
-  const avatar = AVATARS.find((item) => item.id === progress.avatar) ?? AVATARS[0];
+  const avatar = SYSTEM_AVATARS.find((item) => item.id === progress.avatar) ?? SYSTEM_AVATARS[0];
+  const photo = useCustomAvatar();
   const known = Object.values(progress.words).filter((word) => word.known).length;
   const chars = Object.keys(progress.chars).length;
   const speaks = Object.keys(progress.speakingBest).length;
@@ -42,12 +48,12 @@ export function ProfileScreen() {
     <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))]">
       <div className="flex items-center gap-3">
         <span className="relative grid h-20 w-20 place-items-center rounded-full bg-white text-4xl shadow-sm" aria-hidden>
-          {avatar.emoji}
+          <AvatarImage photo={photo} avatar={avatar.id} size={80} />
           <span className="absolute -right-1 -bottom-1 text-2xl">{player ? flagEmoji(player.country) : ""}</span>
         </span>
         <div>
-          <p className="text-sm font-bold text-soft">{progress.name}</p>
-          <h1 className="text-2xl font-extrabold">{text(rank.name)} · {progress.xu} xu</h1>
+          <p className="text-sm font-bold text-soft" data-no-translate>{progress.name}</p>
+          <h1 className="text-2xl font-extrabold">{text(rank.name)} · {text("{n} xu", { n: progress.xu })}</h1>
           <p className="text-sm text-soft">{text("{minutes} phút hôm nay · {total} phút đã học · {words} từ", { minutes, total: totalMinutes, words: learned })}</p>
         </div>
       </div>
@@ -55,17 +61,13 @@ export function ProfileScreen() {
         <div className="h-full bg-gold" style={{ width: `${rank.ratio * 100}%` }} />
       </div>
       <p className="mt-1 text-xs font-bold text-soft">{rank.next ? text("{left} xu nữa tới {name}", { left: rank.next.min - progress.xuEarned, name: text(rank.next.name) }) : text("Hạng cao nhất")} · {text("chuỗi {streak} ngày · {days} ngày · {level}", { streak: progress.streak, days: progress.activeDates.length, level: text(level.name) })}</p>
-      <div className="mt-3 flex gap-2">
-        {AVATARS.map((item) => (
-          <button key={item.id} type="button" className={`grid h-12 w-12 place-items-center rounded-2xl bg-white text-2xl ${item.id === avatar.id ? "ring-2 ring-cinnabar" : ""}`} onClick={() => setAvatar(item.id)} aria-label={item.label}>
-            {item.emoji}
-          </button>
-        ))}
+      <div className="mt-3">
+        <AvatarPicker avatar={avatar.id} onPickSystem={(id) => setAvatar(id)} />
       </div>
       {premium || XU_UNLOCK ? null : (
         <Link href="/mua-goi/" className="mt-4 block rounded-3xl p-4 text-white" style={{ background: "#2a1b14" }}>
           <p className="text-xs font-bold text-gold">{text("Gói đang mở")}</p>
-          <p className="font-extrabold">{promo.active ? <><span className="mr-2 text-xs line-through opacity-70">150.000đ</span>135.000đ · <span className="mr-2 text-xs line-through opacity-70">500.000đ</span>450.000đ · <span className="mr-2 text-xs line-through opacity-70">2.000.000đ</span>1.800.000đ</> : text("1 tháng 150.000đ · 12 tháng 500.000đ · trọn đời 2.000.000đ")}</p>
+          <p className="font-extrabold">{promo.active ? <><span className="mr-2 text-xs line-through opacity-70">{text("150.000đ")}</span>{text("135.000đ · ")}<span className="mr-2 text-xs line-through opacity-70">{text("500.000đ")}</span>{text("450.000đ · ")}<span className="mr-2 text-xs line-through opacity-70">{text("2.000.000đ")}</span>{text("1.800.000đ")}</> : text("1 tháng 150.000đ · 12 tháng 500.000đ · trọn đời 2.000.000đ")}</p>
           {promo.active ? <p className="mt-1 text-xs font-bold text-gold">{text("Giảm 10% cho người mới")} · {text("Còn {time}", { time: promo.left })}</p> : null}
         </Link>
       )}
@@ -140,7 +142,11 @@ export function ProfileScreen() {
       {XU_UNLOCK ? (
         <section className="card mt-4 p-4">
           <h2 className="font-extrabold">{text("Mở bài bằng xu")}</h2>
-          <p className="mt-1 text-sm leading-6 text-soft">{text("Bạn có {n} xu. Học xong một bài, đổi xu để mở bài tiếp theo. Học xong một cấp, đổi xu để mở cấp sau.", { n: Math.floor(progress.xu) })}</p>
+          <p className="mt-1 text-sm leading-6 text-soft">{text("Bạn có {n} xu. Mỗi câu đọc đúng trong phần Luyện nói được +1 xu. Đọc đúng hết các câu mới qua bài. Qua bài rồi đổi xu để mở bài tiếp theo. Xu miễn phí, không mua được.", { n: Math.floor(progress.xu) })}</p>
+          <p className="mt-2 text-sm leading-6 text-soft">{premium ? (entitlement.expiresAt ? text("Gói học còn hạn đến {date}.", { date: new Date(entitlement.expiresAt).toLocaleDateString() }) : text("Gói học trọn đời, không hết hạn.")) : text("{n} bài đầu học bằng xu. Từ bài {next} trở đi, mua một gói học để mở toàn bộ bài học và từ vựng.", { n: 15, next: 16 })}</p>
+          <Button asChild className="mt-3" variant={premium ? "outline" : "default"}>
+            <Link href="/mua-goi/">{premium ? text("Xem gói") : text("Mua gói học")}</Link>
+          </Button>
         </section>
       ) : (
       <section className="card mt-4 p-4">
@@ -165,10 +171,7 @@ export function ProfileScreen() {
       </button>
       <section className="card mt-4 p-4">
         <h2 className="font-extrabold">{text("Ngôn ngữ")}</h2>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <button type="button" className={`h-12 rounded-2xl font-extrabold ${locale === "vi" ? "bg-cinnabar text-white" : "bg-white"}`} onClick={() => setLocale("vi")} aria-pressed={locale === "vi"}>Tiếng Việt</button>
-          <button type="button" className={`h-12 rounded-2xl font-extrabold ${locale === "th" ? "bg-cinnabar text-white" : "bg-white"}`} onClick={() => setLocale("th")} aria-pressed={locale === "th"}>ภาษาไทย</button>
-        </div>
+        <LanguagePicker />
       </section>
       <Link href="/so-tay/" className="card mt-4 block px-4 py-3 font-extrabold">{text("Sổ tay")}</Link>
       <Link href="/xep-hang/" className="card mt-2 block px-4 py-3 font-extrabold">{text("Bảng xếp hạng")}</Link>
@@ -195,12 +198,6 @@ export function ProfileScreen() {
   );
 }
 
-const AVATARS = [
-  { id: "long", label: "Rồng", emoji: "🐲" },
-  { id: "lan", label: "Hoa", emoji: "🌸" },
-  { id: "sen", label: "Sen", emoji: "🪷" },
-  { id: "den", label: "Đèn", emoji: "🏮" },
-];
 
 function subscribeStandalone() {
   return () => undefined;

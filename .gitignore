@@ -52,3 +52,7 @@ ios/App/Pods
 ios/App/build
 ios/DerivedData
 *.xcuserstate
+
+# Firebase emulator logs
+firebase-debug.log
+database-debug.log

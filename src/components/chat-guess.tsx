@@ -1,14 +1,14 @@
 "use client";
+import { ExitButton } from "./exit-button";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useText } from "@/i18n/locale";
+import { useNameText, useText } from "@/i18n/locale";
 import { GUESS_WORDS, PARTNERS, guessHit } from "@/lib/chat-script";
-import { listenOnce } from "@/lib/speech";
+import { listenMandarinV2 } from "@/lib/mic-v2";
 import { speakClip } from "@/lib/vocab-clip";
 import { MatchSplash } from "./chat-match";
 import { ChatFace } from "./chat-face";
-import { useLearning } from "./providers";
 
 const ROUND_MS = 5 * 60 * 1000;
 
@@ -19,8 +19,9 @@ function clock(ms: number) {
 
 export function GuessGame() {
   const text = useText();
+  const nameText = useNameText();
   const router = useRouter();
-  const { grantXu } = useLearning();
+
   const [phase, setPhase] = useState<"match" | "lobby" | "play" | "done">("match");
   const [readyLeft, setReadyLeft] = useState(15);
   const [endsAt, setEndsAt] = useState(0);
@@ -30,6 +31,7 @@ export function GuessGame() {
   const [note, setNote] = useState("");
   const [leftEarly, setLeftEarly] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
+  const [askExit, setAskExit] = useState(false);
   const word = GUESS_WORDS[index % GUESS_WORDS.length];
   const partner = PARTNERS[index % PARTNERS.length];
 
@@ -65,19 +67,26 @@ export function GuessGame() {
     setPicked(choice);
     if (hit) {
       setCorrect((value) => value + 1);
-      const gained = grantXu(2);
-      setNote(text("Đúng rồi! +{n} xu", { n: gained }));
+      setNote(text("Đúng rồi!"));
     } else setNote(text("Chưa đúng. Thử từ khác."));
   }
 
   async function say() {
     setNote("");
-    try {
-      const transcript = await listenOnce(7000);
-      mark(guessHit(transcript, word), transcript || "…");
-    } catch {
+    // Same recognizer as the lesson speaking practice (longer listen, one silent restart, keeps interim results).
+    const mic = navigator.mediaDevices?.getUserMedia ? navigator.mediaDevices.getUserMedia({ audio: true }).catch(() => null) : null;
+    const heard = await listenMandarinV2();
+    if (mic) void mic.then((stream) => stream?.getTracks().forEach((track) => track.stop()));
+    if (!heard.ok) {
       setNote(text("Máy này không nghe được. Bấm nút bên dưới để tự chấm."));
+      return;
     }
+    const transcript = heard.alternatives.join(" ");
+    if (!transcript) {
+      setNote(text("Chưa nghe rõ. Bạn nói lại nhé."));
+      return;
+    }
+    mark(heard.alternatives.some((item) => guessHit(item, word)), transcript);
   }
 
   if (phase === "match") {
@@ -93,8 +102,9 @@ export function GuessGame() {
   if (phase === "lobby") {
     return (
       <div className="min-h-[100dvh] bg-gradient-to-b from-[#d7f6ff] to-[#ffe7f3] px-5 pt-[max(1.5rem,env(safe-area-inset-top))]">
+        <ExitButton href="/tro-chuyen/" icon="close" />
         <div className="mt-8 flex justify-center gap-8">
-          <ChatFace face={partner.face} size={72} label={partner.name} />
+          <ChatFace face={partner.face} size={72} label={nameText(partner.name)} />
           <ChatFace face="dragon" size={72} label={text("Bạn")} />
         </div>
         <p className="card mt-8 p-4 text-center text-sm leading-6 font-bold">{text("Mỗi người chơi có 5 phút để đoán các từ mà người chơi khác miêu tả")}</p>
@@ -115,6 +125,7 @@ export function GuessGame() {
   if (phase === "done") {
     return (
       <div className="px-5 pt-16 text-center">
+        <ExitButton href="/tro-chuyen/" icon="close" className="fixed top-[max(0.75rem,env(safe-area-inset-top))] left-3 z-30" />
         <p className="text-xl font-extrabold">{text("Hết giờ. Bạn đoán đúng {n} từ.", { n: correct })}</p>
         <button type="button" className="mt-6 h-12 w-full rounded-full bg-cinnabar font-extrabold text-white" onClick={() => { setIndex(0); setCorrect(0); setPicked(null); setNote(""); setPhase("lobby"); }}>{text("Chơi lại")}</button>
         <button type="button" className="mt-2 h-12 w-full font-extrabold text-soft" onClick={() => router.push("/tro-chuyen/")}>{text("Về sảnh")}</button>
@@ -124,10 +135,21 @@ export function GuessGame() {
 
   return (
     <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-8">
+      <div className="mb-2"><ExitButton icon="close" onClick={() => setAskExit(true)} /></div>
+      {askExit ? (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-ink/55 px-6" role="dialog" aria-modal="true" aria-labelledby="guess-exit-title">
+          <div className="w-full max-w-xs rounded-3xl bg-[#fff6ea] p-5 text-center text-ink shadow-xl">
+            <h2 id="guess-exit-title" className="text-xl font-extrabold">{text("Thoát trò chơi?")}</h2>
+            <p className="mt-2 text-base font-bold text-ink/75">{text("Bạn đã đoán đúng {n} từ.", { n: correct })}</p>
+            <button type="button" className="mt-5 h-14 w-full rounded-full bg-cinnabar text-lg font-extrabold text-white" onClick={() => router.push("/tro-chuyen/")}>{text("Thoát")}</button>
+            <button type="button" className="mt-3 h-14 w-full rounded-full border-2 border-ink/25 bg-white text-lg font-extrabold text-ink" onClick={() => setAskExit(false)}>{text("Chơi tiếp")}</button>
+          </div>
+        </div>
+      ) : null}
       <p className="text-center text-sm font-extrabold tabular-nums">{text("Còn {time}", { time: clock(left) })}</p>
       <div className="mt-3 flex items-center gap-3">
-        <ChatFace face={partner.face} size={48} speaking label={partner.name} />
-        <p className="text-sm font-extrabold">{partner.name} · {text("Mô tả của đối tác")}</p>
+        <ChatFace face={partner.face} size={48} speaking label={nameText(partner.name)} />
+        <p className="text-sm font-extrabold">{nameText(partner.name)} · {text("Mô tả của đối tác")}</p>
       </div>
       <button type="button" className="card mt-3 w-full p-4 text-left" onClick={() => speakClip(word.clue.hanzi)}>
         <p className="text-xs font-bold text-jade">{word.clue.pinyin}</p>

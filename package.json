@@ -9,12 +9,15 @@
     "postbuild": "node scripts/fix-shipstatic.mjs",
     "start": "next start --hostname 0.0.0.0 --port 43123",
     "lint": "eslint",
-    "test": "tsx --test src/lib/*.test.ts"
+    "test": "tsx --test src/lib/*.test.ts src/lib/live/*.test.ts",
+    "test:rooms": "tsx --test --test-force-exit tools/live-rooms.emulator.ts"
   },
   "dependencies": {
+    "@capacitor-community/admob": "^9.0.0",
     "@capacitor/android": "^9.1.0",
     "@capacitor/core": "^9.1.0",
     "@capacitor/ios": "^9.1.0",
+    "@capgo/native-purchases": "^9.0.0",
     "@fontsource/be-vietnam-pro": "^5.3.0",
     "@fontsource/noto-sans": "^5.3.0",
     "@radix-ui/react-dialog": "^1.3.1",
@@ -22,6 +25,7 @@
     "@radix-ui/react-slot": "^1.5.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "firebase": "^12.19.0",
     "hanzi-writer": "^3.7.3",
     "lucide-react": "^1.81.0",
     "next": "16.4.6",

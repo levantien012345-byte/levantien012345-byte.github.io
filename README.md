@@ -36,7 +36,7 @@ Safari → Chia sẻ → Thêm vào Màn hình chính. Nếu máy không đọc 
 
 Cấp 1 miễn phí. Cấp 2 đổi bằng xu. Cấp 3 trở đi chỉ mở bằng gói: 1 tháng 150.000đ, 12 tháng 500.000đ, trọn đời 2.000.000đ. Bản web này là thanh toán giả lập, lưu trên máy, chưa trừ tiền. Khi lên App Store, gắn In-App Purchase vào `src/lib/purchase.ts`.
 
-Mỗi câu đọc đạt từ 40% được +1 xu lần đầu, nửa xu khi đọc lại. Quảng cáo mẫu tối đa 8 lần/ngày, 2 xu, cả đời 10 lần. Chia sẻ mẫu tối đa 2 lần/ngày, 2 xu, cả đời 10 lần. Apple không cho thưởng xu khi chia sẻ trên App Store: đặt `NEXT_PUBLIC_REWARD_SHARES=false`.
+Từ bản 1.1, xu chỉ đến từ đọc câu trong phần Luyện nói của mỗi bài: mỗi câu đọc đạt từ 40% được +1 xu, mỗi lượt đọc bài trả một lần cho mỗi câu (đọc lại cả bài thì được xu lại). Từ vựng, ghép cặp, bài kiểm tra và trò Đoán từ chỉ cho điểm, không cho xu. Bài chỉ tính là qua khi một lượt đọc đúng hết mọi câu; sai hay bỏ qua câu nào thì phải học lại từ đầu. Bản iPhone: mở bài sau tốn 2 lượt đọc đúng của bài trước (số câu × 2, cấp 1 và 2 là 8 xu), mở cấp sau tốn số câu của cả cấp trước (cấp 2 = 99 xu). Xu miễn phí, không mua được. Quảng cáo mẫu tối đa 8 lần/ngày, 2 xu, cả đời 10 lần. Chia sẻ mẫu tối đa 2 lần/ngày, 2 xu, cả đời 10 lần. Apple không cho thưởng xu khi chia sẻ trên App Store: đặt `NEXT_PUBLIC_REWARD_SHARES=false`.
 
 Xu miễn phí bị trần nên không bao giờ đủ để mở cấp 3.
 

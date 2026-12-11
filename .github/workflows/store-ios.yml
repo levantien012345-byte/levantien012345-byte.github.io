@@ -7,6 +7,10 @@ on:
         description: "CFBundleVersion (raise it for every new TestFlight upload)"
         required: false
         default: "1"
+      marketing_version:
+        description: "CFBundleShortVersionString (the App Store version, e.g. 1.1)"
+        required: false
+        default: "1.2"
       runner:
         description: "macOS runner label (try macos-15-intel or macos-26 if macos-latest stays queued)"
         required: false
@@ -22,6 +26,11 @@ jobs:
       HAS_ASC_KEY: ${{ secrets.ASC_PRIVATE_KEY != '' }}
       BUNDLE_ID: com.levantien.chinesesayhi
       BUILD_NUMBER: ${{ inputs.build_number || '1' }}
+      MARKETING_VERSION: ${{ inputs.marketing_version || '1.2' }}
+      # Real-person rooms (1.3 work): Firebase web app config JSON, set as the repository variable FIREBASE_WEB_CONFIG.
+      FIREBASE_WEB_CONFIG: ${{ vars.FIREBASE_WEB_CONFIG }}
+      # AdMob: Google's test ids until ADMOB_APP_ID_IOS / ADMOB_REWARDED_IOS exist and ADMOB_TEST=false.
+      ADMOB_APP_ID_IOS: ${{ vars.ADMOB_APP_ID_IOS }}
     steps:
       - uses: actions/checkout@v4
       - name: Use Xcode 26 or newer (App Store Connect requires the iOS 26 SDK)
@@ -39,6 +48,11 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Check room server config
+        run: |
+          if [ -z "$FIREBASE_WEB_CONFIG" ]; then
+            echo "::warning::FIREBASE_WEB_CONFIG is not set: the Trò chuyện rooms will say they are not open yet."
+          fi
       - name: Static web build
         # Build exactly the committed course data (the same files GitHub Pages publishes), not a regenerated copy:
         # `npm run build` would re-run prebuild/build-course and change some lesson text. Then pack as the postbuild step does.
@@ -47,17 +61,22 @@ jobs:
           node scripts/fix-shipstatic.mjs
         env:
           NEXT_PUBLIC_HANZI_GZ: "1"
-          # iPhone rule: topics and levels open by studying and spending xu. Nothing is sold.
+          # iPhone rule: the first 15 topics open by studying and spending xu; topic 16 onward needs a learning package.
           NEXT_PUBLIC_UNLOCK_MODE: xu
           # App Store rules: no share rewards, no sample ads, no free "mock" purchases.
           NEXT_PUBLIC_REWARD_SHARES: "false"
           NEXT_PUBLIC_MOCK_ADS: "false"
-          NEXT_PUBLIC_PURCHASE_PROVIDER: unavailable
+          # Real App Store in-app purchase (StoreKit 2) for the 3 learning packages: 1 tháng, 1 năm, Trọn đời.
+          NEXT_PUBLIC_PURCHASE_PROVIDER: app-store
           NEXT_PUBLIC_AUDIO_ORIGIN: ${{ env.MEDIA_ORIGIN }}
           NEXT_PUBLIC_CLIP_L1: ${{ env.MEDIA_ORIGIN }}
           NEXT_PUBLIC_CLIP_L2: ${{ env.MEDIA_ORIGIN }}
           NEXT_PUBLIC_CLIP_L3: ${{ env.MEDIA_ORIGIN }}
           NEXT_PUBLIC_CLIP_L4: ${{ env.MEDIA_ORIGIN }}
+          NEXT_PUBLIC_FIREBASE_CONFIG: ${{ vars.FIREBASE_WEB_CONFIG }}
+          NEXT_PUBLIC_ROOMS_LEVEL_GATE: ${{ vars.ROOMS_LEVEL_GATE || 'false' }}
+          NEXT_PUBLIC_ADMOB_TEST: ${{ vars.ADMOB_TEST || 'true' }}
+          NEXT_PUBLIC_ADMOB_REWARDED_IOS: ${{ vars.ADMOB_REWARDED_IOS }}
       - name: Leave lesson media on the website
         # Keep the Bài khóa page itself (out/bai-khoa/index.html, index.txt, __next.*); drop only its art folders and media files.
         run: |
@@ -66,6 +85,9 @@ jobs:
           test -f out/bai-khoa/index.html
           ls out/bai-khoa
       - run: npx cap sync ios
+      - name: AdMob app id
+        if: ${{ env.ADMOB_APP_ID_IOS != '' }}
+        run: /usr/libexec/PlistBuddy -c "Set :GADApplicationIdentifier $ADMOB_APP_ID_IOS" ios/App/App/Info.plist
       - name: Import signing
         if: ${{ env.HAS_SIGNING == 'true' }}
         env:
@@ -100,7 +122,7 @@ jobs:
             xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination "generic/platform=iOS" \
               -archivePath "$RUNNER_TEMP/SayHi.xcarchive" archive \
               CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="$IOS_TEAM" CODE_SIGN_IDENTITY="Apple Distribution" \
-              CURRENT_PROJECT_VERSION="$BUILD_NUMBER" MARKETING_VERSION=1.0
+              CURRENT_PROJECT_VERSION="$BUILD_NUMBER" MARKETING_VERSION="$MARKETING_VERSION"
           else
             xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination "generic/platform=iOS" \
               -archivePath "$RUNNER_TEMP/SayHi.xcarchive" archive \

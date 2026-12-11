@@ -26,6 +26,7 @@ import { Button } from "./ui/button";
 import { Progress } from "./ui/progress";
 
 export function TopicCard({ topic }: { topic: Topic }) {
+  const text = useText();
   const { progress, premium } = useLearning();
   const unlocked = isTopicUnlocked(topic, premium, progress);
   const known = knownInTopic(progress, topic);
@@ -37,11 +38,11 @@ export function TopicCard({ topic }: { topic: Topic }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1 font-extrabold">
-          {topic.title}
+          {text(topic.title)}
           {unlocked ? null : <Lock className="h-3.5 w-3.5 text-gold-deep" />}
         </span>
         <span className="mt-0.5 block text-xs font-semibold text-soft">
-          {unlocked ? `${known}/${topic.words.length} từ đã thuộc` : XU_UNLOCK ? "Mở bằng xu" : "Trong gói học"}
+          {unlocked ? text("{known}/{total} từ đã thuộc", { known, total: topic.words.length }) : text(XU_UNLOCK ? "Mở bằng xu" : "Trong gói học")}
         </span>
         <Progress className="mt-2" value={unlocked ? (known / topic.words.length) * 100 : 0} />
       </span>
@@ -50,14 +51,15 @@ export function TopicCard({ topic }: { topic: Topic }) {
 }
 
 export function TopicGate({ slug, children }: { slug: string; children: (topic: Topic) => ReactNode }) {
+  const text = useText();
   const topic = getTopic(slug);
   const { premium, progress } = useLearning();
   if (!topic) return <EmptyState title="Không thấy bài này" body="Bài học có thể đã đổi địa chỉ. Quay lại danh sách nhé." />;
   if (!isTopicUnlocked(topic, premium, progress)) {
     return (
       <div>
-        <ScreenHeader title={topic.title} back={topic.group === "work" ? "/di-lam/" : "/chu-de/"} />
-        <Paywall topicTitle={topic.title} blurb={topic.blurb} slug={topic.slug} />
+        <ScreenHeader title={text(topic.title)} back={topic.group === "work" ? "/di-lam/" : "/chu-de/"} />
+        <Paywall topicTitle={text(topic.title)} blurb={text(topic.blurb)} slug={topic.slug} />
       </div>
     );
   }
@@ -79,20 +81,20 @@ function TopicBody({ topic }: { topic: Topic }) {
   const back = topic.group === "work" ? "/di-lam/" : "/chu-de/";
   return (
     <div>
-      <ScreenHeader title={topic.title} back={back} />
+      <ScreenHeader title={text(topic.title)} back={back} />
       <div className="px-4">
         <div className="card p-4" style={{ background: `linear-gradient(160deg, ${topic.accent}, #7d2418)` }}>
           <p className="text-sm font-semibold text-white/85">{text(topic.blurb)}</p>
-          <p className="mt-3 text-sm font-extrabold text-white">{known}/{topic.words.length} từ đã thuộc</p>
+          <p className="mt-3 text-sm font-extrabold text-white">{text("{known}/{total} từ đã thuộc", { known, total: topic.words.length })}</p>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <Button asChild><Link href={`/the/?bai=${topic.slug}`}>Học thẻ</Link></Button>
-          <Button asChild variant="jade"><Link href={`/quiz/?bai=${topic.slug}`}>Làm quiz</Link></Button>
-          <Button asChild variant="outline"><Link href={`/noi/luyen/?bai=${topic.slug}`}>Luyện nói</Link></Button>
-          <Button asChild variant="outline"><Link href={`/noi/hoi-thoai/?bai=${topic.slug}`}>Hội thoại</Link></Button>
+          <Button asChild><Link href={`/the/?bai=${topic.slug}`}>{text("Học thẻ")}</Link></Button>
+          <Button asChild variant="jade"><Link href={`/quiz/?bai=${topic.slug}`}>{text("Làm quiz")}</Link></Button>
+          <Button asChild variant="outline"><Link href={`/noi/luyen/?bai=${topic.slug}`}>{text("Luyện nói")}</Link></Button>
+          <Button asChild variant="outline"><Link href={`/noi/hoi-thoai/?bai=${topic.slug}`}>{text("Hội thoại")}</Link></Button>
         </div>
         <Link href={`/viet/?bai=${topic.slug}`} className="mt-2 block text-center text-sm font-extrabold text-cinnabar">
-          Luyện viết chữ trong bài này
+          {text("Luyện viết chữ trong bài này")}
         </Link>
         <ul className="mt-4 space-y-2">
           {topic.words.map((word) => (
@@ -103,7 +105,7 @@ function TopicBody({ topic }: { topic: Topic }) {
                 <p className="text-sm text-soft">{text(word.meaning)}</p>
               </div>
               <SpeakButton text={word.hanzi} label="Đọc" />
-              {progress.words[word.id]?.known ? <span className="text-xs font-extrabold text-jade">Thuộc</span> : null}
+              {progress.words[word.id]?.known ? <span className="text-xs font-extrabold text-jade">{text("Thuộc")}</span> : null}
             </li>
           ))}
         </ul>
@@ -113,12 +115,13 @@ function TopicBody({ topic }: { topic: Topic }) {
 }
 
 export function FlashcardSession({ topic }: { topic: Topic }) {
+  const text = useText();
   const { markWord } = useLearning();
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [known, setKnown] = useState(0);
   const word = topic.words[index];
-  const back = `/bai/hoc/?id=${topic.slug}`;
+  const back = topicPath(topic);
 
   if (!word) {
     return (
@@ -126,11 +129,11 @@ export function FlashcardSession({ topic }: { topic: Topic }) {
         <ScreenHeader title="Học thẻ" back={back} />
         <div className="px-4 pt-6 text-center">
           <Mascot mood="cheer" className="mx-auto h-24 w-24" />
-          <h2 className="mt-2 text-2xl font-extrabold">Xong bộ thẻ</h2>
+          <h2 className="mt-2 text-2xl font-extrabold">{text("Xong bộ thẻ")}</h2>
           <p className="mt-1 text-soft">Bạn đánh dấu thuộc {known}/{topic.words.length} từ.</p>
           <div className="mt-4 grid gap-2">
-            <Button asChild variant="jade"><Link href={`/quiz/?bai=${topic.slug}`}>Làm quiz</Link></Button>
-            <Button variant="outline" onClick={() => { setIndex(0); setKnown(0); setFlipped(false); }}>Học lại</Button>
+            <Button asChild variant="jade"><Link href={`/quiz/?bai=${topic.slug}`}>{text("Làm quiz")}</Link></Button>
+            <Button variant="outline" onClick={() => { setIndex(0); setKnown(0); setFlipped(false); }}>{text("Học lại")}</Button>
           </div>
         </div>
       </div>
@@ -150,7 +153,7 @@ export function FlashcardSession({ topic }: { topic: Topic }) {
 
   return (
     <div>
-      <ScreenHeader title={topic.title} back={back} />
+      <ScreenHeader title={text(topic.title)} back={back} />
       <div className="px-4">
         <p className="text-sm font-bold text-soft">{index + 1}/{topic.words.length}</p>
         <Progress className="mt-2" value={(index / topic.words.length) * 100} />
@@ -164,10 +167,10 @@ export function FlashcardSession({ topic }: { topic: Topic }) {
           <SpeakButton text={word.hanzi} label="Nghe từ" />
         </div>
         <div className="mt-4 grid grid-cols-2 gap-2">
-          <Button variant="outline" onClick={() => choose(false)}>Chưa thuộc</Button>
-          <Button variant="jade" onClick={() => choose(true)}>Đã thuộc</Button>
+          <Button variant="outline" onClick={() => choose(false)}>{text("Chưa thuộc")}</Button>
+          <Button variant="jade" onClick={() => choose(true)}>{text("Đã thuộc")}</Button>
         </div>
-        <p className="mt-2 text-center text-xs font-semibold text-soft">Chạm thẻ để lật nghĩa</p>
+        <p className="mt-2 text-center text-xs font-semibold text-soft">{text("Chạm thẻ để lật nghĩa")}</p>
       </div>
     </div>
   );
@@ -258,9 +261,9 @@ export function QuizSession({
           <p className="mt-2 text-5xl font-extrabold text-cinnabar">{score}</p>
           <p className="font-bold">Đúng {correct}/{questions.length}</p>
           <ScoreSummary />
-          <p className="mt-1 text-sm text-soft">{gained > 0 ? `Bạn nhận ${gained} XP.` : "Lần này không cộng thêm XP. Mai học lại sẽ có."}</p>
+          <p className="mt-1 text-sm text-soft">{gained > 0 ? text("Bạn nhận {n} XP.", { n: gained }) : text("Lần này không cộng thêm XP. Mai học lại sẽ có.")}</p>
           <Button className="mt-4" variant="outline" onClick={() => { setIndex(0); setPicked(null); setCorrect(0); setDone(false); }}>
-            Làm lại
+            {text("Làm lại")}
           </Button>
         </div>
       </div>
@@ -335,7 +338,7 @@ function QuestionCard({
               }}
               className={`min-h-14 rounded-2xl border border-line px-4 py-3 text-left text-base font-bold ${tone} ${question.kind === "listen" ? "hanzi text-2xl" : ""}`}
             >
-              {option.label}
+              {text(option.label)}
             </button>
           );
         })}
@@ -343,7 +346,7 @@ function QuestionCard({
       {picked ? (
         <p className={`mt-3 text-sm font-bold ${right ? "text-jade" : "text-cinnabar"}`}>
           {right ? text("Đúng rồi.") : text("Đáp án: {answer}", { answer: question.word.meaning })}
-          <span className="mt-1 block font-semibold text-soft">{question.word.example.meaning}</span>
+          <span className="mt-1 block font-semibold text-soft">{text(question.word.example.meaning)}</span>
         </p>
       ) : null}
     </div>
@@ -356,8 +359,9 @@ export function topicPath(topic: Pick<Topic, "group" | "slug">) {
 }
 
 export function FlashRoute() {
+  const text = useText();
   const slug = useQueryParam("bai");
-  if (!slug) return <p className="px-4 pt-16 text-center font-bold">Đang mở thẻ...</p>;
+  if (!slug) return <p className="px-4 pt-16 text-center font-bold">{text("Đang mở thẻ...")}</p>;
   return <TopicGate slug={slug}>{(topic) => <FlashcardSession topic={topic} />}</TopicGate>;
 }
 
@@ -367,7 +371,7 @@ export function QuizRoute() {
   const view = useLesson(slug || null);
   const lesson = view.status === "ready" ? view.lesson : null;
   const { finishQuiz, premium, progress } = useLearning();
-  if (!slug || view.status === "loading") return <p className="px-4 pt-16 text-center font-bold">Đang mở quiz...</p>;
+  if (!slug || view.status === "loading") return <p className="px-4 pt-16 text-center font-bold">{text("Đang mở quiz...")}</p>;
   if (view.status === "unready") return <EmptyState title="Bài này chưa có nội dung" body="Chủ đề đã được duyệt. Quiz sẽ có khi bài được viết." />;
   if (lesson) {
     const open = lessonUnlocked(progress, premium, lesson.level, slug);
@@ -375,7 +379,7 @@ export function QuizRoute() {
       return (
         <div>
           <ScreenHeader title="Bài kiểm tra" back={`/bai/hoc/?id=${slug}`} />
-          <Paywall topicTitle={lesson.title} blurb="Quiz của bài này mở cùng cấp học." slug={slug} />
+          <Paywall topicTitle={text(lesson.title)} blurb="Quiz của bài này mở cùng cấp học." slug={slug} />
         </div>
       );
     }
@@ -413,8 +417,8 @@ export function QuizRoute() {
       {(topic) => (
         <LessonScoreProvider lessonId={topic.slug}>
         <QuizSession
-          title={`Quiz · ${topic.title}`}
-          back={`/bai/hoc/?id=${slug}`}
+          title={`Quiz · ${text(topic.title)}`}
+          back={topicPath(topic)}
           words={topic.words}
           seed={topic.slug}
           onFinish={(score) => finishQuiz(topic.slug, score)}
@@ -446,12 +450,13 @@ export function TopicBrowse({ group }: { group: "daily" | "work" }) {
 }
 
 function WorkIntro() {
+  const text = useText();
   const { premium } = useLearning();
   if (XU_UNLOCK) {
     return (
       <div className="px-4 pb-3">
         <p className="text-sm leading-6 text-soft">
-          Tiếng Trung cho văn phòng và công xưởng. Hai bài đầu miễn phí. Muốn mở bài tiếp theo, hãy học thuộc bài trước rồi đổi xu kiếm được khi học.
+          {text("Tiếng Trung cho văn phòng và công xưởng. Hai bài đầu miễn phí. Muốn mở bài tiếp theo, hãy học thuộc bài trước rồi đổi xu kiếm được khi học.")}
         </p>
       </div>
     );
@@ -463,7 +468,7 @@ function WorkIntro() {
       </p>
       {premium ? null : (
         <Link href="/mua-goi/" className="mt-3 block rounded-2xl bg-[#fff4d8] px-4 py-3 text-sm font-extrabold">
-          Mua gói học để mở 7 bài còn lại
+          {text("Mua gói học để mở 7 bài còn lại")}
         </Link>
       )}
     </div>
@@ -471,6 +476,7 @@ function WorkIntro() {
 }
 
 export function DailyLesson() {
+  const text = useText();
   const { lesson, progress, finishDaily, finishQuiz } = useLearning();
   const [step, setStep] = useState<"intro" | "cards" | "quiz" | "done">("intro");
   const doneToday = progress.dailies.includes(lesson.date);
@@ -481,15 +487,15 @@ export function DailyLesson() {
         <div className="px-4">
           <div className="card bg-cinnabar p-5 text-white">
             <Mascot mood="cheer" className="h-20 w-20" />
-            <p className="mt-2 text-sm font-bold text-white/80">Chủ đề</p>
-            <h2 className="text-3xl font-extrabold">{lesson.topic.title}</h2>
-            <p className="mt-2 text-sm leading-6 text-white/90">6 từ, rồi một quiz ngắn. Khoảng 4 phút.</p>
+            <p className="mt-2 text-sm font-bold text-white/80">{text("Chủ đề")}</p>
+            <h2 className="text-3xl font-extrabold">{text(lesson.topic.title)}</h2>
+            <p className="mt-2 text-sm leading-6 text-white/90">{text("6 từ, rồi một quiz ngắn. Khoảng 4 phút.")}</p>
           </div>
           <ul className="mt-3 space-y-2">
             {lesson.words.map((word) => (
               <li key={word.id} className="card flex items-center justify-between px-3 py-2">
                 <span className="hanzi text-2xl">{word.hanzi}</span>
-                <span className="text-sm font-bold text-soft">{word.meaning}</span>
+                <span className="text-sm font-bold text-soft">{text(word.meaning)}</span>
               </li>
             ))}
           </ul>
@@ -520,6 +526,7 @@ export function DailyLesson() {
 }
 
 function DailyCards({ words, onDone }: { words: Word[]; onDone: () => void }) {
+  const text = useText();
   const { markWord } = useLearning();
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
@@ -528,7 +535,7 @@ function DailyCards({ words, onDone }: { words: Word[]; onDone: () => void }) {
     return (
       <div className="px-4 pt-8 text-center">
         <Mascot className="mx-auto h-20 w-20" />
-        <h2 className="mt-2 text-2xl font-extrabold">Thuộc mặt chữ rồi</h2>
+        <h2 className="mt-2 text-2xl font-extrabold">{text("Thuộc mặt chữ rồi")}</h2>
         <Button className="mt-4" onClick={onDone}>Sang quiz</Button>
       </div>
     );
@@ -546,7 +553,7 @@ function DailyCards({ words, onDone }: { words: Word[]; onDone: () => void }) {
         </div>
         <div className="mt-3 flex justify-center"><SpeakButton text={word.hanzi} label="Nghe" /></div>
         <Button className="mt-4 w-full" variant="jade" onClick={() => { markWord(word.id, true); setFlipped(false); setIndex((current) => current + 1); }}>
-          Đã xem · tiếp
+          {text("Đã xem · tiếp")}
         </Button>
       </div>
     </div>

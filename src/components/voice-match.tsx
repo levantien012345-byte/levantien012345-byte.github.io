@@ -7,7 +7,7 @@ import { createVoiceBackend, type VoiceSession } from "@/lib/voice-room";
 import { useText } from "@/i18n/locale";
 import { flagEmoji } from "@/lib/countries";
 import { XU_UNLOCK } from "@/lib/unlock";
-import { PURCHASES_AVAILABLE } from "@/lib/purchase";
+import { MOCK_PURCHASES } from "@/lib/purchase";
 import { usePlayerProfile } from "@/lib/player-profile";
 import { ScreenHeader, useLearning } from "./providers";
 
@@ -49,7 +49,7 @@ export function VoiceMatch() {
     const next = await backend.extend(session);
     setSession(next);
     setLeft(secondsLeft(next));
-    setNote(PURCHASES_AVAILABLE ? "Thêm 15 phút với cùng một người. Bản thử không trừ 30.000đ." : "Thêm 15 phút với cùng một người.");
+    setNote(MOCK_PURCHASES ? "Thêm 15 phút với cùng một người. Bản thử không trừ 30.000đ." : "Thêm 15 phút với cùng một người.");
   }
 
   async function flower() {
@@ -75,13 +75,13 @@ export function VoiceMatch() {
           </button>
         ) : (
           <div className="card mt-4 p-4 text-center">
-            <p className="text-xs font-extrabold text-soft">{player ? `${flagEmoji(player.country)} ${progress.name}` : progress.name} · {text("Đang nói với")}</p>
+            <p className="text-xs font-extrabold text-soft" data-no-translate>{player ? `${flagEmoji(player.country)} ${progress.name}` : progress.name} · {text("Đang nói với")}</p>
             <p className="mt-1 text-2xl font-extrabold">{session?.partnerName}</p>
             <p className="mt-2 text-4xl font-extrabold tabular-nums">{clock}</p>
-            <p className="mt-2 text-sm text-soft">{text(PURCHASES_AVAILABLE ? "Micro hai chiều chưa nối. Cần LIVEKIT_URL, LIVEKIT_API_KEY và LIVEKIT_API_SECRET trên máy chủ, rồi NEXT_PUBLIC_VOICE_ROOM_URL trỏ tới endpoint phát token." : "Đây là phòng nói mô phỏng, chưa có người thật. Bạn vẫn có thể tập nói theo.")}</p>
+            <p className="mt-2 text-sm text-soft">{text(MOCK_PURCHASES ? "Micro hai chiều chưa nối. Cần LIVEKIT_URL, LIVEKIT_API_KEY và LIVEKIT_API_SECRET trên máy chủ, rồi NEXT_PUBLIC_VOICE_ROOM_URL trỏ tới endpoint phát token." : "Đây là phòng nói mô phỏng, chưa có người thật. Bạn vẫn có thể tập nói theo.")}</p>
             <div className="mt-4 grid grid-cols-2 gap-2">
-              <button type="button" className="rounded-2xl bg-white py-3 text-sm font-extrabold" onClick={() => void extend()}>{PURCHASES_AVAILABLE ? text("+15 phút · 30.000đ") : text("+15 phút")}</button>
-              <button type="button" className="rounded-2xl bg-white py-3 text-sm font-extrabold" onClick={() => void flower()}>{PURCHASES_AVAILABLE ? "Tặng hoa · 10.000đ" : text("Tặng hoa")}</button>
+              <button type="button" className="rounded-2xl bg-white py-3 text-sm font-extrabold" onClick={() => void extend()}>{MOCK_PURCHASES ? text("+15 phút · 30.000đ") : text("+15 phút")}</button>
+              <button type="button" className="rounded-2xl bg-white py-3 text-sm font-extrabold" onClick={() => void flower()}>{MOCK_PURCHASES ? "Tặng hoa · 10.000đ" : text("Tặng hoa")}</button>
             </div>
           </div>
         )}

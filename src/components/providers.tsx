@@ -1,17 +1,18 @@
 "use client";
+import { EXIT_CLASS } from "./exit-button";
 
-import { Compass, House, MessageCircle, Mic, UserRound } from "lucide-react";
+import { ChevronLeft, Compass, House, MessageCircle, Mic, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { allTopics } from "@/lib/content";
 import { LEVEL1_SENTENCES } from "@/data/course-stats";
-import { setLocale, useLocaleChoice, useText } from "@/i18n/locale";
+import { startEnglishDomFallback } from "@/i18n/dom-fallback";
+import { detectLocale, readLocaleChoice, setLocale, useLocaleChoice, useLocaleReady, useText } from "@/i18n/locale";
 import { SKIP_ONBOARDING } from "@/lib/flags";
 import { startPromoIfNeeded } from "@/lib/promo";
 import { usePlayerProfile } from "@/lib/player-profile";
 import { useReminders } from "@/lib/reminders";
-import { LanguageScreen } from "./language-screen";
 import { ProfileSetup, ReminderPrompt } from "./onboarding";
 import { PromoBanner } from "./promo-banner";
 import { ReminderClock } from "./reminder-clock";
@@ -22,6 +23,7 @@ import {
   completeDaily,
   addStudySeconds,
   awardSentence,
+  passTopic,
   awardWord,
   capXu,
   completeDialogue,
@@ -37,6 +39,7 @@ import {
   type Progress,
 } from "@/lib/learn";
 import {
+  AppStorePurchaseProvider,
   browserStore,
   createPurchaseProvider,
   EMPTY_ENTITLEMENT,
@@ -72,9 +75,13 @@ type LearningContextValue = {
   finishDialogue: (slug: string) => number;
   recordChar: (char: string, misses: number) => number;
   recordSpeak: (itemId: string, score: number) => number;
-  passSentence: (sentenceId: string, score: number) => number;
+  passSentence: (sentenceId: string, score: number, pay?: boolean) => number;
+  /** One run of the topic's sentence cards read every sentence correctly. */
+  passTopic: (slug: string) => void;
   passWord: (wordId: string, score: number) => void;
   grantXu: (amount: number) => number;
+  /** Spend xu on something outside the course (topic chat rooms). False when the balance is short. */
+  spendXu: (amount: number) => boolean;
   watchAd: () => string;
   shareReward: () => string;
   unlockLevel2: (cost: number) => string;
@@ -186,6 +193,7 @@ function notifyEntitlement() {
 
 export function Providers({ children }: { children: ReactNode }) {
   const chosen = useLocaleChoice();
+  const localeReady = useLocaleReady();
   const profile = usePlayerProfile();
   const reminders = useReminders();
   const text = useText();
@@ -213,6 +221,14 @@ export function Providers({ children }: { children: ReactNode }) {
     return () => setMutedNotice(null);
   }, []);
 
+  // iPhone build: rebuild the learning package from the Apple ID's purchases (no sign-in prompt), so a package
+  // bought on another phone, an expired 1 tháng / 1 năm, or a refund shows up on launch.
+  useEffect(() => {
+    const provider = providerRef.current ?? createPurchaseProvider(browserStore());
+    providerRef.current = provider;
+    if (provider instanceof AppStorePurchaseProvider) void provider.refresh().then(() => notifyEntitlement());
+  }, []);
+
   useEffect(() => {
     const prime = () => primeAudio();
     window.addEventListener("pointerdown", prime, { once: true });
@@ -234,7 +250,7 @@ export function Providers({ children }: { children: ReactNode }) {
   const lesson = dailyLesson(allTopics, today);
   const value: LearningContextValue = {
       progress,
-      premium: XU_UNLOCK ? false : entitlement.premium,
+      premium: entitlement.premium,
       entitlement,
       today,
       greetingText: greeting(progress.name),
@@ -254,11 +270,15 @@ export function Providers({ children }: { children: ReactNode }) {
       finishDialogue: (slug) => apply(completeDialogue(progress, today, slug)),
       recordChar: (char, misses) => apply(recordChar(progress, today, char, misses)),
       recordSpeak: (itemId, score) => apply(recordSpeak(progress, today, itemId, score)),
-      passSentence: (sentenceId, score) => {
-        const result = awardSentence(readProgressSnapshot(), sentenceId, score);
+      passSentence: (sentenceId, score, pay = true) => {
+        const result = awardSentence(readProgressSnapshot(), sentenceId, score, pay);
         const capped = capXu(result.state, maxFreeXu(LEVEL1_SENTENCES), entitlement.premium);
         commitProgress(addStudySeconds(capped, today, 20));
         return result.coin;
+      },
+      passTopic: (slug) => {
+        const result = passTopic(readProgressSnapshot(), today, slug);
+        commitProgress(result.state);
       },
       passWord: (wordId, score) => {
         const result = awardWord(readProgressSnapshot(), wordId, score);
@@ -274,6 +294,12 @@ export function Providers({ children }: { children: ReactNode }) {
         );
         commitProgress(next);
         return next.xu - current.xu;
+      },
+      spendXu: (amount) => {
+        const current = readProgressSnapshot();
+        if (amount <= 0 || current.xu < amount) return false;
+        commitProgress({ ...current, xu: current.xu - amount });
+        return true;
       },
       watchAd: () => {
         if (!MOCK_ADS_ENABLED) return "Bản này không có quảng cáo.";
@@ -333,7 +359,7 @@ export function Providers({ children }: { children: ReactNode }) {
         providerRef.current = provider;
         const next = await provider.restore();
         notifyEntitlement();
-        return next.premium ? "Gói học vẫn còn trên máy này." : "Chưa thấy gói nào trên máy này.";
+        return next.premium ? "Đã khôi phục gói học." : "Chưa thấy gói học nào trên tài khoản này.";
       },
       revokeMock: async () => {
         const provider = providerRef.current;
@@ -346,11 +372,21 @@ export function Providers({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
-    if (SKIP_ONBOARDING && !chosen) setLocale("vi");
-    else if (chosen) document.documentElement.lang = chosen;
+    if (chosen !== "en" || !localeReady) return;
+    return startEnglishDomFallback(document.body);
+  }, [chosen, localeReady]);
+
+  useEffect(() => {
+    // During hydration `chosen` is still the server value (null) even when a language is saved,
+    // so read storage directly: the device language is only used when nothing has been saved yet.
+    const saved = readLocaleChoice();
+    if (saved) document.documentElement.lang = saved;
+    else setLocale(SKIP_ONBOARDING ? "vi" : detectLocale());
   }, [chosen]);
 
-  const stage = !SKIP_ONBOARDING && !chosen ? "language" : !profile ? "profile" : !SKIP_ONBOARDING && !reminders ? "reminder" : "app";
+  // No stored language yet: it is picked from the device on the first effect. Render nothing until then,
+  // and while the English table loads, so no Vietnamese flashes first.
+  const stage = !chosen || !localeReady ? "language" : !profile ? "profile" : !SKIP_ONBOARDING && !reminders ? "reminder" : "app";
   const privacy = pathname === "/privacy" || pathname === "/privacy/";
 
   return (
@@ -358,7 +394,6 @@ export function Providers({ children }: { children: ReactNode }) {
       <div className="app-root" onPointerDown={() => primeAudio()}>
         <div className="app-frame">
           {stage === "app" && !privacy ? <DesktopNav pathname={pathname} /> : null}
-          {stage === "language" && !privacy ? <LanguageScreen /> : null}
           {stage === "profile" && !privacy ? <ProfileSetup onSaveName={(name) => value.setName(name)} /> : null}
           {stage === "reminder" && !privacy ? <ReminderPrompt onDone={() => undefined} /> : null}
           {stage === "app" || privacy ? (
@@ -460,19 +495,19 @@ function PwaRegister() {
 export function ScreenHeader({ title, back, historyBack = false, sticky = true }: { title: string; back: string; historyBack?: boolean; sticky?: boolean }) {
   const text = useText();
   const router = useRouter();
-  const className = "grid h-11 w-11 place-items-center rounded-full bg-white shadow-sm";
+  const className = EXIT_CLASS;
   return (
     <header className={`${sticky ? "sticky top-0 z-20" : ""} flex items-center gap-2 bg-paper/90 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur`}>
       {historyBack ? (
-        <button type="button" className={className} aria-label={text("Quay lại")} onClick={() => {
+        <button type="button" className={className} data-exit aria-label={text("Quay lại")} onClick={() => {
           if (window.history.length > 1) router.back();
           else window.location.assign(back);
         }}>
-          <span className="text-xl leading-none">←</span>
+          <ChevronLeft className="h-7 w-7" strokeWidth={2.6} />
         </button>
       ) : (
-        <Link href={back} className={className} aria-label={text("Quay lại")}>
-          <span className="text-xl leading-none">←</span>
+        <Link href={back} className={className} data-exit aria-label={text("Quay lại")}>
+          <ChevronLeft className="h-7 w-7" strokeWidth={2.6} />
         </Link>
       )}
       <h1 className="min-w-0 flex-1 truncate text-lg font-extrabold">{text(title)}</h1>

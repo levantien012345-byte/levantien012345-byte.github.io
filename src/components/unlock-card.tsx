@@ -6,16 +6,17 @@ import { lessonMeta } from "@/lib/course";
 import { getTopic } from "@/lib/content";
 import { useQueryParam } from "@/lib/query";
 import { XU_UNLOCK } from "@/lib/unlock";
-import { courseTopicOpen, lastLevel, levelAccess, levelCost, topicAccess, workAccess } from "@/lib/unlock-xu";
+import { courseTopicOpen, isNextLevel, isNextTopic, lastLevel, levelAccess, levelCost, topicAccess, workAccess } from "@/lib/unlock-xu";
 import { Mascot } from "./mascot";
+import { PassOffer } from "./pass-offer";
 import { ScreenHeader, useLearning } from "./providers";
 import { useText } from "@/i18n/locale";
 import { Button } from "./ui/button";
 
-function titleOf(slug: string) {
+function titleOf(slug: string, text: (value: string) => string) {
   const meta = lessonMeta(slug);
-  if (meta) return `${meta.code} ${meta.title}`;
-  return getTopic(slug)?.title ?? slug;
+  if (meta) return `${text(meta.code)} ${text(meta.title)}`;
+  return text(getTopic(slug)?.title ?? slug);
 }
 
 function linkTo(slug: string) {
@@ -27,10 +28,10 @@ export function UnlockCard({ topic, level }: { topic?: string; level?: number })
   const text = useText();
   const { progress, unlockTopic, unlockLevel } = useLearning();
   const [message, setMessage] = useState("");
-  const label = (slug: string) => titleOf(slug);
+  const label = (slug: string) => titleOf(slug, text);
 
   let heading = "";
-  let state: "open" | "need-previous" | "need-xu" | "missing" = "open";
+  let state: "open" | "need-previous" | "need-xu" | "missing" | "ahead" = "open";
   let cost = 0;
   let previous: string | null = null;
   let previousLabel = "";
@@ -43,11 +44,13 @@ export function UnlockCard({ topic, level }: { topic?: string; level?: number })
     heading = label(topic);
     nextHref = linkTo(topic);
     onSpend = () => unlockTopic(topic);
+    if (access.state === "need-pass") return <PassOffer topicTitle={heading} />;
     if (access.state === "open") state = "open";
     else if (access.state === "need-level") {
       return <UnlockCard level={access.level} />;
     } else if (access.state === "need-previous") {
-      state = "need-previous";
+      // Only the single next topic shows a price. Topics further ahead just say to finish the one before.
+      state = isNextTopic(progress, topic) ? "need-previous" : "ahead";
       cost = access.cost;
       previous = access.previous;
     } else {
@@ -63,8 +66,9 @@ export function UnlockCard({ topic, level }: { topic?: string; level?: number })
     cost = levelCost(target);
     nextHref = "/";
     onSpend = () => unlockLevel(target);
+    if (access.state === "need-pass") return <PassOffer topicTitle={heading} />;
     if (access.state === "open") state = "open";
-    else if (access.state === "need-previous-level") state = "missing";
+    else if (access.state === "need-previous-level") state = isNextLevel(progress, target) ? "missing" : "ahead";
     else state = "need-xu";
   }
 
@@ -79,31 +83,38 @@ export function UnlockCard({ topic, level }: { topic?: string; level?: number })
         ) : null}
         {state === "need-previous" && previous ? (
           <p className="mt-1 text-sm leading-6 text-soft">
-            {text("Học xong bài «{prev}» trước. Sau đó đổi {cost} xu để mở bài này.", { prev: previousLabel, cost })}
+            {text("Đọc đúng hết các câu trong phần Luyện nói của bài «{prev}» để qua bài. Sau đó đổi {cost} xu để mở bài này.", { prev: previousLabel, cost })}
           </p>
+        ) : null}
+        {state === "ahead" ? (
+          <p className="mt-1 text-sm leading-6 text-soft" data-ahead>{text("Học xong bài trước để mở")}</p>
         ) : null}
         {state === "missing" ? (
           <p className="mt-1 text-sm leading-6 text-soft">
-            {text("Học xong hết cấp {prev} trước. Sau đó đổi {cost} xu (bằng số câu của cấp {prev}) để mở cấp này.", { prev: Math.max(1, (level ?? 2) - 1), cost })}
+            {text("Qua hết các bài của cấp {prev} trước. Sau đó đổi {cost} xu để mở cấp này.", { prev: Math.max(1, (level ?? 2) - 1), cost })}
           </p>
         ) : null}
         {state === "need-xu" ? (
           <>
             <p className="mt-1 text-sm leading-6 text-soft">
               {topic
-                ? text("Bạn đã học xong bài trước. Đổi {cost} xu (bằng số câu của bài trước) để mở bài này.", { cost })
-                : text("Bạn đã học xong cấp trước. Đổi {cost} xu (bằng số câu của cấp trước) để mở cấp này.", { cost })}
+                ? text("Bạn đã qua bài trước. Đổi {cost} xu để mở bài này.", { cost })
+                : text("Bạn đã qua hết cấp trước. Đổi {cost} xu để mở cấp này.", { cost })}
             </p>
           </>
         ) : null}
-        {state !== "open" ? <p className="mt-3 text-3xl font-extrabold">{Math.floor(progress.xu)}/{cost} xu</p> : null}
+        {state !== "open" && state !== "ahead" ? <p className="mt-3 text-3xl font-extrabold">{Math.floor(progress.xu)}/{text("{n} xu", { n: cost })}</p> : null}
         {state === "need-xu" && !enough ? (
-          <p className="mt-1 text-sm leading-6 text-soft">{text("Còn thiếu {n} xu. Kiếm xu bằng cách đọc theo từng câu, làm bài tập từ vựng và ôn lại câu cũ.", { n: Math.ceil(cost - progress.xu) })}</p>
+          <p className="mt-1 text-sm leading-6 text-soft">{text("Còn thiếu {n} xu. Mỗi câu đọc đúng trong phần Luyện nói được +1 xu. Đọc lại bài cũ để kiếm thêm.", { n: Math.ceil(cost - progress.xu) })}</p>
         ) : null}
         {state === "need-xu" ? (
           <Button className="mt-4 w-full" variant="jade" disabled={!enough} onClick={() => setMessage(onSpend())}>
             {text("Đổi {cost} xu để mở", { cost })}
           </Button>
+        ) : null}
+        {state !== "open" ? <p className="mt-2 text-xs leading-5 text-soft">{text("Xu miễn phí, chỉ kiếm được khi học. Không mua được xu.")}</p> : null}
+        {previous && state !== "open" && lessonMeta(previous) ? (
+          <Button asChild className="mt-4 w-full" variant="jade"><Link href={`/doc/?id=${previous}&phan=cau`}>{text("Luyện nói bài trước để kiếm xu")}</Link></Button>
         ) : null}
         {previous && state !== "open" ? (
           <Button asChild className="mt-3 w-full" variant="outline"><Link href={linkTo(previous)}>{text("Về bài trước")}</Link></Button>

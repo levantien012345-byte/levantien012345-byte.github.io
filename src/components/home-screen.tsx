@@ -17,7 +17,7 @@ import { Mascot } from "./mascot";
 import { lessonBest } from "@/lib/lesson-points";
 import { useLearning } from "./providers";
 import { XU_UNLOCK } from "@/lib/unlock";
-import { levelOpen } from "@/lib/unlock-xu";
+import { courseOrder, FREE_COURSE_TOPICS, isNextLevel, isNextTopic, levelCost, levelOpen, topicAccess } from "@/lib/unlock-xu";
 
 const SALE_KEY = "tieulong.saleEnds";
 /** This release ships levels 1–7. */
@@ -61,18 +61,25 @@ export function HomeScreen() {
             {text("L{level} · {learned}/{total} từ", { level: mapLevel, learned: wordsLearnedInLevel(progress, mapLevel), total: WORD_COUNTS[mapLevel] ?? 0 })}
           </span>
         </div>
-        <div className="pointer-events-auto grid h-11 w-11 place-items-center rounded-full bg-[#f6c453] text-xs font-extrabold text-ink shadow-md ring-4 ring-[#ffe7a3]" title={level.name}>
-          {level.level}
-        </div>
-        <div className="pointer-events-auto flex items-center gap-1 rounded-full bg-white px-2.5 py-1.5 shadow-md">
-          <Flame className="h-4 w-4 text-cinnabar" />
-          <span className="text-sm font-extrabold">{Math.min(progress.streak, 5)}/5</span>
+        <Link href="/toi/" className="pointer-events-auto grid h-11 w-11 place-items-center content-center rounded-full bg-[#f6c453] text-ink shadow-md ring-4 ring-[#ffe7a3]" title={text(level.name)} aria-label={text("Cấp {n} · {name}", { n: level.level, name: text(level.name) })} data-xp-rank>
+          <span className="text-[9px] leading-none font-extrabold">{text("Cấp")}</span>
+          <span className="text-sm leading-none font-extrabold">{level.level}</span>
+        </Link>
+        <div className="pointer-events-auto flex flex-col items-end gap-1.5">
+          <Link href="/toi/" className="flex items-center gap-1 rounded-full bg-white px-2.5 py-1.5 shadow-md" aria-label={text("Bạn có {n} xu", { n: Math.floor(progress.xu) })} data-xu-pill>
+            <span aria-hidden>🪙</span>
+            <span className="text-sm font-extrabold whitespace-nowrap">{text("{n} xu", { n: Math.floor(progress.xu) })}</span>
+          </Link>
+          <div className="flex items-center gap-1 rounded-full bg-white px-2.5 py-1.5 shadow-md">
+            <Flame className="h-4 w-4 text-cinnabar" />
+            <span className="text-sm font-extrabold">{Math.min(progress.streak, 5)}/5</span>
+          </div>
         </div>
       </header>
 
       {!progress.welcomed ? (
         <button type="button" className="relative z-10 mx-4 mt-3 block rounded-2xl bg-white/90 px-3 py-2 text-left text-sm shadow-sm" onClick={dismissWelcome}>
-          <b>Tiểu Long:</b> {text("Đi theo lối đèn lồng. Làm xong một bài thì bài sau mở.")}
+          <b>{text("Tiểu Long:")}</b> {text(XU_UNLOCK ? "Đi theo lối đèn lồng. Đọc đúng hết các câu của một bài để qua bài, rồi đổi xu mở bài sau." : "Đi theo lối đèn lồng. Làm xong một bài thì bài sau mở.")}
         </button>
       ) : null}
 
@@ -98,7 +105,7 @@ export function HomeScreen() {
             spot={spot}
             state={visualState(spot.node, nodes, progress, premium)}
             ratio={topicProgress(progress, spot.node.topic)}
-            onLocked={() => setNotice(text("Làm xong bài trước đã."))}
+            onLocked={() => setNotice(text("Học xong bài trước để mở"))}
           />
         ))}
       </div>
@@ -165,7 +172,16 @@ function MapNodeView({
   const title = text(node.topic.titles ?? node.topic.title);
   const xuHref = XU_UNLOCK && !levelOpen(progress, node.level) ? `/mo-cap/?cap=${node.level}` : `/mo-cap/?bai=${node.topic.slug}`;
   const href = state === "premium" ? "/mua-goi/" : state === "xu" ? (XU_UNLOCK ? xuHref : "/mo-cap/") : `/bai/?id=${node.topic.slug}`;
-  const label = `${node.code} ${title}`;
+  // Xu price shown only on the single next thing to open (iPhone build): the next topic, or the first node of the next level.
+  // Everything further ahead shows a plain lock with no number.
+  const price = !XU_UNLOCK || (state !== "xu" && state !== "locked")
+    ? 0
+    : !levelOpen(progress, node.level)
+      ? (state === "xu" && isNextLevel(progress, node.level) ? levelCost(node.level) : 0)
+      : isNextTopic(progress, node.topic.slug)
+        ? (() => { const access = topicAccess(progress, node.topic.slug); return access.state === "need-xu" || access.state === "need-previous" ? access.cost : 0; })()
+        : 0;
+  const label = price ? `${text(node.code)} ${title} · ${text("{n} xu", { n: price })}` : `${text(node.code)} ${title}`;
   const face = state === "done" ? "bg-white ring-jade" : state === "current" ? "bg-white" : state === "premium" || state === "xu" ? "bg-white ring-[#e7c56a]" : "bg-[#efe4d6] text-soft";
   const body = (
     <>
@@ -177,6 +193,7 @@ function MapNodeView({
             <Check className="h-3.5 w-3.5" />
           </span>
         ) : null}
+        {price ? <span className="absolute -bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-[#f6c453] px-1.5 py-0.5 text-[11px] leading-none font-extrabold whitespace-nowrap text-ink shadow-sm" data-xu-cost>🪙 {price}</span> : null}
         {lessonBest(node.topic.slug) > 0 ? <span className="absolute -top-1 left-1/2 -translate-x-1/2 rounded-full bg-[#c98412] px-1.5 text-[10px] font-extrabold text-white">{lessonBest(node.topic.slug)}</span> : null}
       </span>
     </>
@@ -199,7 +216,9 @@ function MapNodeView({
         </Link>
       )}
       <p className={`absolute top-4 w-36 rounded-2xl bg-white/85 px-2 py-1 text-sm leading-5 font-extrabold text-ink shadow-sm ${spot.labelSide === "right" ? "left-[84px] text-left" : "right-[84px] text-right"}`}>
-        <span className="text-cinnabar">{node.code}</span> {title}
+        <span className="text-cinnabar">{text(node.code)}</span> {title}
+        {price ? <span className="block text-xs font-extrabold text-[#c98412]">{text("Mở bằng {n} xu", { n: price })}</span> : null}
+        {XU_UNLOCK && state === "premium" && courseOrder(node.topic.slug) === FREE_COURSE_TOPICS ? <span className="block text-xs font-extrabold text-[#c98412]">👑 {text("Mở bằng gói học")}</span> : null}
       </p>
     </div>
   );

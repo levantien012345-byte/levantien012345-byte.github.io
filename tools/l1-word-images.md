@@ -7,7 +7,7 @@ Chỉ từ nào vẽ được một vật rõ mới có hình. Từ trừu tư�
 | Từ | Nghĩa | Hình |
 | --- | --- | --- |
 | 妈 | mẹ (thanh 1) | phụ nữ |
-| 麻 | gai, tê (thanh 2) | không hình — ghép chữ với nghĩa |
+| 忙 | bận (thanh 2) | không hình — ghép chữ với nghĩa |
 | 马 | ngựa (thanh 3) | ngựa |
 | 骂 | mắng (thanh 4) | không hình — ghép chữ với nghĩa |
 

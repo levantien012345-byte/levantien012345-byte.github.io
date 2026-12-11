@@ -29,7 +29,7 @@ export default function Page() {
           {RANKS.map((item) => (
             <div key={item.id} className={`card px-2 py-2 text-center text-xs font-extrabold ${item.id === rank.id ? "ring-2 ring-cinnabar" : ""}`}>
               {text(item.name)}
-              <span className="mt-1 block text-[10px] text-soft">{item.min} xu</span>
+              <span className="mt-1 block text-[10px] text-soft">{text("{n} xu", { n: item.min })}</span>
             </div>
           ))}
         </div>
@@ -37,7 +37,7 @@ export default function Page() {
           {rows.map((row, index) => (
             <li key={row.name} className={`card flex items-center justify-between px-4 py-3 ${row.you ? "ring-2 ring-gold" : ""}`}>
               <span className="font-extrabold">{index + 1}. {row.you && player ? `${flagEmoji(player.country)} ` : ""}{row.you ? row.name : text(row.name)}</span>
-              <span className="text-sm font-bold text-soft">{row.xu} xu · {text(rankFor(row.xu).name)}</span>
+              <span className="text-sm font-bold text-soft">{text("{n} xu", { n: row.xu })} · {text(rankFor(row.xu).name)}</span>
             </li>
           ))}
         </ol>

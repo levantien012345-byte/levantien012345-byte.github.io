@@ -3,7 +3,8 @@
 import { Mic, Square, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { SELF_SCORES, scoreUtterance } from "@/lib/learn";
-import { listenOnce, recognitionSupported, startRecording } from "@/lib/speech";
+import { recognitionSupported, startRecording } from "@/lib/speech";
+import { listenMandarinV2 } from "@/lib/mic-v2";
 import { speakClip } from "@/lib/vocab-clip";
 import { useText } from "@/i18n/locale";
 import { useLearning } from "./providers";
@@ -83,14 +84,23 @@ export function SpeakBox({
     if (supported && !stopRef.current) {
       setPhase("listening");
       setNote("");
-      try {
-        const transcript = await listenOnce();
-        publish(scoreUtterance(target, transcript), transcript);
-      } catch {
+      // Same recognizer as the in-lesson speaking practice: the mic is opened with getUserMedia in parallel (iPhone).
+      const mic = navigator.mediaDevices?.getUserMedia ? navigator.mediaDevices.getUserMedia({ audio: true }).catch(() => null) : null;
+      const heard = await listenMandarinV2();
+      if (mic) void mic.then((stream) => stream?.getTracks().forEach((track) => track.stop()));
+      if (!heard.ok) {
         setCanRecognize(false);
         setPhase("idle");
-        setHint("Không nghe rõ bằng nhận dạng giọng nói. Bạn thu âm và tự so với mẫu.");
+        setHint(heard.reason === "denied" ? "Bật micro trong Cài đặt rồi thử lại." : "Không nghe rõ bằng nhận dạng giọng nói. Bạn thu âm và tự so với mẫu.");
+        return;
       }
+      if (!heard.alternatives.length) {
+        setPhase("idle");
+        setNote("Chưa nghe rõ. Bạn nói lại nhé.");
+        return;
+      }
+      const best = heard.alternatives.reduce((top, item) => (scoreUtterance(target, item) > scoreUtterance(target, top) ? item : top), heard.alternatives[0]);
+      publish(scoreUtterance(target, best), best);
       return;
     }
     if (stopRef.current) {

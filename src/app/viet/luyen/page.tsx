@@ -1,9 +1,13 @@
+"use client";
+
+import { useText } from "@/i18n/locale";
 import { Suspense } from "react";
 import { WritingFromQuery } from "@/components/writing";
 
 export default function Page() {
+  const text = useText();
   return (
-    <Suspense fallback={<p className="px-4 pt-16 text-center font-bold">Đang mở chữ...</p>}>
+    <Suspense fallback={<p className="px-4 pt-16 text-center font-bold">{text("Đang mở chữ...")}</p>}>
       <WritingFromQuery />
     </Suspense>
   );

@@ -1,10 +1,11 @@
 "use client";
 
+import { LoadingNote } from "@/components/loading-note";
 import dynamic from "next/dynamic";
 
 const MomentsFeed = dynamic(() => import("@/components/chat-moments").then((mod) => mod.MomentsFeed), {
   ssr: false,
-  loading: () => <p className="px-4 pt-16 text-center font-bold">Đang mở…</p>,
+  loading: () => <LoadingNote label={"Đang mở…"} />,
 });
 
 export default function Page() {
