@@ -13,7 +13,7 @@ export type RoomMeta = {
   startAt: number;
   ext: number;
 };
-export type Member = { seat: string; name: string; face: string; joinedAt: number; mic?: boolean };
+export type Member = { seat: string; name: string; face: string; joinedAt: number; mic?: boolean; photo?: string };
 export type LobbyEntry = { kind: RoomKind; cap: number; createdAt: number; n: number; topic?: string; title?: string; startAt?: number; ext?: number };
 export type ChatMessage = { id: string; uid: string; name: string; text: string; at: number };
 
@@ -85,7 +85,7 @@ export function hasRoomOwnerPerks(entitlement: { premium: boolean; expiresAt: st
   return !entitlement.expiresAt || Date.parse(entitlement.expiresAt) > now;
 }
 
-export type Participant = { uid: string; name: string; face: string };
+export type Participant = { uid: string; name: string; face: string; photo?: string };
 
 /** Adds everyone currently in the room to the session list (people who left early stay on it). */
 export function rememberParticipants(seen: Record<string, Participant>, members: Record<string, Member>) {
@@ -93,9 +93,9 @@ export function rememberParticipants(seen: Record<string, Participant>, members:
   for (const [uid, member] of Object.entries(members)) {
     if (!member) continue;
     const known = seen[uid];
-    if (known && known.name === member.name && known.face === member.face) continue;
+    if (known && known.name === member.name && known.face === member.face && known.photo === member.photo) continue;
     if (next === seen) next = { ...seen };
-    next[uid] = { uid, name: member.name, face: member.face };
+    next[uid] = { uid, name: member.name, face: member.face, ...(typeof member.photo === "string" && member.photo ? { photo: member.photo } : {}) };
   }
   return next;
 }

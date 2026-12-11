@@ -22573,5 +22573,13 @@
 "Đã thích": "Liked",
 "Để trống thì hệ thống chọn ngẫu nhiên một chủ đề. Chủ đề có lời tục sẽ bị chặn.": "Leave it empty for a random topic. Topics with profanity are blocked.",
 "Đủ người": "Full",
-"Mở bằng gói học": "Unlock with a learning package"
+"Mở bằng gói học": "Unlock with a learning package",
+"Chọn ảnh từ thư viện": "Choose a photo from library",
+"Đang xử lý ảnh...": "Processing photo...",
+"Bỏ ảnh, dùng avatar có sẵn": "Remove photo, use a built-in avatar",
+"Ảnh đại diện": "Profile picture",
+"Chọn một ảnh có sẵn hoặc chọn ảnh từ thư viện. Bạn đổi lại được trong mục Cá nhân.": "Pick a built-in avatar or choose a photo from your library. You can change it later in Profile.",
+"Tệp này không phải ảnh. Bạn chọn một ảnh khác nhé.": "That file isn't an image. Please choose another photo.",
+"Ảnh này quá lớn. Bạn chọn ảnh khác nhé.": "That photo is too large. Please choose another one.",
+"Không đọc được ảnh này. Bạn chọn ảnh khác nhé.": "Couldn't read that photo. Please choose another one."
 }

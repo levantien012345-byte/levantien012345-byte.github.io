@@ -203,3 +203,23 @@ test("1.3: likes and follows after a session", async () => {
   stats = await a.svc.socialStats(b.uid);
   assert.deepEqual(stats, { likes: 0, followers: 0, liked: false, following: false });
 });
+
+test("custom avatar photo: bounded JPEG data URLs are accepted, other or oversized strings rejected", async () => {
+  const a = await user("Photo");
+  const b = await user("Viewer");
+  const photo = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA==";
+  const r = await a.svc.createRoom("topic", "du-lich", "", { ...a.profile, photo });
+  assert.ok(r.ok);
+  const rid = r.ok ? r.rid : "";
+  assert.equal((await get(ref(a.db, `rooms/${rid}/members/${a.uid}/photo`))).val(), photo);
+  await b.svc.joinRoom(rid, { ...b.profile, photo: "https://evil.example/x.jpg" });
+  assert.equal((await get(ref(b.db, `rooms/${rid}/members/${b.uid}/photo`))).exists(), false, "non-image photo is not written");
+  const member = (seat: string, extra: Record<string, unknown>) => ({ seat, name: "Photo", face: "panda", joinedAt: serverTimestamp(), ...extra });
+  const path = `rooms/${rid}/members/${a.uid}`;
+  await denied(set(ref(a.db, path), member("s0", { photo: "data:image/jpeg;base64," + "A".repeat(32_000) })));
+  await denied(set(ref(a.db, path), member("s0", { photo: "data:image/png;base64,AAAA" })));
+  await denied(set(ref(a.db, path), member("s0", { photo: "javascript:alert(1)" })));
+  await denied(set(ref(a.db, path), member("s0", { photo: 5 })));
+  await set(ref(a.db, path), member("s0", { photo }));
+  await set(ref(a.db, path), member("s0", {}));
+});

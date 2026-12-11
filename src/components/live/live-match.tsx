@@ -1,5 +1,7 @@
 "use client";
 
+import { roomAvatar } from "@/lib/avatar-photo";
+
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useText } from "@/i18n/locale";
@@ -27,7 +29,7 @@ export function LiveMatch() {
         return;
       }
       const blocked = await svc.loadBlocks();
-      const result = await svc.matchRoom({ name: progress.name, face: faceFor(svc.uid) }, blocked, pickTopic(CHAT_TOPICS).id);
+      const result = await svc.matchRoom({ name: progress.name, face: faceFor(svc.uid), photo: roomAvatar(faceFor(svc.uid)) }, blocked, pickTopic(CHAT_TOPICS).id);
       if (!result.ok) {
         setError(text("Chưa ghép được phòng. Bạn thử lại nhé."));
         return;

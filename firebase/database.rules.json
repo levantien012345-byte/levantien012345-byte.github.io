@@ -73,6 +73,7 @@
             "face": { ".validate": "newData.isString() && newData.val().length <= 12" },
             "joinedAt": { ".validate": "newData.isNumber()" },
             "mic": { ".validate": "newData.isBoolean()" },
+            "photo": { ".validate": "newData.isString() && newData.val().length <= 32000 && newData.val().matches(/^data:image\\/jpeg;base64,[A-Za-z0-9+\\/]+={0,2}$/)" },
             "$other": { ".validate": false }
           }
         },

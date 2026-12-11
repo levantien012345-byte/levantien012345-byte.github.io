@@ -1,5 +1,7 @@
 "use client";
 
+import { roomAvatar } from "@/lib/avatar-photo";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -94,7 +96,7 @@ function LiveTopicsInner() {
     setBusy(true);
     try {
       const svc = await roomService();
-      const result = await svc.createRoom(kind, topicId, title, { name: progress.name, face: faceFor(svc.uid) });
+      const result = await svc.createRoom(kind, topicId, title, { name: progress.name, face: faceFor(svc.uid), photo: roomAvatar(faceFor(svc.uid)) });
       if (!result.ok) throw new Error("create");
       const chosen = CHAT_TOPICS.find((item) => item.id === topicId);
       rememberRoom(result.rid, title || (chosen ? text({ vi: chosen.vi, th: chosen.th }) : ""));

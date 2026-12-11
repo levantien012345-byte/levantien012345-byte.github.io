@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Ban, Clock, Flag, Gift, Lightbulb, Mic, MicOff, Send, UserX, Volume2 } from "lucide-react";
 import { useText } from "@/i18n/locale";
-import { CHAT_TOPICS, type FaceId } from "@/lib/chat-script";
+import { CHAT_TOPICS } from "@/lib/chat-script";
 import { FLOWER_XU, MESSAGE_MAX, ROOM_MS } from "@/lib/live/config";
 import { roomService } from "@/lib/live/client";
 import { cleanText } from "@/lib/live/moderation";
@@ -16,7 +16,8 @@ import { listenMandarinV2 } from "@/lib/mic-v2";
 import { marksFromTranscript, scoreFromMarks } from "@/lib/pronunciation";
 import { stopSpeaking } from "@/lib/speech";
 import { speakClip } from "@/lib/vocab-clip";
-import { ChatFace } from "../chat-face";
+import { RoomAvatar } from "./room-avatar";
+import { roomAvatar } from "@/lib/avatar-photo";
 import { ExitButton } from "../exit-button";
 import { useLearning } from "../providers";
 import { GiftInbox } from "./gift-inbox";
@@ -24,7 +25,6 @@ import { RoomGate } from "./room-terms";
 import { SessionSummary } from "./session-summary";
 
 const REPORT_REASONS = ["Chửi tục, xúc phạm", "Quấy rối", "Nội dung tình dục", "Lừa đảo, quảng cáo", "Khác"];
-const FACE_IDS: FaceId[] = ["dragon", "fox", "panda", "rabbit", "cat", "owl", "bear"];
 
 export function LiveRoom({ id }: { id: string }) {
   return (
@@ -76,7 +76,7 @@ function LiveRoomInner({ id }: { id: string }) {
         }
         const blocks = await service.loadBlocks();
         setBlocked(blocks);
-        const result = await service.joinRoom(id, { name: progress.name, face: faceFor(service.uid) });
+        const result = await service.joinRoom(id, { name: progress.name, face: faceFor(service.uid), photo: roomAvatar(faceFor(service.uid)) });
         if (!alive) return;
         if (!result.ok) {
           setStatus(result.reason);
@@ -293,12 +293,11 @@ function LiveRoomInner({ id }: { id: string }) {
       <ul className={`mt-3 grid ${cols} gap-2`}>
         {people.map(({ seatId, uid, member }) => {
           const mine = uid === me;
-          const face = (FACE_IDS.includes(member?.face as FaceId) ? member?.face : faceFor(uid)) as FaceId;
-          const connected = mine || voice[uid] === "connected";
+           const connected = mine || voice[uid] === "connected";
           return (
             <li key={seatId}>
               <button type="button" disabled={mine} className="flex w-full flex-col items-center rounded-2xl text-center" onClick={() => { setPicked(uid); setSheet("person"); }}>
-                <ChatFace face={face} size={(meta?.cap ?? 4) > 4 ? 44 : 56} crown={meta?.owner === uid} label={member?.name} />
+                <RoomAvatar uid={uid} face={member?.face} photo={member?.photo} size={(meta?.cap ?? 4) > 4 ? 44 : 56} crown={meta?.owner === uid} label={member?.name} />
                 <span className="mt-1 max-w-full truncate text-[11px] font-extrabold">{mine ? text("Bạn") : blocked.has(uid) ? text("Đã chặn") : member?.name ?? "…"}</span>
                 <span className="text-[10px] font-bold text-soft" aria-hidden>{member?.mic ? (connected ? "🎙️" : "…") : ""}</span>
               </button>

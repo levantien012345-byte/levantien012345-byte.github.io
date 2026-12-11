@@ -1,5 +1,9 @@
 "use client";
 
+import { AvatarImage, AvatarPicker } from "./avatar-picker";
+import { useCustomAvatar } from "@/lib/avatar-photo";
+import { SYSTEM_AVATARS } from "@/lib/system-avatars";
+
 import { XU_UNLOCK } from "@/lib/unlock";
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
@@ -34,7 +38,8 @@ export function ProfileScreen() {
   const learned = wordsLearned(progress);
   const minutes = studyMinutesToday(progress, today);
   const totalMinutes = studyMinutesTotal(progress);
-  const avatar = AVATARS.find((item) => item.id === progress.avatar) ?? AVATARS[0];
+  const avatar = SYSTEM_AVATARS.find((item) => item.id === progress.avatar) ?? SYSTEM_AVATARS[0];
+  const photo = useCustomAvatar();
   const known = Object.values(progress.words).filter((word) => word.known).length;
   const chars = Object.keys(progress.chars).length;
   const speaks = Object.keys(progress.speakingBest).length;
@@ -43,7 +48,7 @@ export function ProfileScreen() {
     <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))]">
       <div className="flex items-center gap-3">
         <span className="relative grid h-20 w-20 place-items-center rounded-full bg-white text-4xl shadow-sm" aria-hidden>
-          {avatar.emoji}
+          <AvatarImage photo={photo} avatar={avatar.id} size={80} />
           <span className="absolute -right-1 -bottom-1 text-2xl">{player ? flagEmoji(player.country) : ""}</span>
         </span>
         <div>
@@ -56,12 +61,8 @@ export function ProfileScreen() {
         <div className="h-full bg-gold" style={{ width: `${rank.ratio * 100}%` }} />
       </div>
       <p className="mt-1 text-xs font-bold text-soft">{rank.next ? text("{left} xu nữa tới {name}", { left: rank.next.min - progress.xuEarned, name: text(rank.next.name) }) : text("Hạng cao nhất")} · {text("chuỗi {streak} ngày · {days} ngày · {level}", { streak: progress.streak, days: progress.activeDates.length, level: text(level.name) })}</p>
-      <div className="mt-3 flex gap-2">
-        {AVATARS.map((item) => (
-          <button key={item.id} type="button" className={`grid h-12 w-12 place-items-center rounded-2xl bg-white text-2xl ${item.id === avatar.id ? "ring-2 ring-cinnabar" : ""}`} onClick={() => setAvatar(item.id)} aria-label={text(item.label)}>
-            {item.emoji}
-          </button>
-        ))}
+      <div className="mt-3">
+        <AvatarPicker avatar={avatar.id} onPickSystem={(id) => setAvatar(id)} />
       </div>
       {premium || XU_UNLOCK ? null : (
         <Link href="/mua-goi/" className="mt-4 block rounded-3xl p-4 text-white" style={{ background: "#2a1b14" }}>
@@ -197,12 +198,6 @@ export function ProfileScreen() {
   );
 }
 
-const AVATARS = [
-  { id: "long", label: "Rồng", emoji: "🐲" },
-  { id: "lan", label: "Hoa", emoji: "🌸" },
-  { id: "sen", label: "Sen", emoji: "🪷" },
-  { id: "den", label: "Đèn", emoji: "🏮" },
-];
 
 function subscribeStandalone() {
   return () => undefined;

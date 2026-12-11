@@ -8,6 +8,8 @@ import { useLocale, useText } from "@/i18n/locale";
 import { LanguagePicker } from "./language-picker";
 import { Mascot } from "./mascot";
 import { Button } from "./ui/button";
+import { AvatarPicker } from "./avatar-picker";
+import { useLearning } from "./providers";
 
 const DAY_KEYS = ["Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"] as const;
 
@@ -18,6 +20,8 @@ export function ProfileSetup({ onSaveName }: { onSaveName: (name: string) => voi
   const [name, setName] = useState("");
   const [query, setQuery] = useState("");
   const [country, setCountry] = useState("VN");
+  const { progress, setAvatar } = useLearning();
+  const avatar = progress.avatar || "long";
   const filtered = countries.filter((item) => item.name.toLowerCase().includes(query.trim().toLowerCase()) || item.code.toLowerCase().includes(query.trim().toLowerCase()));
   const ready = name.trim().length > 0 && /^[A-Z]{2}$/.test(country);
 
@@ -34,6 +38,13 @@ export function ProfileSetup({ onSaveName }: { onSaveName: (name: string) => voi
         {text("Tên hiển thị")}
         <input id="player-name" value={name} maxLength={24} onChange={(event) => setName(event.target.value)} className="mt-1 h-12 w-full rounded-2xl border border-line bg-white px-3 text-base font-bold" />
       </label>
+      <section className="mt-4">
+        <h2 className="text-sm font-extrabold">{text("Ảnh đại diện")}</h2>
+        <p className="mt-0.5 text-xs text-soft">{text("Chọn một ảnh có sẵn hoặc chọn ảnh từ thư viện. Bạn đổi lại được trong mục Cá nhân.")}</p>
+        <div className="mt-2">
+          <AvatarPicker avatar={avatar} onPickSystem={setAvatar} preview />
+        </div>
+      </section>
       <label className="mt-3 block text-sm font-extrabold" htmlFor="country-search">
         {text("Quốc gia")}
         <input id="country-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={text("Tìm quốc gia")} className="mt-1 h-12 w-full rounded-2xl border border-line bg-white px-3 text-base" />

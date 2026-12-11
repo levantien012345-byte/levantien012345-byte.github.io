@@ -3,12 +3,10 @@
 import { useEffect, useState } from "react";
 import { Heart, UserCheck, UserPlus } from "lucide-react";
 import { useText } from "@/i18n/locale";
-import type { FaceId } from "@/lib/chat-script";
-import { faceFor, type Participant } from "@/lib/live/logic";
+import type { Participant } from "@/lib/live/logic";
 import type { RoomService, SocialStats } from "@/lib/live/service";
-import { ChatFace } from "../chat-face";
+import { RoomAvatar } from "./room-avatar";
 
-const FACE_IDS: FaceId[] = ["dragon", "fox", "panda", "rabbit", "cat", "owl", "bear"];
 const EMPTY: SocialStats = { likes: 0, followers: 0, liked: false, following: false };
 
 /** Shown to everyone when the room's time runs out: who was in the session, with Like and Follow (saved in Firebase). */
@@ -60,11 +58,10 @@ export function SessionSummary({ svc, title, people, onDone }: { svc: RoomServic
       <ul className="mt-3 space-y-3">
         {people.length === 0 ? <li className="card p-4 text-sm font-bold text-soft">{text("Lần này chỉ có mình bạn trong phòng.")}</li> : null}
         {people.map((person) => {
-          const face = (FACE_IDS.includes(person.face as FaceId) ? person.face : faceFor(person.uid)) as FaceId;
           const stat = stats[person.uid] ?? EMPTY;
           return (
             <li key={person.uid} className="card flex items-center gap-3 p-3">
-              <ChatFace face={face} size={48} label={person.name} />
+              <RoomAvatar uid={person.uid} face={person.face} photo={person.photo} size={48} label={person.name} />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-extrabold">{person.name}</p>
                 <p className="text-xs font-bold text-soft">{text("{likes} lượt thích · {followers} người theo dõi", { likes: stat.likes, followers: stat.followers })}</p>

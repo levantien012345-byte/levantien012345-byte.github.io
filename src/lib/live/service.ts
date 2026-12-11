@@ -23,9 +23,10 @@ import {
 } from "firebase/database";
 import { MATCH_SIZE, OWNER_ROOM_SIZE, TOPIC_ROOM_SIZE } from "./config";
 import { cleanName, cleanText } from "./moderation";
+import { isAvatarPhoto } from "@/lib/avatar-photo";
 import { endsAt, freeSeats, lobbyRooms, rankMatchRooms, seatedCount, shouldStart, type ChatMessage, type LobbyEntry, type Member, type RoomKind, type RoomMeta } from "./logic";
 
-export type Profile = { name: string; face: string };
+export type Profile = { name: string; face: string; photo?: string | null };
 export type JoinResult = { ok: true; rid: string; seat: string } | { ok: false; reason: "full" | "banned" | "ended" | "missing" | "error" };
 export type RoomState = {
   meta: RoomMeta | null;
@@ -60,7 +61,12 @@ export class RoomService {
   }
 
   private profile(profile: Profile): Profile {
-    return { name: cleanName(profile.name) ?? "Học viên", face: profile.face.slice(0, 12) || "panda" };
+    const photo = isAvatarPhoto(profile.photo) ? profile.photo : null;
+    return { name: cleanName(profile.name) ?? "Học viên", face: profile.face.slice(0, 12) || "panda", photo };
+  }
+
+  private member(seat: string, me: Profile) {
+    return { seat, name: me.name, face: me.face, ...(me.photo ? { photo: me.photo } : {}), joinedAt: serverTimestamp() };
   }
 
   /** Random match: join the best room with a free seat, or open a new 4-person room on `topic` (picked by the system). */
@@ -84,7 +90,7 @@ export class RoomService {
       await update(ref(this.db), {
         [`rooms/${rid}/meta`]: meta,
         [`rooms/${rid}/seats/s0`]: this.uid,
-        [`rooms/${rid}/members/${this.uid}`]: { seat: "s0", name: me.name, face: me.face, joinedAt: serverTimestamp() },
+        [`rooms/${rid}/members/${this.uid}`]: this.member("s0", me),
         [`lobby/${rid}`]: { kind, cap, createdAt: serverTimestamp(), n: 1, topic: meta.topic, title: cleanTitle },
       });
     } catch {
@@ -117,7 +123,7 @@ export class RoomService {
       try {
         await update(ref(this.db), {
           [`rooms/${rid}/seats/${seat}`]: this.uid,
-          [`rooms/${rid}/members/${this.uid}`]: { seat, name: me.name, face: me.face, joinedAt: serverTimestamp() },
+          [`rooms/${rid}/members/${this.uid}`]: this.member(seat, me),
         });
       } catch {
         continue; // someone took this seat first
@@ -131,7 +137,7 @@ export class RoomService {
 
   private async writeMember(rid: string, seat: string, profile: Profile) {
     const me = this.profile(profile);
-    await set(ref(this.db, `rooms/${rid}/members/${this.uid}`), { seat, name: me.name, face: me.face, joinedAt: serverTimestamp() });
+    await set(ref(this.db, `rooms/${rid}/members/${this.uid}`), this.member(seat, me));
   }
 
   /** Free the seat if the app closes or the network drops. */

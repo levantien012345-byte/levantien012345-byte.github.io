@@ -14,6 +14,15 @@ export type Gloss = { vi: string; th: string };
 export type Vars = Record<string, string | number>;
 
 const th: Record<string, string> = {
+  // custom profile photo
+  "Chọn ảnh từ thư viện": "เลือกรูปจากคลังรูป",
+  "Đang xử lý ảnh...": "กำลังประมวลผลรูป...",
+  "Bỏ ảnh, dùng avatar có sẵn": "ลบรูป ใช้รูปประจำตัวที่มีให้",
+  "Ảnh đại diện": "รูปโปรไฟล์",
+  "Chọn một ảnh có sẵn hoặc chọn ảnh từ thư viện. Bạn đổi lại được trong mục Cá nhân.": "เลือกรูปประจำตัวที่มีให้หรือเลือกรูปจากคลังรูป เปลี่ยนได้ภายหลังในหน้าโปรไฟล์",
+  "Tệp này không phải ảnh. Bạn chọn một ảnh khác nhé.": "ไฟล์นี้ไม่ใช่รูปภาพ เลือกรูปอื่นนะ",
+  "Ảnh này quá lớn. Bạn chọn ảnh khác nhé.": "รูปนี้ใหญ่เกินไป เลือกรูปอื่นนะ",
+  "Không đọc được ảnh này. Bạn chọn ảnh khác nhé.": "อ่านรูปนี้ไม่ได้ เลือกรูปอื่นนะ",
   // 1.3: learning packages, open-room lobby, session summary
   "Mở bằng gói học": "เปิดด้วยแพ็กเรียน",
   "Bài này cần gói học.": "บทนี้ต้องใช้แพ็กเรียน",
