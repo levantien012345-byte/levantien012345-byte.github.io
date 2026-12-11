@@ -8,6 +8,15 @@ const EVENT = "tieulong-locale";
 
 let cache: { raw: string | null; value: Locale | null } = { raw: null, value: null };
 
+/** The saved language, read straight from storage (null if none saved or storage unavailable). */
+export function readLocaleChoice(): Locale | null {
+  try {
+    return readChoice();
+  } catch {
+    return null;
+  }
+}
+
 function readChoice(): Locale | null {
   const raw = localStorage.getItem(KEY);
   if (cache.raw === raw) return cache.value;
