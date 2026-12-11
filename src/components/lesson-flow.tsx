@@ -52,7 +52,7 @@ function buildSteps(words: CourseWord[], intro = false, lessonId = "l1-00"): Ste
     const lines = word.examples?.length ? word.examples : [];
     for (const line of lines) steps.push({ type: "example", word, line });
     if (intro && lessonId === "l1-00" && index === 1) {
-      steps.push({ type: "exercise", exercise: { id: "arrange-mid", kind: "arrange", tokens: ["手", "妈妈", "麻", "说"], answer: "妈妈说手麻", pinyin: "Māma shuō shǒu má.", vi: "Mẹ nói tay bị tê." } });
+      steps.push({ type: "exercise", exercise: { id: "arrange-mid", kind: "arrange", tokens: ["忙", "妈妈", "很", "今天"], answer: "妈妈今天很忙", pinyin: "Māma jīntiān hěn máng.", vi: "Hôm nay mẹ rất bận." } });
     }
     if (intro && lessonId === "l1-01" && index === 1) {
       steps.push({ type: "exercise", exercise: { id: "arrange-mid", kind: "arrange", tokens: ["名字", "什么", "你", "叫"], answer: "你叫什么名字", pinyin: "Nǐ jiào shénme míngzi?", vi: "Bạn tên là gì?" } });

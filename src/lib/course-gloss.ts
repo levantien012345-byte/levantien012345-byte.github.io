@@ -2711,7 +2711,6 @@ export const COURSE_GLOSS: Record<string, [string, string, string]> = {
   "鸡胸肉": ["jī xiōng ròu","ức gà","อกไก่"],
   "鸡蛋": ["jīdàn","trứng gà","ไข่ไก่"],
   "鸣笛": ["míngdí","bấm còi","บีบแตร"],
-  "麻": ["má","gai, tê (thanh 2)","ป่าน, ชา (เสียง 2)"],
   "麻烦": ["máfan","làm phiền","รบกวน"],
   "黄河": ["Huáng Hé","sông Hoàng Hà","แม่น้ำฮวงโห"],
   "黄灯": ["huángdēng","đèn vàng","ไฟเหลือง"],

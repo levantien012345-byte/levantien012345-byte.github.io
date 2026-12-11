@@ -33,11 +33,11 @@ type DialogueLine = {
 
 const DIALOGUE: DialogueLine[] = [
   { speaker: "child", hanzi: "妈，早饭好了。", pinyin: "Mā, zǎofàn hǎo le.", vi: "Mẹ ơi, cơm sáng xong rồi.", th: "แม่ ข้าวเช้าพร้อมแล้ว" },
-  { speaker: "mom", hanzi: "我不吃太麻的菜。", pinyin: "Wǒ bù chī tài má de cài.", vi: "Tôi không ăn món quá cay tê.", th: "ฉันไม่กินกับข้าวที่เผ็ดชาเกินไป" },
-  { speaker: "child", hanzi: "妈，手麻吗？", pinyin: "Mā, shǒu má ma?", vi: "Mẹ ơi, tay tê không?", th: "แม่ มือชาไหม?" },
-  { speaker: "mom", hanzi: "手麻，休息一下。", pinyin: "Shǒu má, xiūxi yíxià.", vi: "Tay tê, nghỉ một chút.", th: "มือชา พักสักครู่" },
+  { speaker: "mom", hanzi: "我今天很忙。", pinyin: "Wǒ jīntiān hěn máng.", vi: "Hôm nay tôi rất bận.", th: "วันนี้ฉันยุ่งมาก" },
+  { speaker: "child", hanzi: "妈，你忙吗？", pinyin: "Mā, nǐ máng ma?", vi: "Mẹ ơi, mẹ có bận không?", th: "แม่ คุณยุ่งไหม?" },
+  { speaker: "mom", hanzi: "不忙，休息一下。", pinyin: "Bù máng, xiūxi yíxià.", vi: "Không bận, nghỉ một chút.", th: "ไม่ยุ่ง พักสักครู่" },
   { speaker: "child", hanzi: "去看马吧。", pinyin: "Qù kàn mǎ ba.", vi: "Đi xem ngựa đi.", th: "ไปดูม้ากันเถอะ" },
-  { speaker: "mom", hanzi: "这匹马的腿麻了。", pinyin: "Zhè pǐ mǎ de tuǐ má le.", vi: "Chân con ngựa này tê rồi.", th: "ขาม้าตัวนี้ชาแล้ว" },
+  { speaker: "mom", hanzi: "这匹马很忙。", pinyin: "Zhè pǐ mǎ hěn máng.", vi: "Con ngựa này bận lắm.", th: "ม้าตัวนี้ยุ่งมาก" },
   { speaker: "child", hanzi: "妈很少骂我。", pinyin: "Mā hěn shǎo mà wǒ.", vi: "Mẹ hiếm khi mắng tôi.", th: "แม่ไม่ค่อยด่าฉัน" },
   { speaker: "mom", hanzi: "不要骂马。", pinyin: "Búyào mà mǎ.", vi: "Đừng mắng ngựa.", th: "อย่าด่าม้า" },
 ];
@@ -472,8 +472,8 @@ function ClipFrame({ still, motion, playing, cueing }: { still: string; motion: 
 }
 
 const GRAMMAR = [
-  { hanzi: "妈麻马骂", vi: "mẹ, gai, ngựa, mắng — cùng âm, khác thanh", th: "แม่, ป่าน, ม้า, ด่า — เสียงเดียวกัน คนละวรรณยุกต์", image: "1f4ac" },
-  { hanzi: "妈不吃太麻的菜。", vi: "Mẹ không ăn món quá cay tê.", th: "แม่ไม่กินกับข้าวที่เผ็ดชาเกินไป", image: "1f336" },
+  { hanzi: "妈忙马骂", vi: "mẹ, bận, ngựa, mắng — thanh 1, 2, 3, 4", th: "แม่, ยุ่ง, ม้า, ด่า — เสียง 1, 2, 3, 4", image: "1f4ac" },
+  { hanzi: "妈今天很忙。", vi: "Hôm nay mẹ rất bận.", th: "วันนี้แม่ยุ่งมาก", image: "1f4bc" },
 ];
 
 const TONES = [
@@ -663,9 +663,9 @@ function quizItems(words: CourseWord[], lessonId = "l1-00"): QuizItem[] {
   return [
     { id: "pic", kind: "pairs", mode: "picture", title: "Chọn cặp tương ứng", pairs, speak: pairs.map((item) => item.hanzi).join("") },
     { id: "audio", kind: "pairs", mode: "audio", title: "Chọn cặp tương ứng", pairs, speak: pairs.map((item) => item.hanzi).join("") },
-    { id: "choose-ma", kind: "choose", title: "Chọn bản dịch đúng", prompt: { vi: "mẹ (thanh 1)", th: "แม่ (เสียง 1)" }, options: ["妈", "麻", "马", "骂"], answer: "妈", image: byHan("妈")?.image, vi: "mẹ (thanh 1)", th: "แม่ (เสียง 1)" },
-    { id: "choose-horse", kind: "choose", title: "Chọn bản dịch đúng", prompt: { vi: "ngựa (thanh 3)", th: "ม้า (เสียง 3)" }, options: ["骂", "马", "麻", "妈"], answer: "马", image: byHan("马")?.image, vi: "ngựa (thanh 3)", th: "ม้า (เสียง 3)" },
-    { id: "blank", kind: "blank", title: "Chọn từ điền vào chỗ trống", before: "妈不吃太", after: "的菜。", blanks: ["麻"], bank: ["马", "麻", "骂", "妈"], vi: "Mẹ không ăn món quá cay tê.", th: "แม่ไม่กินกับข้าวที่เผ็ดชาเกินไป", promptVi: "Mẹ không ăn món quá cay ____.", promptTh: "แม่ไม่กินกับข้าวที่เผ็ด____เกินไป", full: "妈不吃太麻的菜。" },
+    { id: "choose-ma", kind: "choose", title: "Chọn bản dịch đúng", prompt: { vi: "mẹ (thanh 1)", th: "แม่ (เสียง 1)" }, options: ["妈", "忙", "马", "骂"], answer: "妈", image: byHan("妈")?.image, vi: "mẹ (thanh 1)", th: "แม่ (เสียง 1)" },
+    { id: "choose-horse", kind: "choose", title: "Chọn bản dịch đúng", prompt: { vi: "ngựa (thanh 3)", th: "ม้า (เสียง 3)" }, options: ["骂", "马", "忙", "妈"], answer: "马", image: byHan("马")?.image, vi: "ngựa (thanh 3)", th: "ม้า (เสียง 3)" },
+    { id: "blank", kind: "blank", title: "Chọn từ điền vào chỗ trống", before: "妈今天很", after: "。", blanks: ["忙"], bank: ["马", "忙", "骂", "妈"], vi: "Hôm nay mẹ rất bận.", th: "วันนี้แม่ยุ่งมาก", promptVi: "Hôm nay mẹ rất ____.", promptTh: "วันนี้แม่____มาก", full: "妈今天很忙。" },
   ];
 }
 

@@ -13,7 +13,7 @@ export const intro = {
   icon: "🈶",
   words: [
     w("妈", "mā", "danh từ", "mẹ (thanh 1)"),
-    w("麻", "má", "danh từ", "gai, tê (thanh 2)"),
+    w("忙", "máng", "tính từ", "bận (thanh 2)"),
     w("马", "mǎ", "danh từ", "ngựa (thanh 3)"),
     w("骂", "mà", "động từ", "mắng (thanh 4)"),
   ],
@@ -26,7 +26,7 @@ export const intro = {
     title: "Bốn thanh",
     pattern: "mā má mǎ mà",
     explain: "Thanh 1 cao và đều. Thanh 2 đi lên. Thanh 3 hạ rồi nâng. Thanh 4 đi xuống mạnh. Dấu viết trên nguyên âm chính. Nét viết từ trên xuống, từ trái sang phải: nét ngang trước nét sổ.",
-    examples: [s("妈麻马骂", "mā má mǎ mà", "mẹ, gai, ngựa, mắng — cùng âm, khác thanh")],
+    examples: [s("妈忙马骂", "mā máng mǎ mà", "mẹ, bận, ngựa, mắng — thanh 1, 2, 3, 4")],
   },
   reading: {
     title: "Ba điều nhớ trước",

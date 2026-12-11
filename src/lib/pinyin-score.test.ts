@@ -3,7 +3,7 @@ import test from "node:test";
 import { scoreReading, splitPinyin } from "./pinyin-score";
 import { segmentIntro } from "./intro-lexicon";
 
-const SENTENCES = ["妈，早饭好了。", "妈在楼下等我。", "妈不吃太麻的菜。", "妈说手麻，休息一下。", "妈带小孩去看马。", "这匹马的腿麻了。", "妈很少骂我。", "他骂了那匹马。", "汉语有四个声调。", "第一声高而平。", "写汉字要看笔画。"];
+const SENTENCES = ["妈，早饭好了。", "妈在楼下等我。", "妈今天很忙。", "妈说她不忙，休息一下。", "妈带小孩去看马。", "这匹马很忙。", "妈很少骂我。", "他骂了那匹马。", "汉语有四个声调。", "第一声高而平。", "写汉字要看笔画。"];
 
 test("splits toned compounds into one syllable per character", () => {
   assert.deepEqual(splitPinyin("zǎofàn").map((item) => `${item.bare}${item.tone}`), ["zao3", "fan4"]);
