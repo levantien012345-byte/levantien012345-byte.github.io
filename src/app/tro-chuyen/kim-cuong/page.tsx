@@ -8,9 +8,11 @@ import { DIAMOND_PACKS, ROOM_ENTRY_DIAMONDS, useDiamonds } from "@/lib/diamonds"
 import { XU_UNLOCK } from "@/lib/unlock";
 import { MOCK_PURCHASES } from "@/lib/purchase";
 import { useQueryParam } from "@/lib/query";
+import { useStorePrices } from "@/lib/use-store-prices";
 
 export default function Page() {
   const text = useText();
+  const price = useStorePrices();
   const need = useQueryParam("need");
   const diamonds = useDiamonds();
   const [note, setNote] = useState("");
@@ -29,7 +31,7 @@ export default function Page() {
     <div>
       <ScreenHeader title={text("Kim cương")} back="/tro-chuyen/chu-de/" />
       <div className="px-4">
-        <p className="text-sm leading-6 text-soft">{text("Người đã mua gói học vào phòng miễn phí. Chưa mua gói thì mỗi lần vào tốn 20 kim cương (20.000đ). Kim cương chỉ nạp bằng tiền, bản này không trừ tiền thật.")}</p>
+        <p className="text-sm leading-6 text-soft">{text("Người đã mua gói học vào phòng miễn phí. Chưa mua gói thì mỗi lần vào tốn 20 kim cương ({price}). Kim cương chỉ nạp bằng tiền, bản này không trừ tiền thật.", { price: price("diamond-entry") })}</p>
         <p className="mt-3 text-2xl font-extrabold">{text("Số dư: {n} kim cương", { n: diamonds.balance })}</p>
         {need ? <p className="mt-2 text-sm font-bold text-cinnabar">{text("Cần 20 kim cương để vào. Bản thử không trừ tiền.")}</p> : null}
         <ul className="mt-4 space-y-2">
@@ -44,7 +46,7 @@ export default function Page() {
                 }}
               >
                 <span className="font-extrabold">{pack.diamonds} {text("Kim cương")}</span>
-                <span className="font-extrabold text-cinnabar">{pack.priceLabel}</span>
+                <span className="font-extrabold text-cinnabar">{price(`diamond-${pack.id}` as const)}</span>
               </button>
             </li>
           ))}

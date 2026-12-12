@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Crown } from "lucide-react";
 import { PACKAGES } from "@/lib/economy";
 import { REAL_STORE } from "@/lib/purchase";
-import { PROMO_PRICES } from "@/lib/promo";
 import { OWNER_ROOM_SIZE } from "@/lib/live/config";
-import { loadPrices, priceLabel } from "@/lib/live/store";
+import { useStorePrices } from "@/lib/use-store-prices";
+import type { PriceKey } from "@/lib/store-prices";
 import { XU_UNLOCK } from "@/lib/unlock";
 import { FREE_COURSE_TOPICS } from "@/lib/unlock-xu";
 import { useText } from "@/i18n/locale";
@@ -18,20 +18,16 @@ import { Button } from "./ui/button";
 
 /**
  * The three learning packages: 1 tháng, 1 năm (non-renewing, bought again to extend) and Trọn đời.
- * Any active package opens every topic after the first 15 and gives the room-owner perks.
+ * Any active package opens every topic after the first 19 and gives the room-owner perks.
  */
 export function PassOffer({ topicTitle, blurb, compact = false }: { topicTitle?: string; blurb?: string; compact?: boolean }) {
   const text = useText();
+  const price = useStorePrices();
   const promo = usePromoClock();
   const { premium, entitlement, buy, restore } = useLearning();
   const sale = !REAL_STORE && !XU_UNLOCK && promo.active && !premium;
   const [pending, setPending] = useState<"buy" | "restore" | null>(null);
   const [message, setMessage] = useState("");
-  const [, setPricesLoaded] = useState(0);
-
-  useEffect(() => {
-    void loadPrices().then(() => setPricesLoaded((n) => n + 1));
-  }, []);
 
   async function onBuy(productId: string) {
     setPending("buy");
@@ -77,8 +73,8 @@ export function PassOffer({ topicTitle, blurb, compact = false }: { topicTitle?:
                     <span className="text-xs text-soft">{text(pack.blurb)}</span>
                   </span>
                   <span className="text-right font-extrabold text-cinnabar">
-                    {sale ? <span className="mr-2 text-xs font-bold text-soft line-through">{PROMO_PRICES[pack.id].original}</span> : null}
-                    {sale ? PROMO_PRICES[pack.id].sale : REAL_STORE ? priceLabel(pack.id) : pack.priceLabel}
+                    {sale ? <span className="mr-2 text-xs font-bold text-soft line-through">{price(pack.id)}</span> : null}
+                    {sale ? price((pack.id + "-sale") as PriceKey) : price(pack.id)}
                   </span>
                 </button>
               </li>

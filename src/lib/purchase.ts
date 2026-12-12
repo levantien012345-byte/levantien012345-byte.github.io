@@ -272,7 +272,7 @@ export function readEntitlement(store: KeyValueStore): Entitlement {
     const allowed = parsed.productId === "goi-day-du" || PACKAGES.some((item) => item.id === parsed.productId);
     const expiresAt = typeof parsed.expiresAt === "string" ? parsed.expiresAt : null;
     if (parsed.premium !== true || !allowed) return EMPTY_ENTITLEMENT;
-    if (expiresAt && Date.parse(expiresAt) < Date.now()) return EMPTY_ENTITLEMENT;
+    if (expiresAt && !(Date.parse(expiresAt) > Date.now())) return EMPTY_ENTITLEMENT;
     return {
       premium: true,
       productId: parsed.productId ?? null,

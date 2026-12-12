@@ -13,7 +13,8 @@ import { OWNER_ROOM_SIZE, TOPIC_ROOM_SIZE, TOPIC_ROOM_XU } from "@/lib/live/conf
 import { roomService } from "@/lib/live/client";
 import { faceFor, formatClock, hasRoomOwnerPerks, lobbyTimeLeft, pickTopic, type LobbyEntry, type RoomKind } from "@/lib/live/logic";
 import { cleanText } from "@/lib/live/moderation";
-import { loadPrices, priceLabel } from "@/lib/live/store";
+import { loadPrices } from "@/lib/live/store";
+import { useStorePrices } from "@/lib/use-store-prices";
 import { ExitButton } from "../exit-button";
 import { useLearning } from "../providers";
 import { rememberRoom } from "../chat-hub";
@@ -35,6 +36,7 @@ const TOPIC_MAX = 60;
 
 function LiveTopicsInner() {
   const text = useText();
+  const price = useStorePrices();
   const router = useRouter();
   const { progress, entitlement, spendXu, grantXu, restore } = useLearning();
   const owner = hasRoomOwnerPerks(entitlement);
@@ -176,7 +178,7 @@ function LiveTopicsInner() {
           <p className="mt-1 text-sm text-soft">{text("Mua gói học 1 tháng, 1 năm hoặc trọn đời để mở toàn bộ bài học và có quyền chủ phòng trong thời hạn gói: mở phòng miễn phí tối đa {n} người, tự đặt chủ đề, mời người gây rối ra khỏi phòng.", { n: OWNER_ROOM_SIZE })}</p>
           <ul className="mt-2 grid grid-cols-3 gap-2 text-center text-xs font-extrabold">
             {PACKAGES.map((pack) => (
-              <li key={pack.id} className="rounded-2xl bg-[#fff1e6] px-1 py-2">{text(pack.title)}<span className="block text-cinnabar">{priceLabel(pack.id)}</span></li>
+              <li key={pack.id} className="rounded-2xl bg-[#fff1e6] px-1 py-2">{text(pack.title)}<span className="block text-cinnabar">{price(pack.id)}</span></li>
             ))}
           </ul>
           <div className="mt-3 grid gap-2">

@@ -6,7 +6,7 @@ import { Bell, ClipboardList, Gift, MessagesSquare, Mic, Sparkles, Type } from "
 import { useNameText, useText } from "@/i18n/locale";
 import { PARTNERS } from "@/lib/chat-script";
 import { FLOWER_XU } from "@/lib/live/config";
-import { priceLabel } from "@/lib/live/store";
+import { useStorePrices } from "@/lib/use-store-prices";
 import { useLearning } from "./providers";
 import { ChatFace } from "./chat-face";
 import { ExitButton } from "./exit-button";
@@ -41,6 +41,7 @@ const CARDS = [
 
 export function ChatHub() {
   const text = useText();
+  const price = useStorePrices();
   const nameText = useNameText();
   const { progress } = useLearning();
   const [panel, setPanel] = useState<"bell" | "history" | "gift" | null>(null);
@@ -77,7 +78,7 @@ export function ChatHub() {
       ) : null}
       {panel === "gift" ? (
         <p className="mt-3 rounded-2xl bg-white px-3 py-3 text-sm leading-6 shadow-sm">
-          {text("Trong phòng, bấm vào một người để tặng hoa ({price}). Người nhận được {n} xu.", { price: priceLabel("flower"), n: FLOWER_XU })}
+          {text("Trong phòng, bấm vào một người để tặng hoa ({price}). Người nhận được {n} xu.", { price: price("flower"), n: FLOWER_XU })}
         </p>
       ) : null}
       <div className="relative mx-auto mt-2 h-64 w-full max-w-sm">
