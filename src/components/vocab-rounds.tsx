@@ -387,6 +387,9 @@ export function VocabRounds() {
   }
 
   async function practiceLevel1(word: CourseWord) {
+    // Stop the sample first so the iPhone speaker does not clip the first syllable.
+    audio.current?.();
+    stopSpeaking();
     unlockLessonAudio();
     setListening(true);
     setMicNote("");
@@ -409,6 +412,8 @@ export function VocabRounds() {
   }
 
   async function practice(word: CourseWord) {
+    audio.current?.();
+    stopSpeaking();
     primeAudio();
     setListening(true);
     setMicNote("");
@@ -1111,7 +1116,35 @@ function Done({ lessonId }: { lessonId: string }) {
     <div className="card px-4 py-8 text-center">
       <p className="text-2xl font-extrabold">{text("Xong bài")}</p>
       <ScoreSummary />
+      <VocabXuNote lessonId={lessonId} />
       <Link href={`/bai/hoc/?id=${lessonId}`} className="mt-6 inline-flex h-14 w-full items-center justify-center rounded-full bg-[#f08a24] text-lg font-extrabold text-white">{text("Về bài học")}</Link>
+    </div>
+  );
+}
+
+/** Build 16: the Vocabulary run is over. Pass the topic and turn its points into study xu, once per topic. */
+function VocabXuNote({ lessonId }: { lessonId: string }) {
+  const text = useText();
+  const score = useLessonScore();
+  const { finishVocab } = useLearning();
+  const [claim, setClaim] = useState<ReturnType<typeof finishVocab> | null>(null);
+  const claimed = useRef(false);
+  useEffect(() => {
+    if (claimed.current) return;
+    claimed.current = true;
+    setClaim(finishVocab(lessonId, score.points));
+  }, [finishVocab, lessonId, score.points]);
+  if (!claim || !claim.pointsPerXu) return null;
+  return (
+    <div data-vocab-xu={claim.xu} className="mx-auto mt-4 rounded-2xl bg-[#fff6e0] px-4 py-3 text-center">
+      {claim.alreadyClaimed ? (
+        <p className="text-base font-extrabold text-[#c98412]">{text("Bài này đã nhận xu từ Từ vựng rồi")}</p>
+      ) : claim.xu > 0 ? (
+        <p className="text-xl font-extrabold text-[#c98412]">{text("+{xu} xu từ {points} điểm", { xu: claim.xu, points: claim.points })}</p>
+      ) : (
+        <p className="text-base font-extrabold text-[#c98412]">{text("Chưa đủ điểm để đổi xu")}</p>
+      )}
+      <p className="mt-1 text-xs font-extrabold text-soft">{text("{n} điểm = 1 xu", { n: claim.pointsPerXu })}</p>
     </div>
   );
 }

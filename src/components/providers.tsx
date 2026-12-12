@@ -18,7 +18,7 @@ import { PromoBanner } from "./promo-banner";
 import { ReminderClock } from "./reminder-clock";
 import { UNLOCK_ALL, XU_UNLOCK } from "@/lib/unlock";
 import { speakingLocked } from "@/lib/speaking-lock";
-import { migrateUnlocks, spendOnLevel, spendOnTopic } from "@/lib/unlock-xu";
+import { claimVocabXu, migrateUnlocks, payXu, spendOnLevel, spendOnTopic, type VocabXuClaim } from "@/lib/unlock-xu";
 import { MOCK_ADS_ENABLED, DAILY_AD_LIMIT, DAILY_SHARE_LIMIT, LIFETIME_AD_REWARDS, LIFETIME_SHARE_REWARDS, AD_XU, SHARE_XU, SHARE_REWARDS_ENABLED, maxFreeXu } from "@/lib/economy";
 import {
   completeDaily,
@@ -80,6 +80,8 @@ type LearningContextValue = {
   /** One run of the topic's sentence cards read every sentence correctly. */
   passTopic: (slug: string) => void;
   passWord: (wordId: string, score: number) => void;
+  /** Build 16: a topic's Vocabulary run reached the end. Passes the topic and turns its points into study xu (once per topic). */
+  finishVocab: (slug: string, points: number) => Omit<VocabXuClaim, "progress">;
   grantXu: (amount: number) => number;
   /** Spend xu on something outside the course (topic chat rooms). False when the balance is short. */
   spendXu: (amount: number) => boolean;
@@ -137,6 +139,8 @@ function parseProgress(raw: string): Progress {
       levelsUnlocked: parsed.levelsUnlocked ?? {},
       avatar: parsed.avatar || "long",
       halfXu: parsed.halfXu ?? 0,
+      studyXu: Math.min(Math.max(0, parsed.xu ?? 0), Math.max(0, Number(parsed.studyXu) || 0)),
+      vocabXuClaimed: parsed.vocabXuClaimed ?? {},
     };
     return XU_UNLOCK ? migrateUnlocks(loaded) : loaded;
   } catch {
@@ -307,6 +311,13 @@ export function Providers({ children }: { children: ReactNode }) {
         const result = awardWord(readProgressSnapshot(), wordId, score);
         commitProgress(addStudySeconds(result.state, today, 15));
       },
+      finishVocab: (slug, points) => {
+        const passed = passTopic(readProgressSnapshot(), today, slug).state;
+        const claim = claimVocabXu(passed, slug, points);
+        const capped = capXu(claim.progress, maxFreeXu(LEVEL1_SENTENCES), entitlement.premium);
+        commitProgress(capped);
+        return { xu: claim.xu, points: claim.points, pointsPerXu: claim.pointsPerXu, alreadyClaimed: claim.alreadyClaimed };
+      },
       grantXu: (amount) => {
         if (amount <= 0) return 0;
         const current = readProgressSnapshot();
@@ -321,7 +332,7 @@ export function Providers({ children }: { children: ReactNode }) {
       spendXu: (amount) => {
         const current = readProgressSnapshot();
         if (amount <= 0 || current.xu < amount) return false;
-        commitProgress({ ...current, xu: current.xu - amount });
+        commitProgress(payXu(current, amount));
         return true;
       },
       watchAd: () => {
@@ -366,7 +377,7 @@ export function Providers({ children }: { children: ReactNode }) {
         const current = readProgressSnapshot();
         if (entitlement.premium || current.level2Unlocked) return "Cấp 2 đã mở.";
         if (current.xu < cost) return "Chưa đủ xu.";
-        commitProgress({ ...current, xu: current.xu - cost, level2Unlocked: true });
+        commitProgress({ ...payXu(current, cost), level2Unlocked: true });
         return "Đã mở cấp 2.";
       },
       setAvatar: (avatar) => commitProgress({ ...readProgressSnapshot(), avatar }),

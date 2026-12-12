@@ -64,6 +64,10 @@ export type Progress = {
   passRuleV2?: boolean;
   /** 1.3: set once saved progress went through the paid-topic migration (topics past the free part are no longer opened by having been started). */
   paidRuleV3?: boolean;
+  /** Build 16: the part of xu earned by studying (Vocabulary points, sentence reads). Dropped when a topic is opened. */
+  studyXu?: number;
+  /** Build 16: topics whose Vocabulary points were already turned into xu (once per topic). */
+  vocabXuClaimed?: Record<string, boolean>;
 };
 
 export function emptyProgress(): Progress {
@@ -97,6 +101,8 @@ export function emptyProgress(): Progress {
     levelsUnlocked: {},
     avatar: "long",
     halfXu: 0,
+    studyXu: 0,
+    vocabXuClaimed: {},
   };
 }
 
@@ -366,7 +372,7 @@ export function addStudySeconds(state: Progress, today: string, seconds: number)
 
 export function capXu(state: Progress, maxFree: number, premium: boolean) {
   if (XU_UNLOCK || premium || state.xu <= maxFree) return state;
-  return { ...state, xu: maxFree };
+  return { ...state, xu: maxFree, studyXu: Math.min(maxFree, Math.max(0, state.studyXu ?? 0)) };
 }
 
 /**
@@ -377,7 +383,8 @@ export function awardSentence(state: Progress, sentenceId: string, score: number
   const previous = state.passed[sentenceId] ?? 0;
   const passed = { ...state.passed, [sentenceId]: Math.max(previous, score) };
   if (score < 40 || !pay) return { state: { ...state, passed }, coin: 0 };
-  return { state: { ...state, passed, xu: state.xu + XU_PER_SENTENCE, xuEarned: state.xuEarned + XU_PER_SENTENCE }, coin: XU_PER_SENTENCE };
+  const study = Math.min(Math.max(0, state.xu), Math.max(0, state.studyXu ?? 0));
+  return { state: { ...state, passed, xu: state.xu + XU_PER_SENTENCE, xuEarned: state.xuEarned + XU_PER_SENTENCE, studyXu: study + XU_PER_SENTENCE }, coin: XU_PER_SENTENCE };
 }
 
 /** Marks a topic passed: one run of its sentence cards read every sentence correctly. */

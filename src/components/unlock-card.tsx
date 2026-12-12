@@ -83,7 +83,7 @@ export function UnlockCard({ topic, level }: { topic?: string; level?: number })
         ) : null}
         {state === "need-previous" && previous ? (
           <p className="mt-1 text-sm leading-6 text-soft">
-            {text("Đọc đúng hết các câu trong phần Luyện nói của bài «{prev}» để qua bài. Sau đó đổi {cost} xu để mở bài này.", { prev: previousLabel, cost })}
+            {lessonMeta(previous) ? text("Học xong phần Từ vựng của bài «{prev}» để qua bài và đổi điểm sang xu. Sau đó đổi {cost} xu để mở bài này.", { prev: previousLabel, cost }) : text("Đọc đúng hết các câu trong phần Luyện nói của bài «{prev}» để qua bài. Sau đó đổi {cost} xu để mở bài này.", { prev: previousLabel, cost })}
           </p>
         ) : null}
         {state === "ahead" ? (
@@ -105,16 +105,16 @@ export function UnlockCard({ topic, level }: { topic?: string; level?: number })
         ) : null}
         {state !== "open" && state !== "ahead" ? <p className="mt-3 text-3xl font-extrabold">{Math.floor(progress.xu)}/{text("{n} xu", { n: cost })}</p> : null}
         {state === "need-xu" && !enough ? (
-          <p className="mt-1 text-sm leading-6 text-soft">{text("Còn thiếu {n} xu. Mỗi câu đọc đúng trong phần Luyện nói được +1 xu. Đọc lại bài cũ để kiếm thêm.", { n: Math.ceil(cost - progress.xu) })}</p>
+          <p className="mt-1 text-sm leading-6 text-soft">{text("Còn thiếu {n} xu. Học Từ vựng để đổi điểm sang xu (mỗi bài 1 lần), nhận hoặc mua hoa, hay xem quảng cáo để có thêm xu.", { n: Math.ceil(cost - progress.xu) })}</p>
         ) : null}
         {state === "need-xu" ? (
           <Button className="mt-4 w-full" variant="jade" disabled={!enough} onClick={() => setMessage(onSpend())}>
             {text("Đổi {cost} xu để mở", { cost })}
           </Button>
         ) : null}
-        {state !== "open" ? <p className="mt-2 text-xs leading-5 text-soft">{text("Xu miễn phí, chỉ kiếm được khi học. Không mua được xu.")}</p> : null}
+        {state !== "open" ? <p className="mt-2 text-xs leading-5 text-soft">{text("Xu học tập còn dư sẽ mất khi mở bài mới. Xu từ hoa và quảng cáo được giữ lại.")}</p> : null}
         {previous && state !== "open" && lessonMeta(previous) ? (
-          <Button asChild className="mt-4 w-full" variant="jade"><Link href={`/doc/?id=${previous}&phan=cau`}>{text("Luyện nói bài trước để kiếm xu")}</Link></Button>
+          <Button asChild className="mt-4 w-full" variant="jade"><Link href={`/doc/?id=${previous}`}>{text("Học Từ vựng bài trước để kiếm xu")}</Link></Button>
         ) : null}
         {previous && state !== "open" ? (
           <Button asChild className="mt-3 w-full" variant="outline"><Link href={linkTo(previous)}>{text("Về bài trước")}</Link></Button>

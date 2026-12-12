@@ -89,9 +89,42 @@ function transcriptsOf(result: ResultLike) {
   return texts;
 }
 
+/** Most alternatives handed to the scorer from one listen. */
+export const MIC_V2_MAX_ALTERNATIVES = 20;
+
 /**
- * Listen through an early empty end. One silent restart, then the best
- * final or interim line. Silence after speech ends the turn; six seconds is the cap.
+ * Build 16: every distinct line the recognizer offered, final lines first. Interim lines are kept too
+ * (a later, worse interim line no longer overwrites an earlier good one), and when the recognizer split the
+ * reading into several results their joined top lines are added, so the scorer can pick the best match.
+ */
+export function createAlternativeBag() {
+  const finals: string[] = [];
+  const interims: string[] = [];
+  const add = (texts: string[], isFinal: boolean) => {
+    let added = false;
+    for (const raw of texts) {
+      const text = raw.trim();
+      if (!text) continue;
+      if (isFinal) {
+        if (finals.includes(text)) continue;
+        finals.push(text);
+        const at = interims.indexOf(text);
+        if (at >= 0) interims.splice(at, 1);
+        added = true;
+      } else if (!finals.includes(text) && !interims.includes(text)) {
+        interims.push(text);
+        added = true;
+      }
+    }
+    return added;
+  };
+  const list = () => [...finals, ...interims].slice(0, MIC_V2_MAX_ALTERNATIVES);
+  return { add, list };
+}
+
+/**
+ * Listen through an early empty end. One silent restart, then every final and
+ * interim line heard. Silence after speech ends the turn; six seconds is the cap.
  */
 export function listenMandarinV2(): Promise<ListenOutcome> {
   const forced = forcedHeard();
@@ -101,8 +134,8 @@ export function listenMandarinV2(): Promise<ListenOutcome> {
   return new Promise((resolve) => {
     let settled = false;
     let attempts = 0;
-    let best: string[] = [];
-    let bestFinal = false;
+    const bag = createAlternativeBag();
+    const heardAny = () => bag.list().length > 0;
     let silenceTimer = 0;
     let active: RecognitionInstance | null = null;
     const started = performance.now();
@@ -114,16 +147,14 @@ export function listenMandarinV2(): Promise<ListenOutcome> {
       try { active?.abort(); } catch { /* already stopped */ }
       resolve(value);
     };
-    const maxTimer = window.setTimeout(() => finish({ ok: true, alternatives: best }), MIC_V2_MAX_MS);
+    const maxTimer = window.setTimeout(() => finish({ ok: true, alternatives: bag.list() }), MIC_V2_MAX_MS);
     const armSilence = () => {
       window.clearTimeout(silenceTimer);
-      silenceTimer = window.setTimeout(() => finish({ ok: true, alternatives: best }), MIC_V2_SILENCE_MS);
+      silenceTimer = window.setTimeout(() => finish({ ok: true, alternatives: bag.list() }), MIC_V2_SILENCE_MS);
     };
     const remember = (texts: string[], isFinal: boolean) => {
       if (!texts.length) return;
-      if (bestFinal && !isFinal) return;
-      best = texts;
-      bestFinal = bestFinal || isFinal;
+      bag.add(texts, isFinal);
       armSilence();
     };
     const begin = () => {
@@ -136,10 +167,16 @@ export function listenMandarinV2(): Promise<ListenOutcome> {
       recognition.maxAlternatives = 5;
       try { recognition.continuous = true; } catch { /* Safari may reject the flag */ }
       recognition.onresult = (event) => {
+        const tops: string[] = [];
+        let allFinal = true;
         for (let index = 0; index < event.results.length; index += 1) {
           const result = event.results[index];
-          remember(transcriptsOf(result), Boolean(result?.isFinal));
+          const texts = transcriptsOf(result);
+          if (texts[0]) tops.push(texts[0]);
+          allFinal = allFinal && Boolean(result?.isFinal);
+          remember(texts, Boolean(result?.isFinal));
         }
+        if (tops.length > 1) remember([tops.join("")], allFinal);
       };
       recognition.onerror = (event) => {
         const code = event.error || "";
@@ -147,8 +184,8 @@ export function listenMandarinV2(): Promise<ListenOutcome> {
       };
       recognition.onend = () => {
         if (settled || active !== recognition) return;
-        if (best.length) {
-          finish({ ok: true, alternatives: best });
+        if (heardAny()) {
+          finish({ ok: true, alternatives: bag.list() });
           return;
         }
         if (attempts < 2 && performance.now() - started < MIC_V2_MAX_MS) {
