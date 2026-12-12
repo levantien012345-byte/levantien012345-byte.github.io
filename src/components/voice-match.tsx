@@ -9,6 +9,7 @@ import { flagEmoji } from "@/lib/countries";
 import { XU_UNLOCK } from "@/lib/unlock";
 import { MOCK_PURCHASES } from "@/lib/purchase";
 import { usePlayerProfile } from "@/lib/player-profile";
+import { useStorePrices } from "@/lib/use-store-prices";
 import { ScreenHeader, useLearning } from "./providers";
 
 const backend = createVoiceBackend();
@@ -19,6 +20,7 @@ function secondsLeft(session: VoiceSession) {
 
 export function VoiceMatch() {
   const text = useText();
+  const price = useStorePrices();
   const player = usePlayerProfile();
   const { progress, premium } = useLearning();
   const level3 = nodesInLevel(3);
@@ -80,8 +82,8 @@ export function VoiceMatch() {
             <p className="mt-2 text-4xl font-extrabold tabular-nums">{clock}</p>
             <p className="mt-2 text-sm text-soft">{text(MOCK_PURCHASES ? "Micro hai chiều chưa nối. Cần LIVEKIT_URL, LIVEKIT_API_KEY và LIVEKIT_API_SECRET trên máy chủ, rồi NEXT_PUBLIC_VOICE_ROOM_URL trỏ tới endpoint phát token." : "Đây là phòng nói mô phỏng, chưa có người thật. Bạn vẫn có thể tập nói theo.")}</p>
             <div className="mt-4 grid grid-cols-2 gap-2">
-              <button type="button" className="rounded-2xl bg-white py-3 text-sm font-extrabold" onClick={() => void extend()}>{MOCK_PURCHASES ? text("+15 phút · 30.000đ") : text("+15 phút")}</button>
-              <button type="button" className="rounded-2xl bg-white py-3 text-sm font-extrabold" onClick={() => void flower()}>{MOCK_PURCHASES ? "Tặng hoa · 10.000đ" : text("Tặng hoa")}</button>
+              <button type="button" className="rounded-2xl bg-white py-3 text-sm font-extrabold" onClick={() => void extend()}>{MOCK_PURCHASES ? text("+15 phút · {price}", { price: price("voice-extend") }) : text("+15 phút")}</button>
+              <button type="button" className="rounded-2xl bg-white py-3 text-sm font-extrabold" onClick={() => void flower()}>{MOCK_PURCHASES ? text("Tặng hoa · {price}", { price: price("voice-flower") }) : text("Tặng hoa")}</button>
             </div>
           </div>
         )}

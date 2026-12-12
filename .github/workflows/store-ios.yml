@@ -61,7 +61,7 @@ jobs:
           node scripts/fix-shipstatic.mjs
         env:
           NEXT_PUBLIC_HANZI_GZ: "1"
-          # iPhone rule: the first 15 topics open by studying and spending xu; topic 16 onward needs a learning package.
+          # iPhone rule (Build 15): topics 1-2 free, topics 3-19 open by studying and spending xu; topic 20 onward and all of Luyện nói need a learning package.
           NEXT_PUBLIC_UNLOCK_MODE: xu
           # App Store rules: no share rewards, no sample ads, no free "mock" purchases.
           NEXT_PUBLIC_REWARD_SHARES: "false"

@@ -24,8 +24,8 @@ export { XU_UNLOCK };
 
 export const FREE_TOPIC_IDS: readonly string[] = ["l1-00", "l1-01"];
 
-/** Topics 1-15 of the course open with xu; topic 16 onward needs a learning package. */
-export const FREE_COURSE_TOPICS = 15;
+/** Build 15: topics 1-2 are free, topics 3-19 open with xu, topic 20 onward (l1-19, order >= 19) needs a learning package. */
+export const FREE_COURSE_TOPICS = 19;
 let paidBoundary = FREE_COURSE_TOPICS;
 /** Tests only: move the paid boundary (Infinity = the old all-xu rules). */
 export function setPaidBoundary(limit: number) {

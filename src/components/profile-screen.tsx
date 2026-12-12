@@ -21,9 +21,11 @@ import { usePromoClock } from "./promo-banner";
 import { IosReminderHint } from "./reminder-clock";
 import { ReminderFields } from "./onboarding";
 import { Button } from "./ui/button";
+import { useStorePrices } from "@/lib/use-store-prices";
 
 export function ProfileScreen() {
   const text = useText();
+  const price = useStorePrices();
   const locale = useLocale();
   const player = usePlayerProfile();
   const reminders = useReminders();
@@ -67,7 +69,7 @@ export function ProfileScreen() {
       {premium || XU_UNLOCK ? null : (
         <Link href="/mua-goi/" className="mt-4 block rounded-3xl p-4 text-white" style={{ background: "#2a1b14" }}>
           <p className="text-xs font-bold text-gold">{text("Gói đang mở")}</p>
-          <p className="font-extrabold">{promo.active ? <><span className="mr-2 text-xs line-through opacity-70">{text("150.000đ")}</span>{text("135.000đ · ")}<span className="mr-2 text-xs line-through opacity-70">{text("500.000đ")}</span>{text("450.000đ · ")}<span className="mr-2 text-xs line-through opacity-70">{text("2.000.000đ")}</span>{text("1.800.000đ")}</> : text("1 tháng 150.000đ · 12 tháng 500.000đ · trọn đời 2.000.000đ")}</p>
+          <p className="font-extrabold">{promo.active ? <><span className="mr-2 text-xs line-through opacity-70">{price("thang")}</span>{price("thang-sale")} · <span className="mr-2 text-xs line-through opacity-70">{price("nam")}</span>{price("nam-sale")} · <span className="mr-2 text-xs line-through opacity-70">{price("doi")}</span>{price("doi-sale")}</> : text("1 tháng {a} · 12 tháng {b} · trọn đời {c}", { a: price("thang"), b: price("nam"), c: price("doi") })}</p>
           {promo.active ? <p className="mt-1 text-xs font-bold text-gold">{text("Giảm 10% cho người mới")} · {text("Còn {time}", { time: promo.left })}</p> : null}
         </Link>
       )}

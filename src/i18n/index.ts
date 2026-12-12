@@ -23,6 +23,16 @@ const th: Record<string, string> = {
   "Tệp này không phải ảnh. Bạn chọn một ảnh khác nhé.": "ไฟล์นี้ไม่ใช่รูปภาพ เลือกรูปอื่นนะ",
   "Ảnh này quá lớn. Bạn chọn ảnh khác nhé.": "รูปนี้ใหญ่เกินไป เลือกรูปอื่นนะ",
   "Không đọc được ảnh này. Bạn chọn ảnh khác nhé.": "อ่านรูปนี้ไม่ได้ เลือกรูปอื่นนะ",
+  // Build 15: Luyện nói lock, local prices
+  "Luyện nói cần gói nâng cấp": "การฝึกพูดต้องใช้แพ็กอัปเกรด",
+  "Mua gói nâng cấp 1 tháng, 12 tháng hoặc Trọn đời để mở toàn bộ Luyện nói: luyện nói từng câu, hội thoại đóng vai và phòng luyện.": "ซื้อแพ็กอัปเกรด 1 เดือน 12 เดือน หรือตลอดชีพ เพื่อเปิดการฝึกพูดทั้งหมด: ฝึกพูดทีละประโยค บทสนทนาสวมบทบาท และห้องฝึก",
+  "Luyện nói mở đúng theo thời hạn gói bạn mua: 1 tháng, 12 tháng hoặc trọn đời. Hết hạn gói, Luyện nói tự khóa lại.": "การฝึกพูดเปิดตามอายุแพ็กที่คุณซื้อ: 1 เดือน 12 เดือน หรือตลอดชีพ เมื่อแพ็กหมดอายุ การฝึกพูดจะล็อกอีกครั้ง",
+  "Phần học từ vựng và câu trong bài vẫn mở để bạn học kiếm xu và mở chủ đề tiếp theo.": "คำศัพท์และประโยคในบทเรียนยังเปิดอยู่ เรียนเพื่อสะสม xu และเปิดหัวข้อถัดไปได้",
+  "Mở khóa bằng gói nâng cấp": "ปลดล็อกด้วยแพ็กอัปเกรด",
+  "Quay lại học": "กลับไปเรียน",
+  "1 tháng {a} · 12 tháng {b} · trọn đời {c}": "1 เดือน {a} · 12 เดือน {b} · ตลอดชีพ {c}",
+  "Người đã mua gói học vào phòng miễn phí. Chưa mua gói thì mỗi lần vào tốn 20 kim cương ({price}). Kim cương chỉ nạp bằng tiền, bản này không trừ tiền thật.": "คนที่ซื้อแพ็กเกจเข้าห้องฟรี ถ้ายังไม่ซื้อ เข้าแต่ละครั้งใช้ 20 เพชร ({price}) เพชรเติมด้วยเงินเท่านั้น รุ่นนี้ไม่หักเงินจริง",
+  "+15 phút · {price}": "+15 นาที · {price}",
   // 1.3: learning packages, open-room lobby, session summary
   "Mở bằng gói học": "เปิดด้วยแพ็กเรียน",
   "Bài này cần gói học.": "บทนี้ต้องใช้แพ็กเรียน",

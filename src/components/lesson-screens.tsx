@@ -12,6 +12,7 @@ import { topicProgress } from "@/lib/course";
 import { studyMinutesToday, wordsLearned } from "@/lib/learn";
 import { Mascot } from "./mascot";
 import { Paywall } from "./paywall";
+import { useSpeakingLocked } from "./speaking-gate";
 import { EmptyState, ScreenHeader, useLearning } from "./providers";
 import { useText } from "@/i18n/locale";
 import { Button } from "./ui/button";
@@ -264,6 +265,7 @@ export function ReadingScreen() {
   const { lesson, node } = useGate(slug);
   const extra = lesson;
   const { premium, finishQuiz, progress } = useLearning();
+  const speakLocked = useSpeakingLocked();
   if (!lesson || !extra || !slug) return node;
   const open = lessonUnlocked(progress, premium, lesson.level, slug);
   if (!open) {
@@ -286,7 +288,7 @@ export function ReadingScreen() {
         <p className="hanzi mt-3 text-lg leading-8">{extra.reading.hanzi}</p>
         <p className="mt-2 text-sm font-bold leading-6 text-jade">{extra.reading.pinyin}</p>
         <p className="mt-2 text-sm leading-6 text-soft">{text(extra.reading.meaning)}</p>
-        <Button asChild className="mt-4 w-full" variant="outline"><Link href={`/noi/hoi-thoai/?bai=${slug}&tu=bai`}>{text("Đóng vai hội thoại")}</Link></Button>
+        <Button asChild className="mt-4 w-full" variant="outline"><Link href={`/noi/hoi-thoai/?bai=${slug}&tu=bai`}>{speakLocked ? <Lock className="h-4 w-4" aria-hidden /> : null}{text("Đóng vai hội thoại")}</Link></Button>
         <Button className="mt-2 w-full" variant="jade" disabled={done} onClick={() => finishQuiz(`reading:${slug}`, 100)}>
           {done ? text("Đã đọc xong") : text("Đọc xong")}
         </Button>

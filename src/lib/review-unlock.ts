@@ -1,12 +1,12 @@
 import indexJson from "@/data/course-index.json";
 
 /**
- * REVIEW BUILD SWITCH (Build 12). While this is true, the first REVIEW_UNLOCK_COUNT topics of the course
+ * REVIEW BUILD SWITCH (Build 12, turned off again in Build 15). While this is true, the first REVIEW_UNLOCK_COUNT topics of the course
  * (l1-00 .. l1-19) are open for everyone: no xu, no "finish the topic before", no learning package.
  * Every other unlock rule stays exactly as it was behind it. To go back to the normal rules, change
  * `true` to `false` on the next line (nothing else needs to change).
  */
-export const REVIEW_UNLOCK_FIRST_20_TOPICS = true;
+export const REVIEW_UNLOCK_FIRST_20_TOPICS = false;
 
 export const REVIEW_UNLOCK_COUNT = 20;
 

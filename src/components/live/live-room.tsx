@@ -10,7 +10,8 @@ import { roomService } from "@/lib/live/client";
 import { cleanText } from "@/lib/live/moderation";
 import { faceFor, formatClock, isRoomOver, rememberParticipants, remainingMs, seatedCount, summaryPeople, type ChatMessage, type Participant } from "@/lib/live/logic";
 import type { Gift as RoomGift, RoomService, RoomState } from "@/lib/live/service";
-import { buy, loadPrices, priceLabel, purchasesAvailable } from "@/lib/live/store";
+import { buy, loadPrices, purchasesAvailable } from "@/lib/live/store";
+import { useStorePrices } from "@/lib/use-store-prices";
 import { VoiceMesh } from "@/lib/live/voice";
 import { listenMandarinV2 } from "@/lib/mic-v2";
 import { marksFromTranscript, scoreFromMarks } from "@/lib/pronunciation";
@@ -39,6 +40,7 @@ export function LiveRoom({ id }: { id: string }) {
 
 function LiveRoomInner({ id }: { id: string }) {
   const text = useText();
+  const price = useStorePrices();
   const router = useRouter();
   const { progress } = useLearning();
   const [svc, setSvc] = useState<RoomService | null>(null);
@@ -472,7 +474,7 @@ function LiveRoomInner({ id }: { id: string }) {
             {micOn ? text("Đang mở mic") : text("Bật mic để nói")}
           </button>
         ) : <p className="flex-1 text-center text-xs font-bold text-soft">{text("Máy này chưa hỗ trợ nói bằng giọng. Bạn nhắn tin nhé.")}</p>}
-        <button type="button" disabled={busy} className="h-12 rounded-full bg-white px-3 text-xs font-extrabold shadow-sm disabled:opacity-50" onClick={() => void extend()}>{text("+10 phút · {price}", { price: priceLabel("extend") })}</button>
+        <button type="button" disabled={busy} className="h-12 rounded-full bg-white px-3 text-xs font-extrabold shadow-sm disabled:opacity-50" onClick={() => void extend()}>{text("+10 phút · {price}", { price: price("extend") })}</button>
       </div>
       {note ? <p className="fixed inset-x-4 bottom-28 z-30 mx-auto max-w-sm rounded-2xl bg-ink px-4 py-3 text-center text-sm font-bold text-white" role="status">{note}</p> : null}
 
@@ -486,7 +488,7 @@ function LiveRoomInner({ id }: { id: string }) {
       ) : null}
 
       {sheet === "gift" ? (
-        <Sheet title={text("Tặng hoa · {price}", { price: priceLabel("flower") })} onClose={() => setSheet(null)}>
+        <Sheet title={text("Tặng hoa · {price}", { price: price("flower") })} onClose={() => setSheet(null)}>
           <p className="text-sm text-soft">{text("Người nhận được {n} xu để mở phòng chủ đề.", { n: FLOWER_XU })}</p>
           <div className="mt-3 grid gap-2">
             {people.filter((person) => person.uid !== me && !blocked.has(person.uid)).map((person) => (
@@ -500,7 +502,7 @@ function LiveRoomInner({ id }: { id: string }) {
       {sheet === "person" && pickedPerson ? (
         <Sheet title={pickedPerson.member?.name ?? "…"} onClose={() => setSheet(null)}>
           <div className="grid gap-2">
-            <SheetButton onClick={() => void sendFlower(pickedPerson.uid)}><Gift className="h-5 w-5" />{text("Tặng hoa · {price}", { price: priceLabel("flower") })}</SheetButton>
+            <SheetButton onClick={() => void sendFlower(pickedPerson.uid)}><Gift className="h-5 w-5" />{text("Tặng hoa · {price}", { price: price("flower") })}</SheetButton>
             <SheetButton onClick={() => setSheet("report")}><Flag className="h-5 w-5" />{text("Báo cáo")}</SheetButton>
             <SheetButton onClick={async () => {
               if (!svc) return;

@@ -15,6 +15,7 @@ import { lookupIntro } from "@/lib/intro-lexicon";
 import { playCue } from "@/lib/speech";
 import { Mascot } from "./mascot";
 import { Paywall } from "./paywall";
+import { useSpeakingLocked } from "./speaking-gate";
 import { openWordPopup, SoundToggle } from "./lesson-flow";
 import { isStudioLesson } from "@/lib/studio-pack";
 import { ScoreHud, ScoreSummary, LessonScoreProvider, useLessonScore } from "./lesson-score";
@@ -77,6 +78,7 @@ export function TopicScreen({ slug }: { slug: string }) {
 function TopicBody({ topic }: { topic: Topic }) {
   const text = useText();
   const { progress } = useLearning();
+  const speakLocked = useSpeakingLocked();
   const known = knownInTopic(progress, topic);
   const back = topic.group === "work" ? "/di-lam/" : "/chu-de/";
   return (
@@ -90,8 +92,8 @@ function TopicBody({ topic }: { topic: Topic }) {
         <div className="mt-3 grid grid-cols-2 gap-2">
           <Button asChild><Link href={`/the/?bai=${topic.slug}`}>{text("Học thẻ")}</Link></Button>
           <Button asChild variant="jade"><Link href={`/quiz/?bai=${topic.slug}`}>{text("Làm quiz")}</Link></Button>
-          <Button asChild variant="outline"><Link href={`/noi/luyen/?bai=${topic.slug}`}>{text("Luyện nói")}</Link></Button>
-          <Button asChild variant="outline"><Link href={`/noi/hoi-thoai/?bai=${topic.slug}`}>{text("Hội thoại")}</Link></Button>
+          <Button asChild variant="outline"><Link href={`/noi/luyen/?bai=${topic.slug}`}>{speakLocked ? <Lock className="h-4 w-4" aria-hidden /> : null}{text("Luyện nói")}</Link></Button>
+          <Button asChild variant="outline"><Link href={`/noi/hoi-thoai/?bai=${topic.slug}`}>{speakLocked ? <Lock className="h-4 w-4" aria-hidden /> : null}{text("Hội thoại")}</Link></Button>
         </div>
         <Link href={`/viet/?bai=${topic.slug}`} className="mt-2 block text-center text-sm font-extrabold text-cinnabar">
           {text("Luyện viết chữ trong bài này")}

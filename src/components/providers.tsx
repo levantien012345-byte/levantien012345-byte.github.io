@@ -1,7 +1,7 @@
 "use client";
 import { EXIT_CLASS } from "./exit-button";
 
-import { ChevronLeft, Compass, House, MessageCircle, Mic, UserRound } from "lucide-react";
+import { ChevronLeft, Compass, House, Lock, MessageCircle, Mic, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -16,7 +16,8 @@ import { useReminders } from "@/lib/reminders";
 import { ProfileSetup, ReminderPrompt } from "./onboarding";
 import { PromoBanner } from "./promo-banner";
 import { ReminderClock } from "./reminder-clock";
-import { XU_UNLOCK } from "@/lib/unlock";
+import { UNLOCK_ALL, XU_UNLOCK } from "@/lib/unlock";
+import { speakingLocked } from "@/lib/speaking-lock";
 import { migrateUnlocks, spendOnLevel, spendOnTopic } from "@/lib/unlock-xu";
 import { MOCK_ADS_ENABLED, DAILY_AD_LIMIT, DAILY_SHARE_LIMIT, LIFETIME_AD_REWARDS, LIFETIME_SHARE_REWARDS, AD_XU, SHARE_XU, SHARE_REWARDS_ENABLED, maxFreeXu } from "@/lib/economy";
 import {
@@ -180,7 +181,10 @@ function subscribeEntitlement(onChange: () => void) {
 
 function readEntitlementSnapshot() {
   const raw = localStorage.getItem("tieulong.entitlement.v1");
-  if (entitlementCache.raw === raw) return entitlementCache.value;
+  const cached = entitlementCache.value;
+  // A 1 tháng / 12 tháng package that just ended reads as none again (Luyện nói and topic 20+ lock again).
+  const ended = cached.premium && cached.expiresAt !== null && !(Date.parse(cached.expiresAt) > Date.now());
+  if (entitlementCache.raw === raw && !ended) return cached;
   const value = readEntitlement(browserStore());
   entitlementCache = { raw, value };
   return value;
@@ -230,6 +234,23 @@ export function Providers({ children }: { children: ReactNode }) {
     providerRef.current = provider;
     if (provider instanceof AppStorePurchaseProvider) void provider.refresh().then(() => notifyEntitlement());
   }, []);
+
+  // Re-read the package when it ends while the app is open, and when the app comes back to the front.
+  useEffect(() => {
+    const onFront = () => {
+      if (document.visibilityState === "visible") notifyEntitlement();
+    };
+    document.addEventListener("visibilitychange", onFront);
+    let timer: number | undefined;
+    if (entitlement.premium && entitlement.expiresAt) {
+      const left = Date.parse(entitlement.expiresAt) - Date.now();
+      if (Number.isFinite(left)) timer = window.setTimeout(() => notifyEntitlement(), Math.min(Math.max(left + 1000, 0), 2_000_000_000));
+    }
+    return () => {
+      document.removeEventListener("visibilitychange", onFront);
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [entitlement.premium, entitlement.expiresAt]);
 
   useEffect(() => {
     const prime = () => primeAudio();
@@ -433,6 +454,8 @@ const TABS = [
 
 function DesktopNav({ pathname }: { pathname: string }) {
   const text = useText();
+  const { entitlement } = useLearning();
+  const speakLock = speakingLocked({ entitlement, unlockAll: UNLOCK_ALL });
   const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
   return (
     <nav className="desktop-nav" aria-label={text("Điều hướng")}>
@@ -446,6 +469,7 @@ function DesktopNav({ pathname }: { pathname: string }) {
               <Link href={tab.href} className={`flex items-center gap-2 rounded-2xl px-3 py-2 text-sm font-extrabold hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-cinnabar ${active ? "bg-white text-cinnabar" : "text-ink"}`}>
                 <Icon className="h-5 w-5" />
                 {text(tab.label)}
+                {tab.href === "/noi/" && speakLock ? <Lock className="ml-auto h-4 w-4 text-gold-deep" aria-label={text("Khóa")} /> : null}
               </Link>
             </li>
           );
@@ -457,6 +481,8 @@ function DesktopNav({ pathname }: { pathname: string }) {
 
 function TabBar({ pathname }: { pathname: string }) {
   const text = useText();
+  const { entitlement } = useLearning();
+  const speakLock = speakingLocked({ entitlement, unlockAll: UNLOCK_ALL });
   const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
   return (
     <nav className="tab-bar fixed bottom-0 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 border-t border-line bg-cream/95 backdrop-blur" aria-label={text("Mục chính")}>
@@ -467,8 +493,9 @@ function TabBar({ pathname }: { pathname: string }) {
           return (
             <li key={tab.href}>
               <Link href={tab.href} className={`flex flex-col items-center gap-0.5 rounded-2xl py-1 text-[10px] leading-tight font-bold ${active ? "text-cinnabar" : "text-soft"}`}>
-                <span className={`grid h-8 w-10 place-items-center rounded-full ${active ? "bg-[#ffe1d6]" : ""}`}>
+                <span className={`relative grid h-8 w-10 place-items-center rounded-full ${active ? "bg-[#ffe1d6]" : ""}`}>
                   <Icon className="h-5 w-5" />
+                  {tab.href === "/noi/" && speakLock ? <span className="absolute -top-0.5 right-0 grid h-4 w-4 place-items-center rounded-full bg-gold text-ink" aria-label={text("Khóa")}><Lock className="h-2.5 w-2.5" aria-hidden /></span> : null}
                 </span>
                 {text(tab.label)}
               </Link>

@@ -9,6 +9,7 @@
  *    An active learning package also gives the room-owner perks (free 10-person rooms, own topic, remove members).
  */
 import { PACKAGES } from "@/lib/economy";
+import { localPrice, type Currency } from "@/lib/store-prices";
 
 export const IAP = {
   flower: { id: "com.levantien.chinesesayhi.flower", consumable: true, fallbackPrice: "5.000đ" },
@@ -65,8 +66,14 @@ export function loadPrices() {
   return pricesLoad;
 }
 
-export function priceLabel(key: IapKey) {
-  return prices[key] ?? IAP[key].fallbackPrice;
+/** StoreKit's localized price string for this product (null until the App Store answers, or on the web). */
+export function storePrice(key: IapKey) {
+  return prices[key] ?? null;
+}
+
+/** Non-React callers: the store price, else the planned price in this currency (VND by default). Screens use useStorePrices(). */
+export function priceLabel(key: IapKey, currency: Currency = "VND") {
+  return prices[key] ?? localPrice(key, currency);
 }
 
 export async function buy(key: RoomIapKey): Promise<BuyResult> {
