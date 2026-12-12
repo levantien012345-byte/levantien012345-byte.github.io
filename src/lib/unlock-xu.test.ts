@@ -102,13 +102,18 @@ test("xu come only from correct sentence reads: 1 per sentence per run", () => {
   assert.equal(learn.awardWord(result.state, "l1-01-w1", 100).state.xu, 1);
 });
 
-test("opening the next topic takes 2 full all-correct runs of the topic before it", () => {
+test("Build 16: topics 3-9 cost 8 xu, topics 10-19 cost 20 xu; later topics keep the 2-run formula", () => {
+  const order = index.levels.flatMap((level) => level.lessons);
+  order.forEach((lesson, position) => {
+    if (position < 2) return assert.equal(rules.topicCost(lesson.id), 0, lesson.id);
+    if (position < 9) return assert.equal(rules.topicCost(lesson.id), 8, lesson.id);
+    if (position < 19) return assert.equal(rules.topicCost(lesson.id), 20, lesson.id);
+  });
   for (const level of index.levels.slice(0, 2)) {
     level.lessons.forEach((lesson, position) => {
-      if (position === 0 || rules.FREE_TOPIC_IDS.includes(lesson.id)) return;
+      if (position === 0 || rules.courseOrder(lesson.id) < 19) return;
       const previous = level.lessons[position - 1];
       assert.equal(rules.topicCost(lesson.id), previous.sentences * 2, lesson.id);
-      assert.equal(rules.topicCost(lesson.id) / rules.xuPerPass(previous.id), 2, lesson.id);
     });
   }
 });
@@ -136,7 +141,8 @@ test("a learner who reads every topic twice can always afford the next topic; le
         if (bought.ok) progress = bought.progress;
       }
       assert.equal(rules.topicAccess(progress, lesson.id).state, "open");
-      progress = { ...finish(progress, lesson.id), xu: progress.xu + lesson.sentences * 2 };
+      // Build 16: topics 10-19 cost 20 xu, so in that stage the learner tops up to 20 (flower/ad xu or Vocabulary points).
+      progress = { ...finish(progress, lesson.id), xu: progress.xu + Math.max(lesson.sentences * 2, rules.courseOrder(lesson.id) < 19 ? rules.STAGE2_TOPIC_COST : 0) };
       assert.ok(progress.xu >= 0);
     });
   }

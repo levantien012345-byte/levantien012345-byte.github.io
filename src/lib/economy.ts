@@ -19,6 +19,8 @@ export const PASS_SCORE = 40;
  * Vocabulary, matching, quizzes and the chat guessing game give points/XP but no xu.
  * A topic counts as passed only when one run reads every sentence correctly.
  * A locked topic costs TOPIC_COST_PASSES full runs of the topic before it (sentences x XU_PER_SENTENCE x passes).
+ * Build 16: finishing a topic's Vocabulary also pays its points as study xu once per topic, and topics 3-19
+ * have fixed prices (8 / 20 xu). See claimVocabXu, topicCost and payTopicCost in unlock-xu.ts.
  */
 export const XU_PER_SENTENCE = 1;
 export const TOPIC_COST_PASSES = 2;

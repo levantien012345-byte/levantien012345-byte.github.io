@@ -22617,5 +22617,14 @@
 "Quay lại học": "Back to learning",
 "1 tháng {a} · 12 tháng {b} · trọn đời {c}": "1 month {a} · 12 months {b} · lifetime {c}",
 "Người đã mua gói học vào phòng miễn phí. Chưa mua gói thì mỗi lần vào tốn 20 kim cương ({price}). Kim cương chỉ nạp bằng tiền, bản này không trừ tiền thật.": "Learners with a plan join rooms for free. Without a plan, each entry costs 20 diamonds ({price}). Diamonds are bought with money only; this version charges nothing.",
-"+15 phút · {price}": "+15 min · {price}"
+"+15 phút · {price}": "+15 min · {price}",
+"Bài này đã nhận xu từ Từ vựng rồi": "Coins for this topic's vocabulary were already claimed",
+"+{xu} xu từ {points} điểm": "+{xu} coins from {points} points",
+"Chưa đủ điểm để đổi xu": "Not enough points to earn coins yet",
+"{n} điểm = 1 xu": "{n} points = 1 coin",
+"Học xong phần Từ vựng của bài «{prev}» để qua bài và đổi điểm sang xu. Sau đó đổi {cost} xu để mở bài này.": "Finish the vocabulary of «{prev}» to pass it and turn your points into coins. Then spend {cost} coins to open this lesson.",
+"Còn thiếu {n} xu. Học Từ vựng để đổi điểm sang xu (mỗi bài 1 lần), nhận hoặc mua hoa, hay xem quảng cáo để có thêm xu.": "{n} more coins needed. Finish vocabulary to turn points into coins (once per lesson), receive or buy flowers, or watch an ad.",
+"Xu học tập còn dư sẽ mất khi mở bài mới. Xu từ hoa và quảng cáo được giữ lại.": "Leftover study coins are cleared when you open a new lesson. Coins from flowers and ads are kept.",
+"Học Từ vựng bài trước để kiếm xu": "Study the last lesson's vocabulary to earn coins",
+"Bạn có {n} xu. Học xong phần Từ vựng của mỗi bài sẽ đổi điểm sang xu, mỗi bài 1 lần (bài 1–9: 5 điểm = 1 xu; bài 10–19: 10 điểm = 1 xu). Qua bài rồi đổi xu để mở bài tiếp theo theo thứ tự (bài 3–9: 8 xu; bài 10–19: 20 xu; từ bài 20 cần gói học). Xu học tập còn dư sẽ mất khi mở bài mới; xu từ hoa và quảng cáo được giữ lại.": "You have {n} coins. Finishing each lesson's vocabulary turns your points into coins, once per lesson (lessons 1–9: 5 points = 1 coin; lessons 10–19: 10 points = 1 coin). Once you pass a lesson, spend coins to open the next one in order (lessons 3–9: 8 coins; 10–19: 20 coins; lesson 20 on needs a plan). Leftover study coins are cleared when you open a new lesson; coins from flowers and ads are kept."
 }

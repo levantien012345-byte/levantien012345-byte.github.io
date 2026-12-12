@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { scoreLevel1Reading } from "./l1-mic";
-import { listenMandarinV2, MIC_V2_SILENCE_MS, micV2Enabled, prewarmLessonMic, resetMicWarmup, scoreV2Enabled, usageManualNextEnabled } from "./mic-v2";
+import { createAlternativeBag, listenMandarinV2, MIC_V2_SILENCE_MS, micV2Enabled, prewarmLessonMic, resetMicWarmup, scoreV2Enabled, usageManualNextEnabled } from "./mic-v2";
 
 type Handler = ((event?: never) => void) | null;
 
 class FakeRecognition {
-  static mode: "empty-then-text" | "empty-twice" | "deny" | "interim" = "empty-twice";
+  static mode: "empty-then-text" | "empty-twice" | "deny" | "interim" | "alternatives" = "empty-twice";
   static starts = 0;
   static last: FakeRecognition | null = null;
   lang = "";
@@ -23,6 +23,13 @@ class FakeRecognition {
     queueMicrotask(() => {
       if (FakeRecognition.mode === "deny") {
         this.onerror?.({ error: "not-allowed" } as never);
+        this.onend?.();
+        return;
+      }
+      if (FakeRecognition.mode === "alternatives") {
+        this.onresult?.({ results: [{ isFinal: false, length: 2, 0: { transcript: "学生" }, 1: { transcript: "雪" } }] } as never);
+        this.onresult?.({ results: [{ isFinal: false, length: 1, 0: { transcript: "水" } }] } as never);
+        this.onresult?.({ results: [{ isFinal: true, length: 2, 0: { transcript: "水" }, 1: { transcript: "睡" } }] } as never);
         this.onend?.();
         return;
       }
@@ -162,5 +169,28 @@ test("silence after an interim line ends the turn with that line", async () => {
   assert.equal(heard.ok, true);
   if (heard.ok) assert.deepEqual(heard.alternatives, ["我"]);
   assert.ok(MIC_V2_SILENCE_MS >= 1000);
+});
+test("Build 16: every alternative heard is kept, and the best one scores", async () => {
+  installMic();
+  FakeRecognition.mode = "alternatives";
+  FakeRecognition.starts = 0;
+  const heard = await listenMandarinV2();
+  assert.equal(FakeRecognition.last?.maxAlternatives, 5);
+  assert.equal(heard.ok, true);
+  if (heard.ok) assert.deepEqual(heard.alternatives, ["水", "睡", "学生", "雪"]);
+  FakeRecognition.starts = 0;
+  const scored = await scoreLevel1Reading("学生", "l1-01");
+  assert.equal(scored.ok, true);
+  if (scored.ok) assert.equal(scored.score, 100, "an earlier good interim line is not lost");
+});
+
+test("Build 16: split results also offer their joined line", () => {
+  const bag = createAlternativeBag();
+  bag.add(["学"], true);
+  bag.add(["学"], true);
+  bag.add(["生"], false);
+  bag.add(["学生"], false);
+  bag.add(["生"], true);
+  assert.deepEqual(bag.list(), ["学", "生", "学生"]);
 });
 });
