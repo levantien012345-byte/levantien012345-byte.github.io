@@ -66,6 +66,10 @@ function LiveRoomInner({ id }: { id: string }) {
   // Avatar elements of the top row by participant id (the rose flies between their on-screen positions).
   const avatarRefs = useRef<Map<string, HTMLElement>>(new Map());
   const blockedRef = useRef<Set<string>>(new Set());
+  // False once I leave on purpose, get kicked, or the room ends: then the seat is never re-taken automatically.
+  const stayRef = useRef(true);
+  const statusRef = useRef(status);
+  const reseatRef = useRef<Promise<boolean> | null>(null);
 
   // Join, then watch the room.
   useEffect(() => {
@@ -90,6 +94,7 @@ function LiveRoomInner({ id }: { id: string }) {
           return;
         }
         seatRef.current = result.seat;
+        stayRef.current = true;
         setStatus("in");
         // Roses sent before this moment (server clock) are history: they appear in the chat but do not fly again.
         const joinedAt = service.now() - 2000;
@@ -114,6 +119,7 @@ function LiveRoomInner({ id }: { id: string }) {
       mesh.current?.stop();
       mesh.current = null;
       stopSpeaking();
+      stayRef.current = false;
       void roomService().then((service) => service.leaveRoom(id, seatRef.current)).catch(() => undefined);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -141,10 +147,78 @@ function LiveRoomInner({ id }: { id: string }) {
     if (status === "in") mesh.current?.sync(memberIds);
   }, [memberIds, status]);
 
+  /**
+   * Take my seat back if the server dropped it (connection lost while the payment sheet or the background
+   * removed it through onDisconnect). Returns true when I am seated. Never re-joins after leaving/kick/end.
+   */
+  function reseat(): Promise<boolean> {
+    if (!svc || !stayRef.current || statusRef.current !== "in") return Promise.resolve(false);
+    if (room.banned[svc.uid]) return Promise.resolve(false);
+    reseatRef.current ??= (async () => {
+      try {
+        const face = faceFor(svc.uid);
+        const result = await svc.ensureSeated(id, seatRef.current, { name: progress.name, face, photo: roomAvatar(face) });
+        if (!stayRef.current) {
+          // Left while re-taking the seat: give it back.
+          if (result.ok) void svc.leaveRoom(id, result.seat);
+          return false;
+        }
+        if (result.ok) {
+          seatRef.current = result.seat;
+          return true;
+        }
+        if (result.reason === "banned" || result.reason === "ended" || result.reason === "missing") stayRef.current = false;
+        return false;
+      } catch {
+        return false;
+      } finally {
+        reseatRef.current = null;
+      }
+    })();
+    return reseatRef.current;
+  }
+  const reseatFn = useRef(reseat);
+  useEffect(() => {
+    statusRef.current = status;
+    reseatFn.current = reseat;
+  });
+
+  // Reconnect or return to the app (after the StoreKit sheet / background): make sure I still have my seat.
+  useEffect(() => {
+    if (status !== "in" || !svc) return;
+    let wasConnected: boolean | null = null;
+    const stop = svc.watchConnected((connected) => {
+      if (connected && wasConnected === false) void reseatFn.current();
+      wasConnected = connected;
+    });
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void reseatFn.current();
+    };
+    const onFocus = () => void reseatFn.current();
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onFocus);
+    window.addEventListener("pageshow", onFocus);
+    return () => {
+      stop();
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("pageshow", onFocus);
+    };
+  }, [status, svc, id]);
+
+  // My seat vanished from the room while I am still on the room screen: take it back.
+  const seatLost = status === "in" && Boolean(svc && room.meta) && !Object.values(room.seats).includes(me);
+  useEffect(() => {
+    if (!seatLost) return;
+    const timer = window.setTimeout(() => void reseatFn.current(), 400);
+    return () => window.clearTimeout(timer);
+  }, [seatLost, room.seats]);
+
   // Kicked by the owner: I am on the room's banned list.
   const kicked = status === "in" && Boolean(me && room.banned[me]);
   useEffect(() => {
     if (kicked) {
+      stayRef.current = false;
       seatRef.current = null;
       mesh.current?.stop();
     }
@@ -154,6 +228,7 @@ function LiveRoomInner({ id }: { id: string }) {
   useEffect(() => {
     if (status !== "in" || !timeUp) return;
     const timer = window.setTimeout(() => {
+      stayRef.current = false;
       const seat = seatRef.current;
       seatRef.current = null;
       mesh.current?.stop();
@@ -260,7 +335,14 @@ function LiveRoomInner({ id }: { id: string }) {
     const result = await buy("extend");
     if (result.ok) {
       try {
-        await svc.extendRoom(id);
+        // The payment sheet may have dropped my seat; the +10 rule only lets seated members extend.
+        if (!(await reseat())) throw new Error("not-seated");
+        try {
+          await svc.extendRoom(id);
+        } catch {
+          if (!(await reseat())) throw new Error("not-seated");
+          await svc.extendRoom(id);
+        }
         setNote(text("Cả phòng được thêm 10 phút."));
       } catch {
         setNote(text("Đã mua nhưng chưa cộng được giờ. Bạn thử lại nhé."));
@@ -279,7 +361,14 @@ function LiveRoomInner({ id }: { id: string }) {
     const result = await buy("flower");
     if (result.ok) {
       try {
-        await svc.sendGift(id, to, progress.name, room.members[to]?.name ?? "");
+        // Same as +10 phút: take my seat back first if the payment sheet dropped it.
+        if (!(await reseat())) throw new Error("not-seated");
+        try {
+          await svc.sendGift(id, to, progress.name, room.members[to]?.name ?? "");
+        } catch {
+          if (!(await reseat())) throw new Error("not-seated");
+          await svc.sendGift(id, to, progress.name, room.members[to]?.name ?? "");
+        }
         setNote(text("Đã tặng một bông hoa."));
       } catch {
         setNote(text("Đã mua nhưng chưa gửi được hoa. Bạn thử lại nhé."));

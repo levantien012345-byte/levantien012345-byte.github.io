@@ -171,6 +171,88 @@ export class RoomService {
     await this.refreshLobby(rid);
   }
 
+  /**
+   * Re-take my seat if the server dropped it while I am still on the room screen (for example the connection
+   * dropped while Apple's payment sheet was open, so onDisconnect removed my member and seat entries).
+   * Does nothing harmful when I am still seated: it only rewrites my member entry and re-arms onDisconnect.
+   * Refuses when the room is gone, has ended, or I was kicked/banned.
+   */
+  async ensureSeated(rid: string, preferredSeat: string | null, profile: Profile): Promise<JoinResult> {
+    let meta: RoomMeta | null;
+    let seats: Record<string, string>;
+    let banned: boolean;
+    try {
+      const [metaSnap, seatsSnap, bannedSnap, globalBanSnap] = await Promise.all([
+        get(ref(this.db, `rooms/${rid}/meta`)),
+        get(ref(this.db, `rooms/${rid}/seats`)),
+        get(ref(this.db, `rooms/${rid}/banned/${this.uid}`)),
+        get(ref(this.db, `bans/${this.uid}`)).catch(() => null),
+      ]);
+      meta = val<RoomMeta>(metaSnap);
+      seats = val<Record<string, string>>(seatsSnap) ?? {};
+      banned = bannedSnap.exists() || Boolean(globalBanSnap?.exists());
+    } catch {
+      return { ok: false, reason: "error" };
+    }
+    if (!meta) return { ok: false, reason: "missing" };
+    if (banned) return { ok: false, reason: "banned" };
+    if (meta.startAt && endsAt(meta) <= this.now()) return { ok: false, reason: "ended" };
+
+    const mine = Object.entries(seats).find(([, uid]) => uid === this.uid);
+    if (mine) {
+      // Still seated: make sure the member entry exists (members are what the rules check) and onDisconnect is armed.
+      try {
+        const member = await get(ref(this.db, `rooms/${rid}/members/${this.uid}`)).catch(() => null);
+        if (!member || !member.exists()) await this.writeMember(rid, mine[0], profile);
+      } catch {
+        // keep going: holdSeat still re-arms the disconnect cleanup
+      }
+      await this.holdSeat(rid, mine[0]).catch(() => undefined);
+      return { ok: true, rid, seat: mine[0] };
+    }
+
+    const free = freeSeats(meta.cap, seats);
+    const order = preferredSeat && free.includes(preferredSeat) ? [preferredSeat, ...free.filter((seat) => seat !== preferredSeat)] : free;
+    for (const seat of order) {
+      const me = this.profile(profile);
+      try {
+        // Seat first, then the member entry (its rule requires the seat to hold my uid).
+        await set(ref(this.db, `rooms/${rid}/seats/${seat}`), this.uid);
+      } catch {
+        continue; // someone took this seat first
+      }
+      try {
+        await this.writeMember(rid, seat, me);
+      } catch {
+        await remove(ref(this.db, `rooms/${rid}/seats/${seat}`)).catch(() => undefined);
+        continue;
+      }
+      await this.holdSeat(rid, seat).catch(() => undefined);
+      await this.refreshLobby(rid);
+      return { ok: true, rid, seat };
+    }
+    return { ok: false, reason: "full" };
+  }
+
+  /** Calls back with true/false whenever the Realtime Database connection comes back or drops. */
+  watchConnected(onChange: (connected: boolean) => void) {
+    return onValue(ref(this.db, ".info/connected"), (snap) => onChange(snap.val() === true));
+  }
+
+  /** The +10 rule needs startAt > 0. Start the clock if the room is somehow still waiting. */
+  async ensureStarted(rid: string) {
+    const meta = val<RoomMeta>(await get(ref(this.db, `rooms/${rid}/meta`)));
+    if (!meta) throw new Error("room-missing");
+    if (meta.startAt > 0) return;
+    await this.maybeStart(rid, meta, 1);
+    for (let i = 0; i < 10; i += 1) {
+      const again = val<RoomMeta>(await get(ref(this.db, `rooms/${rid}/meta`)));
+      if (again && again.startAt > 0) return;
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+    throw new Error("room-not-started");
+  }
+
   /** Room state. Members, messages and gifts are readable only while seated. */
   watchRoom(rid: string, onState: (state: RoomState) => void, onMessage: (message: ChatMessage) => void, onGift: (gift: Gift) => void) {
     const state: RoomState = { meta: null, seats: {}, members: {}, banned: {} };
@@ -208,12 +290,33 @@ export class RoomService {
     return true;
   }
 
-  /** +10 minutes for the whole room, after the purchase succeeded. */
+  /**
+   * +10 minutes for the whole room, after the purchase succeeded.
+   * Throws unless the ext transaction really committed, so the screen never claims "+10 phút" falsely.
+   */
   async extendRoom(rid: string) {
-    const result = await runTransaction(ref(this.db, `rooms/${rid}/meta/ext`), (current: number | null) => (current ?? 0) + 1);
-    await push(ref(this.db, `rooms/${rid}/extends`), { by: this.uid, at: serverTimestamp() });
-    await this.refreshLobby(rid);
-    return result.committed;
+    await this.ensureStarted(rid);
+    const extRef = ref(this.db, `rooms/${rid}/meta/ext`);
+    let lastError: unknown = null;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        // Read first so the cached value is current: the transaction function is otherwise called with null on its
+        // first pass, and guessing 1 when the server already has 1+ fails the "exactly +1" rule.
+        const before = Number((await get(extRef)).val()) || 0;
+        const result = await runTransaction(extRef, (current: number | null) => (current ?? before) + 1, { applyLocally: false });
+        if (result.committed && Number(result.snapshot.val()) === before + 1) {
+          await push(ref(this.db, `rooms/${rid}/extends`), { by: this.uid, at: serverTimestamp() }).catch(() => undefined);
+          await this.refreshLobby(rid);
+          return true;
+        }
+        if (result.committed) return true; // someone else extended at the same moment; the room still got its time
+        lastError = new Error("extend-not-committed");
+      } catch (error) {
+        lastError = error;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    }
+    throw lastError ?? new Error("extend-not-committed");
   }
 
   /** A flower, after the purchase succeeded: shown in the room and queued in the receiver's inbox (they get the xu). */

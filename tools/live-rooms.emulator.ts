@@ -223,3 +223,100 @@ test("custom avatar photo: bounded JPEG data URLs are accepted, other or oversiz
   await set(ref(a.db, path), member("s0", { photo }));
   await set(ref(a.db, path), member("s0", {}));
 });
+
+test("Build 14: a seat dropped by onDisconnect is re-taken, and +10 phút / tặng hoa work again", async () => {
+  const { goOffline, goOnline } = await import("firebase/database");
+  const { endsAt } = await import("../src/lib/live/logic");
+  const a = await user("Tiên");
+  const b = await user("Lan");
+  const r = await a.svc.createRoom("topic", "gia-dinh", "Gia đình", a.profile);
+  assert.ok(r.ok);
+  const rid = r.ok ? r.rid : "";
+  const seat = r.ok ? r.seat : null;
+  assert.ok((await b.svc.joinRoom(rid, b.profile)).ok);
+  const meta0 = (await get(ref(a.db, `rooms/${rid}/meta`))).val();
+  await a.svc.maybeStart(rid, meta0, 2);
+  await wait(200);
+
+  // Still seated: ensureSeated keeps the same seat.
+  const same = await a.svc.ensureSeated(rid, seat, a.profile);
+  assert.ok(same.ok && same.seat === seat);
+
+  // Payment sheet: the connection drops, onDisconnect frees the seat.
+  goOffline(a.db);
+  await wait(1500);
+  let seats = (await get(ref(b.db, `rooms/${rid}/seats`))).val() ?? {};
+  assert.equal(Object.values(seats).includes(a.uid), false, "seat dropped while offline");
+  // Without the seat, +10 is rejected by the rules (the bug).
+  goOnline(a.db);
+  await wait(1500);
+  await denied(a.svc.extendRoom(rid));
+
+  // Re-take the seat.
+  const back = await a.svc.ensureSeated(rid, seat, a.profile);
+  assert.ok(back.ok, "re-seated");
+  assert.equal(back.ok && back.seat, seat, "same seat when still free");
+  seats = (await get(ref(b.db, `rooms/${rid}/seats`))).val() ?? {};
+  assert.equal(seats[seat as string], a.uid);
+  assert.ok((await get(ref(b.db, `rooms/${rid}/members/${a.uid}`))).exists());
+
+  const before = (await get(ref(b.db, `rooms/${rid}/meta`))).val();
+  assert.equal(await a.svc.extendRoom(rid), true);
+  const after = (await get(ref(b.db, `rooms/${rid}/meta`))).val();
+  assert.equal(after.ext, (before.ext ?? 0) + 1);
+  assert.equal(endsAt(after) - endsAt(before), 10 * 60_000, "countdown grows by 10 minutes");
+  // second extension too (transaction sees the cached/current value)
+  assert.equal(await a.svc.extendRoom(rid), true);
+  assert.equal((await get(ref(b.db, `rooms/${rid}/meta/ext`))).val(), (before.ext ?? 0) + 2);
+  await a.svc.sendGift(rid, b.uid, "Tiên", "Lan");
+
+  // onDisconnect was re-armed after re-seating.
+  goOffline(a.db);
+  await wait(1500);
+  seats = (await get(ref(b.db, `rooms/${rid}/seats`))).val() ?? {};
+  assert.equal(Object.values(seats).includes(a.uid), false, "disconnect cleanup re-armed");
+  goOnline(a.db);
+  await wait(1000);
+
+  // Preferred seat taken by someone else: another free seat is used.
+  const c = await user("Chi");
+  assert.ok((await c.svc.joinRoom(rid, c.profile)).ok);
+  seats = (await get(ref(b.db, `rooms/${rid}/seats`))).val() ?? {};
+  const again = await a.svc.ensureSeated(rid, seat, a.profile);
+  assert.ok(again.ok);
+  if (seats[seat as string] && seats[seat as string] !== a.uid) assert.notEqual(again.ok && again.seat, seat);
+
+  await a.svc.leaveRoom(rid, again.ok ? again.seat : null);
+  await b.svc.leaveRoom(rid, null);
+  await c.svc.leaveRoom(rid, null);
+});
+
+test("Build 14: kicked or ended rooms are not re-entered by ensureSeated", async () => {
+  const owner = await user("Chủ");
+  const guest = await user("Khách");
+  const r = await owner.svc.createRoom("owner", "", "Phòng", owner.profile);
+  assert.ok(r.ok);
+  const rid = r.ok ? r.rid : "";
+  const j = await guest.svc.joinRoom(rid, guest.profile);
+  assert.ok(j.ok);
+  await owner.svc.kick(rid, guest.uid, j.ok ? j.seat : "s1");
+  const back = await guest.svc.ensureSeated(rid, j.ok ? j.seat : null, guest.profile);
+  assert.equal(back.ok, false);
+  assert.equal(!back.ok && back.reason, "banned");
+  const seats = (await get(ref(owner.db, `rooms/${rid}/seats`))).val() ?? {};
+  assert.equal(Object.values(seats).includes(guest.uid), false);
+  const missing = await owner.svc.ensureSeated("-doesnotexist", "s0", owner.profile);
+  assert.equal(!missing.ok && missing.reason, "missing");
+});
+
+test("Build 14: +10 phút on a room whose clock has not started yet starts it first", async () => {
+  const a = await user("Một");
+  const r = await a.svc.createRoom("match", "", "", a.profile);
+  assert.ok(r.ok);
+  const rid = r.ok ? r.rid : "";
+  assert.equal((await get(ref(a.db, `rooms/${rid}/meta/startAt`))).val(), 0);
+  assert.equal(await a.svc.extendRoom(rid), true);
+  const meta = (await get(ref(a.db, `rooms/${rid}/meta`))).val();
+  assert.ok(meta.startAt > 0);
+  assert.equal(meta.ext, 1);
+});

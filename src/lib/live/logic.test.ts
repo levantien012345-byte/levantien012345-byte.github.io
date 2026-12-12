@@ -79,3 +79,15 @@ test("seats and ranking", () => {
   assert.deepEqual(order, ["three", "two", "live"]);
   assert.equal(isOfferer("a", "b"), true);
 });
+
+test("Build 14: each +10 phút (meta.ext + 1) adds exactly 10 minutes to the countdown", async () => {
+  const { remainingMs, endsAt } = await import("./logic");
+  const startAt = 1_000_000;
+  const now = startAt + 3 * 60_000;
+  const before = remainingMs({ startAt, ext: 0 }, now) ?? 0;
+  const after = remainingMs({ startAt, ext: 1 }, now) ?? 0;
+  assert.equal(after - before, 10 * 60_000);
+  assert.equal(endsAt({ startAt, ext: 3 }) - endsAt({ startAt, ext: 2 }), 10 * 60_000);
+  // A room that has not started has no end yet; the +10 rule needs startAt > 0.
+  assert.equal(endsAt({ startAt: 0, ext: 1 }), 0);
+});
