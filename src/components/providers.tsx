@@ -284,7 +284,7 @@ export function Providers({ children }: { children: ReactNode }) {
       level: levelFor(progress.xp),
       lesson,
       mockProvider: true,
-      setName: (name) => commitProgress({ ...readProgressSnapshot(), name: name.trim() || "Tiến" }),
+      setName: (name) => commitProgress({ ...readProgressSnapshot(), name: name.trim() || "Tiên" }),
       dismissWelcome: () => commitProgress({ ...readProgressSnapshot(), welcomed: true }),
       setMuted: (muted) => commitProgress({ ...readProgressSnapshot(), muted }),
       markWord: (wordId, known) => apply(markWord(progress, today, wordId, known)),

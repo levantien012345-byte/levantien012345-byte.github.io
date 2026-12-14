@@ -72,7 +72,7 @@ export type Progress = {
 
 export function emptyProgress(): Progress {
   return {
-    name: "Tiến",
+    name: "Tiên",
     xp: 0,
     streak: 0,
     lastActiveDate: null,
