@@ -1,0 +1,381 @@
+{
+  "id": "l1-02",
+  "version": 2,
+  "title": "Hỏi về nghề nghiệp",
+  "characters": [
+    {
+      "id": "linke",
+      "name": "林可",
+      "full": "林可",
+      "pinyin": "Lín Kě",
+      "vi": "Lâm Khả",
+      "th": "หลินเข่อ",
+      "en": "Lin Ke",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "pitch": "+0Hz",
+      "look": "young woman ~27, long black hair in a low ponytail, white doctor's coat over a light-blue shirt, stethoscope around her neck, ID badge, black slacks"
+    },
+    {
+      "id": "zhouyang",
+      "name": "周阳",
+      "full": "周阳",
+      "pinyin": "Zhōu Yáng",
+      "vi": "Châu Dương",
+      "th": "โจวหยาง",
+      "en": "Zhou Yang",
+      "voice": "zh-CN-YunjianNeural",
+      "pitch": "+0Hz",
+      "look": "young man ~25, short undercut black hair, cheerful wide smile, bright orange courier uniform jacket with a small box logo, matching orange cap, dark grey cargo pants, carrying a cardboard parcel"
+    },
+    {
+      "id": "gaofei",
+      "name": "高飞",
+      "full": "高飞",
+      "pinyin": "Gāo Fēi",
+      "vi": "Cao Phi",
+      "th": "เกาเฟย",
+      "en": "Gao Fei",
+      "voice": "zh-CN-YunyangNeural",
+      "pitch": "+0Hz",
+      "look": "man ~30, messy medium-length black hair, light stubble, grey zip hoodie over a dark green t-shirt, black laptop bag over one shoulder, holding a takeaway coffee cup, jeans"
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "林可",
+      "hanzi": "早上好！你做什么工作？",
+      "pinyin": "Zǎoshang hǎo! Nǐ zuò shénme gōngzuò?",
+      "vi": "Chào buổi sáng! Anh làm nghề gì?",
+      "th": "อรุณสวัสดิ์! คุณทำงานอะไร",
+      "en": "Good morning! What do you do?"
+    },
+    {
+      "speaker": "周阳",
+      "hanzi": "你看我的工作服！我是快递员。",
+      "pinyin": "Nǐ kàn wǒ de gōngzuòfú! Wǒ shì kuàidìyuán.",
+      "vi": "Chị xem đồng phục của tôi này! Tôi là nhân viên giao hàng.",
+      "th": "ดูชุดทำงานของผมสิ! ผมเป็นพนักงานส่งพัสดุ",
+      "en": "Look at my uniform! I'm a courier."
+    },
+    {
+      "speaker": "林可",
+      "hanzi": "我是医生，今天上晚班。",
+      "pinyin": "Wǒ shì yīshēng, jīntiān shàng wǎnbān.",
+      "vi": "Tôi là bác sĩ, hôm nay tôi trực ca tối.",
+      "th": "ฉันเป็นหมอ วันนี้เข้ากะดึก",
+      "en": "I'm a doctor. I'm on the night shift today."
+    },
+    {
+      "speaker": "周阳",
+      "hanzi": "高飞，你也是医生吗？",
+      "pinyin": "Gāo Fēi, nǐ yě shì yīshēng ma?",
+      "vi": "Cao Phi, anh cũng là bác sĩ à?",
+      "th": "เกาเฟย คุณก็เป็นหมอเหรอ",
+      "en": "Gao Fei, are you a doctor too?"
+    },
+    {
+      "speaker": "高飞",
+      "hanzi": "不是，我是程序员。这是我的名片。",
+      "pinyin": "Bú shì, wǒ shì chéngxùyuán. Zhè shì wǒ de míngpiàn.",
+      "vi": "Không, tôi là lập trình viên. Đây là danh thiếp của tôi.",
+      "th": "ไม่ใช่ ผมเป็นโปรแกรมเมอร์ นี่นามบัตรของผม",
+      "en": "No, I'm a programmer. Here's my business card."
+    },
+    {
+      "speaker": "林可",
+      "hanzi": "我们三个的工作都不一样！",
+      "pinyin": "Wǒmen sān ge de gōngzuò dōu bù yíyàng!",
+      "vi": "Công việc của ba chúng ta đều khác nhau!",
+      "th": "งานของเราสามคนไม่เหมือนกันเลย",
+      "en": "The three of us all have different jobs!"
+    },
+    {
+      "speaker": "高飞",
+      "hanzi": "我妈妈是老师，每天在学校教书。",
+      "pinyin": "Wǒ māma shì lǎoshī, měitiān zài xuéxiào jiāoshū.",
+      "vi": "Mẹ tôi là giáo viên, ngày nào cũng dạy học ở trường.",
+      "th": "แม่ของผมเป็นครู สอนหนังสือที่โรงเรียนทุกวัน",
+      "en": "My mom is a teacher. She teaches at school every day."
+    },
+    {
+      "speaker": "周阳",
+      "hanzi": "我弟弟是学生，他想做理发师！",
+      "pinyin": "Wǒ dìdi shì xuésheng, tā xiǎng zuò lǐfàshī!",
+      "vi": "Em trai tôi là học sinh, nó muốn làm thợ cắt tóc!",
+      "th": "น้องชายผมเป็นนักเรียน เขาอยากเป็นช่างตัดผม",
+      "en": "My little brother is a student. He wants to be a barber!"
+    }
+  ],
+  "words": [
+    {
+      "hanzi": "工作",
+      "pinyin": "gōngzuò",
+      "pos": "danh từ / động từ",
+      "meaning": {
+        "vi": "công việc; làm việc",
+        "th": "งาน; ทำงาน",
+        "en": "job; to work"
+      },
+      "image": "1f4bc",
+      "example": {
+        "hanzi": "我的工作很好。",
+        "pinyin": "Wǒ de gōngzuò hěn hǎo.",
+        "vi": "Công việc của tôi rất tốt.",
+        "th": "งานของฉันดีมาก",
+        "en": "My job is great."
+      }
+    },
+    {
+      "hanzi": "做",
+      "pinyin": "zuò",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "làm",
+        "th": "ทำ",
+        "en": "to do, to make"
+      },
+      "image": "1f6e0",
+      "example": {
+        "hanzi": "你做什么？",
+        "pinyin": "Nǐ zuò shénme?",
+        "vi": "Bạn làm gì?",
+        "th": "คุณทำอะไร",
+        "en": "What do you do?"
+      }
+    },
+    {
+      "hanzi": "什么",
+      "pinyin": "shénme",
+      "pos": "đại từ nghi vấn",
+      "meaning": {
+        "vi": "cái gì",
+        "th": "อะไร",
+        "en": "what"
+      },
+      "image": "2753",
+      "example": {
+        "hanzi": "这是什么？",
+        "pinyin": "Zhè shì shénme?",
+        "vi": "Đây là cái gì?",
+        "th": "นี่คืออะไร",
+        "en": "What is this?"
+      }
+    },
+    {
+      "hanzi": "工作服",
+      "pinyin": "gōngzuòfú",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "đồng phục làm việc",
+        "th": "ชุดทำงาน",
+        "en": "work uniform"
+      },
+      "image": "1f9ba",
+      "example": {
+        "hanzi": "他的工作服是红色的。",
+        "pinyin": "Tā de gōngzuòfú shì hóngsè de.",
+        "vi": "Đồng phục của anh ấy màu đỏ.",
+        "th": "ชุดทำงานของเขาสีแดง",
+        "en": "His work uniform is red."
+      }
+    },
+    {
+      "hanzi": "快递员",
+      "pinyin": "kuàidìyuán",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "nhân viên giao hàng",
+        "th": "พนักงานส่งพัสดุ",
+        "en": "courier"
+      },
+      "image": "1f4e6",
+      "example": {
+        "hanzi": "快递员来了！",
+        "pinyin": "Kuàidìyuán lái le!",
+        "vi": "Người giao hàng đến rồi!",
+        "th": "พนักงานส่งของมาแล้ว",
+        "en": "The courier is here!"
+      }
+    },
+    {
+      "hanzi": "医生",
+      "pinyin": "yīshēng",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "bác sĩ",
+        "th": "หมอ",
+        "en": "doctor"
+      },
+      "image": "1fa7a",
+      "example": {
+        "hanzi": "我姐姐是医生。",
+        "pinyin": "Wǒ jiějie shì yīshēng.",
+        "vi": "Chị tôi là bác sĩ.",
+        "th": "พี่สาวฉันเป็นหมอ",
+        "en": "My older sister is a doctor."
+      }
+    },
+    {
+      "hanzi": "晚班",
+      "pinyin": "wǎnbān",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "ca tối",
+        "th": "กะดึก",
+        "en": "night shift"
+      },
+      "image": "1f319",
+      "example": {
+        "hanzi": "我明天上晚班。",
+        "pinyin": "Wǒ míngtiān shàng wǎnbān.",
+        "vi": "Mai tôi làm ca tối.",
+        "th": "พรุ่งนี้ฉันเข้ากะดึก",
+        "en": "I'm on the night shift tomorrow."
+      }
+    },
+    {
+      "hanzi": "程序员",
+      "pinyin": "chéngxùyuán",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "lập trình viên",
+        "th": "โปรแกรมเมอร์",
+        "en": "programmer"
+      },
+      "image": "1f4bb",
+      "example": {
+        "hanzi": "他是程序员。",
+        "pinyin": "Tā shì chéngxùyuán.",
+        "vi": "Anh ấy là lập trình viên.",
+        "th": "เขาเป็นโปรแกรมเมอร์",
+        "en": "He is a programmer."
+      }
+    },
+    {
+      "hanzi": "名片",
+      "pinyin": "míngpiàn",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "danh thiếp",
+        "th": "นามบัตร",
+        "en": "business card"
+      },
+      "image": "1f4c7",
+      "example": {
+        "hanzi": "这是我的名片。",
+        "pinyin": "Zhè shì wǒ de míngpiàn.",
+        "vi": "Đây là danh thiếp của tôi.",
+        "th": "นี่นามบัตรของฉัน",
+        "en": "This is my business card."
+      }
+    },
+    {
+      "hanzi": "不一样",
+      "pinyin": "bù yíyàng",
+      "pos": "tính từ",
+      "meaning": {
+        "vi": "không giống nhau, khác nhau",
+        "th": "ไม่เหมือนกัน",
+        "en": "different"
+      },
+      "image": "1f500",
+      "example": {
+        "hanzi": "我们的名字不一样。",
+        "pinyin": "Wǒmen de míngzi bù yíyàng.",
+        "vi": "Tên của chúng tôi khác nhau.",
+        "th": "ชื่อของเราไม่เหมือนกัน",
+        "en": "Our names are different."
+      }
+    },
+    {
+      "hanzi": "老师",
+      "pinyin": "lǎoshī",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "giáo viên, thầy cô",
+        "th": "ครู",
+        "en": "teacher"
+      },
+      "image": "1f9d1-200d-1f3eb",
+      "example": {
+        "hanzi": "老师好！",
+        "pinyin": "Lǎoshī hǎo!",
+        "vi": "Em chào thầy/cô ạ!",
+        "th": "สวัสดีครับคุณครู",
+        "en": "Hello, teacher!"
+      }
+    },
+    {
+      "hanzi": "每天",
+      "pinyin": "měitiān",
+      "pos": "danh từ thời gian",
+      "meaning": {
+        "vi": "mỗi ngày",
+        "th": "ทุกวัน",
+        "en": "every day"
+      },
+      "image": "1f4c5",
+      "example": {
+        "hanzi": "我每天学汉语。",
+        "pinyin": "Wǒ měitiān xué Hànyǔ.",
+        "vi": "Ngày nào tôi cũng học tiếng Trung.",
+        "th": "ฉันเรียนภาษาจีนทุกวัน",
+        "en": "I study Chinese every day."
+      }
+    },
+    {
+      "hanzi": "教书",
+      "pinyin": "jiāoshū",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "dạy học",
+        "th": "สอนหนังสือ",
+        "en": "to teach (at school)"
+      },
+      "image": "1f4da",
+      "example": {
+        "hanzi": "她在大学教书。",
+        "pinyin": "Tā zài dàxué jiāoshū.",
+        "vi": "Cô ấy dạy học ở đại học.",
+        "th": "เธอสอนหนังสือที่มหาวิทยาลัย",
+        "en": "She teaches at a university."
+      }
+    },
+    {
+      "hanzi": "学生",
+      "pinyin": "xuésheng",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "học sinh, sinh viên",
+        "th": "นักเรียน",
+        "en": "student"
+      },
+      "image": "1f392",
+      "example": {
+        "hanzi": "我是学生，不是老师。",
+        "pinyin": "Wǒ shì xuésheng, bú shì lǎoshī.",
+        "vi": "Tôi là học sinh, không phải giáo viên.",
+        "th": "ฉันเป็นนักเรียน ไม่ใช่ครู",
+        "en": "I'm a student, not a teacher."
+      }
+    },
+    {
+      "hanzi": "理发师",
+      "pinyin": "lǐfàshī",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "thợ cắt tóc",
+        "th": "ช่างตัดผม",
+        "en": "barber, hairdresser"
+      },
+      "image": "1f488",
+      "example": {
+        "hanzi": "理发师很忙。",
+        "pinyin": "Lǐfàshī hěn máng.",
+        "vi": "Thợ cắt tóc rất bận.",
+        "th": "ช่างตัดผมยุ่งมาก",
+        "en": "The barber is very busy."
+      }
+    }
+  ]
+}

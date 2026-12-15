@@ -2733,4 +2733,16 @@ export const COURSE_GLOSS: Record<string, [string, string, string]> = {
   "李大山": ["Lǐ Dàshān","Lý Đại Sơn (tên người)","หลี่ต้าซาน (ชื่อคน)"],
   "阿乐": ["Ā Lè","A Lạc (tên gọi thân mật)","อาเล่อ (ชื่อเล่น)"],
   "陈乐": ["Chén Lè","Trần Lạc (tên người)","เฉินเล่อ (ชื่อคน)"],
+  // v2 l1-02 (new words and the cast's names)
+  "工作服": ["gōngzuòfú","đồng phục làm việc","ชุดทำงาน"],
+  "快递员": ["kuàidìyuán","nhân viên giao hàng","พนักงานส่งพัสดุ"],
+  "晚班": ["wǎnbān","ca tối","กะดึก"],
+  "程序员": ["chéngxùyuán","lập trình viên","โปรแกรมเมอร์"],
+  "不一样": ["bù yíyàng","không giống nhau, khác nhau","ไม่เหมือนกัน"],
+  "每天": ["měitiān","mỗi ngày","ทุกวัน"],
+  "教书": ["jiāoshū","dạy học","สอนหนังสือ"],
+  "理发师": ["lǐfàshī","thợ cắt tóc","ช่างตัดผม"],
+  "林可": ["Lín Kě","Lâm Khả (tên người)","หลินเข่อ (ชื่อคน)"],
+  "周阳": ["Zhōu Yáng","Châu Dương (tên người)","โจวหยาง (ชื่อคน)"],
+  "高飞": ["Gāo Fēi","Cao Phi (tên người)","เกาเฟย (ชื่อคน)"],
 };

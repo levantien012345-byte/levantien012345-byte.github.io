@@ -1,5 +1,5 @@
 /** Checks v2 talking clips: public/bai-khoa/<id>/line-NN.mp4 + line-NN-still.webp for every line.
- * Not 0 bytes, MP4 under 900 KB (aim 300–800 KB), H.264, 1280×720 (never downscaled), no audio track, at least 2 s;
+ * Not 0 bytes, MP4 300–900 KB (aim 300–800 KB), H.264, 1280×720 (never downscaled), no audio track, at least 2 s;
  * still 1280×720. Mouth movement and face shape are checked by eye from the contact sheet (--sheet writes /tmp/v2-<id>.png). */
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -24,6 +24,7 @@ for (const name of readdirSync(dir).filter((f) => /^l\d+-\d+\.json$/.test(f))) {
     }
     const size = statSync(clip).size;
     if (size > 900 * 1024) problems.push(`${lesson.id} line ${n}: ${Math.round(size / 1024)} KB, over 900 KB`);
+    if (size < 300 * 1024) problems.push(`${lesson.id} line ${n}: ${Math.round(size / 1024)} KB, under 300 KB (encode with a lower CRF; never downscale)`);
     const info = probe(clip);
     const video = info.streams.find((s) => s.codec_type === "video");
     if (!video || video.codec_name !== "h264") problems.push(`${lesson.id} line ${n}: not H.264`);

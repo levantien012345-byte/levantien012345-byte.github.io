@@ -18,6 +18,9 @@ const th: Record<string, string> = {
   "Phân tích câu": "วิเคราะห์ประโยค",
   "Không phải người thật": "ไม่ใช่คนจริง",
   "câu chào": "คำทักทาย",
+  "danh từ / động từ": "คำนาม / คำกริยา",
+  "đại từ nghi vấn": "คำแสดงคำถาม",
+  "danh từ thời gian": "คำบอกเวลา",
   // custom profile photo
   "Chọn ảnh từ thư viện": "เลือกรูปจากคลังรูป",
   "Đang xử lý ảnh...": "กำลังประมวลผลรูป...",
