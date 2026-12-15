@@ -1,0 +1,225 @@
+{
+  "id": "l1-09",
+  "version": 2,
+  "title": "Bây giờ là mấy giờ",
+  "characters": [
+    {
+      "id": "yangyang",
+      "name": "杨洋",
+      "full": "杨洋",
+      "pinyin": "Yáng Yáng",
+      "vi": "Dương Dương",
+      "th": "หยางหยาง",
+      "en": "Yang Yang",
+      "voice": "zh-CN-YunxiaNeural",
+      "pitch": "+5Hz",
+      "look": "boy ~11, short neat black hair with a cowlick, big curious eyes, white school shirt with a red neckerchief, dark-blue shorts, blue backpack"
+    },
+    {
+      "id": "wumei",
+      "name": "吴梅",
+      "full": "吴梅",
+      "pinyin": "Wú Méi",
+      "vi": "Ngô Mai",
+      "th": "อู๋เหมย",
+      "en": "Wu Mei",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "pitch": "-8Hz",
+      "look": "mother ~38, warm face, black hair in a low bun, small pearl earrings, lavender cardigan over a cream blouse, a kitchen apron, holding a bowl of rice porridge"
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "杨洋",
+      "hanzi": "妈妈，现在几点？",
+      "pinyin": "Māma, xiànzài jǐ diǎn?",
+      "vi": "Mẹ ơi, bây giờ là mấy giờ?",
+      "th": "แม่ครับ ตอนนี้กี่โมงแล้ว",
+      "en": "Mom, what time is it now?"
+    },
+    {
+      "speaker": "吴梅",
+      "hanzi": "现在七点十分。",
+      "pinyin": "Xiànzài qī diǎn shí fēn.",
+      "vi": "Bây giờ là bảy giờ mười phút.",
+      "th": "ตอนนี้เจ็ดโมงสิบนาที",
+      "en": "It's ten past seven."
+    },
+    {
+      "speaker": "杨洋",
+      "hanzi": "我们几点去学校？",
+      "pinyin": "Wǒmen jǐ diǎn qù xuéxiào?",
+      "vi": "Mấy giờ mình đi học ạ?",
+      "th": "เราจะไปโรงเรียนกี่โมงครับ",
+      "en": "What time do we leave for school?"
+    },
+    {
+      "speaker": "吴梅",
+      "hanzi": "七点半。还有二十分钟。",
+      "pinyin": "Qī diǎn bàn. Hái yǒu èrshí fēnzhōng.",
+      "vi": "Bảy rưỡi. Còn hai mươi phút nữa.",
+      "th": "เจ็ดโมงครึ่ง ยังมีอีกยี่สิบนาที",
+      "en": "Seven thirty. There are still twenty minutes."
+    },
+    {
+      "speaker": "杨洋",
+      "hanzi": "今天我要学两个小时汉语！",
+      "pinyin": "Jīntiān wǒ yào xué liǎng ge xiǎoshí Hànyǔ!",
+      "vi": "Hôm nay con học tiếng Trung hai tiếng!",
+      "th": "วันนี้ผมจะเรียนภาษาจีนสองชั่วโมง",
+      "en": "Today I'm studying Chinese for two hours!"
+    },
+    {
+      "speaker": "吴梅",
+      "hanzi": "真好！你几点回家？",
+      "pinyin": "Zhēn hǎo! Nǐ jǐ diǎn huí jiā?",
+      "vi": "Giỏi quá! Mấy giờ con về nhà?",
+      "th": "ดีจัง! ลูกกลับบ้านกี่โมง",
+      "en": "Great! What time will you be home?"
+    },
+    {
+      "speaker": "杨洋",
+      "hanzi": "下午四点半回家。",
+      "pinyin": "Xiàwǔ sì diǎn bàn huí jiā.",
+      "vi": "Bốn rưỡi chiều con về.",
+      "th": "บ่ายสี่โมงครึ่งครับ",
+      "en": "I'll be home at four thirty."
+    },
+    {
+      "speaker": "吴梅",
+      "hanzi": "好，快吃饭吧！",
+      "pinyin": "Hǎo, kuài chīfàn ba!",
+      "vi": "Được rồi, mau ăn đi con!",
+      "th": "ได้ รีบกินข้าวเถอะ",
+      "en": "OK, hurry and eat!"
+    }
+  ],
+  "words": [
+    {
+      "hanzi": "现在",
+      "pinyin": "xiànzài",
+      "pos": "danh từ thời gian",
+      "meaning": {
+        "vi": "bây giờ",
+        "th": "ตอนนี้",
+        "en": "now"
+      },
+      "image": "1f4cd",
+      "example": {
+        "hanzi": "现在我很忙。",
+        "pinyin": "Xiànzài wǒ hěn máng.",
+        "vi": "Bây giờ tôi rất bận.",
+        "th": "ตอนนี้ฉันยุ่งมาก",
+        "en": "I'm very busy now."
+      }
+    },
+    {
+      "hanzi": "点",
+      "pinyin": "diǎn",
+      "pos": "từ đếm",
+      "meaning": {
+        "vi": "giờ",
+        "th": "นาฬิกา (โมง)",
+        "en": "o'clock"
+      },
+      "image": "1f550",
+      "example": {
+        "hanzi": "现在三点。",
+        "pinyin": "Xiànzài sān diǎn.",
+        "vi": "Bây giờ là ba giờ.",
+        "th": "ตอนนี้สามโมง",
+        "en": "It's three o'clock now."
+      }
+    },
+    {
+      "hanzi": "分",
+      "pinyin": "fēn",
+      "pos": "từ đếm",
+      "meaning": {
+        "vi": "phút",
+        "th": "นาที",
+        "en": "minute (on the clock)"
+      },
+      "image": "23f2",
+      "example": {
+        "hanzi": "现在九点五分。",
+        "pinyin": "Xiànzài jiǔ diǎn wǔ fēn.",
+        "vi": "Bây giờ là chín giờ năm phút.",
+        "th": "ตอนนี้เก้าโมงห้านาที",
+        "en": "It's five past nine."
+      }
+    },
+    {
+      "hanzi": "半",
+      "pinyin": "bàn",
+      "pos": "số từ",
+      "meaning": {
+        "vi": "rưỡi, một nửa",
+        "th": "ครึ่ง",
+        "en": "half"
+      },
+      "image": "1f55c",
+      "example": {
+        "hanzi": "现在十点半。",
+        "pinyin": "Xiànzài shí diǎn bàn.",
+        "vi": "Bây giờ là mười giờ rưỡi.",
+        "th": "ตอนนี้สิบโมงครึ่ง",
+        "en": "It's half past ten."
+      }
+    },
+    {
+      "hanzi": "分钟",
+      "pinyin": "fēnzhōng",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "phút (khoảng thời gian)",
+        "th": "นาที (ระยะเวลา)",
+        "en": "minute (length of time)"
+      },
+      "image": "23f1",
+      "example": {
+        "hanzi": "请等五分钟。",
+        "pinyin": "Qǐng děng wǔ fēnzhōng.",
+        "vi": "Xin đợi năm phút.",
+        "th": "กรุณารอห้านาที",
+        "en": "Please wait five minutes."
+      }
+    },
+    {
+      "hanzi": "小时",
+      "pinyin": "xiǎoshí",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "tiếng đồng hồ",
+        "th": "ชั่วโมง",
+        "en": "hour"
+      },
+      "image": "231b",
+      "example": {
+        "hanzi": "我每天学习一个小时。",
+        "pinyin": "Wǒ měitiān xuéxí yí ge xiǎoshí.",
+        "vi": "Mỗi ngày tôi học một tiếng.",
+        "th": "ฉันเรียนวันละหนึ่งชั่วโมง",
+        "en": "I study for an hour every day."
+      }
+    },
+    {
+      "hanzi": "几点",
+      "pinyin": "jǐ diǎn",
+      "pos": "đại từ nghi vấn",
+      "meaning": {
+        "vi": "mấy giờ",
+        "th": "กี่โมง",
+        "en": "what time"
+      },
+      "image": "2753",
+      "example": {
+        "hanzi": "你几点起床？",
+        "pinyin": "Nǐ jǐ diǎn qǐchuáng?",
+        "vi": "Bạn mấy giờ dậy?",
+        "th": "คุณตื่นกี่โมง",
+        "en": "What time do you get up?"
+      }
+    }
+  ]
+}

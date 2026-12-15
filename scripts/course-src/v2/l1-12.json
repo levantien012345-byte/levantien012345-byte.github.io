@@ -1,0 +1,225 @@
+{
+  "id": "l1-12",
+  "version": 2,
+  "title": "Mua hoa quả",
+  "characters": [
+    {
+      "id": "hubo",
+      "name": "胡伯",
+      "full": "胡伯",
+      "pinyin": "Hú Bó",
+      "vi": "Hồ Bá",
+      "th": "ลุงหู",
+      "en": "Uncle Hu",
+      "voice": "zh-CN-YunjianNeural",
+      "pitch": "-12Hz",
+      "look": "fruit seller ~62, cheerful, short grey hair, laugh lines, wide-brimmed straw hat, faded denim apron (no letters) over a white undershirt, rolled-up sleeves"
+    },
+    {
+      "id": "sufei",
+      "name": "苏菲",
+      "full": "苏菲",
+      "pinyin": "Sū Fēi",
+      "vi": "Tô Phi",
+      "th": "ซูเฟย",
+      "en": "Su Fei",
+      "voice": "zh-CN-XiaoyiNeural",
+      "pitch": "-4Hz",
+      "look": "woman ~30, wavy chestnut-brown shoulder-length hair, small gold hoop earrings, white blouse, long teal skirt, woven shopping basket on her arm"
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "胡伯",
+      "hanzi": "你好！买水果吗？",
+      "pinyin": "Nǐ hǎo! Mǎi shuǐguǒ ma?",
+      "vi": "Chào cô! Mua hoa quả không?",
+      "th": "สวัสดี! ซื้อผลไม้ไหม",
+      "en": "Hello! Buying some fruit?"
+    },
+    {
+      "speaker": "苏菲",
+      "hanzi": "你好！苹果多少钱一斤？",
+      "pinyin": "Nǐ hǎo! Píngguǒ duōshao qián yì jīn?",
+      "vi": "Chào bác! Táo bao nhiêu tiền một cân?",
+      "th": "สวัสดีค่ะ แอปเปิลชั่งละเท่าไหร่คะ",
+      "en": "Hi! How much is a jin of apples?"
+    },
+    {
+      "speaker": "胡伯",
+      "hanzi": "苹果五块钱一斤。",
+      "pinyin": "Píngguǒ wǔ kuài qián yì jīn.",
+      "vi": "Táo năm đồng một cân.",
+      "th": "แอปเปิลชั่งละห้าหยวน",
+      "en": "Apples are five yuan a jin."
+    },
+    {
+      "speaker": "苏菲",
+      "hanzi": "我要两斤苹果，一斤香蕉。",
+      "pinyin": "Wǒ yào liǎng jīn píngguǒ, yì jīn xiāngjiāo.",
+      "vi": "Cho cháu hai cân táo, một cân chuối.",
+      "th": "เอาแอปเปิลสองชั่ง กล้วยหนึ่งชั่งค่ะ",
+      "en": "Two jin of apples and one jin of bananas, please."
+    },
+    {
+      "speaker": "胡伯",
+      "hanzi": "好！西瓜也很好，你要吗？",
+      "pinyin": "Hǎo! Xīguā yě hěn hǎo, nǐ yào ma?",
+      "vi": "Được! Dưa hấu cũng ngon lắm, cô lấy không?",
+      "th": "ได้! แตงโมก็ดีนะ เอาไหม",
+      "en": "OK! The watermelons are good too, want one?"
+    },
+    {
+      "speaker": "苏菲",
+      "hanzi": "西瓜太大了，不要。一共多少钱？",
+      "pinyin": "Xīguā tài dà le, bú yào. Yígòng duōshao qián?",
+      "vi": "Dưa hấu to quá, cháu không lấy. Tất cả bao nhiêu tiền ạ?",
+      "th": "แตงโมใหญ่เกินไป ไม่เอาค่ะ ทั้งหมดเท่าไหร่คะ",
+      "en": "The watermelon is too big, no thanks. How much altogether?"
+    },
+    {
+      "speaker": "胡伯",
+      "hanzi": "一共十三块。",
+      "pinyin": "Yígòng shísān kuài.",
+      "vi": "Tất cả mười ba đồng.",
+      "th": "ทั้งหมดสิบสามหยวน",
+      "en": "Thirteen yuan altogether."
+    },
+    {
+      "speaker": "苏菲",
+      "hanzi": "好，给你钱。谢谢！",
+      "pinyin": "Hǎo, gěi nǐ qián. Xièxie!",
+      "vi": "Vâng, tiền đây ạ. Cảm ơn bác!",
+      "th": "ได้ค่ะ นี่เงินค่ะ ขอบคุณค่ะ",
+      "en": "OK, here's the money. Thank you!"
+    }
+  ],
+  "words": [
+    {
+      "hanzi": "苹果",
+      "pinyin": "píngguǒ",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "táo",
+        "th": "แอปเปิล",
+        "en": "apple"
+      },
+      "image": "1f34e",
+      "example": {
+        "hanzi": "我爱吃苹果。",
+        "pinyin": "Wǒ ài chī píngguǒ.",
+        "vi": "Tôi thích ăn táo.",
+        "th": "ฉันชอบกินแอปเปิล",
+        "en": "I love eating apples."
+      }
+    },
+    {
+      "hanzi": "水果",
+      "pinyin": "shuǐguǒ",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "hoa quả",
+        "th": "ผลไม้",
+        "en": "fruit"
+      },
+      "image": "1f347",
+      "example": {
+        "hanzi": "我每天吃水果。",
+        "pinyin": "Wǒ měitiān chī shuǐguǒ.",
+        "vi": "Mỗi ngày tôi ăn hoa quả.",
+        "th": "ฉันกินผลไม้ทุกวัน",
+        "en": "I eat fruit every day."
+      }
+    },
+    {
+      "hanzi": "香蕉",
+      "pinyin": "xiāngjiāo",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "chuối",
+        "th": "กล้วย",
+        "en": "banana"
+      },
+      "image": "1f34c",
+      "example": {
+        "hanzi": "香蕉很好吃。",
+        "pinyin": "Xiāngjiāo hěn hǎochī.",
+        "vi": "Chuối rất ngon.",
+        "th": "กล้วยอร่อยมาก",
+        "en": "Bananas are delicious."
+      }
+    },
+    {
+      "hanzi": "西瓜",
+      "pinyin": "xīguā",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "dưa hấu",
+        "th": "แตงโม",
+        "en": "watermelon"
+      },
+      "image": "1f349",
+      "example": {
+        "hanzi": "这个西瓜很大。",
+        "pinyin": "Zhège xīguā hěn dà.",
+        "vi": "Quả dưa hấu này rất to.",
+        "th": "แตงโมลูกนี้ใหญ่มาก",
+        "en": "This watermelon is very big."
+      }
+    },
+    {
+      "hanzi": "买",
+      "pinyin": "mǎi",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "mua",
+        "th": "ซื้อ",
+        "en": "to buy"
+      },
+      "image": "1f6d2",
+      "example": {
+        "hanzi": "我想买咖啡。",
+        "pinyin": "Wǒ xiǎng mǎi kāfēi.",
+        "vi": "Tôi muốn mua cà phê.",
+        "th": "ฉันอยากซื้อกาแฟ",
+        "en": "I want to buy coffee."
+      }
+    },
+    {
+      "hanzi": "斤",
+      "pinyin": "jīn",
+      "pos": "từ đếm",
+      "meaning": {
+        "vi": "cân (nửa ký)",
+        "th": "ชั่ง (ครึ่งกิโล)",
+        "en": "jin (half a kilo)"
+      },
+      "image": "2696",
+      "example": {
+        "hanzi": "一斤苹果五块钱。",
+        "pinyin": "Yì jīn píngguǒ wǔ kuài qián.",
+        "vi": "Một cân táo năm đồng.",
+        "th": "แอปเปิลหนึ่งชั่งห้าหยวน",
+        "en": "A jin of apples is five yuan."
+      }
+    },
+    {
+      "hanzi": "多少钱",
+      "pinyin": "duōshao qián",
+      "pos": "cụm từ",
+      "meaning": {
+        "vi": "bao nhiêu tiền",
+        "th": "เท่าไหร่",
+        "en": "how much (money)"
+      },
+      "image": "1f4b0",
+      "example": {
+        "hanzi": "这个多少钱？",
+        "pinyin": "Zhège duōshao qián?",
+        "vi": "Cái này bao nhiêu tiền?",
+        "th": "อันนี้เท่าไหร่",
+        "en": "How much is this?"
+      }
+    }
+  ]
+}

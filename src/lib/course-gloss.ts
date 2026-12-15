@@ -2758,4 +2758,16 @@ export const COURSE_GLOSS: Record<string, [string, string, string]> = {
   "小美": ["Hé Xiǎoměi","Hà Tiểu Mỹ (tên người)","เหอเสี่ยวเหม่ย (ชื่อคน)"],
   "唐唐": ["Táng Tang","Đường Đường (tên người)","ถังถัง (ชื่อคน)"],
   "何军": ["Hé Jūn","Hà Quân (tên người)","เหอจวิน (ชื่อคน)"],
+  // v2 l1-08..l1-12 (the cast's names)
+  "陈晨": ["Chén Chén","Trần Thần (tên người)","เฉินเฉิน (ชื่อคน)"],
+  "王磊": ["Wáng Lěi","Vương Lỗi (tên người)","หวังเหล่ย (ชื่อคน)"],
+  "杨洋": ["Yáng Yáng","Dương Dương (tên người)","หยางหยาง (ชื่อคน)"],
+  "吴梅": ["Wú Méi","Ngô Mai (tên người)","อู๋เหมย (ชื่อคน)"],
+  "白雪": ["Bái Xuě","Bạch Tuyết (tên người)","ไป๋เสวี่ย (ชื่อคน)"],
+  "钱多多": ["Qián Duōduō","Tiền Đa Đa (tên người)","เฉียนตัวตัว (ชื่อคน)"],
+  "小青": ["Yè Xiǎoqīng","Diệp Tiểu Thanh (tên người)","เย่เสี่ยวชิง (ชื่อคน)"],
+  "郭东": ["Guō Dōng","Quách Đông (tên người)","กัวตง (ชื่อคน)"],
+  "乐乐": ["Guō Lèle","Lạc Lạc (tên người)","เลอเลอ (ชื่อคน)"],
+  "胡伯": ["Hú Bó","Hồ Bá (tên người)","ลุงหู (ชื่อคน)"],
+  "苏菲": ["Sū Fēi","Tô Phi (tên người)","ซูเฟย (ชื่อคน)"],
 };

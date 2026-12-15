@@ -1,0 +1,225 @@
+{
+  "id": "l1-10",
+  "version": 2,
+  "title": "Cuộc sống hàng ngày",
+  "characters": [
+    {
+      "id": "baixue",
+      "name": "白雪",
+      "full": "白雪",
+      "pinyin": "Bái Xuě",
+      "vi": "Bạch Tuyết",
+      "th": "ไป๋เสวี่ย",
+      "en": "Bai Xue",
+      "voice": "zh-CN-XiaoyiNeural",
+      "pitch": "+0Hz",
+      "look": "young woman ~25, energetic, long black hair in a high ponytail, coral sports jacket over a white t-shirt, grey leggings, holding a glass of water"
+    },
+    {
+      "id": "qianduoduo",
+      "name": "钱多多",
+      "full": "钱多多",
+      "pinyin": "Qián Duōduō",
+      "vi": "Tiền Đa Đa",
+      "th": "เฉียนตัวตัว",
+      "en": "Qian Duoduo",
+      "voice": "zh-CN-YunjianNeural",
+      "pitch": "+0Hz",
+      "look": "young man ~24, sleepy, very messy black bed hair, slightly chubby, oversized blue pajamas with white cloud patterns, fluffy grey slippers, hugging a pillow"
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "白雪",
+      "hanzi": "多多，起床！现在九点了！",
+      "pinyin": "Duōduō, qǐchuáng! Xiànzài jiǔ diǎn le!",
+      "vi": "Đa Đa, dậy đi! Chín giờ rồi!",
+      "th": "ตัวตัว ตื่นได้แล้ว! เก้าโมงแล้วนะ",
+      "en": "Duoduo, get up! It's nine o'clock!"
+    },
+    {
+      "speaker": "钱多多",
+      "hanzi": "今天星期六，我想睡觉……",
+      "pinyin": "Jīntiān xīngqīliù, wǒ xiǎng shuìjiào……",
+      "vi": "Hôm nay thứ bảy, mình muốn ngủ…",
+      "th": "วันนี้วันเสาร์ ฉันอยากนอน…",
+      "en": "It's Saturday, I want to sleep…"
+    },
+    {
+      "speaker": "白雪",
+      "hanzi": "你昨天晚上几点睡觉？",
+      "pinyin": "Nǐ zuótiān wǎnshang jǐ diǎn shuìjiào?",
+      "vi": "Tối qua bạn mấy giờ đi ngủ?",
+      "th": "เมื่อคืนเธอนอนกี่โมง",
+      "en": "What time did you go to bed last night?"
+    },
+    {
+      "speaker": "钱多多",
+      "hanzi": "晚上两点。我很累。",
+      "pinyin": "Wǎnshang liǎng diǎn. Wǒ hěn lèi.",
+      "vi": "Hai giờ đêm. Mình mệt lắm.",
+      "th": "ตีสอง ฉันเหนื่อยมาก",
+      "en": "Two in the morning. I'm really tired."
+    },
+    {
+      "speaker": "白雪",
+      "hanzi": "我早上六点起床，晚上十点睡觉。",
+      "pinyin": "Wǒ zǎoshang liù diǎn qǐchuáng, wǎnshang shí diǎn shuìjiào.",
+      "vi": "Mình sáu giờ sáng dậy, mười giờ tối đi ngủ.",
+      "th": "ฉันตื่นหกโมงเช้า นอนสี่ทุ่ม",
+      "en": "I get up at six in the morning and go to bed at ten at night."
+    },
+    {
+      "speaker": "钱多多",
+      "hanzi": "那你一天做什么？",
+      "pinyin": "Nà nǐ yì tiān zuò shénme?",
+      "vi": "Vậy cả ngày bạn làm gì?",
+      "th": "แล้วทั้งวันเธอทำอะไร",
+      "en": "So what do you do all day?"
+    },
+    {
+      "speaker": "白雪",
+      "hanzi": "上午工作，中午吃饭，下午学习。",
+      "pinyin": "Shàngwǔ gōngzuò, zhōngwǔ chīfàn, xiàwǔ xuéxí.",
+      "vi": "Buổi sáng làm việc, trưa ăn cơm, chiều học bài.",
+      "th": "ตอนสายทำงาน เที่ยงกินข้าว บ่ายเรียนหนังสือ",
+      "en": "I work in the morning, eat at noon and study in the afternoon."
+    },
+    {
+      "speaker": "钱多多",
+      "hanzi": "好吧，我也起床！",
+      "pinyin": "Hǎo ba, wǒ yě qǐchuáng!",
+      "vi": "Thôi được, mình cũng dậy đây!",
+      "th": "ก็ได้ ฉันก็จะตื่นแล้ว",
+      "en": "Fine, I'm getting up too!"
+    }
+  ],
+  "words": [
+    {
+      "hanzi": "早上",
+      "pinyin": "zǎoshang",
+      "pos": "danh từ thời gian",
+      "meaning": {
+        "vi": "buổi sáng",
+        "th": "ตอนเช้า",
+        "en": "morning"
+      },
+      "image": "1f305",
+      "example": {
+        "hanzi": "早上好！",
+        "pinyin": "Zǎoshang hǎo!",
+        "vi": "Chào buổi sáng!",
+        "th": "อรุณสวัสดิ์",
+        "en": "Good morning!"
+      }
+    },
+    {
+      "hanzi": "中午",
+      "pinyin": "zhōngwǔ",
+      "pos": "danh từ thời gian",
+      "meaning": {
+        "vi": "buổi trưa",
+        "th": "ตอนเที่ยง",
+        "en": "noon"
+      },
+      "image": "2600",
+      "example": {
+        "hanzi": "中午我们吃饭。",
+        "pinyin": "Zhōngwǔ wǒmen chīfàn.",
+        "vi": "Buổi trưa chúng tôi ăn cơm.",
+        "th": "ตอนเที่ยงเรากินข้าว",
+        "en": "We eat at noon."
+      }
+    },
+    {
+      "hanzi": "下午",
+      "pinyin": "xiàwǔ",
+      "pos": "danh từ thời gian",
+      "meaning": {
+        "vi": "buổi chiều",
+        "th": "ตอนบ่าย",
+        "en": "afternoon"
+      },
+      "image": "1f307",
+      "example": {
+        "hanzi": "下午我去学校。",
+        "pinyin": "Xiàwǔ wǒ qù xuéxiào.",
+        "vi": "Buổi chiều tôi đến trường.",
+        "th": "ตอนบ่ายฉันไปโรงเรียน",
+        "en": "I go to school in the afternoon."
+      }
+    },
+    {
+      "hanzi": "晚上",
+      "pinyin": "wǎnshang",
+      "pos": "danh từ thời gian",
+      "meaning": {
+        "vi": "buổi tối",
+        "th": "ตอนกลางคืน",
+        "en": "evening, night"
+      },
+      "image": "1f319",
+      "example": {
+        "hanzi": "晚上我看电影。",
+        "pinyin": "Wǎnshang wǒ kàn diànyǐng.",
+        "vi": "Buổi tối tôi xem phim.",
+        "th": "ตอนกลางคืนฉันดูหนัง",
+        "en": "I watch a movie in the evening."
+      }
+    },
+    {
+      "hanzi": "起床",
+      "pinyin": "qǐchuáng",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "thức dậy",
+        "th": "ตื่นนอน",
+        "en": "to get up"
+      },
+      "image": "23f0",
+      "example": {
+        "hanzi": "我六点起床。",
+        "pinyin": "Wǒ liù diǎn qǐchuáng.",
+        "vi": "Tôi dậy lúc sáu giờ.",
+        "th": "ฉันตื่นหกโมง",
+        "en": "I get up at six."
+      }
+    },
+    {
+      "hanzi": "睡觉",
+      "pinyin": "shuìjiào",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "đi ngủ",
+        "th": "นอนหลับ",
+        "en": "to sleep"
+      },
+      "image": "1f634",
+      "example": {
+        "hanzi": "我十点睡觉。",
+        "pinyin": "Wǒ shí diǎn shuìjiào.",
+        "vi": "Tôi đi ngủ lúc mười giờ.",
+        "th": "ฉันนอนสี่ทุ่ม",
+        "en": "I go to bed at ten."
+      }
+    },
+    {
+      "hanzi": "一天",
+      "pinyin": "yì tiān",
+      "pos": "cụm từ",
+      "meaning": {
+        "vi": "một ngày, cả ngày",
+        "th": "หนึ่งวัน, ทั้งวัน",
+        "en": "a day, all day"
+      },
+      "image": "1f504",
+      "example": {
+        "hanzi": "我一天喝三杯水。",
+        "pinyin": "Wǒ yì tiān hē sān bēi shuǐ.",
+        "vi": "Mỗi ngày tôi uống ba cốc nước.",
+        "th": "ฉันดื่มน้ำวันละสามแก้ว",
+        "en": "I drink three glasses of water a day."
+      }
+    }
+  ]
+}
