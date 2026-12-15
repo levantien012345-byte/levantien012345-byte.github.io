@@ -184,7 +184,7 @@ test("every level 1 lesson teaches one word, one sentence, then one game", () =>
   const water = course.lessons.flatMap((lesson) => lesson.parts.flatMap((part) => part.words)).find((item) => item.hanzi === "水");
   const today = course.lessons.flatMap((lesson) => lesson.parts.flatMap((part) => part.words)).find((item) => item.hanzi === "今天");
   assert.equal(water?.image, "1f964");
-  assert.equal(today?.image, undefined);
+  assert.equal(today?.image, "1f4c5");
   assert.equal(usesMiniRounds("l3-02"), false);
   assert.equal(usesMiniRounds("l5-01"), false);
   const later = planLaterLevels(

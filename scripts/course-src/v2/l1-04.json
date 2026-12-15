@@ -1,0 +1,225 @@
+{
+  "id": "l1-04",
+  "version": 2,
+  "title": "Thành viên trong gia đình",
+  "characters": [
+    {
+      "id": "liufang",
+      "name": "刘芳",
+      "full": "刘芳",
+      "pinyin": "Liú Fāng",
+      "vi": "Lưu Phương",
+      "th": "หลิวฟาง",
+      "en": "Liu Fang",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "pitch": "+5Hz",
+      "look": "young woman ~22, long straight black hair with blunt bangs, round face, coral-pink knit sweater, light-grey jeans, white canvas shoes, holding a smartphone"
+    },
+    {
+      "id": "make",
+      "name": "马克",
+      "full": "马克",
+      "pinyin": "Mǎ Kè",
+      "vi": "Mã Khắc",
+      "th": "หม่าเค่อ",
+      "en": "Ma Ke",
+      "voice": "zh-CN-YunjianNeural",
+      "pitch": "-5Hz",
+      "look": "young man ~23, short curly dark-brown hair, light beard, olive-green bomber jacket over a black t-shirt, dark jeans, brown boots, a camera strap around his neck"
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "马克",
+      "hanzi": "这是你的家人吗？",
+      "pinyin": "Zhè shì nǐ de jiārén ma?",
+      "vi": "Đây là người nhà của bạn à?",
+      "th": "นี่คือครอบครัวของคุณเหรอ",
+      "en": "Is this your family?"
+    },
+    {
+      "speaker": "刘芳",
+      "hanzi": "对！这是我爸爸，这是我妈妈。",
+      "pinyin": "Duì! Zhè shì wǒ bàba, zhè shì wǒ māma.",
+      "vi": "Đúng! Đây là bố mình, đây là mẹ mình.",
+      "th": "ใช่! นี่พ่อฉัน นี่แม่ฉัน",
+      "en": "Yes! This is my dad, and this is my mom."
+    },
+    {
+      "speaker": "马克",
+      "hanzi": "你家有几个人？",
+      "pinyin": "Nǐ jiā yǒu jǐ ge rén?",
+      "vi": "Nhà bạn có mấy người?",
+      "th": "บ้านคุณมีกี่คน",
+      "en": "How many people are in your family?"
+    },
+    {
+      "speaker": "刘芳",
+      "hanzi": "我家有五个人：爸爸、妈妈、哥哥、姐姐和我。",
+      "pinyin": "Wǒ jiā yǒu wǔ ge rén: bàba, māma, gēge, jiějie hé wǒ.",
+      "vi": "Nhà mình có năm người: bố, mẹ, anh trai, chị gái và mình.",
+      "th": "บ้านฉันมีห้าคน: พ่อ แม่ พี่ชาย พี่สาว และฉัน",
+      "en": "There are five of us: Dad, Mom, my older brother, my older sister and me."
+    },
+    {
+      "speaker": "马克",
+      "hanzi": "你没有弟弟妹妹吗？",
+      "pinyin": "Nǐ méiyǒu dìdi mèimei ma?",
+      "vi": "Bạn không có em trai em gái à?",
+      "th": "คุณไม่มีน้องชายน้องสาวเหรอ",
+      "en": "You don't have any younger brothers or sisters?"
+    },
+    {
+      "speaker": "刘芳",
+      "hanzi": "没有，我最小。你呢？",
+      "pinyin": "Méiyǒu, wǒ zuì xiǎo. Nǐ ne?",
+      "vi": "Không có, mình là út. Còn bạn?",
+      "th": "ไม่มี ฉันเป็นคนเล็กสุด แล้วคุณล่ะ",
+      "en": "No, I'm the youngest. And you?"
+    },
+    {
+      "speaker": "马克",
+      "hanzi": "我有一个弟弟，一个妹妹。",
+      "pinyin": "Wǒ yǒu yí ge dìdi, yí ge mèimei.",
+      "vi": "Mình có một em trai, một em gái.",
+      "th": "ผมมีน้องชายหนึ่งคน น้องสาวหนึ่งคน",
+      "en": "I have a younger brother and a younger sister."
+    },
+    {
+      "speaker": "刘芳",
+      "hanzi": "真好！我也想有一个妹妹。",
+      "pinyin": "Zhēn hǎo! Wǒ yě xiǎng yǒu yí ge mèimei.",
+      "vi": "Thích thật! Mình cũng muốn có một em gái.",
+      "th": "ดีจัง! ฉันก็อยากมีน้องสาวสักคน",
+      "en": "How nice! I'd love to have a little sister too."
+    }
+  ],
+  "words": [
+    {
+      "hanzi": "家",
+      "pinyin": "jiā",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "nhà, gia đình",
+        "th": "บ้าน ครอบครัว",
+        "en": "home, family"
+      },
+      "image": "1f3e0",
+      "example": {
+        "hanzi": "我家有四个人。",
+        "pinyin": "Wǒ jiā yǒu sì ge rén.",
+        "vi": "Nhà tôi có bốn người.",
+        "th": "บ้านฉันมีสี่คน",
+        "en": "There are four people in my family."
+      }
+    },
+    {
+      "hanzi": "爸爸",
+      "pinyin": "bàba",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "bố",
+        "th": "พ่อ",
+        "en": "dad"
+      },
+      "image": "1f468",
+      "example": {
+        "hanzi": "这是我爸爸。",
+        "pinyin": "Zhè shì wǒ bàba.",
+        "vi": "Đây là bố tôi.",
+        "th": "นี่พ่อของฉัน",
+        "en": "This is my dad."
+      }
+    },
+    {
+      "hanzi": "妈妈",
+      "pinyin": "māma",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "mẹ",
+        "th": "แม่",
+        "en": "mom"
+      },
+      "image": "1f469",
+      "example": {
+        "hanzi": "我妈妈是老师。",
+        "pinyin": "Wǒ māma shì lǎoshī.",
+        "vi": "Mẹ tôi là giáo viên.",
+        "th": "แม่ฉันเป็นครู",
+        "en": "My mom is a teacher."
+      }
+    },
+    {
+      "hanzi": "哥哥",
+      "pinyin": "gēge",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "anh trai",
+        "th": "พี่ชาย",
+        "en": "older brother"
+      },
+      "image": "1f9d1",
+      "example": {
+        "hanzi": "我有一个哥哥。",
+        "pinyin": "Wǒ yǒu yí ge gēge.",
+        "vi": "Tôi có một anh trai.",
+        "th": "ฉันมีพี่ชายหนึ่งคน",
+        "en": "I have an older brother."
+      }
+    },
+    {
+      "hanzi": "姐姐",
+      "pinyin": "jiějie",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "chị gái",
+        "th": "พี่สาว",
+        "en": "older sister"
+      },
+      "image": "1f481",
+      "example": {
+        "hanzi": "我姐姐是医生。",
+        "pinyin": "Wǒ jiějie shì yīshēng.",
+        "vi": "Chị tôi là bác sĩ.",
+        "th": "พี่สาวฉันเป็นหมอ",
+        "en": "My older sister is a doctor."
+      }
+    },
+    {
+      "hanzi": "弟弟",
+      "pinyin": "dìdi",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "em trai",
+        "th": "น้องชาย",
+        "en": "younger brother"
+      },
+      "image": "1f466",
+      "example": {
+        "hanzi": "我弟弟是学生。",
+        "pinyin": "Wǒ dìdi shì xuésheng.",
+        "vi": "Em trai tôi là học sinh.",
+        "th": "น้องชายฉันเป็นนักเรียน",
+        "en": "My younger brother is a student."
+      }
+    },
+    {
+      "hanzi": "妹妹",
+      "pinyin": "mèimei",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "em gái",
+        "th": "น้องสาว",
+        "en": "younger sister"
+      },
+      "image": "1f467",
+      "example": {
+        "hanzi": "她是我妹妹。",
+        "pinyin": "Tā shì wǒ mèimei.",
+        "vi": "Cô bé là em gái tôi.",
+        "th": "เธอเป็นน้องสาวของฉัน",
+        "en": "She is my younger sister."
+      }
+    }
+  ]
+}

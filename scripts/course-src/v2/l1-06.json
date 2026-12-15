@@ -1,0 +1,225 @@
+{
+  "id": "l1-06",
+  "version": 2,
+  "title": "Hôm nay là ngày mùng 1",
+  "characters": [
+    {
+      "id": "sunli",
+      "name": "孙丽",
+      "full": "孙丽",
+      "pinyin": "Sūn Lì",
+      "vi": "Tôn Lệ",
+      "th": "ซุนลี่",
+      "en": "Sun Li",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "pitch": "+0Hz",
+      "look": "high-school girl ~17, black hair in two low braids, small round silver glasses, navy school blazer with a white shirt and a red tie, plaid grey skirt, carrying a stack of notebooks"
+    },
+    {
+      "id": "zhaoqiang",
+      "name": "赵强",
+      "full": "赵强",
+      "pinyin": "Zhào Qiáng",
+      "vi": "Triệu Cường",
+      "th": "จ้าวเฉียง",
+      "en": "Zhao Qiang",
+      "voice": "zh-CN-YunxiaNeural",
+      "pitch": "+0Hz",
+      "look": "high-school boy ~17, messy short black hair with a cowlick, sleepy eyes, navy school tracksuit jacket half-zipped over a white t-shirt, a basketball under one arm"
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "赵强",
+      "hanzi": "孙丽，今天是几月几号？",
+      "pinyin": "Sūn Lì, jīntiān shì jǐ yuè jǐ hào?",
+      "vi": "Tôn Lệ, hôm nay là ngày mấy tháng mấy?",
+      "th": "ซุนลี่ วันนี้วันที่เท่าไหร่",
+      "en": "Sun Li, what's the date today?"
+    },
+    {
+      "speaker": "孙丽",
+      "hanzi": "今天是十月九号。",
+      "pinyin": "Jīntiān shì shí yuè jiǔ hào.",
+      "vi": "Hôm nay là ngày mùng chín tháng mười.",
+      "th": "วันนี้วันที่เก้าเดือนสิบ",
+      "en": "Today is October 9th."
+    },
+    {
+      "speaker": "赵强",
+      "hanzi": "昨天是八号，明天是十号。",
+      "pinyin": "Zuótiān shì bā hào, míngtiān shì shí hào.",
+      "vi": "Hôm qua là mùng tám, ngày mai là mùng mười.",
+      "th": "เมื่อวานวันที่แปด พรุ่งนี้วันที่สิบ",
+      "en": "Yesterday was the 8th, so tomorrow is the 10th."
+    },
+    {
+      "speaker": "孙丽",
+      "hanzi": "对！明天，十月十日，我们有考试。",
+      "pinyin": "Duì! Míngtiān, shí yuè shí rì, wǒmen yǒu kǎoshì.",
+      "vi": "Đúng! Ngày mai, mùng mười tháng mười, bọn mình có bài thi.",
+      "th": "ใช่! พรุ่งนี้วันที่สิบเดือนสิบ เรามีสอบ",
+      "en": "Right! Tomorrow, October 10th, we have a test."
+    },
+    {
+      "speaker": "赵强",
+      "hanzi": "啊？明天考试？我不知道！",
+      "pinyin": "Á? Míngtiān kǎoshì? Wǒ bù zhīdào!",
+      "vi": "Hả? Mai thi á? Mình không biết!",
+      "th": "ห๊ะ? พรุ่งนี้สอบเหรอ ผมไม่รู้เลย",
+      "en": "What? A test tomorrow? I didn't know!"
+    },
+    {
+      "speaker": "孙丽",
+      "hanzi": "昨天老师说了。",
+      "pinyin": "Zuótiān lǎoshī shuō le.",
+      "vi": "Hôm qua cô giáo nói rồi mà.",
+      "th": "เมื่อวานครูบอกแล้ว",
+      "en": "The teacher told us yesterday."
+    },
+    {
+      "speaker": "赵强",
+      "hanzi": "这一年考试太多了！",
+      "pinyin": "Zhè yì nián kǎoshì tài duō le!",
+      "vi": "Năm nay thi nhiều quá trời!",
+      "th": "ปีนี้สอบเยอะเกินไปแล้ว",
+      "en": "There are way too many tests this year!"
+    },
+    {
+      "speaker": "孙丽",
+      "hanzi": "今天我们一起学习吧！",
+      "pinyin": "Jīntiān wǒmen yìqǐ xuéxí ba!",
+      "vi": "Hôm nay bọn mình cùng học nhé!",
+      "th": "วันนี้เรามาเรียนด้วยกันเถอะ",
+      "en": "Let's study together today!"
+    }
+  ],
+  "words": [
+    {
+      "hanzi": "今天",
+      "pinyin": "jīntiān",
+      "pos": "danh từ thời gian",
+      "meaning": {
+        "vi": "hôm nay",
+        "th": "วันนี้",
+        "en": "today"
+      },
+      "image": "1f4c5",
+      "example": {
+        "hanzi": "今天是五月一号。",
+        "pinyin": "Jīntiān shì wǔ yuè yī hào.",
+        "vi": "Hôm nay là mùng một tháng năm.",
+        "th": "วันนี้วันที่หนึ่งเดือนห้า",
+        "en": "Today is May 1st."
+      }
+    },
+    {
+      "hanzi": "月",
+      "pinyin": "yuè",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "tháng",
+        "th": "เดือน",
+        "en": "month"
+      },
+      "image": "1f319",
+      "example": {
+        "hanzi": "现在是十月。",
+        "pinyin": "Xiànzài shì shí yuè.",
+        "vi": "Bây giờ là tháng mười.",
+        "th": "ตอนนี้เดือนสิบ",
+        "en": "It's October now."
+      }
+    },
+    {
+      "hanzi": "号",
+      "pinyin": "hào",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "ngày (khi nói)",
+        "th": "วันที่ (ภาษาพูด)",
+        "en": "day of the month (spoken)"
+      },
+      "image": "1f522",
+      "example": {
+        "hanzi": "明天是几号？",
+        "pinyin": "Míngtiān shì jǐ hào?",
+        "vi": "Ngày mai là ngày mấy?",
+        "th": "พรุ่งนี้วันที่เท่าไหร่",
+        "en": "What's the date tomorrow?"
+      }
+    },
+    {
+      "hanzi": "日",
+      "pinyin": "rì",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "ngày (khi viết)",
+        "th": "วันที่ (ภาษาเขียน)",
+        "en": "day of the month (written)"
+      },
+      "image": "2600",
+      "example": {
+        "hanzi": "今天是三月九日。",
+        "pinyin": "Jīntiān shì sān yuè jiǔ rì.",
+        "vi": "Hôm nay là ngày chín tháng ba.",
+        "th": "วันนี้วันที่เก้าเดือนสาม",
+        "en": "Today is March 9th."
+      }
+    },
+    {
+      "hanzi": "年",
+      "pinyin": "nián",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "năm",
+        "th": "ปี",
+        "en": "year"
+      },
+      "image": "1f5d3",
+      "example": {
+        "hanzi": "这一年很好。",
+        "pinyin": "Zhè yì nián hěn hǎo.",
+        "vi": "Năm nay rất tốt.",
+        "th": "ปีนี้ดีมาก",
+        "en": "This year has been great."
+      }
+    },
+    {
+      "hanzi": "昨天",
+      "pinyin": "zuótiān",
+      "pos": "danh từ thời gian",
+      "meaning": {
+        "vi": "hôm qua",
+        "th": "เมื่อวาน",
+        "en": "yesterday"
+      },
+      "image": "2b05",
+      "example": {
+        "hanzi": "昨天是八号。",
+        "pinyin": "Zuótiān shì bā hào.",
+        "vi": "Hôm qua là mùng tám.",
+        "th": "เมื่อวานวันที่แปด",
+        "en": "Yesterday was the 8th."
+      }
+    },
+    {
+      "hanzi": "明天",
+      "pinyin": "míngtiān",
+      "pos": "danh từ thời gian",
+      "meaning": {
+        "vi": "ngày mai",
+        "th": "พรุ่งนี้",
+        "en": "tomorrow"
+      },
+      "image": "27a1",
+      "example": {
+        "hanzi": "明天我们有考试。",
+        "pinyin": "Míngtiān wǒmen yǒu kǎoshì.",
+        "vi": "Ngày mai chúng tôi có bài thi.",
+        "th": "พรุ่งนี้เรามีสอบ",
+        "en": "We have a test tomorrow."
+      }
+    }
+  ]
+}

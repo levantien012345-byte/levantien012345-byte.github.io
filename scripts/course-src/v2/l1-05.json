@@ -1,0 +1,225 @@
+{
+  "id": "l1-05",
+  "version": 2,
+  "title": "Khả năng ngôn ngữ",
+  "characters": [
+    {
+      "id": "lili",
+      "name": "莉莉",
+      "full": "莉莉",
+      "pinyin": "Lìli",
+      "vi": "Lily",
+      "th": "ลิลี่",
+      "en": "Lily",
+      "voice": "zh-CN-XiaoyiNeural",
+      "pitch": "-5Hz",
+      "look": "foreign tourist woman ~25, shoulder-length curly copper-red hair, green eyes, mustard-yellow raincoat, grey hiking trousers, a large navy backpack, a small phrasebook in her hand"
+    },
+    {
+      "id": "huangbo",
+      "name": "黄波",
+      "full": "黄波",
+      "pinyin": "Huáng Bō",
+      "vi": "Hoàng Ba",
+      "th": "หวงปัว",
+      "en": "Huang Bo",
+      "voice": "zh-CN-YunxiNeural",
+      "pitch": "-8Hz",
+      "look": "young barista ~24, short black hair under a dark-green cap, friendly round face, cream shirt with rolled sleeves, dark-brown apron, standing behind a wooden café counter"
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "黄波",
+      "hanzi": "你好！你会说汉语吗？",
+      "pinyin": "Nǐ hǎo! Nǐ huì shuō Hànyǔ ma?",
+      "vi": "Chào chị! Chị nói được tiếng Trung không?",
+      "th": "สวัสดีครับ! คุณพูดภาษาจีนได้ไหม",
+      "en": "Hello! Can you speak Chinese?"
+    },
+    {
+      "speaker": "莉莉",
+      "hanzi": "我会说一点儿汉语。",
+      "pinyin": "Wǒ huì shuō yìdiǎnr Hànyǔ.",
+      "vi": "Tôi nói được một chút tiếng Trung.",
+      "th": "ฉันพูดภาษาจีนได้นิดหน่อย",
+      "en": "I can speak a little Chinese."
+    },
+    {
+      "speaker": "黄波",
+      "hanzi": "你的汉语很好！",
+      "pinyin": "Nǐ de Hànyǔ hěn hǎo!",
+      "vi": "Tiếng Trung của chị giỏi lắm!",
+      "th": "ภาษาจีนของคุณดีมาก",
+      "en": "Your Chinese is very good!"
+    },
+    {
+      "speaker": "莉莉",
+      "hanzi": "谢谢！你会说英语吗？",
+      "pinyin": "Xièxie! Nǐ huì shuō Yīngyǔ ma?",
+      "vi": "Cảm ơn! Anh nói được tiếng Anh không?",
+      "th": "ขอบคุณ! คุณพูดภาษาอังกฤษได้ไหม",
+      "en": "Thanks! Can you speak English?"
+    },
+    {
+      "speaker": "黄波",
+      "hanzi": "我不会说英语，我会说一点儿越南语。",
+      "pinyin": "Wǒ bú huì shuō Yīngyǔ, wǒ huì shuō yìdiǎnr Yuènányǔ.",
+      "vi": "Tôi không biết nói tiếng Anh, tôi nói được một chút tiếng Việt.",
+      "th": "ผมพูดภาษาอังกฤษไม่ได้ พูดภาษาเวียดนามได้นิดหน่อย",
+      "en": "I can't speak English, but I speak a little Vietnamese."
+    },
+    {
+      "speaker": "莉莉",
+      "hanzi": "我不会说越南语。我们说汉语吧！",
+      "pinyin": "Wǒ bú huì shuō Yuènányǔ. Wǒmen shuō Hànyǔ ba!",
+      "vi": "Tôi không biết tiếng Việt. Mình nói tiếng Trung nhé!",
+      "th": "ฉันพูดภาษาเวียดนามไม่ได้ เราพูดภาษาจีนกันเถอะ",
+      "en": "I can't speak Vietnamese. Let's speak Chinese!"
+    },
+    {
+      "speaker": "黄波",
+      "hanzi": "好！你要喝什么？",
+      "pinyin": "Hǎo! Nǐ yào hē shénme?",
+      "vi": "Được! Chị muốn uống gì?",
+      "th": "ได้ครับ! คุณจะดื่มอะไร",
+      "en": "Sure! What would you like to drink?"
+    },
+    {
+      "speaker": "莉莉",
+      "hanzi": "我要一杯茶，谢谢你！",
+      "pinyin": "Wǒ yào yì bēi chá, xièxie nǐ!",
+      "vi": "Cho tôi một ly trà, cảm ơn anh!",
+      "th": "ขอชาหนึ่งแก้ว ขอบคุณค่ะ",
+      "en": "A cup of tea, please. Thank you!"
+    }
+  ],
+  "words": [
+    {
+      "hanzi": "会",
+      "pinyin": "huì",
+      "pos": "động từ năng nguyện",
+      "meaning": {
+        "vi": "biết (làm gì)",
+        "th": "ทำเป็น ทำได้",
+        "en": "can (know how to)"
+      },
+      "image": "1f4aa",
+      "example": {
+        "hanzi": "我会说汉语。",
+        "pinyin": "Wǒ huì shuō Hànyǔ.",
+        "vi": "Tôi biết nói tiếng Trung.",
+        "th": "ฉันพูดภาษาจีนได้",
+        "en": "I can speak Chinese."
+      }
+    },
+    {
+      "hanzi": "说",
+      "pinyin": "shuō",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "nói",
+        "th": "พูด",
+        "en": "to speak"
+      },
+      "image": "1f5e3",
+      "example": {
+        "hanzi": "请你说汉语。",
+        "pinyin": "Qǐng nǐ shuō Hànyǔ.",
+        "vi": "Mời bạn nói tiếng Trung.",
+        "th": "เชิญพูดภาษาจีน",
+        "en": "Please speak Chinese."
+      }
+    },
+    {
+      "hanzi": "汉语",
+      "pinyin": "Hànyǔ",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "tiếng Trung",
+        "th": "ภาษาจีน",
+        "en": "Chinese (language)"
+      },
+      "image": "1f1e8-1f1f3",
+      "example": {
+        "hanzi": "我学汉语。",
+        "pinyin": "Wǒ xué Hànyǔ.",
+        "vi": "Tôi học tiếng Trung.",
+        "th": "ฉันเรียนภาษาจีน",
+        "en": "I study Chinese."
+      }
+    },
+    {
+      "hanzi": "英语",
+      "pinyin": "Yīngyǔ",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "tiếng Anh",
+        "th": "ภาษาอังกฤษ",
+        "en": "English (language)"
+      },
+      "image": "1f1ec-1f1e7",
+      "example": {
+        "hanzi": "他会说英语。",
+        "pinyin": "Tā huì shuō Yīngyǔ.",
+        "vi": "Anh ấy biết nói tiếng Anh.",
+        "th": "เขาพูดภาษาอังกฤษได้",
+        "en": "He can speak English."
+      }
+    },
+    {
+      "hanzi": "一点儿",
+      "pinyin": "yìdiǎnr",
+      "pos": "cụm từ",
+      "meaning": {
+        "vi": "một chút",
+        "th": "นิดหน่อย",
+        "en": "a little"
+      },
+      "image": "1f90f",
+      "example": {
+        "hanzi": "我会一点儿英语。",
+        "pinyin": "Wǒ huì yìdiǎnr Yīngyǔ.",
+        "vi": "Tôi biết một chút tiếng Anh.",
+        "th": "ฉันรู้ภาษาอังกฤษนิดหน่อย",
+        "en": "I know a little English."
+      }
+    },
+    {
+      "hanzi": "不",
+      "pinyin": "bù",
+      "pos": "phó từ",
+      "meaning": {
+        "vi": "không",
+        "th": "ไม่",
+        "en": "not"
+      },
+      "image": "274c",
+      "example": {
+        "hanzi": "我不是老师。",
+        "pinyin": "Wǒ bú shì lǎoshī.",
+        "vi": "Tôi không phải giáo viên.",
+        "th": "ฉันไม่ใช่ครู",
+        "en": "I am not a teacher."
+      }
+    },
+    {
+      "hanzi": "越南语",
+      "pinyin": "Yuènányǔ",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "tiếng Việt",
+        "th": "ภาษาเวียดนาม",
+        "en": "Vietnamese (language)"
+      },
+      "image": "1f1fb-1f1f3",
+      "example": {
+        "hanzi": "我会说越南语。",
+        "pinyin": "Wǒ huì shuō Yuènányǔ.",
+        "vi": "Tôi biết nói tiếng Việt.",
+        "th": "ฉันพูดภาษาเวียดนามได้",
+        "en": "I can speak Vietnamese."
+      }
+    }
+  ]
+}

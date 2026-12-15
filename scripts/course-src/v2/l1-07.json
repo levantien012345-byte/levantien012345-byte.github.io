@@ -1,0 +1,237 @@
+{
+  "id": "l1-07",
+  "version": 2,
+  "title": "Sinh nhật",
+  "characters": [
+    {
+      "id": "xiaomei",
+      "name": "小美",
+      "full": "何小美",
+      "pinyin": "Hé Xiǎoměi",
+      "vi": "Hà Tiểu Mỹ",
+      "th": "เหอเสี่ยวเหม่ย",
+      "en": "He Xiaomei",
+      "voice": "zh-CN-XiaoyiNeural",
+      "pitch": "+10Hz",
+      "look": "girl ~8, black hair in two puffy pigtails with pink ribbons, rosy cheeks, pastel-pink party dress, a small paper party crown"
+    },
+    {
+      "id": "tangtang",
+      "name": "唐唐",
+      "full": "唐唐",
+      "pinyin": "Táng Tang",
+      "vi": "Đường Đường",
+      "th": "ถังถัง",
+      "en": "Tangtang",
+      "voice": "zh-CN-YunxiaNeural",
+      "pitch": "+0Hz",
+      "look": "boy ~8, short spiky black hair, gap-toothed grin, sky-blue t-shirt with a rocket picture (no letters), orange shorts, holding a wrapped gift box with a ribbon"
+    },
+    {
+      "id": "hejun",
+      "name": "何军",
+      "full": "何军",
+      "pinyin": "Hé Jūn",
+      "vi": "Hà Quân",
+      "th": "เหอจวิน",
+      "en": "He Jun",
+      "voice": "zh-CN-YunyangNeural",
+      "pitch": "-5Hz",
+      "look": "uncle ~35, tall, short neat black hair, kind smile, light stubble, maroon sweater over a white collared shirt, grey trousers"
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "唐唐",
+      "hanzi": "小美，祝你生日快乐！",
+      "pinyin": "Xiǎoměi, zhù nǐ shēngrì kuàilè!",
+      "vi": "Tiểu Mỹ, chúc bạn sinh nhật vui vẻ!",
+      "th": "เสี่ยวเหม่ย สุขสันต์วันเกิดนะ",
+      "en": "Xiaomei, happy birthday!"
+    },
+    {
+      "speaker": "小美",
+      "hanzi": "谢谢！今天我八岁了！",
+      "pinyin": "Xièxie! Jīntiān wǒ bā suì le!",
+      "vi": "Cảm ơn! Hôm nay mình tám tuổi rồi!",
+      "th": "ขอบคุณ! วันนี้ฉันแปดขวบแล้ว",
+      "en": "Thanks! I'm eight today!"
+    },
+    {
+      "speaker": "何军",
+      "hanzi": "八岁了？真快！",
+      "pinyin": "Bā suì le? Zhēn kuài!",
+      "vi": "Tám tuổi rồi à? Nhanh thật!",
+      "th": "แปดขวบแล้วเหรอ เร็วจัง",
+      "en": "Eight already? That was fast!"
+    },
+    {
+      "speaker": "唐唐",
+      "hanzi": "叔叔，你今年多大？",
+      "pinyin": "Shūshu, nǐ jīnnián duō dà?",
+      "vi": "Chú ơi, năm nay chú bao nhiêu tuổi?",
+      "th": "คุณอา ปีนี้อายุเท่าไหร่ครับ",
+      "en": "Uncle, how old are you this year?"
+    },
+    {
+      "speaker": "何军",
+      "hanzi": "我今年三十五岁。",
+      "pinyin": "Wǒ jīnnián sānshíwǔ suì.",
+      "vi": "Năm nay chú ba mươi lăm tuổi.",
+      "th": "ปีนี้อาอายุสามสิบห้า",
+      "en": "I'm thirty-five this year."
+    },
+    {
+      "speaker": "小美",
+      "hanzi": "叔叔，你的生日是几月几号？",
+      "pinyin": "Shūshu, nǐ de shēngrì shì jǐ yuè jǐ hào?",
+      "vi": "Chú ơi, sinh nhật chú là ngày mấy tháng mấy?",
+      "th": "คุณอา วันเกิดของคุณอาวันที่เท่าไหร่คะ",
+      "en": "Uncle, when is your birthday?"
+    },
+    {
+      "speaker": "何军",
+      "hanzi": "十二月一号。你们也来吧！",
+      "pinyin": "Shí'èr yuè yī hào. Nǐmen yě lái ba!",
+      "vi": "Mùng một tháng mười hai. Hai đứa cũng đến nhé!",
+      "th": "วันที่หนึ่งเดือนสิบสอง พวกหนูมาด้วยนะ",
+      "en": "December 1st. You two should come too!"
+    },
+    {
+      "speaker": "唐唐",
+      "hanzi": "好！现在我们吃生日蛋糕吧！",
+      "pinyin": "Hǎo! Xiànzài wǒmen chī shēngrì dàngāo ba!",
+      "vi": "Dạ! Giờ mình ăn bánh sinh nhật thôi!",
+      "th": "ได้ครับ! ตอนนี้เรามากินเค้กวันเกิดกันเถอะ",
+      "en": "OK! Now let's eat the birthday cake!"
+    }
+  ],
+  "words": [
+    {
+      "hanzi": "生日",
+      "pinyin": "shēngrì",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "sinh nhật",
+        "th": "วันเกิด",
+        "en": "birthday"
+      },
+      "image": "1f389",
+      "example": {
+        "hanzi": "今天是我的生日。",
+        "pinyin": "Jīntiān shì wǒ de shēngrì.",
+        "vi": "Hôm nay là sinh nhật tôi.",
+        "th": "วันนี้เป็นวันเกิดของฉัน",
+        "en": "Today is my birthday."
+      }
+    },
+    {
+      "hanzi": "快乐",
+      "pinyin": "kuàilè",
+      "pos": "tính từ",
+      "meaning": {
+        "vi": "vui vẻ",
+        "th": "มีความสุข",
+        "en": "happy"
+      },
+      "image": "1f60a",
+      "example": {
+        "hanzi": "我今天很快乐。",
+        "pinyin": "Wǒ jīntiān hěn kuàilè.",
+        "vi": "Hôm nay tôi rất vui.",
+        "th": "วันนี้ฉันมีความสุขมาก",
+        "en": "I'm very happy today."
+      }
+    },
+    {
+      "hanzi": "岁",
+      "pinyin": "suì",
+      "pos": "từ đếm",
+      "meaning": {
+        "vi": "tuổi",
+        "th": "ขวบ ปี (อายุ)",
+        "en": "years old"
+      },
+      "image": "1f56f",
+      "example": {
+        "hanzi": "我弟弟八岁。",
+        "pinyin": "Wǒ dìdi bā suì.",
+        "vi": "Em trai tôi tám tuổi.",
+        "th": "น้องชายฉันอายุแปดขวบ",
+        "en": "My little brother is eight."
+      }
+    },
+    {
+      "hanzi": "今年",
+      "pinyin": "jīnnián",
+      "pos": "danh từ thời gian",
+      "meaning": {
+        "vi": "năm nay",
+        "th": "ปีนี้",
+        "en": "this year"
+      },
+      "image": "1f38a",
+      "example": {
+        "hanzi": "今年我二十岁。",
+        "pinyin": "Jīnnián wǒ èrshí suì.",
+        "vi": "Năm nay tôi hai mươi tuổi.",
+        "th": "ปีนี้ฉันอายุยี่สิบ",
+        "en": "I'm twenty this year."
+      }
+    },
+    {
+      "hanzi": "多大",
+      "pinyin": "duō dà",
+      "pos": "cụm từ",
+      "meaning": {
+        "vi": "bao nhiêu tuổi",
+        "th": "อายุเท่าไหร่",
+        "en": "how old"
+      },
+      "image": "1f914",
+      "example": {
+        "hanzi": "你今年多大？",
+        "pinyin": "Nǐ jīnnián duō dà?",
+        "vi": "Năm nay bạn bao nhiêu tuổi?",
+        "th": "ปีนี้คุณอายุเท่าไหร่",
+        "en": "How old are you this year?"
+      }
+    },
+    {
+      "hanzi": "祝",
+      "pinyin": "zhù",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "chúc",
+        "th": "อวยพร",
+        "en": "to wish"
+      },
+      "image": "1f64f",
+      "example": {
+        "hanzi": "祝你生日快乐！",
+        "pinyin": "Zhù nǐ shēngrì kuàilè!",
+        "vi": "Chúc bạn sinh nhật vui vẻ!",
+        "th": "สุขสันต์วันเกิด",
+        "en": "Happy birthday!"
+      }
+    },
+    {
+      "hanzi": "生日蛋糕",
+      "pinyin": "shēngrì dàngāo",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "bánh sinh nhật",
+        "th": "เค้กวันเกิด",
+        "en": "birthday cake"
+      },
+      "image": "1f382",
+      "example": {
+        "hanzi": "这是我的生日蛋糕。",
+        "pinyin": "Zhè shì wǒ de shēngrì dàngāo.",
+        "vi": "Đây là bánh sinh nhật của tôi.",
+        "th": "นี่คือเค้กวันเกิดของฉัน",
+        "en": "This is my birthday cake."
+      }
+    }
+  ]
+}

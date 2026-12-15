@@ -21,6 +21,7 @@ const th: Record<string, string> = {
   "danh từ / động từ": "คำนาม / คำกริยา",
   "đại từ nghi vấn": "คำแสดงคำถาม",
   "danh từ thời gian": "คำบอกเวลา",
+  "động từ năng nguyện": "คำกริยาช่วย",
   // custom profile photo
   "Chọn ảnh từ thư viện": "เลือกรูปจากคลังรูป",
   "Đang xử lý ảnh...": "กำลังประมวลผลรูป...",
