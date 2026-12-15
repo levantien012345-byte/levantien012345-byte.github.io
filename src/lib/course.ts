@@ -2,6 +2,7 @@ import type { Gloss } from "@/i18n";
 import indexJson from "@/data/course-index.json";
 import { isTopicComplete, type Progress } from "./learn";
 import { UNLOCK_ALL, XU_UNLOCK } from "./unlock";
+import { lessonHasContent, reviewUnlockAll } from "./review-unlock";
 import { courseTopicOpen, hasLearningPass, isNextLevel, levelOpen, topicAccess, topicPassed } from "./unlock-xu";
 
 export type IndexLesson = {
@@ -96,6 +97,8 @@ export function nodesInLevel(level: number) {
 
 export function visualState(node: MapNode, nodes: MapNode[], progress: Progress, premium: boolean): NodeVisual {
   if (UNLOCK_ALL) return isTopicComplete(progress, node.topic) ? "done" : "current";
+  // v2 review switch: every lesson with content is open, no lock, no xu (src/lib/review-unlock.ts).
+  if (reviewUnlockAll() && lessonHasContent(node.topic.slug)) return isTopicComplete(progress, node.topic) || topicPassed(progress, node.topic.slug) ? "done" : "current";
   if (XU_UNLOCK) {
     if (premium || hasLearningPass()) return topicPassed(progress, node.topic.slug) ? "done" : "current";
     if (topicAccess(progress, node.topic.slug).state === "need-pass") return "premium";

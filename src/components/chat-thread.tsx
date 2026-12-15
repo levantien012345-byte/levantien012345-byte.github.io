@@ -5,7 +5,7 @@ import { Languages } from "lucide-react";
 import { useNameText, useText } from "@/i18n/locale";
 import { DM_OPENERS, DM_REPLIES, partnerById, type ChatLine } from "@/lib/chat-script";
 import { ScreenHeader } from "./providers";
-import { ChatFace } from "./chat-face";
+import { ChatFace, NotRealBadge } from "./chat-face";
 
 type Bubble = { id: number; mine: boolean; text: string; line?: ChatLine; translated: boolean };
 
@@ -32,7 +32,7 @@ export function ChatThread({ who }: { who: string }) {
   return (
     <div className="flex min-h-[100dvh] flex-col">
       <ScreenHeader title={nameText(partner.name)} back="/tro-chuyen/" />
-      <p className="px-4 text-xs font-bold text-soft">{text("Người mẫu")} · {text("Phòng giả lập, không có người thật.")}</p>
+      <p className="px-4 text-xs font-bold text-soft"><NotRealBadge className="mr-1" />{text("Người mẫu")} · {text("Phòng giả lập, không có người thật.")}</p>
       <ul className="flex-1 space-y-3 px-4 py-3">
         {bubbles.map((bubble) => (
           <li key={bubble.id} className={`flex items-end gap-2 ${bubble.mine ? "justify-end" : "justify-start"}`}>

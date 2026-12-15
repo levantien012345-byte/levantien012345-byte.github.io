@@ -1,4 +1,5 @@
 import type { Entitlement } from "./purchase";
+import { reviewUnlockAll } from "./review-unlock";
 
 /**
  * Build 15: the whole Luyện nói section (/noi/, /noi/luyen/, /noi/hoi-thoai/, /noi/phong/) opens only with an
@@ -14,6 +15,6 @@ export function packageActive(entitlement: Pick<Entitlement, "premium" | "expire
 
 /** True when Luyện nói is locked: no active package (and no review build that opens everything). */
 export function speakingLocked({ entitlement, pass = false, unlockAll = false, now = Date.now() }: { entitlement?: Pick<Entitlement, "premium" | "expiresAt"> | null; pass?: boolean; unlockAll?: boolean; now?: number }) {
-  if (unlockAll) return false;
+  if (unlockAll || reviewUnlockAll()) return false;
   return !(pass || packageActive(entitlement, now));
 }

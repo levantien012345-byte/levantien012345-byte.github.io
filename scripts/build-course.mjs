@@ -69,9 +69,43 @@ function findRecycled(sentence, skip) {
   return hits;
 }
 
+// v2 lessons (scripts/course-src/v2/<id>.json) replace the words, examples and sentences of that lesson.
+// Their Thai sits in the same file, so it is added to the gloss map only where the map has nothing yet.
+const v2Dir = new URL("./course-src/v2/", import.meta.url);
+const V2 = {};
+if (existsSync(v2Dir)) {
+  for (const file of readdirSync(v2Dir)) {
+    if (!/^l\d+-\d+\.json$/.test(file)) continue;
+    const data = JSON.parse(readFileSync(new URL("./course-src/v2/" + file, import.meta.url), "utf8"));
+    V2[data.id] = data;
+  }
+}
+function v2Raw(level, raw) {
+  const id = raw.index === 0 ? "l" + level + "-00" : "l" + level + "-" + String(raw.index).padStart(2, "0");
+  const data = V2[id];
+  if (!data) return raw;
+  const th = (vi, value) => {
+    if (vi && value && !glossMap[vi]) glossMap[vi] = value;
+  };
+  for (const word of data.words) {
+    th(word.meaning.vi, word.meaning.th);
+    exampleBank[level + ":" + word.hanzi] = [{ hanzi: word.example.hanzi, pinyin: word.example.pinyin, vi: word.example.vi, th: word.example.th }];
+  }
+  for (const line of data.lines) th(line.vi, line.th);
+  return {
+    ...raw,
+    v2: true,
+    words: data.words.map((word) => [word.hanzi, word.pinyin, word.pos, word.meaning.vi]),
+    images: Object.fromEntries(data.words.map((word) => [word.hanzi, word.image])),
+    // Speaking practice keeps the lesson's usual 4 sentences (xu and level costs are counted from them);
+    // all 8 lines play in Bài khóa.
+    sentences: (data.practice ?? [1, 3, 5, 7]).map((n) => data.lines[n - 1]).map((line) => [line.hanzi, line.pinyin, line.vi]),
+  };
+}
+
 const root = process.cwd();
 const READY = {
-  1: [intro, ...level1Lessons],
+  1: [intro, ...level1Lessons].map((raw) => v2Raw(1, raw)),
   2: level2Lessons,
   3: level3Lessons,
   4: [...level4a, ...level4b, ...level4c],
@@ -88,7 +122,7 @@ function compileLesson(level, raw) {
     pinyin,
     pos,
     meaning: gloss(meaning),
-    image: level === 4 ? (L4_PICTURES[hanzi] || undefined) : level === 1 ? (L1_PICTURES[hanzi] || undefined) : level === 2 ? (L2_PICTURES[hanzi] || undefined) : pictureFor(hanzi, meaning),
+    image: raw.images?.[hanzi] ? raw.images[hanzi] : level === 4 ? (L4_PICTURES[hanzi] || undefined) : level === 1 ? (L1_PICTURES[hanzi] || undefined) : level === 2 ? (L2_PICTURES[hanzi] || undefined) : pictureFor(hanzi, meaning),
   })).map((word) => {
     const list = exampleBank[`${level}:${word.hanzi}`] ?? [];
     const examples = list.slice(0, 2).map((example, index) => {

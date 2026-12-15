@@ -1,5 +1,6 @@
 import { lookupChar } from "./char-dict";
 import { COURSE_GLOSS } from "./course-gloss";
+import { V2_LESSONS } from "./v2-lessons";
 
 export type IntroGloss = {
   hanzi: string;
@@ -9,7 +10,7 @@ export type IntroGloss = {
   th: string;
   inSentence: string;
   usage: string;
-  examples: { hanzi: string; pinyin: string; vi: string }[];
+  examples: { hanzi: string; pinyin: string; vi: string; th?: string }[];
 };
 
 export const INTRO_LEXICON: IntroGloss[] = [
@@ -328,7 +329,24 @@ function fromCourse(hanzi: string): IntroGloss | null {
   return { hanzi, pinyin: row[0], pos: "từ", vi: row[1], th: row[2], inSentence: row[1], usage: "", examples: [] };
 }
 
-const KEYS = [...new Set([...BY_HANZI.keys(), ...Object.keys(COURSE_GLOSS)])].sort((a, b) => b.length - a.length);
+/** v2 lesson words carry their own part of speech and example (scripts/course-src/v2). */
+const V2_GLOSS = new Map<string, IntroGloss>();
+for (const lesson of Object.values(V2_LESSONS)) {
+  for (const word of lesson.words) {
+    V2_GLOSS.set(word.hanzi, {
+      hanzi: word.hanzi,
+      pinyin: word.pinyin,
+      pos: word.pos,
+      vi: word.meaning.vi,
+      th: word.meaning.th,
+      inSentence: word.meaning.vi,
+      usage: "",
+      examples: [{ hanzi: word.example.hanzi, pinyin: word.example.pinyin, vi: word.example.vi, th: word.example.th }],
+    });
+  }
+}
+
+const KEYS = [...new Set([...BY_HANZI.keys(), ...V2_GLOSS.keys(), ...Object.keys(COURSE_GLOSS)])].sort((a, b) => b.length - a.length);
 
 export function lookupIntro(hanzi: string) {
   return BY_HANZI.get(hanzi) ?? null;
@@ -336,7 +354,7 @@ export function lookupIntro(hanzi: string) {
 
 /** Lesson word first, then the per-character dictionary. */
 export function lookupGloss(hanzi: string) {
-  return lookupIntro(hanzi) ?? fromCourse(hanzi) ?? lookupChar(hanzi);
+  return lookupIntro(hanzi) ?? V2_GLOSS.get(hanzi) ?? fromCourse(hanzi) ?? lookupChar(hanzi);
 }
 
 /** The Phân tích page. Null when the query is empty or the word is unknown. */

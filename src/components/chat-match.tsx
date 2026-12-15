@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { PARTNERS } from "@/lib/chat-script";
 import { useNameText } from "@/i18n/locale";
-import { ChatFace } from "./chat-face";
+import { ChatFace, NotRealBadge } from "./chat-face";
 import { ExitButton } from "./exit-button";
 
 export function MatchSplash({
@@ -11,11 +11,14 @@ export function MatchSplash({
   tip,
   onDone,
   waitMs = 3800,
+  virtual = false,
 }: {
   caption: string;
   tip?: string;
   onDone: () => void;
   waitMs?: number;
+  /** True for a practice game with virtual partners. Real-person matching (default) never shows virtual partners. */
+  virtual?: boolean;
 }) {
   const nameText = useNameText();
   const [arrived, setArrived] = useState(0);
@@ -39,12 +42,13 @@ export function MatchSplash({
             <ChatFace face="dragon" size={78} label={nameText("Tiểu Long")} />
           </span>
         </div>
-        {PARTNERS.slice(0, 3).map((partner, index) => arrived > index ? (
+        {virtual ? PARTNERS.slice(0, 3).map((partner, index) => arrived > index ? (
           <span key={partner.id} className="absolute transition-all duration-700" style={{ left: `${18 + index * 28}%`, top: `${8 + (index % 2) * 18}%` }}>
             <ChatFace face={partner.face} size={48} label={nameText(partner.name)} />
           </span>
-        ) : null)}
+        ) : null) : null}
       </div>
+      {virtual ? <p className="text-center"><NotRealBadge /></p> : null}
       <p className="mt-6 text-center text-xl font-extrabold" aria-live="polite">{caption}</p>
       {tip ? <p className="mx-auto mt-4 max-w-sm text-center text-sm leading-6 font-bold text-soft">{tip}</p> : null}
     </div>

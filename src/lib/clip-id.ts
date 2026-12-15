@@ -1,4 +1,11 @@
 import { sha256Hex } from "./sha256";
+import { V2_AUDIO_IDS, V2_CLIP_LESSONS } from "./v2-media";
+
+/**
+ * Preview builds only (NEXT_PUBLIC_V2_LOCAL_MEDIA=1): the v2 lessons' new audio and clips come from the preview
+ * site itself while every other file comes from NEXT_PUBLIC_AUDIO_ORIGIN / NEXT_PUBLIC_CLIP_L* (the live site).
+ */
+const v2Local = process.env.NEXT_PUBLIC_V2_LOCAL_MEDIA === "1";
 
 /** Lessons whose Từ vựng cards play bundled files instead of speechSynthesis. */
 export const VOCAB_CLIP_LESSONS = new Set([
@@ -26,12 +33,12 @@ const audioOrigin = process.env.NEXT_PUBLIC_AUDIO_ORIGIN ?? "";
 const slowOrigin = process.env.NEXT_PUBLIC_SLOW_ORIGIN || audioOrigin;
 
 export function vocabClipUrl(id: string) {
-  return `${audioOrigin}/audio/${id}.mp3`;
+  return `${v2Local && V2_AUDIO_IDS.has(id) ? "" : audioOrigin}/audio/${id}.mp3`;
 }
 
 /** Same id as the normal clip. A missing file falls back to slow speech. */
 export function vocabSlowUrl(id: string) {
-  return `${slowOrigin}/audio/slow/${id}.mp3`;
+  return `${v2Local && V2_AUDIO_IDS.has(id) ? "" : slowOrigin}/audio/slow/${id}.mp3`;
 }
 
 export function vocabPackUrl(file: string) {
@@ -44,6 +51,7 @@ export function slowPackUrl(file: string) {
 
 /** Empty unless a preview hosts that level's clips on another origin. */
 export function clipOrigin(lessonId: string) {
+  if (v2Local && V2_CLIP_LESSONS.has(lessonId)) return "";
   if (lessonId.startsWith("l1")) return process.env.NEXT_PUBLIC_CLIP_L1 ?? "";
   if (lessonId.startsWith("l2")) return process.env.NEXT_PUBLIC_CLIP_L2 ?? "";
   if (lessonId.startsWith("l3")) return process.env.NEXT_PUBLIC_CLIP_L3 ?? "";

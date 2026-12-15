@@ -9,7 +9,9 @@ if (existsSync(dir)) {
   for (const name of readdirSync(dir)) {
     if (!/^l\d+-\d+$/.test(name)) continue;
     const folder = join(dir, name);
-    if (existsSync(join(folder, "line-01.webp")) && existsSync(join(folder, "line-01-still.webp"))) ready.push(name);
+    // v2 lessons ship looping MP4 clips (line-01.mp4); older lessons ship animated WebP (line-01.webp).
+    const motion = existsSync(join(folder, "line-01.webp")) || existsSync(join(folder, "line-01.mp4"));
+    if (motion && existsSync(join(folder, "line-01-still.webp"))) ready.push(name);
   }
 }
 ready.sort();

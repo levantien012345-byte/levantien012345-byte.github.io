@@ -357,6 +357,49 @@ export function playVocabModel(
   };
 }
 
+// v2 section 1: the speaker button in a word sheet uses its own <audio>, never the story's shared element,
+// so hearing a word does not move or replace the paused story line.
+let wordAudio: HTMLAudioElement | null = null;
+let wordToken = 0;
+
+function wordPlayer() {
+  if (typeof window === "undefined") return null;
+  if (!wordAudio) {
+    wordAudio = document.createElement("audio");
+    wordAudio.setAttribute("playsinline", "true");
+    wordAudio.setAttribute("webkit-playsinline", "true");
+    wordAudio.preload = "auto";
+    wordAudio.setAttribute("data-word-audio", "true");
+    wordAudio.style.position = "fixed";
+    wordAudio.style.left = "-9999px";
+    document.body.appendChild(wordAudio);
+  }
+  return wordAudio;
+}
+
+/** Say one word on the word player. Falls back to device speech when the word has no recording. */
+export function playWordAudio(text: string, muted = false) {
+  if (!text.trim() || soundsMuted(muted)) return;
+  const player = wordPlayer();
+  if (!player || !VOCAB_CLIP_IDS.has(vocabClipIdSync(text))) {
+    speakChinese(text, muted);
+    return;
+  }
+  const token = ++wordToken;
+  player.pause();
+  void loadClip(text).then((src) => {
+    if (token !== wordToken) return;
+    if (!src) {
+      speakChinese(text, muted);
+      return;
+    }
+    player.src = src;
+    player.currentTime = 0;
+    const pending = player.play();
+    if (pending) pending.catch(() => speakChinese(text, muted));
+  }).catch(() => speakChinese(text, muted));
+}
+
 /**
  * Listen button for any Chinese text: the recorded voice when a recording exists, device speech only when it does not.
  * Same call shape as speakChinese, so a listen button only changes its import. Call it from a tap.

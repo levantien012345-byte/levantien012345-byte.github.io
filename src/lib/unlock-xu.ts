@@ -4,7 +4,7 @@ import { isTopicComplete, type Progress } from "./learn";
 import { UNLOCK_ALL, XU_UNLOCK } from "./unlock";
 import { TOPIC_COST_PASSES, XU_PER_SENTENCE } from "./economy";
 import { readEntitlement } from "./purchase";
-import { isReviewUnlocked } from "./review-unlock";
+import { isReviewUnlocked, reviewUnlockAll } from "./review-unlock";
 
 /**
  * Unlock rules for the iPhone build (NEXT_PUBLIC_UNLOCK_MODE=xu). Everything here is pure so it can be tested.
@@ -147,7 +147,7 @@ export function isLevelFinished(progress: Progress, level: number) {
 }
 
 export function levelOpen(progress: Progress, level: number) {
-  return level <= 1 || hasLearningPass() || Boolean(progress.levelsUnlocked?.[String(level)]) || (level === 2 && progress.level2Unlocked);
+  return level <= 1 || reviewUnlockAll() || hasLearningPass() || Boolean(progress.levelsUnlocked?.[String(level)]) || (level === 2 && progress.level2Unlocked);
 }
 
 /** Build 16: topics 3-9 (course order 2..8) cost STAGE1_TOPIC_COST xu, topics 10-19 (order 9..18) cost STAGE2_TOPIC_COST xu. */
@@ -422,6 +422,7 @@ export function migrateUnlocks(progress: Progress): Progress {
 /** Whether a course lesson's screens (vocabulary, grammar, reading, quiz, speaking) are open. */
 export function lessonUnlocked(progress: Progress, premium: boolean, level: number, slug: string) {
   if (UNLOCK_ALL) return true;
+  if (isReviewUnlocked(slug)) return true;
   if (XU_UNLOCK) return premium || courseTopicOpen(progress, slug);
   return level === 1 || premium || (level === 2 && progress.level2Unlocked);
 }

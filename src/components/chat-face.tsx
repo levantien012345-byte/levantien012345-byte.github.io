@@ -1,6 +1,13 @@
 "use client";
 
 import type { FaceId } from "@/lib/chat-script";
+import { useText } from "@/i18n/locale";
+
+/** v2 section 5: every virtual practice partner is labelled. Real-person rooms never show virtual partners. */
+export function NotRealBadge({ className = "" }: { className?: string }) {
+  const text = useText();
+  return <span data-not-real className={`inline-flex items-center rounded-full bg-[#fff1cc] px-2 py-0.5 text-[11px] font-extrabold text-[#8a5a00] ${className}`}>🤖 {text("Không phải người thật")}</span>;
+}
 
 const SKIN: Record<FaceId, { bg: string; ear: string; body: string }> = {
   dragon: { bg: "#e23d2b", ear: "#f0b429", body: "#fff6ee" },

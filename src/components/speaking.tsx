@@ -17,6 +17,7 @@ import { ScreenHeader, useLearning } from "./providers";
 import { SpeakBox, SpeakButton } from "./speak-box";
 import { useText } from "@/i18n/locale";
 import { Button } from "./ui/button";
+import { NotRealBadge } from "./chat-face";
 
 function lockedHref(slug: string) {
   return XU_UNLOCK ? `/mo-cap/?bai=${slug}` : "/mua-goi/";
@@ -431,6 +432,7 @@ function ActiveRoom({
             <div key={person.id} className="card flex items-center gap-2 px-3 py-2">
               {person.kind === "partner" ? <Mascot className="h-8 w-8" /> : <span className="grid h-8 w-8 place-items-center rounded-full bg-[#ffe1d6] text-sm font-extrabold">{person.name.slice(0, 1)}</span>}
               <span className="text-sm font-extrabold">{person.name}</span>
+              {person.kind === "partner" ? <NotRealBadge /> : null}
             </div>
           ))}
         </div>

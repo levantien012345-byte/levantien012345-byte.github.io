@@ -14,6 +14,10 @@ export type Gloss = { vi: string; th: string };
 export type Vars = Record<string, string | number>;
 
 const th: Record<string, string> = {
+  // v2 upgrade
+  "Phân tích câu": "วิเคราะห์ประโยค",
+  "Không phải người thật": "ไม่ใช่คนจริง",
+  "câu chào": "คำทักทาย",
   // custom profile photo
   "Chọn ảnh từ thư viện": "เลือกรูปจากคลังรูป",
   "Đang xử lý ảnh...": "กำลังประมวลผลรูป...",

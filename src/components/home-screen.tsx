@@ -17,7 +17,7 @@ import { Mascot } from "./mascot";
 import { lessonBest } from "@/lib/lesson-points";
 import { useLearning } from "./providers";
 import { XU_UNLOCK } from "@/lib/unlock";
-import { reviewOpenCount } from "@/lib/review-unlock";
+import { lessonHasContent, reviewOpenCount } from "@/lib/review-unlock";
 import { courseOrder, FREE_COURSE_TOPICS, isNextLevel, isNextTopic, levelCost, levelOpen, topicAccess } from "@/lib/unlock-xu";
 
 const SALE_KEY = "tieulong.saleEnds";
@@ -183,6 +183,8 @@ function MapNodeView({
         ? (() => { const access = topicAccess(progress, node.topic.slug); return access.state === "need-xu" || access.state === "need-previous" ? access.cost : 0; })()
         : 0;
   const label = price ? `${text(node.code)} ${title} · ${text("{n} xu", { n: price })}` : `${text(node.code)} ${title}`;
+  // v2 section 5: a lesson without content is "Coming soon" and cannot be opened.
+  const soon = !lessonHasContent(node.topic.slug);
   const face = state === "done" ? "bg-white ring-jade" : state === "current" ? "bg-white" : state === "premium" || state === "xu" ? "bg-white ring-[#e7c56a]" : "bg-[#efe4d6] text-soft";
   const body = (
     <>
@@ -207,7 +209,11 @@ function MapNodeView({
           L{node.level} · {text(node.levelTitle)}
         </p>
       ) : null}
-      {state === "locked" ? (
+      {soon ? (
+        <div className="relative grid place-items-center opacity-60" role="img" aria-disabled="true" aria-label={`${label} · ${text("Sắp có")}`} data-coming-soon>
+          <span className="relative grid h-[72px] w-[72px] place-items-center rounded-full bg-[#efe4d6] text-3xl text-soft shadow-md ring-4">⏳</span>
+        </div>
+      ) : state === "locked" ? (
         <button type="button" className="relative grid place-items-center" onClick={onLocked} aria-label={label}>
           {body}
         </button>
@@ -218,7 +224,8 @@ function MapNodeView({
       )}
       <p className={`absolute top-4 w-36 rounded-2xl bg-white/85 px-2 py-1 text-sm leading-5 font-extrabold text-ink shadow-sm ${spot.labelSide === "right" ? "left-[84px] text-left" : "right-[84px] text-right"}`}>
         <span className="text-cinnabar">{text(node.code)}</span> {title}
-        {price ? <span className="block text-xs font-extrabold text-[#c98412]">{text("Mở bằng {n} xu", { n: price })}</span> : null}
+        {soon ? <span className="block text-xs font-extrabold text-soft">{text("Sắp có")}</span> : null}
+        {!soon && price ? <span className="block text-xs font-extrabold text-[#c98412]">{text("Mở bằng {n} xu", { n: price })}</span> : null}
         {XU_UNLOCK && state === "premium" && courseOrder(node.topic.slug) === Math.max(FREE_COURSE_TOPICS, reviewOpenCount()) ? <span className="block text-xs font-extrabold text-[#c98412]">👑 {text("Mở bằng gói học")}</span> : null}
       </p>
     </div>
