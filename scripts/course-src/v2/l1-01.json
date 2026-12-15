@@ -162,24 +162,6 @@
       }
     },
     {
-      "hanzi": "他",
-      "pinyin": "tā",
-      "pos": "đại từ",
-      "meaning": {
-        "vi": "anh ấy",
-        "th": "เขา",
-        "en": "he, him"
-      },
-      "image": "1f466",
-      "example": {
-        "hanzi": "他叫阿乐。",
-        "pinyin": "Tā jiào Ā Lè.",
-        "vi": "Anh ấy tên là A Lạc.",
-        "th": "เขาชื่ออาเล่อ",
-        "en": "He is called A Le."
-      }
-    },
-    {
       "hanzi": "她",
       "pinyin": "tā",
       "pos": "đại từ",
@@ -190,11 +172,11 @@
       },
       "image": "1f467",
       "example": {
-        "hanzi": "她是我的同班同学。",
-        "pinyin": "Tā shì wǒ de tóngbān tóngxué.",
-        "vi": "Cô ấy là bạn cùng lớp của tôi.",
-        "th": "เธอเป็นเพื่อนร่วมห้องของฉัน",
-        "en": "She is my classmate."
+        "hanzi": "她是新同学。",
+        "pinyin": "Tā shì xīn tóngxué.",
+        "vi": "Cô ấy là học sinh mới.",
+        "th": "เธอเป็นนักเรียนใหม่",
+        "en": "She is a new student."
       }
     },
     {
@@ -208,29 +190,11 @@
       },
       "image": "1f4e3",
       "example": {
-        "hanzi": "大家叫他阿乐。",
-        "pinyin": "Dàjiā jiào tā Ā Lè.",
-        "vi": "Mọi người gọi anh ấy là A Lạc.",
-        "th": "ทุกคนเรียกเขาว่าอาเล่อ",
-        "en": "Everyone calls him A Le."
-      }
-    },
-    {
-      "hanzi": "名字",
-      "pinyin": "míngzi",
-      "pos": "danh từ",
-      "meaning": {
-        "vi": "tên",
-        "th": "ชื่อ",
-        "en": "name"
-      },
-      "image": "1f3f7",
-      "example": {
-        "hanzi": "你的名字很好听。",
-        "pinyin": "Nǐ de míngzi hěn hǎotīng.",
-        "vi": "Tên của bạn rất hay.",
-        "th": "ชื่อของคุณเพราะมาก",
-        "en": "Your name sounds lovely."
+        "hanzi": "我叫小雨。",
+        "pinyin": "Wǒ jiào Xiǎoyǔ.",
+        "vi": "Mình tên là Tiểu Vũ.",
+        "th": "ฉันชื่อเสี่ยวอวี่",
+        "en": "My name is Xiaoyu."
       }
     },
     {
@@ -244,11 +208,11 @@
       },
       "image": "2705",
       "example": {
-        "hanzi": "他是我的朋友。",
-        "pinyin": "Tā shì wǒ de péngyou.",
-        "vi": "Anh ấy là bạn của tôi.",
-        "th": "เขาเป็นเพื่อนของฉัน",
-        "en": "He is my friend."
+        "hanzi": "我是学生。",
+        "pinyin": "Wǒ shì xuésheng.",
+        "vi": "Tôi là học sinh.",
+        "th": "ฉันเป็นนักเรียน",
+        "en": "I am a student."
       }
     },
     {
@@ -267,114 +231,6 @@
         "vi": "Ngài họ gì ạ?",
         "th": "คุณแซ่อะไรครับ",
         "en": "May I ask your family name?"
-      }
-    },
-    {
-      "hanzi": "同班",
-      "pinyin": "tóngbān",
-      "pos": "động từ",
-      "meaning": {
-        "vi": "học cùng lớp",
-        "th": "เรียนห้องเดียวกัน",
-        "en": "to be in the same class"
-      },
-      "image": "1f3eb",
-      "example": {
-        "hanzi": "我和大山同班。",
-        "pinyin": "Wǒ hé Dàshān tóngbān.",
-        "vi": "Tôi học cùng lớp với Đại Sơn.",
-        "th": "ฉันเรียนห้องเดียวกับต้าซาน",
-        "en": "Dashan and I are in the same class."
-      }
-    },
-    {
-      "hanzi": "第一次",
-      "pinyin": "dì-yī cì",
-      "pos": "cụm từ",
-      "meaning": {
-        "vi": "lần đầu tiên",
-        "th": "ครั้งแรก",
-        "en": "the first time"
-      },
-      "image": "1f947",
-      "example": {
-        "hanzi": "我第一次说汉语。",
-        "pinyin": "Wǒ dì-yī cì shuō Hànyǔ.",
-        "vi": "Lần đầu tiên tôi nói tiếng Trung.",
-        "th": "ฉันพูดภาษาจีนเป็นครั้งแรก",
-        "en": "It's my first time speaking Chinese."
-      }
-    },
-    {
-      "hanzi": "女孩",
-      "pinyin": "nǚhái",
-      "pos": "danh từ",
-      "meaning": {
-        "vi": "cô bé, bạn nữ",
-        "th": "เด็กผู้หญิง",
-        "en": "girl"
-      },
-      "image": "1f380",
-      "example": {
-        "hanzi": "那个女孩是小雨。",
-        "pinyin": "Nàge nǚhái shì Xiǎoyǔ.",
-        "vi": "Cô bé kia là Tiểu Vũ.",
-        "th": "เด็กผู้หญิงคนนั้นคือเสี่ยวอวี่",
-        "en": "That girl is Xiaoyu."
-      }
-    },
-    {
-      "hanzi": "男孩",
-      "pinyin": "nánhái",
-      "pos": "danh từ",
-      "meaning": {
-        "vi": "cậu bé, bạn nam",
-        "th": "เด็กผู้ชาย",
-        "en": "boy"
-      },
-      "image": "1f9e2",
-      "example": {
-        "hanzi": "这个男孩很高。",
-        "pinyin": "Zhège nánhái hěn gāo.",
-        "vi": "Cậu bé này rất cao.",
-        "th": "เด็กผู้ชายคนนี้สูงมาก",
-        "en": "This boy is very tall."
-      }
-    },
-    {
-      "hanzi": "小名",
-      "pinyin": "xiǎomíng",
-      "pos": "danh từ",
-      "meaning": {
-        "vi": "tên ở nhà",
-        "th": "ชื่อเล่น",
-        "en": "nickname"
-      },
-      "image": "1f3e0",
-      "example": {
-        "hanzi": "我的小名叫乐乐。",
-        "pinyin": "Wǒ de xiǎomíng jiào Lèle.",
-        "vi": "Tên ở nhà của tôi là Lạc Lạc.",
-        "th": "ชื่อเล่นของฉันคือเล่อเล่อ",
-        "en": "My nickname is Lele."
-      }
-    },
-    {
-      "hanzi": "自我介绍",
-      "pinyin": "zìwǒ jièshào",
-      "pos": "động từ",
-      "meaning": {
-        "vi": "tự giới thiệu",
-        "th": "แนะนำตัวเอง",
-        "en": "to introduce oneself"
-      },
-      "image": "1f3a4",
-      "example": {
-        "hanzi": "请你自我介绍一下。",
-        "pinyin": "Qǐng nǐ zìwǒ jièshào yíxià.",
-        "vi": "Mời bạn tự giới thiệu một chút.",
-        "th": "เชิญแนะนำตัวเองหน่อย",
-        "en": "Please introduce yourself."
       }
     }
   ]

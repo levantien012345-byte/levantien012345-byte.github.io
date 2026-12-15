@@ -16,7 +16,7 @@ const files = readdirSync("scripts/course-src/v2").filter((name) => /^l\d+-\d+\.
 const lessons = files.map((name) => JSON.parse(readFileSync(`scripts/course-src/v2/${name}`, "utf8")));
 const casts = lessons.map((lesson) => ({ lesson: lesson.id, names: lesson.characters.map((c: { name: string }) => c.name) }));
 
-test("v2 lessons: 8 lines, 15 words with examples, translations, 2–3 own characters, own voices", () => {
+test("v2 lessons: 8 lines, the level's word count with examples, translations, 2–3 own characters, own voices", () => {
   assert.ok(lessons.length > 0);
   for (const lesson of lessons) {
     const level = Number(lesson.id.match(/^l(\d+)-/)[1]);
@@ -39,6 +39,19 @@ test("rule check catches a repeated emoji and a repeated word", () => {
   assert.ok(checkV2Lesson(lesson).some((problem: string) => problem.includes("emoji")));
   const other = [{ lesson: "l1-09", hanzi: lesson.words[2].hanzi }];
   assert.ok(checkV2Lesson(V2_LESSONS["l1-01"], other).some((problem: string) => problem.includes("already taught")));
+});
+
+test("per-level word counts: v2 lessons must fit, older lessons only warn", async () => {
+  const { checkLevelWordCounts, wordsRangeForLevel } = await import("../../scripts/lib/v2-rules.mjs");
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7].map((level) => wordsRangeForLevel(level)), [[6, 7], [8, 8], [9, 9], [10, 11], [12, 12], [13, 14], [15, 15]]);
+  const fake = (id: string, n: number) => ({ id, parts: [{ words: Array.from({ length: n }, (_, i) => ({ hanzi: String(i) })) }] });
+  const result = checkLevelWordCounts(1, [fake("l1-01", 7), fake("l1-02", 15), fake("l1-03", 6), fake("l1-04", 9)], new Set(["l1-01", "l1-02"]));
+  assert.deepEqual(result.errors, ["l1-02: 15 words, level 1 wants 6–7"]);
+  assert.deepEqual(result.warnings, ["l1-04: 9 words, level 1 wants 6–7"]);
+  for (const lesson of lessons) {
+    const dialogue = lesson.lines.map((line: { hanzi: string }) => line.hanzi).join("");
+    for (const word of lesson.words) assert.ok(dialogue.includes(word.hanzi), `${lesson.id}: ${word.hanzi} is in the dialogue`);
+  }
 });
 
 test("translate button shows [target]/[learner language]", () => {
