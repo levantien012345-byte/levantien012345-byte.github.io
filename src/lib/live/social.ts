@@ -26,9 +26,12 @@ import {
   MOMENT_IMG_RE,
   POST_TEXT_MAX,
   convId,
+  isNotificationType,
   isVisibility,
   momentPath,
+  type AppNotification,
   type Conversation,
+  type NotificationType,
   type DirectMessage,
   type FriendRequest,
   type Moment,
@@ -71,6 +74,7 @@ export class SocialService {
     if (to === this.uid) return;
     const profile = this.clean(me);
     await set(ref(this.db, `friendReqs/${to}/${this.uid}`), { name: profile.name, face: profile.face, at: serverTimestamp() });
+    await this.notify(to, "friend_request", me);
   }
 
   async cancelRequest(to: string) {
@@ -90,6 +94,7 @@ export class SocialService {
       [`friendReqs/${this.uid}/${from}`]: null,
       ...(mine?.exists() ? { [`friendReqs/${from}/${this.uid}`]: null } : {}),
     });
+    await this.notify(from, "friend_accepted", await this.myProfile());
   }
 
   async unfriend(other: string) {
@@ -167,6 +172,7 @@ export class SocialService {
       [`dmIndex/${this.uid}/${other}`]: { from: this.uid, last, at: serverTimestamp() },
       [`dmIndex/${other}/${this.uid}`]: { from: this.uid, last, at: serverTimestamp() },
     }).catch(() => undefined);
+    await this.notify(other, "message", await this.myProfile());
   }
 
   async deleteMessage(other: string, id: string) {
@@ -214,6 +220,7 @@ export class SocialService {
       vis: input.vis,
       at: serverTimestamp(),
     });
+    if (input.vis !== "me") await this.notifyFriendsOfMoment(pid, input.vis, profile);
     return pid;
   }
 
@@ -269,6 +276,7 @@ export class SocialService {
 
   async setMomentLike(post: Pick<Moment, "uid" | "pid">, on: boolean) {
     await set(ref(this.db, `mx/${post.uid}/${post.pid}/likes/${this.uid}`), on ? true : null);
+    if (on && post.uid !== this.uid) await this.notify(post.uid, "like", await this.myProfile(), { pid: post.pid });
   }
 
   async addComment(post: Pick<Moment, "uid" | "pid">, raw: string, me: MyProfile) {
@@ -276,6 +284,62 @@ export class SocialService {
     if (!text) return;
     const profile = this.clean(me);
     await push(ref(this.db, `mx/${post.uid}/${post.pid}/comments`), { uid: this.uid, name: profile.name, face: profile.face, text, at: serverTimestamp() });
+    if (post.uid !== this.uid) await this.notify(post.uid, "comment", profile, { pid: post.pid });
+  }
+
+  /* Notifications (in-app only). Written after the action, best effort: a refused notification never breaks the action. */
+  private async myProfile(): Promise<MyProfile> {
+    const saved = await this.person(this.uid);
+    return { name: saved.name === "…" ? "Học viên" : saved.name, face: saved.face, photo: saved.photo ?? null };
+  }
+
+  private async blockedEitherWay(other: string) {
+    const [mine, theirs] = await Promise.all([
+      get(ref(this.db, `blocks/${this.uid}/${other}`)).catch(() => null),
+      get(ref(this.db, `blockedBy/${this.uid}/${other}`)).catch(() => null),
+    ]);
+    return Boolean(mine?.exists() || theirs?.exists());
+  }
+
+  async notify(to: string, type: NotificationType, me: MyProfile, extra: { pid?: string; vis?: Visibility } = {}) {
+    if (to === this.uid) return;
+    try {
+      if (await this.blockedEitherWay(to)) return;
+      const profile = this.clean(me);
+      await push(ref(this.db, `notifications/${to}`), { type, from: this.uid, name: profile.name, face: profile.face, at: serverTimestamp(), ...extra });
+    } catch {
+      // not allowed (e.g. blocked) or offline: skip
+    }
+  }
+
+  /** Friends hear about a friend's new post, unless it is Chỉ mình tôi. */
+  private async notifyFriendsOfMoment(pid: string, vis: Visibility, me: MyProfile) {
+    try {
+      const friends = [...keys(await get(ref(this.db, `friends/${this.uid}`)))];
+      await Promise.all(friends.map((friend) => this.notify(friend, "moment", me, { pid, vis })));
+    } catch {
+      // skip
+    }
+  }
+
+  watchNotifications(onList: (list: AppNotification[]) => void): Unsubscribe {
+    return onValue(query(ref(this.db, `notifications/${this.uid}`), orderByKey(), limitToLast(80)), (snap) => {
+      const list: AppNotification[] = [];
+      snap.forEach((item) => {
+        const value = item.val() as Omit<AppNotification, "id">;
+        if (value && isNotificationType(value.type)) list.push({ ...value, id: item.key as string, at: Number(value.at) || 0, read: value.read === true });
+      });
+      onList(list);
+    }, () => onList([]));
+  }
+
+  async markNotificationRead(id: string) {
+    await set(ref(this.db, `notifications/${this.uid}/${id}/read`), true);
+  }
+
+  async markAllNotificationsRead(ids: string[]) {
+    if (!ids.length) return;
+    await update(ref(this.db), Object.fromEntries(ids.map((id) => [`notifications/${this.uid}/${id}/read`, true])));
   }
 
   async deleteComment(post: Pick<Moment, "uid" | "pid">, id: string) {

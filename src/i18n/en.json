@@ -23152,5 +23152,14 @@
 "Nhắn tin với bạn bè, giống Messenger": "Chat with friends, Messenger style",
 "Tin nhắn nằm trong mục": "Messages are in",
 "Lời mời kết bạn nằm trong mục": "Friend requests are in",
-"Bạn bè và lời mời": "Friends and requests"
+"Bạn bè và lời mời": "Friends and requests",
+"Thông báo, {n} chưa đọc": "Notifications, {n} unread",
+"Đánh dấu đã đọc": "Mark all as read",
+"Bài này không còn hoặc bạn không xem được.": "This post is gone or you can't see it.",
+"{name} muốn kết bạn với bạn": "{name} wants to be your friend",
+"{name} đã đồng ý kết bạn với bạn": "{name} accepted your friend request",
+"{name} vừa đăng một Khoảnh khắc": "{name} posted a Moment",
+"{name} đã thích bài Khoảnh khắc của bạn": "{name} liked your Moment",
+"{name} đã bình luận bài Khoảnh khắc của bạn": "{name} commented on your Moment",
+"{name} đã gửi tin nhắn cho bạn": "{name} sent you a message"
 }

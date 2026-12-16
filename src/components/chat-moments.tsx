@@ -8,6 +8,7 @@ import { momentPhotoFromFile } from "@/lib/live/moment-photo";
 import type { SocialService } from "@/lib/live/social";
 import { COMMENT_MAX, POST_TEXT_MAX, VISIBILITIES, VISIBILITY_LABEL, VISIBILITY_NOTE, ago, buildFeed, type Moment, type MomentComment, type Visibility } from "@/lib/live/social-logic";
 import { ScreenHeader } from "./providers";
+import { useQueryParam } from "@/lib/query";
 import { RoomAvatar } from "./live/room-avatar";
 import { RoomGate } from "./live/room-terms";
 import { FriendButton, ReportSheet, SheetAction, SocialSheet, Toast, useSocial, type SocialState } from "./chat-social";
@@ -32,6 +33,9 @@ function Feed() {
   const [note, setNote] = useState("");
   const friendKey = [...friends].sort().join(",");
   const hiddenKey = [...social.hidden].sort().join(",");
+  // Opened from a notification: scroll to that post and highlight it for a moment.
+  const focus = useQueryParam("post");
+  const [focused, setFocused] = useState<string | null>(null);
 
   useEffect(() => {
     if (!svc) return;
@@ -39,6 +43,19 @@ function Feed() {
   }, [svc, friendKey]);
 
   const feed = useMemo(() => (svc ? buildFeed(Object.values(groups), svc.uid, new Set(hiddenKey ? hiddenKey.split(",") : []), new Set(friendKey ? friendKey.split(",") : [])) : []), [groups, svc, hiddenKey, friendKey]);
+
+  const feedIds = feed.map((post) => post.pid).join(",");
+  useEffect(() => {
+    if (!focus || !feedIds.split(",").includes(focus)) return;
+    const show = window.setTimeout(() => setFocused(focus), 0);
+    const el = document.querySelector(`[data-post-id="${CSS.escape(focus)}"]`);
+    el?.scrollIntoView({ block: "center", behavior: "smooth" });
+    const id = window.setTimeout(() => setFocused(null), 4000);
+    return () => {
+      window.clearTimeout(show);
+      window.clearTimeout(id);
+    };
+  }, [focus, feedIds]);
 
   if (social.failed) return <Offline />;
 
@@ -48,7 +65,8 @@ function Feed() {
       {svc ? <Composer svc={svc} social={social} onNote={setNote} /> : <p className="mt-6 text-center text-sm font-bold text-soft">{text("Đang kết nối…")}</p>}
       <ul className="mt-4 space-y-3 px-4" data-feed>
         {svc && feed.length === 0 ? <li className="card p-4 text-sm font-bold text-soft">{text("Chưa có bài nào. Hãy đăng khoảnh khắc đầu tiên nhé!")}</li> : null}
-        {svc ? feed.map((post) => <PostCard key={post.pid} post={post} svc={svc} social={social} onNote={setNote} />) : null}
+        {svc ? feed.map((post) => <PostCard key={post.pid} post={post} svc={svc} social={social} onNote={setNote} highlight={focused === post.pid} />) : null}
+        {svc && focus && feed.length > 0 && !feed.some((post) => post.pid === focus) ? <li className="px-1 text-sm font-bold text-soft" data-post-missing>{text("Bài này không còn hoặc bạn không xem được.")}</li> : null}
       </ul>
       <Toast note={note} onDone={() => setNote("")} />
     </div>
@@ -127,7 +145,7 @@ function Composer({ svc, social, onNote }: { svc: SocialService; social: SocialS
   );
 }
 
-function PostCard({ post, svc, social, onNote }: { post: Moment; svc: SocialService; social: SocialState; onNote: (note: string) => void }) {
+function PostCard({ post, svc, social, onNote, highlight = false }: { post: Moment; svc: SocialService; social: SocialState; onNote: (note: string) => void; highlight?: boolean }) {
   const text = useText();
   const mine = post.uid === svc.uid;
   const [likes, setLikes] = useState<Set<string>>(new Set());
@@ -165,7 +183,7 @@ function PostCard({ post, svc, social, onNote }: { post: Moment; svc: SocialServ
   }
 
   return (
-    <li className="card p-4" data-post-id={post.pid} data-post-vis={post.vis}>
+    <li className={`card p-4 transition-shadow ${highlight ? "ring-4 ring-[#f6c945]" : ""}`} data-post-id={post.pid} data-post-vis={post.vis} data-highlight={highlight ? "1" : undefined}>
       <div className="flex items-center gap-2">
         <RoomAvatar uid={post.uid} face={post.face} photo={post.photo} size={40} label={post.name} />
         <div className="min-w-0 flex-1">

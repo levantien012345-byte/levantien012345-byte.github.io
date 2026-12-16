@@ -206,3 +206,64 @@ test("room rules still work next to the new paths (live 1.2 build)", async () =>
   await a.svc.acceptRequest(b.uid);
   assert.equal((await get(ref(b.db, `friends/${b.uid}/${a.uid}`))).val(), true);
 });
+
+test("notifications: only the owner reads; senders may write only valid entries from allowed actions; blocked users cannot", async () => {
+  const [a, b, c] = await Promise.all(["Bell A", "Bell B", "Bell C"].map(user));
+  const list = async (u: Awaited<ReturnType<typeof user>>) => Object.values(((await get(ref(u.db, `notifications/${u.uid}`))).val() ?? {}) as Record<string, { type: string; from: string; read?: boolean }>);
+
+  // friend request
+  await a.svc.sendRequest(b.uid, a.me);
+  let nb = await list(b);
+  assert.deepEqual(nb.map((n) => n.type), ["friend_request"]);
+  // only the owner reads
+  await denied(get(ref(a.db, `notifications/${b.uid}`)));
+  await denied(get(ref(c.db, `notifications/${b.uid}`)));
+  // forged entries: wrong sender, no pending request, unknown type
+  await denied(push(ref(c.db, `notifications/${b.uid}`), { type: "friend_request", from: a.uid, name: "x", face: "panda", at: serverTimestamp() }));
+  await denied(push(ref(c.db, `notifications/${b.uid}`), { type: "friend_request", from: c.uid, name: "x", face: "panda", at: serverTimestamp() }));
+  await denied(push(ref(c.db, `notifications/${b.uid}`), { type: "message", from: c.uid, name: "x", face: "panda", at: serverTimestamp() }));
+  await denied(push(ref(c.db, `notifications/${b.uid}`), { type: "spam", from: c.uid, name: "x", face: "panda", at: serverTimestamp() }));
+
+  // accept -> requester is told
+  await b.svc.acceptRequest(a.uid);
+  assert.deepEqual((await list(a)).map((n) => n.type), ["friend_accepted"]);
+
+  // message
+  await a.svc.sendMessage(b.uid, "你好");
+  nb = await list(b);
+  assert.ok(nb.some((n) => n.type === "message" && n.from === a.uid));
+
+  // friend posts a Khoảnh khắc: friends are told, strangers are not, private posts notify nobody
+  const pFr = await b.svc.createMoment({ text: "bạn bè", vis: "friends" }, b.me);
+  const pAll = await b.svc.createMoment({ text: "tất cả", vis: "all" }, b.me);
+  await b.svc.createMoment({ text: "riêng", vis: "me" }, b.me);
+  const na = await list(a);
+  assert.equal(na.filter((n) => n.type === "moment").length, 2);
+  assert.equal((await list(c)).length, 0);
+  // a stranger cannot claim a moment notification
+  await denied(push(ref(a.db, `notifications/${c.uid}`), { type: "moment", from: a.uid, name: "x", face: "panda", at: serverTimestamp(), pid: pFr, vis: "friends" }));
+
+  // like and comment on my post
+  await a.svc.setMomentLike({ uid: b.uid, pid: pFr }, true);
+  await c.svc.addComment({ uid: b.uid, pid: pAll }, "hay", c.me);
+  nb = await list(b);
+  assert.ok(nb.some((n) => n.type === "like" && n.from === a.uid));
+  assert.ok(nb.some((n) => n.type === "comment" && n.from === c.uid));
+  // a like notification without a like is refused
+  await denied(push(ref(c.db, `notifications/${b.uid}`), { type: "like", from: c.uid, name: "x", face: "panda", at: serverTimestamp(), pid: pFr }));
+
+  // read state: owner marks read; others cannot write or delete
+  const ids = Object.keys((await get(ref(b.db, `notifications/${b.uid}`))).val());
+  await b.svc.markNotificationRead(ids[0]);
+  await b.svc.markAllNotificationsRead(ids);
+  assert.ok((await list(b)).every((n) => n.read === true));
+  await denied(set(ref(a.db, `notifications/${b.uid}/${ids[0]}/read`), false));
+  await denied(set(ref(a.db, `notifications/${b.uid}/${ids[0]}`), null));
+
+  // blocked: no notifications either way
+  await b.svc.block(a.uid, "Bell A");
+  const before = (await list(b)).length;
+  await a.svc.notify(b.uid, "message", a.me);
+  await denied(push(ref(a.db, `notifications/${b.uid}`), { type: "message", from: a.uid, name: "x", face: "panda", at: serverTimestamp() }));
+  assert.equal((await list(b)).length, before);
+});

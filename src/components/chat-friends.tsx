@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Ban, Check, Flag, MessageCircle, MoreHorizontal, UserMinus, Users } from "lucide-react";
 import { useText } from "@/i18n/locale";
 import type { Person } from "@/lib/live/social-logic";
+import { useQueryParam } from "@/lib/query";
 import { ScreenHeader } from "./providers";
 import { RoomAvatar } from "./live/room-avatar";
 import { RoomGate } from "./live/room-terms";
@@ -24,7 +25,9 @@ function Friends() {
   const text = useText();
   const social = useSocial();
   const { svc, friends, requests, blocked } = social;
-  const [tab, setTab] = useState<Tab>("friends");
+  const [tabChoice, setTab] = useState<Tab | null>(null);
+  const tabParam = useQueryParam("tab");
+  const tab: Tab = tabChoice ?? (tabParam === "requests" ? "requests" : "friends");
   const [people, setPeople] = useState<Record<string, Person>>({});
   const [menu, setMenu] = useState<Person | null>(null);
   const [reporting, setReporting] = useState<Person | null>(null);

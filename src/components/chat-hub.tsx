@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { Bell, ClipboardList, Gift, MessageCircle, MessagesSquare, Mic, Sparkles, Users } from "lucide-react";
+import { ClipboardList, Gift, MessageCircle, MessagesSquare, Mic, Sparkles, Users } from "lucide-react";
 import { useNameText, useText } from "@/i18n/locale";
 import type { FaceId } from "@/lib/chat-script";
 import { FLOWER_XU } from "@/lib/live/config";
@@ -10,6 +10,7 @@ import { useStorePrices } from "@/lib/use-store-prices";
 import { useLearning } from "./providers";
 import { ChatFace } from "./chat-face";
 import { ExitButton } from "./exit-button";
+import { TempleBell } from "./temple-bell";
 import { GiftInbox } from "./live/gift-inbox";
 import { RewardedAdButton } from "./live/rewarded-ad";
 
@@ -47,7 +48,7 @@ export function ChatHub() {
   const price = useStorePrices();
   const nameText = useNameText();
   const { progress } = useLearning();
-  const [panel, setPanel] = useState<"bell" | "history" | "gift" | null>(null);
+  const [panel, setPanel] = useState<"history" | "gift" | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
 
   useEffect(() => {
@@ -58,6 +59,7 @@ export function ChatHub() {
     <div className="px-4 pt-[max(0.8rem,env(safe-area-inset-top))]">
       <header className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
+          <TempleBell />
           <ExitButton href="/" />
           <ChatFace face="dragon" size={44} label={nameText("Tiểu Long")} />
           <div className="min-w-0">
@@ -66,13 +68,11 @@ export function ChatHub() {
           </div>
         </div>
         <div className="flex shrink-0 gap-2">
-          <HubIcon label={text("Thông báo")} onClick={() => setPanel(panel === "bell" ? null : "bell")}><Bell className="h-5 w-5" /></HubIcon>
           <HubIcon label={text("Lịch sử phòng")} onClick={() => { setHistory(readHistory()); setPanel(panel === "history" ? null : "history"); }}><ClipboardList className="h-5 w-5" /></HubIcon>
           <HubIcon label={text("Quà")} onClick={() => setPanel(panel === "gift" ? null : "gift")}><Gift className="h-5 w-5" /></HubIcon>
         </div>
       </header>
-      {panel === "bell" ? <p className="mt-3 rounded-2xl bg-white px-3 py-3 text-sm font-bold text-soft shadow-sm">{text("Tin nhắn nằm trong mục")} <Link href="/tro-chuyen/tin-nhan/" className="font-extrabold text-cinnabar">{text("Tin nhắn")}</Link>. {text("Lời mời kết bạn nằm trong mục")} <Link href="/tro-chuyen/ban-be/" className="font-extrabold text-cinnabar">{text("Bạn bè")}</Link>.</p> : null}
-      {panel === "history" ? (
+            {panel === "history" ? (
         <ul className="mt-3 space-y-2 rounded-2xl bg-white p-3 text-sm shadow-sm">
           {history.length ? history.map((item) => (
             <li key={item.id}><Link className="font-extrabold text-cinnabar" href={`/tro-chuyen/phong/?id=${item.id}`}>{item.title || text("Phòng trò chuyện")}</Link></li>

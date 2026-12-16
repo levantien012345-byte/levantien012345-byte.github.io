@@ -14,6 +14,16 @@ export type Gloss = { vi: string; th: string };
 export type Vars = Record<string, string | number>;
 
 const th: Record<string, string> = {
+  // v18: temple bell notifications
+  "Thông báo, {n} chưa đọc": "การแจ้งเตือน ยังไม่อ่าน {n}",
+  "Đánh dấu đã đọc": "ทำเครื่องหมายว่าอ่านแล้ว",
+  "Bài này không còn hoặc bạn không xem được.": "โพสต์นี้ไม่มีแล้วหรือคุณดูไม่ได้",
+  "{name} muốn kết bạn với bạn": "{name} อยากเป็นเพื่อนกับคุณ",
+  "{name} đã đồng ý kết bạn với bạn": "{name} ตอบรับคำขอเป็นเพื่อนของคุณ",
+  "{name} vừa đăng một Khoảnh khắc": "{name} เพิ่งโพสต์โมเมนต์",
+  "{name} đã thích bài Khoảnh khắc của bạn": "{name} ถูกใจโมเมนต์ของคุณ",
+  "{name} đã bình luận bài Khoảnh khắc của bạn": "{name} แสดงความคิดเห็นในโมเมนต์ของคุณ",
+  "{name} đã gửi tin nhắn cho bạn": "{name} ส่งข้อความถึงคุณ",
   // v18: friends, friend messages, real Khoảnh khắc
   "Tin nhắn mới": "ข้อความใหม่",
   "Tìm bạn bè": "ค้นหาเพื่อน",

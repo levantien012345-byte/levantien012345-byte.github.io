@@ -153,3 +153,38 @@ export function seenMessageId(messages: DirectMessage[], me: string, theirRead: 
   }
   return null;
 }
+
+/* In-app notifications: notifications/$to/$nid (only $to reads; senders write one entry per allowed action). */
+export type NotificationType = "friend_request" | "friend_accepted" | "moment" | "like" | "comment" | "message";
+export type AppNotification = { id: string; type: NotificationType; from: string; name: string; face: string; at: number; read?: boolean; pid?: string; vis?: Visibility };
+
+export function isNotificationType(value: unknown): value is NotificationType {
+  return value === "friend_request" || value === "friend_accepted" || value === "moment" || value === "like" || value === "comment" || value === "message";
+}
+
+export function notificationText(type: NotificationType) {
+  return {
+    friend_request: "{name} muốn kết bạn với bạn",
+    friend_accepted: "{name} đã đồng ý kết bạn với bạn",
+    moment: "{name} vừa đăng một Khoảnh khắc",
+    like: "{name} đã thích bài Khoảnh khắc của bạn",
+    comment: "{name} đã bình luận bài Khoảnh khắc của bạn",
+    message: "{name} đã gửi tin nhắn cho bạn",
+  }[type];
+}
+
+/** Where tapping a notification goes. */
+export function notificationHref(item: Pick<AppNotification, "type" | "from" | "pid">) {
+  if (item.type === "friend_request") return "/tro-chuyen/ban-be/?tab=requests";
+  if (item.type === "friend_accepted") return "/tro-chuyen/ban-be/";
+  if (item.type === "message") return `/tro-chuyen/tin/?who=${encodeURIComponent(item.from)}`;
+  return item.pid ? `/tro-chuyen/khoanh-khac/?post=${encodeURIComponent(item.pid)}` : "/tro-chuyen/khoanh-khac/";
+}
+
+export function sortNotifications(list: AppNotification[]) {
+  return [...list].sort((a, b) => (b.at - a.at) || (a.id < b.id ? 1 : -1)).slice(0, 60);
+}
+
+export function unreadCount(list: AppNotification[]) {
+  return list.filter((item) => !item.read).length;
+}

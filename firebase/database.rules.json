@@ -757,6 +757,44 @@
           }
         }
       }
+    },
+
+    "notifications": {
+      "$to": {
+        ".read": "auth != null && auth.uid === $to",
+        ".write": "auth != null && auth.uid === $to && !newData.exists()",
+        "$nid": {
+          ".write": "auth != null && ((!data.exists() && newData.exists() && auth.uid !== $to && newData.child('from').val() === auth.uid && !root.child('bans').child(auth.uid).exists() && !root.child('blocks').child($to).child(auth.uid).exists() && !root.child('blocks').child(auth.uid).child($to).exists() && ((newData.child('type').val() === 'friend_request' && root.child('friendReqs').child($to).child(auth.uid).exists()) || ((newData.child('type').val() === 'friend_accepted' || newData.child('type').val() === 'message') && root.child('friends').child($to).child(auth.uid).exists()) || (newData.child('type').val() === 'moment' && root.child('friends').child($to).child(auth.uid).exists() && newData.child('pid').isString() && (root.child('moments').child('friends').child(auth.uid).child(newData.child('pid').val()).exists() || root.child('moments').child('all').child(newData.child('pid').val()).child('uid').val() === auth.uid)) || ((newData.child('type').val() === 'like' || newData.child('type').val() === 'comment') && newData.child('pid').isString() && (root.child('moments').child('all').child(newData.child('pid').val()).child('uid').val() === $to || root.child('moments').child('friends').child($to).child(newData.child('pid').val()).exists() || root.child('moments').child('me').child($to).child(newData.child('pid').val()).exists()) && (newData.child('type').val() === 'comment' || root.child('mx').child($to).child(newData.child('pid').val()).child('likes').child(auth.uid).exists())))) || (auth.uid === $to && data.exists() && (!newData.exists() || (newData.child('type').val() === data.child('type').val() && newData.child('from').val() === data.child('from').val() && newData.child('at').val() === data.child('at').val()))))",
+          ".validate": "newData.hasChildren(['type', 'from', 'name', 'face', 'at'])",
+          "type": {
+            ".validate": "newData.val() === 'friend_request' || newData.val() === 'friend_accepted' || newData.val() === 'moment' || newData.val() === 'like' || newData.val() === 'comment' || newData.val() === 'message'"
+          },
+          "from": {
+            ".validate": "newData.val() === auth.uid || (auth.uid === $to && data.parent().child('from').val() === newData.val())"
+          },
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20"
+          },
+          "face": {
+            ".validate": "newData.isString() && newData.val().length <= 12"
+          },
+          "at": {
+            ".validate": "newData.val() === now || (auth.uid === $to && data.exists() && newData.val() === data.val())"
+          },
+          "read": {
+            ".validate": "auth.uid === $to && newData.isBoolean()"
+          },
+          "pid": {
+            ".validate": "newData.isString() && newData.val().length <= 64"
+          },
+          "vis": {
+            ".validate": "newData.val() === 'friends' || newData.val() === 'all'"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
     }
   }
 }
