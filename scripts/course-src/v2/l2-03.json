@@ -1,0 +1,255 @@
+{
+  "id": "l2-03",
+  "version": 2,
+  "title": "So sánh",
+  "characters": [
+    {
+      "id": "tianhaoyu",
+      "name": "田浩宇",
+      "full": "田浩宇",
+      "pinyin": "Tián Hàoyǔ",
+      "vi": "Điền Hạo Vũ",
+      "th": "เถียนฮ่าวอวี่",
+      "en": "Tian Haoyu",
+      "voice": "zh-CN-YunyangNeural",
+      "pitch": "-6Hz",
+      "look": "very tall young man ~23, short black crew cut, black basketball jersey over a white t-shirt, grey joggers, relaxed grin"
+    },
+    {
+      "id": "tianxiaohe",
+      "name": "田小禾",
+      "full": "田小禾",
+      "pinyin": "Tián Xiǎohé",
+      "vi": "Điền Tiểu Hòa",
+      "th": "เถียนเสี่ยวเหอ",
+      "en": "Tian Xiaohe",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "pitch": "+2Hz",
+      "look": "short young woman ~18, long straight black hair to the waist, lilac t-shirt, white shorts, playful"
+    },
+    {
+      "id": "zouting",
+      "name": "邹婷",
+      "full": "邹婷",
+      "pinyin": "Zōu Tíng",
+      "vi": "Trâu Đình",
+      "th": "โจวถิง",
+      "en": "Zou Ting",
+      "voice": "zh-CN-liaoning-XiaobeiNeural",
+      "pitch": "+6Hz",
+      "look": "young woman ~18, very short black pixie haircut, teal polo shirt, beige skirt, sporty"
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "邹婷",
+      "hanzi": "小禾，那是你哥哥吗？他好高啊！",
+      "pinyin": "Xiǎohé, nà shì nǐ gēge ma? Tā hǎo gāo a!",
+      "vi": "Tiểu Hòa, đó là anh trai bạn à? Anh ấy cao quá!",
+      "th": "เสี่ยวเหอ นั่นพี่ชายเธอเหรอ สูงจัง!",
+      "en": "Xiaohe, is that your brother? He's so tall!"
+    },
+    {
+      "speaker": "田小禾",
+      "hanzi": "对，哥哥比我高。",
+      "pinyin": "Duì, gēge bǐ wǒ gāo.",
+      "vi": "Đúng, anh trai cao hơn mình.",
+      "th": "ใช่ พี่ชายสูงกว่าฉัน",
+      "en": "Yes, my brother is taller than me."
+    },
+    {
+      "speaker": "田浩宇",
+      "hanzi": "我一米八，小禾一米六。",
+      "pinyin": "Wǒ yì mǐ bā, Xiǎohé yì mǐ liù.",
+      "vi": "Anh cao một mét tám, Tiểu Hòa một mét sáu.",
+      "th": "ผมสูงร้อยแปดสิบ เสี่ยวเหอร้อยหกสิบ",
+      "en": "I'm 1.8 m, Xiaohe is 1.6 m."
+    },
+    {
+      "speaker": "邹婷",
+      "hanzi": "我也一米六，我和小禾一样高。",
+      "pinyin": "Wǒ yě yì mǐ liù, wǒ hé Xiǎohé yíyàng gāo.",
+      "vi": "Mình cũng một mét sáu, mình cao bằng Tiểu Hòa.",
+      "th": "ฉันก็ร้อยหกสิบ ฉันกับเสี่ยวเหอสูงเท่ากัน",
+      "en": "I'm 1.6 m too, as tall as Xiaohe."
+    },
+    {
+      "speaker": "田小禾",
+      "hanzi": "你的头发比我的短。",
+      "pinyin": "Nǐ de tóufa bǐ wǒ de duǎn.",
+      "vi": "Tóc bạn ngắn hơn tóc mình.",
+      "th": "ผมของเธอสั้นกว่าของฉัน",
+      "en": "Your hair is shorter than mine."
+    },
+    {
+      "speaker": "邹婷",
+      "hanzi": "对，我的头发最短。",
+      "pinyin": "Duì, wǒ de tóufa zuì duǎn.",
+      "vi": "Đúng, tóc mình ngắn nhất.",
+      "th": "ใช่ ผมของฉันสั้นที่สุด",
+      "en": "Yes, my hair is the shortest."
+    },
+    {
+      "speaker": "田浩宇",
+      "hanzi": "你们两个差不多，我更高！",
+      "pinyin": "Nǐmen liǎng ge chàbuduō, wǒ gèng gāo!",
+      "vi": "Hai em gần như nhau, anh còn cao hơn!",
+      "th": "พวกเธอสองคนพอๆ กัน ผมสูงกว่าอีก!",
+      "en": "You two are about the same, I'm even taller!"
+    },
+    {
+      "speaker": "田小禾",
+      "hanzi": "哥哥最高，可是我不矮！",
+      "pinyin": "Gēge zuì gāo, kěshì wǒ bù ǎi!",
+      "vi": "Anh cao nhất, nhưng em đâu có thấp!",
+      "th": "พี่สูงที่สุด แต่ฉันไม่เตี้ยนะ!",
+      "en": "My brother is the tallest, but I'm not short!"
+    }
+  ],
+  "words": [
+    {
+      "hanzi": "比",
+      "pinyin": "bǐ",
+      "pos": "giới từ",
+      "meaning": {
+        "vi": "so với, hơn",
+        "th": "เทียบกับ, กว่า",
+        "en": "than, compared with"
+      },
+      "image": "2696",
+      "example": {
+        "hanzi": "今天比昨天热。",
+        "pinyin": "Jīntiān bǐ zuótiān rè.",
+        "vi": "Hôm nay nóng hơn hôm qua.",
+        "th": "วันนี้ร้อนกว่าเมื่อวาน",
+        "en": "Today is hotter than yesterday."
+      }
+    },
+    {
+      "hanzi": "更",
+      "pinyin": "gèng",
+      "pos": "phó từ",
+      "meaning": {
+        "vi": "càng, hơn nữa",
+        "th": "ยิ่ง",
+        "en": "even more"
+      },
+      "image": "1f53c",
+      "example": {
+        "hanzi": "这个更好。",
+        "pinyin": "Zhège gèng hǎo.",
+        "vi": "Cái này còn tốt hơn.",
+        "th": "อันนี้ดียิ่งกว่า",
+        "en": "This one is even better."
+      }
+    },
+    {
+      "hanzi": "最",
+      "pinyin": "zuì",
+      "pos": "phó từ",
+      "meaning": {
+        "vi": "nhất",
+        "th": "ที่สุด",
+        "en": "most"
+      },
+      "image": "1f3c6",
+      "example": {
+        "hanzi": "他最喜欢猫。",
+        "pinyin": "Tā zuì xǐhuan māo.",
+        "vi": "Anh ấy thích mèo nhất.",
+        "th": "เขาชอบแมวที่สุด",
+        "en": "He likes cats the most."
+      }
+    },
+    {
+      "hanzi": "高",
+      "pinyin": "gāo",
+      "pos": "tính từ",
+      "meaning": {
+        "vi": "cao",
+        "th": "สูง",
+        "en": "tall, high"
+      },
+      "image": "1f992",
+      "example": {
+        "hanzi": "他很高。",
+        "pinyin": "Tā hěn gāo.",
+        "vi": "Anh ấy rất cao.",
+        "th": "เขาสูงมาก",
+        "en": "He's very tall."
+      }
+    },
+    {
+      "hanzi": "矮",
+      "pinyin": "ǎi",
+      "pos": "tính từ",
+      "meaning": {
+        "vi": "thấp",
+        "th": "เตี้ย",
+        "en": "short (height)"
+      },
+      "image": "1f42d",
+      "example": {
+        "hanzi": "我妹妹很矮。",
+        "pinyin": "Wǒ mèimei hěn ǎi.",
+        "vi": "Em gái tôi rất thấp.",
+        "th": "น้องสาวฉันเตี้ยมาก",
+        "en": "My little sister is very short."
+      }
+    },
+    {
+      "hanzi": "短",
+      "pinyin": "duǎn",
+      "pos": "tính từ",
+      "meaning": {
+        "vi": "ngắn",
+        "th": "สั้น",
+        "en": "short (length)"
+      },
+      "image": "2702",
+      "example": {
+        "hanzi": "我的头发很短。",
+        "pinyin": "Wǒ de tóufa hěn duǎn.",
+        "vi": "Tóc tôi rất ngắn.",
+        "th": "ผมของฉันสั้นมาก",
+        "en": "My hair is very short."
+      }
+    },
+    {
+      "hanzi": "一样",
+      "pinyin": "yíyàng",
+      "pos": "tính từ",
+      "meaning": {
+        "vi": "giống nhau",
+        "th": "เหมือนกัน",
+        "en": "the same"
+      },
+      "image": "1f46f",
+      "example": {
+        "hanzi": "我们的书一样。",
+        "pinyin": "Wǒmen de shū yíyàng.",
+        "vi": "Sách của chúng tôi giống nhau.",
+        "th": "หนังสือของเราเหมือนกัน",
+        "en": "Our books are the same."
+      }
+    },
+    {
+      "hanzi": "差不多",
+      "pinyin": "chàbuduō",
+      "pos": "tính từ",
+      "meaning": {
+        "vi": "gần như, xấp xỉ",
+        "th": "พอๆ กัน",
+        "en": "about the same"
+      },
+      "image": "1f90f",
+      "example": {
+        "hanzi": "两个人差不多高。",
+        "pinyin": "Liǎng ge rén chàbuduō gāo.",
+        "vi": "Hai người cao xấp xỉ nhau.",
+        "th": "สองคนสูงพอๆ กัน",
+        "en": "The two are about the same height."
+      }
+    }
+  ]
+}

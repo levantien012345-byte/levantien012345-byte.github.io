@@ -1,0 +1,225 @@
+{
+  "id": "l1-23",
+  "version": 2,
+  "title": "Lời mời",
+  "characters": [
+    {
+      "id": "gaoyuan",
+      "name": "高远",
+      "full": "高远",
+      "pinyin": "Gāo Yuǎn",
+      "vi": "Cao Viễn",
+      "th": "เกาหยวน",
+      "en": "Gao Yuan",
+      "voice": "zh-CN-YunyangNeural",
+      "pitch": "+4Hz",
+      "look": "young man ~26, short neat black hair, white shirt with rolled sleeves, dark green chinos, holding a phone, warm smile"
+    },
+    {
+      "id": "fangyuqing",
+      "name": "方雨晴",
+      "full": "方雨晴",
+      "pinyin": "Fāng Yǔqíng",
+      "vi": "Phương Vũ Tình",
+      "th": "ฟางอวี่ฉิง",
+      "en": "Fang Yuqing",
+      "voice": "zh-CN-XiaoyiNeural",
+      "pitch": "-4Hz",
+      "look": "young woman ~25, black hair in a long low side braid, mustard yellow cardigan, brown skirt, round earrings, cheerful"
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "高远",
+      "hanzi": "雨晴，今晚你有空吗？",
+      "pinyin": "Yǔqíng, jīnwǎn nǐ yǒu kòng ma?",
+      "vi": "Vũ Tình, tối nay bạn rảnh không?",
+      "th": "อวี่ฉิง คืนนี้ว่างไหม",
+      "en": "Yuqing, are you free tonight?"
+    },
+    {
+      "speaker": "方雨晴",
+      "hanzi": "有空。什么事？",
+      "pinyin": "Yǒu kòng. Shénme shì?",
+      "vi": "Rảnh. Có chuyện gì thế?",
+      "th": "ว่าง มีอะไรเหรอ",
+      "en": "I'm free. What's up?"
+    },
+    {
+      "speaker": "高远",
+      "hanzi": "请你来我家吃饭。",
+      "pinyin": "Qǐng nǐ lái wǒ jiā chīfàn.",
+      "vi": "Mời bạn đến nhà mình ăn cơm.",
+      "th": "เชิญมากินข้าวที่บ้านผม",
+      "en": "I'd like to invite you to dinner at my place."
+    },
+    {
+      "speaker": "方雨晴",
+      "hanzi": "好啊！几点？",
+      "pinyin": "Hǎo a! Jǐ diǎn?",
+      "vi": "Hay quá! Mấy giờ?",
+      "th": "ดีเลย! กี่โมง",
+      "en": "Great! What time?"
+    },
+    {
+      "speaker": "高远",
+      "hanzi": "七点你有时间吗？",
+      "pinyin": "Qī diǎn nǐ yǒu shíjiān ma?",
+      "vi": "Bảy giờ bạn có thời gian không?",
+      "th": "เจ็ดโมงคุณมีเวลาไหม",
+      "en": "Do you have time at seven?"
+    },
+    {
+      "speaker": "方雨晴",
+      "hanzi": "可以晚一点儿吗？七点半。",
+      "pinyin": "Kěyǐ wǎn yìdiǎnr ma? Qī diǎn bàn.",
+      "vi": "Muộn một chút được không? Bảy rưỡi.",
+      "th": "ช้ากว่านั้นหน่อยได้ไหม เจ็ดโมงครึ่ง",
+      "en": "Can it be a little later? Half past seven."
+    },
+    {
+      "speaker": "高远",
+      "hanzi": "可以。我在车站等你。",
+      "pinyin": "Kěyǐ. Wǒ zài chēzhàn děng nǐ.",
+      "vi": "Được. Mình đợi bạn ở trạm xe.",
+      "th": "ได้ ผมจะรอคุณที่สถานี",
+      "en": "Sure. I'll wait for you at the station."
+    },
+    {
+      "speaker": "方雨晴",
+      "hanzi": "好，今晚见！",
+      "pinyin": "Hǎo, jīnwǎn jiàn!",
+      "vi": "Ừ, tối nay gặp nhé!",
+      "th": "โอเค เจอกันคืนนี้!",
+      "en": "OK, see you tonight!"
+    }
+  ],
+  "words": [
+    {
+      "hanzi": "请",
+      "pinyin": "qǐng",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "mời, xin",
+        "th": "เชิญ, ขอ",
+        "en": "please; to invite"
+      },
+      "image": "1f64f",
+      "example": {
+        "hanzi": "请进。",
+        "pinyin": "Qǐng jìn.",
+        "vi": "Mời vào.",
+        "th": "เชิญเข้ามา",
+        "en": "Please come in."
+      }
+    },
+    {
+      "hanzi": "来",
+      "pinyin": "lái",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "đến",
+        "th": "มา",
+        "en": "to come"
+      },
+      "image": "1f6b6",
+      "example": {
+        "hanzi": "你来我家吧。",
+        "pinyin": "Nǐ lái wǒ jiā ba.",
+        "vi": "Bạn đến nhà tôi đi.",
+        "th": "มาบ้านฉันสิ",
+        "en": "Come to my place."
+      }
+    },
+    {
+      "hanzi": "有空",
+      "pinyin": "yǒu kòng",
+      "pos": "cụm từ",
+      "meaning": {
+        "vi": "rảnh",
+        "th": "ว่าง",
+        "en": "to be free"
+      },
+      "image": "1f60c",
+      "example": {
+        "hanzi": "明天你有空吗？",
+        "pinyin": "Míngtiān nǐ yǒu kòng ma?",
+        "vi": "Ngày mai bạn rảnh không?",
+        "th": "พรุ่งนี้คุณว่างไหม",
+        "en": "Are you free tomorrow?"
+      }
+    },
+    {
+      "hanzi": "时间",
+      "pinyin": "shíjiān",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "thời gian",
+        "th": "เวลา",
+        "en": "time"
+      },
+      "image": "23f1",
+      "example": {
+        "hanzi": "我没有时间。",
+        "pinyin": "Wǒ méiyǒu shíjiān.",
+        "vi": "Tôi không có thời gian.",
+        "th": "ฉันไม่มีเวลา",
+        "en": "I don't have time."
+      }
+    },
+    {
+      "hanzi": "可以",
+      "pinyin": "kěyǐ",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "có thể, được",
+        "th": "ได้",
+        "en": "can, may"
+      },
+      "image": "1f44c",
+      "example": {
+        "hanzi": "我可以进来吗？",
+        "pinyin": "Wǒ kěyǐ jìnlái ma?",
+        "vi": "Tôi vào được không?",
+        "th": "ฉันเข้ามาได้ไหม",
+        "en": "May I come in?"
+      }
+    },
+    {
+      "hanzi": "等",
+      "pinyin": "děng",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "đợi",
+        "th": "รอ",
+        "en": "to wait"
+      },
+      "image": "23f3",
+      "example": {
+        "hanzi": "你等我，好吗？",
+        "pinyin": "Nǐ děng wǒ, hǎo ma?",
+        "vi": "Bạn đợi tôi nhé, được không?",
+        "th": "คุณรอฉันนะ ได้ไหม",
+        "en": "Wait for me, OK?"
+      }
+    },
+    {
+      "hanzi": "今晚",
+      "pinyin": "jīnwǎn",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "tối nay",
+        "th": "คืนนี้",
+        "en": "tonight"
+      },
+      "image": "1f303",
+      "example": {
+        "hanzi": "今晚我在家。",
+        "pinyin": "Jīnwǎn wǒ zài jiā.",
+        "vi": "Tối nay tôi ở nhà.",
+        "th": "คืนนี้ฉันอยู่บ้าน",
+        "en": "I'm at home tonight."
+      }
+    }
+  ]
+}

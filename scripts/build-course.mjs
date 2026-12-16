@@ -106,7 +106,7 @@ function v2Raw(level, raw) {
 const root = process.cwd();
 const READY = {
   1: [intro, ...level1Lessons].map((raw) => v2Raw(1, raw)),
-  2: level2Lessons,
+  2: level2Lessons.map((raw) => v2Raw(2, raw)),
   3: level3Lessons,
   4: [...level4a, ...level4b, ...level4c],
   5: [...level5a, ...level5b, ...level5c, ...level5d, ...level5e, ...level5f],

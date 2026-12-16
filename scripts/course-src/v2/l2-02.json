@@ -1,0 +1,243 @@
+{
+  "id": "l2-02",
+  "version": 2,
+  "title": "Ăn trưa",
+  "characters": [
+    {
+      "id": "shaochen",
+      "name": "邵晨",
+      "full": "邵晨",
+      "pinyin": "Shào Chén",
+      "vi": "Thiệu Thần",
+      "th": "เส้าเฉิน",
+      "en": "Shao Chen",
+      "voice": "zh-CN-YunxiNeural",
+      "pitch": "+8Hz",
+      "look": "young man ~19, fluffy dark brown hair, yellow t-shirt under an open plaid blue shirt, slightly clumsy and cheerful"
+    },
+    {
+      "id": "jiangkexin",
+      "name": "蒋可欣",
+      "full": "蒋可欣",
+      "pinyin": "Jiǎng Kěxīn",
+      "vi": "Tưởng Khả Hân",
+      "th": "เจี่ยงเข่อซิน",
+      "en": "Jiang Kexin",
+      "voice": "zh-CN-shaanxi-XiaoniNeural",
+      "pitch": "+3Hz",
+      "look": "young woman ~19, black hair in a high bun with a pink scrunchie, pink sweatshirt, light grey pants, carries a lunch tray"
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "蒋可欣",
+      "hanzi": "邵晨，我们去食堂吃午饭吧！",
+      "pinyin": "Shào Chén, wǒmen qù shítáng chī wǔfàn ba!",
+      "vi": "Thiệu Thần, mình đi căn tin ăn trưa đi!",
+      "th": "เส้าเฉิน ไปกินข้าวเที่ยงที่โรงอาหารกันเถอะ!",
+      "en": "Shao Chen, let's go to the canteen for lunch!"
+    },
+    {
+      "speaker": "邵晨",
+      "hanzi": "好啊，我饿了。",
+      "pinyin": "Hǎo a, wǒ è le.",
+      "vi": "Được, mình đói rồi.",
+      "th": "ได้เลย ผมหิวแล้ว",
+      "en": "Sure, I'm hungry."
+    },
+    {
+      "speaker": "蒋可欣",
+      "hanzi": "我要一碗汤和一碗米饭。",
+      "pinyin": "Wǒ yào yì wǎn tāng hé yì wǎn mǐfàn.",
+      "vi": "Mình lấy một bát canh và một bát cơm.",
+      "th": "ฉันเอาซุปหนึ่งชามกับข้าวหนึ่งชาม",
+      "en": "I'll have a bowl of soup and a bowl of rice."
+    },
+    {
+      "speaker": "邵晨",
+      "hanzi": "这里的汤味道怎么样？",
+      "pinyin": "Zhèlǐ de tāng wèidào zěnmeyàng?",
+      "vi": "Canh ở đây vị thế nào?",
+      "th": "ซุปที่นี่รสชาติเป็นยังไง",
+      "en": "How does the soup here taste?"
+    },
+    {
+      "speaker": "蒋可欣",
+      "hanzi": "很好喝，不辣。",
+      "pinyin": "Hěn hǎohē, bú là.",
+      "vi": "Rất ngon, không cay.",
+      "th": "อร่อยมาก ไม่เผ็ด",
+      "en": "Very good, not spicy."
+    },
+    {
+      "speaker": "邵晨",
+      "hanzi": "我喜欢辣的，也喜欢甜的。",
+      "pinyin": "Wǒ xǐhuan là de, yě xǐhuan tián de.",
+      "vi": "Mình thích đồ cay, cũng thích đồ ngọt.",
+      "th": "ผมชอบของเผ็ด แล้วก็ชอบของหวานด้วย",
+      "en": "I like spicy food, and sweet food too."
+    },
+    {
+      "speaker": "蒋可欣",
+      "hanzi": "你的筷子呢？",
+      "pinyin": "Nǐ de kuàizi ne?",
+      "vi": "Đũa của bạn đâu?",
+      "th": "ตะเกียบของคุณล่ะ",
+      "en": "Where are your chopsticks?"
+    },
+    {
+      "speaker": "邵晨",
+      "hanzi": "哎呀，我忘了拿筷子！",
+      "pinyin": "Āiyā, wǒ wàng le ná kuàizi!",
+      "vi": "Ôi trời, mình quên lấy đũa rồi!",
+      "th": "แย่แล้ว ผมลืมหยิบตะเกียบ!",
+      "en": "Oh no, I forgot to take chopsticks!"
+    }
+  ],
+  "words": [
+    {
+      "hanzi": "午饭",
+      "pinyin": "wǔfàn",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "bữa trưa",
+        "th": "มื้อเที่ยง",
+        "en": "lunch"
+      },
+      "image": "1f371",
+      "example": {
+        "hanzi": "我十二点吃午饭。",
+        "pinyin": "Wǒ shí'èr diǎn chī wǔfàn.",
+        "vi": "Tôi ăn trưa lúc mười hai giờ.",
+        "th": "ฉันกินข้าวเที่ยงตอนเที่ยง",
+        "en": "I have lunch at twelve."
+      }
+    },
+    {
+      "hanzi": "食堂",
+      "pinyin": "shítáng",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "căn tin",
+        "th": "โรงอาหาร",
+        "en": "canteen"
+      },
+      "image": "1f37d",
+      "example": {
+        "hanzi": "学校的食堂很大。",
+        "pinyin": "Xuéxiào de shítáng hěn dà.",
+        "vi": "Căn tin của trường rất lớn.",
+        "th": "โรงอาหารของโรงเรียนใหญ่มาก",
+        "en": "The school canteen is very big."
+      }
+    },
+    {
+      "hanzi": "碗",
+      "pinyin": "wǎn",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "bát",
+        "th": "ชาม",
+        "en": "bowl"
+      },
+      "image": "1f963",
+      "example": {
+        "hanzi": "我要两碗米饭。",
+        "pinyin": "Wǒ yào liǎng wǎn mǐfàn.",
+        "vi": "Tôi muốn hai bát cơm.",
+        "th": "ฉันเอาข้าวสองชาม",
+        "en": "I'd like two bowls of rice."
+      }
+    },
+    {
+      "hanzi": "筷子",
+      "pinyin": "kuàizi",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "đũa",
+        "th": "ตะเกียบ",
+        "en": "chopsticks"
+      },
+      "image": "1f962",
+      "example": {
+        "hanzi": "我会用筷子。",
+        "pinyin": "Wǒ huì yòng kuàizi.",
+        "vi": "Tôi biết dùng đũa.",
+        "th": "ฉันใช้ตะเกียบเป็น",
+        "en": "I can use chopsticks."
+      }
+    },
+    {
+      "hanzi": "汤",
+      "pinyin": "tāng",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "canh",
+        "th": "ซุป",
+        "en": "soup"
+      },
+      "image": "1f372",
+      "example": {
+        "hanzi": "这个汤很好喝。",
+        "pinyin": "Zhège tāng hěn hǎohē.",
+        "vi": "Canh này rất ngon.",
+        "th": "ซุปนี้อร่อยมาก",
+        "en": "This soup is very good."
+      }
+    },
+    {
+      "hanzi": "味道",
+      "pinyin": "wèidào",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "vị",
+        "th": "รสชาติ",
+        "en": "taste"
+      },
+      "image": "1f445",
+      "example": {
+        "hanzi": "这个菜味道很好。",
+        "pinyin": "Zhège cài wèidào hěn hǎo.",
+        "vi": "Món này vị rất ngon.",
+        "th": "อาหารจานนี้รสชาติดีมาก",
+        "en": "This dish tastes great."
+      }
+    },
+    {
+      "hanzi": "辣",
+      "pinyin": "là",
+      "pos": "tính từ",
+      "meaning": {
+        "vi": "cay",
+        "th": "เผ็ด",
+        "en": "spicy"
+      },
+      "image": "1f336",
+      "example": {
+        "hanzi": "我不吃辣的。",
+        "pinyin": "Wǒ bù chī là de.",
+        "vi": "Tôi không ăn đồ cay.",
+        "th": "ฉันไม่กินของเผ็ด",
+        "en": "I don't eat spicy food."
+      }
+    },
+    {
+      "hanzi": "甜",
+      "pinyin": "tián",
+      "pos": "tính từ",
+      "meaning": {
+        "vi": "ngọt",
+        "th": "หวาน",
+        "en": "sweet"
+      },
+      "image": "1f36c",
+      "example": {
+        "hanzi": "这个苹果很甜。",
+        "pinyin": "Zhège píngguǒ hěn tián.",
+        "vi": "Quả táo này rất ngọt.",
+        "th": "แอปเปิลลูกนี้หวานมาก",
+        "en": "This apple is very sweet."
+      }
+    }
+  ]
+}

@@ -1,0 +1,255 @@
+{
+  "id": "l2-01",
+  "version": 2,
+  "title": "Bạn mới",
+  "characters": [
+    {
+      "id": "wujia",
+      "name": "吴佳",
+      "full": "吴佳",
+      "pinyin": "Wú Jiā",
+      "vi": "Ngô Giai",
+      "th": "อู๋เจีย",
+      "en": "Wu Jia",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "pitch": "-6Hz",
+      "look": "young woman ~20, short black hair with bangs, red hoodie, black jeans, white sneakers, class monitor energy"
+    },
+    {
+      "id": "leizhiyuan",
+      "name": "雷志远",
+      "full": "雷志远",
+      "pinyin": "Léi Zhìyuǎn",
+      "vi": "Lôi Chí Viễn",
+      "th": "เหลยจื้อหย่วน",
+      "en": "Lei Zhiyuan",
+      "voice": "zh-CN-YunjianNeural",
+      "pitch": "+5Hz",
+      "look": "young man ~20, tall, short undercut black hair, grey sweatshirt, dark green cargo pants, backpack on one shoulder"
+    },
+    {
+      "id": "ouyangna",
+      "name": "欧阳娜",
+      "full": "欧阳娜",
+      "pinyin": "Ōuyáng Nà",
+      "vi": "Âu Dương Na",
+      "th": "โอวหยางน่า",
+      "en": "Ouyang Na",
+      "voice": "zh-CN-XiaoyiNeural",
+      "pitch": "+4Hz",
+      "look": "young woman ~19, long wavy brown hair with a white headband, light blue denim jacket over a white dress, a little nervous smile"
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "吴佳",
+      "hanzi": "大家好，这是我们班的新同学。",
+      "pinyin": "Dàjiā hǎo, zhè shì wǒmen bān de xīn tóngxué.",
+      "vi": "Chào mọi người, đây là bạn học mới của lớp mình.",
+      "th": "สวัสดีทุกคน นี่คือเพื่อนใหม่ของห้องเรา",
+      "en": "Hi everyone, this is our class's new classmate."
+    },
+    {
+      "speaker": "欧阳娜",
+      "hanzi": "你们好，我叫欧阳娜。",
+      "pinyin": "Nǐmen hǎo, wǒ jiào Ōuyáng Nà.",
+      "vi": "Chào các bạn, mình tên là Âu Dương Na.",
+      "th": "สวัสดีทุกคน ฉันชื่อโอวหยางน่า",
+      "en": "Hi, I'm Ouyang Na."
+    },
+    {
+      "speaker": "雷志远",
+      "hanzi": "你好！你从哪儿来？",
+      "pinyin": "Nǐ hǎo! Nǐ cóng nǎr lái?",
+      "vi": "Chào bạn! Bạn từ đâu đến?",
+      "th": "สวัสดี! คุณมาจากไหน",
+      "en": "Hi! Where are you from?"
+    },
+    {
+      "speaker": "欧阳娜",
+      "hanzi": "我从广州来，那是一个大城市。",
+      "pinyin": "Wǒ cóng Guǎngzhōu lái, nà shì yí ge dà chéngshì.",
+      "vi": "Mình đến từ Quảng Châu, đó là một thành phố lớn.",
+      "th": "ฉันมาจากกวางโจว เป็นเมืองใหญ่",
+      "en": "I'm from Guangzhou, it's a big city."
+    },
+    {
+      "speaker": "吴佳",
+      "hanzi": "欢迎你！以后我们一起学习。",
+      "pinyin": "Huānyíng nǐ! Yǐhòu wǒmen yìqǐ xuéxí.",
+      "vi": "Chào mừng bạn! Sau này chúng ta cùng học nhé.",
+      "th": "ยินดีต้อนรับ! ต่อไปเรามาเรียนด้วยกันนะ",
+      "en": "Welcome! From now on we'll study together."
+    },
+    {
+      "speaker": "雷志远",
+      "hanzi": "你有微信吗？加一下吧。",
+      "pinyin": "Nǐ yǒu Wēixìn ma? Jiā yíxià ba.",
+      "vi": "Bạn có WeChat không? Kết bạn nhé.",
+      "th": "คุณมี WeChat ไหม แอดกันหน่อย",
+      "en": "Do you have WeChat? Let's add each other."
+    },
+    {
+      "speaker": "欧阳娜",
+      "hanzi": "有。我的电话也给你。",
+      "pinyin": "Yǒu. Wǒ de diànhuà yě gěi nǐ.",
+      "vi": "Có. Mình cho bạn cả số điện thoại nữa.",
+      "th": "มี ฉันให้เบอร์โทรศัพท์คุณด้วย",
+      "en": "Yes. I'll give you my phone number too."
+    },
+    {
+      "speaker": "雷志远",
+      "hanzi": "太好了，以后常联系！",
+      "pinyin": "Tài hǎo le, yǐhòu cháng liánxì!",
+      "vi": "Tuyệt quá, sau này thường xuyên liên lạc nhé!",
+      "th": "ดีมาก ต่อไปติดต่อกันบ่อยๆ นะ",
+      "en": "Great, let's keep in touch!"
+    }
+  ],
+  "words": [
+    {
+      "hanzi": "新",
+      "pinyin": "xīn",
+      "pos": "tính từ",
+      "meaning": {
+        "vi": "mới",
+        "th": "ใหม่",
+        "en": "new"
+      },
+      "image": "2728",
+      "example": {
+        "hanzi": "我买了一本新书。",
+        "pinyin": "Wǒ mǎi le yì běn xīn shū.",
+        "vi": "Tôi đã mua một quyển sách mới.",
+        "th": "ฉันซื้อหนังสือใหม่หนึ่งเล่ม",
+        "en": "I bought a new book."
+      }
+    },
+    {
+      "hanzi": "同学",
+      "pinyin": "tóngxué",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "bạn học",
+        "th": "เพื่อนร่วมชั้น",
+        "en": "classmate"
+      },
+      "image": "1f46c",
+      "example": {
+        "hanzi": "他是我的同学。",
+        "pinyin": "Tā shì wǒ de tóngxué.",
+        "vi": "Anh ấy là bạn học của tôi.",
+        "th": "เขาเป็นเพื่อนร่วมชั้นของฉัน",
+        "en": "He's my classmate."
+      }
+    },
+    {
+      "hanzi": "班",
+      "pinyin": "bān",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "lớp",
+        "th": "ชั้นเรียน",
+        "en": "class"
+      },
+      "image": "1f3eb",
+      "example": {
+        "hanzi": "我们班有二十个人。",
+        "pinyin": "Wǒmen bān yǒu èrshí ge rén.",
+        "vi": "Lớp chúng tôi có hai mươi người.",
+        "th": "ห้องเรามียี่สิบคน",
+        "en": "There are twenty people in our class."
+      }
+    },
+    {
+      "hanzi": "从",
+      "pinyin": "cóng",
+      "pos": "giới từ",
+      "meaning": {
+        "vi": "từ",
+        "th": "จาก",
+        "en": "from"
+      },
+      "image": "27a1",
+      "example": {
+        "hanzi": "我从越南来。",
+        "pinyin": "Wǒ cóng Yuènán lái.",
+        "vi": "Tôi đến từ Việt Nam.",
+        "th": "ฉันมาจากเวียดนาม",
+        "en": "I'm from Vietnam."
+      }
+    },
+    {
+      "hanzi": "城市",
+      "pinyin": "chéngshì",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "thành phố",
+        "th": "เมือง",
+        "en": "city"
+      },
+      "image": "1f3d9",
+      "example": {
+        "hanzi": "这个城市很漂亮。",
+        "pinyin": "Zhège chéngshì hěn piàoliang.",
+        "vi": "Thành phố này rất đẹp.",
+        "th": "เมืองนี้สวยมาก",
+        "en": "This city is very beautiful."
+      }
+    },
+    {
+      "hanzi": "电话",
+      "pinyin": "diànhuà",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "điện thoại",
+        "th": "โทรศัพท์",
+        "en": "phone"
+      },
+      "image": "1f4de",
+      "example": {
+        "hanzi": "我给妈妈打电话。",
+        "pinyin": "Wǒ gěi māma dǎ diànhuà.",
+        "vi": "Tôi gọi điện cho mẹ.",
+        "th": "ฉันโทรหาแม่",
+        "en": "I'm calling my mom."
+      }
+    },
+    {
+      "hanzi": "微信",
+      "pinyin": "Wēixìn",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "WeChat",
+        "th": "WeChat",
+        "en": "WeChat"
+      },
+      "image": "1f4ac",
+      "example": {
+        "hanzi": "我们用微信聊天。",
+        "pinyin": "Wǒmen yòng Wēixìn liáotiān.",
+        "vi": "Chúng tôi nhắn tin bằng WeChat.",
+        "th": "เราคุยกันทาง WeChat",
+        "en": "We chat on WeChat."
+      }
+    },
+    {
+      "hanzi": "以后",
+      "pinyin": "yǐhòu",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "sau này",
+        "th": "ต่อไป",
+        "en": "later, from now on"
+      },
+      "image": "23e9",
+      "example": {
+        "hanzi": "以后我想去中国。",
+        "pinyin": "Yǐhòu wǒ xiǎng qù Zhōngguó.",
+        "vi": "Sau này tôi muốn đi Trung Quốc.",
+        "th": "ต่อไปฉันอยากไปประเทศจีน",
+        "en": "In the future I want to go to China."
+      }
+    }
+  ]
+}

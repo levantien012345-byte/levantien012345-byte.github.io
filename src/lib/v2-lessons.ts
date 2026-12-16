@@ -20,6 +20,11 @@ import l119 from "../../scripts/course-src/v2/l1-19.json";
 import l120 from "../../scripts/course-src/v2/l1-20.json";
 import l121 from "../../scripts/course-src/v2/l1-21.json";
 import l122 from "../../scripts/course-src/v2/l1-22.json";
+import l123 from "../../scripts/course-src/v2/l1-23.json";
+import l124 from "../../scripts/course-src/v2/l1-24.json";
+import l201 from "../../scripts/course-src/v2/l2-01.json";
+import l202 from "../../scripts/course-src/v2/l2-02.json";
+import l203 from "../../scripts/course-src/v2/l2-03.json";
 
 /** Lessons rebuilt with the v2 spec (talking MP4 clips, own cast, 8 lines, 15 words). Source: scripts/course-src/v2/<id>.json */
 export type V2Character = { id: string; name: string; full: string; pinyin: string; vi: string; th: string; en: string; voice: string; pitch?: string; look: string };
@@ -57,6 +62,11 @@ export const V2_LESSONS: Record<string, V2Lesson> = {
   "l1-20": l120 as V2Lesson,
   "l1-21": l121 as V2Lesson,
   "l1-22": l122 as V2Lesson,
+  "l1-23": l123 as V2Lesson,
+  "l1-24": l124 as V2Lesson,
+  "l2-01": l201 as V2Lesson,
+  "l2-02": l202 as V2Lesson,
+  "l2-03": l203 as V2Lesson,
 };
 
 export function v2Lesson(lessonId: string | null | undefined): V2Lesson | null {

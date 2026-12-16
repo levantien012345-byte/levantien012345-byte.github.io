@@ -8,7 +8,8 @@ import { L1_NOTES } from "./l1-notes";
 import { L2_NOTES } from "./l2-notes";
 import { L3_01_NOTES } from "./l3-01-notes";
 import { L4_NOTES } from "./l4-notes";
-import { ROUND_LESSONS, blankDistractorOk, blankParts, bubbleVisible, cardImage, cardLine, choiceControl, choiceStrikes, columnPick, fourChoicesClearSheet, gradeTry, listenPinyinVisible, listenTapSubmits, locksLastPairAutomatically, pairReveal, placePopover, planLaterLevels, planUsageRounds, planVocabRounds, practiceLines, questionsInRound, revealedChoiceFaces, retryQuiz, reviewSteps, roundTotals, segmentByWords, stepWordIds, toggleWord, usesMiniRounds, type ChoicePhase, type RoundWord } from "./vocab-rounds";
+import { ROUND_LESSONS, blankDistractorOk, blankParts, chunkWords, bubbleVisible, cardImage, cardLine, choiceControl, choiceStrikes, columnPick, fourChoicesClearSheet, gradeTry, listenPinyinVisible, listenTapSubmits, locksLastPairAutomatically, pairReveal, placePopover, planLaterLevels, planUsageRounds, planVocabRounds, practiceLines, questionsInRound, revealedChoiceFaces, retryQuiz, reviewSteps, roundTotals, segmentByWords, stepWordIds, toggleWord, usesMiniRounds, type ChoicePhase, type RoundWord } from "./vocab-rounds";
+import { isV2Lesson } from "./v2-lessons";
 
 function word(index: number, hanzi = `字${index}`): RoundWord {
   return {
@@ -248,7 +249,8 @@ test("every level 2 lesson teaches one word, one sentence, then one game", () =>
     }
     const steps = planUsageRounds(words);
     const rounds = new Set(steps.map((step) => step.round));
-    assert.equal(rounds.size, 3, lesson.id);
+    // v2 lessons (update 10) teach 8 words, so they run fewer rounds than the older 12–13-word lessons.
+    assert.equal(rounds.size, isV2Lesson(lesson.id) ? chunkWords(words).length : 3, lesson.id);
     const units = steps.filter((step) => step.id.startsWith("learn-") || step.id.startsWith("usage-") || step.id.startsWith("q-"));
     assert.equal(units.length, words.length * 3, lesson.id);
     words.forEach((item, index) => {

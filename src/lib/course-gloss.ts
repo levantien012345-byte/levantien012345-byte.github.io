@@ -2795,4 +2795,17 @@ export const COURSE_GLOSS: Record<string, [string, string, string]> = {
   "程浩": ["Chéng Hào","Trình Hạo (tên người)","เฉิงฮ่าว (ชื่อคน)"],
   "夏琳": ["Xià Lín","Hạ Lâm (tên người)","เซี่ยหลิน (ชื่อคน)"],
   "钟小美": ["Zhōng Xiǎoměi","Chung Tiểu Mỹ (tên người)","จงเสี่ยวเหม่ย (ชื่อคน)"],
+  // v2 l1-23..l2-03 (the cast's names)
+  "高远": ["Gāo Yuǎn","Cao Viễn (tên người)","เกาหยวน (ชื่อคน)"],
+  "方雨晴": ["Fāng Yǔqíng","Phương Vũ Tình (tên người)","ฟางอวี่ฉิง (ชื่อคน)"],
+  "温丽华": ["Wēn Lìhuá","Ôn Lệ Hoa (tên người)","เวินลี่หัว (ชื่อคน)"],
+  "齐明": ["Qí Míng","Tề Minh (tên người)","ฉีหมิง (ชื่อคน)"],
+  "吴佳": ["Wú Jiā","Ngô Giai (tên người)","อู๋เจีย (ชื่อคน)"],
+  "雷志远": ["Léi Zhìyuǎn","Lôi Chí Viễn (tên người)","เหลยจื้อหย่วน (ชื่อคน)"],
+  "欧阳娜": ["Ōuyáng Nà","Âu Dương Na (tên người)","โอวหยางน่า (ชื่อคน)"],
+  "邵晨": ["Shào Chén","Thiệu Thần (tên người)","เส้าเฉิน (ชื่อคน)"],
+  "蒋可欣": ["Jiǎng Kěxīn","Tưởng Khả Hân (tên người)","เจี่ยงเข่อซิน (ชื่อคน)"],
+  "田浩宇": ["Tián Hàoyǔ","Điền Hạo Vũ (tên người)","เถียนฮ่าวอวี่ (ชื่อคน)"],
+  "田小禾": ["Tián Xiǎohé","Điền Tiểu Hòa (tên người)","เถียนเสี่ยวเหอ (ชื่อคน)"],
+  "邹婷": ["Zōu Tíng","Trâu Đình (tên người)","โจวถิง (ชื่อคน)"],
 };
