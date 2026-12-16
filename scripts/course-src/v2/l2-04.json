@@ -1,0 +1,243 @@
+{
+  "id": "l2-04",
+  "version": 2,
+  "title": "Bắt kịp chuyến bay",
+  "characters": [
+    {
+      "id": "fengya",
+      "name": "冯雅",
+      "full": "冯雅",
+      "pinyin": "Féng Yǎ",
+      "vi": "Phùng Nhã",
+      "th": "เฝิงหย่า",
+      "en": "Feng Ya",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "pitch": "+5Hz",
+      "look": "woman ~30, shoulder-length black hair with a side part, white turtleneck under a light grey coat, holding a phone, a bit anxious"
+    },
+    {
+      "id": "yanjun",
+      "name": "严俊",
+      "full": "严俊",
+      "pinyin": "Yán Jùn",
+      "vi": "Nghiêm Tuấn",
+      "th": "เหยียนจวิ้น",
+      "en": "Yan Jun",
+      "voice": "zh-CN-YunjianNeural",
+      "pitch": "+2Hz",
+      "look": "man ~32, short black hair, calm face, navy bomber jacket over a white t-shirt, khaki trousers, backpack, pushing a luggage trolley"
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "冯雅",
+      "hanzi": "快点儿！我们要赶八点的航班。",
+      "pinyin": "Kuài diǎnr! Wǒmen yào gǎn bā diǎn de hángbān.",
+      "vi": "Nhanh lên! Chúng ta phải kịp chuyến bay tám giờ.",
+      "th": "เร็วหน่อย! เราต้องไปให้ทันเที่ยวบินแปดโมง",
+      "en": "Hurry! We have to catch the eight o'clock flight."
+    },
+    {
+      "speaker": "严俊",
+      "hanzi": "别着急，还有一个小时。",
+      "pinyin": "Bié zháojí, hái yǒu yí ge xiǎoshí.",
+      "vi": "Đừng sốt ruột, vẫn còn một tiếng.",
+      "th": "ไม่ต้องรีบร้อน ยังมีอีกหนึ่งชั่วโมง",
+      "en": "Don't worry, there's still an hour."
+    },
+    {
+      "speaker": "冯雅",
+      "hanzi": "护照和登机牌呢？",
+      "pinyin": "Hùzhào hé dēngjīpái ne?",
+      "vi": "Hộ chiếu và thẻ lên máy bay đâu?",
+      "th": "หนังสือเดินทางกับบอร์ดดิ้งพาสล่ะ",
+      "en": "Where are the passports and boarding passes?"
+    },
+    {
+      "speaker": "严俊",
+      "hanzi": "都在我的包里。",
+      "pinyin": "Dōu zài wǒ de bāo li.",
+      "vi": "Đều ở trong túi của anh.",
+      "th": "อยู่ในกระเป๋าของผมหมดแล้ว",
+      "en": "They're all in my bag."
+    },
+    {
+      "speaker": "冯雅",
+      "hanzi": "行李太多了，安检要排队。",
+      "pinyin": "Xíngli tài duō le, ānjiǎn yào páiduì.",
+      "vi": "Hành lý nhiều quá, kiểm tra an ninh phải xếp hàng.",
+      "th": "กระเป๋าเยอะเกินไป ตรวจความปลอดภัยต้องต่อคิว",
+      "en": "So much luggage, and there's a queue at security."
+    },
+    {
+      "speaker": "严俊",
+      "hanzi": "没关系，安检很快。",
+      "pinyin": "Méi guānxi, ānjiǎn hěn kuài.",
+      "vi": "Không sao, kiểm tra an ninh nhanh lắm.",
+      "th": "ไม่เป็นไร ตรวจความปลอดภัยเร็วมาก",
+      "en": "It's fine, security is quick."
+    },
+    {
+      "speaker": "冯雅",
+      "hanzi": "飞机还没起飞吧？",
+      "pinyin": "Fēijī hái méi qǐfēi ba?",
+      "vi": "Máy bay chưa cất cánh chứ?",
+      "th": "เครื่องบินยังไม่ขึ้นใช่ไหม",
+      "en": "The plane hasn't taken off yet, right?"
+    },
+    {
+      "speaker": "严俊",
+      "hanzi": "还没起飞，我们赶上了！",
+      "pinyin": "Hái méi qǐfēi, wǒmen gǎnshàng le!",
+      "vi": "Chưa cất cánh, chúng ta kịp rồi!",
+      "th": "ยังไม่ขึ้น เราทันแล้ว!",
+      "en": "Not yet, we made it!"
+    }
+  ],
+  "words": [
+    {
+      "hanzi": "赶",
+      "pinyin": "gǎn",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "đi cho kịp",
+        "th": "รีบไปให้ทัน",
+        "en": "to rush to catch"
+      },
+      "image": "1f3c3",
+      "example": {
+        "hanzi": "我们赶飞机。",
+        "pinyin": "Wǒmen gǎn fēijī.",
+        "vi": "Chúng tôi đi cho kịp máy bay.",
+        "th": "เรารีบไปให้ทันเครื่องบิน",
+        "en": "We're rushing to catch the plane."
+      }
+    },
+    {
+      "hanzi": "航班",
+      "pinyin": "hángbān",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "chuyến bay",
+        "th": "เที่ยวบิน",
+        "en": "flight"
+      },
+      "image": "2708",
+      "example": {
+        "hanzi": "这个航班去北京。",
+        "pinyin": "Zhège hángbān qù Běijīng.",
+        "vi": "Chuyến bay này đi Bắc Kinh.",
+        "th": "เที่ยวบินนี้ไปปักกิ่ง",
+        "en": "This flight goes to Beijing."
+      }
+    },
+    {
+      "hanzi": "登机牌",
+      "pinyin": "dēngjīpái",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "thẻ lên máy bay",
+        "th": "บอร์ดดิ้งพาส",
+        "en": "boarding pass"
+      },
+      "image": "1f3ab",
+      "example": {
+        "hanzi": "请给我你的登机牌。",
+        "pinyin": "Qǐng gěi wǒ nǐ de dēngjīpái.",
+        "vi": "Xin cho tôi xem thẻ lên máy bay của bạn.",
+        "th": "ขอดูบอร์ดดิ้งพาสของคุณหน่อย",
+        "en": "Please show me your boarding pass."
+      }
+    },
+    {
+      "hanzi": "行李",
+      "pinyin": "xíngli",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "hành lý",
+        "th": "กระเป๋าเดินทาง",
+        "en": "luggage"
+      },
+      "image": "1f9f3",
+      "example": {
+        "hanzi": "我的行李很重。",
+        "pinyin": "Wǒ de xíngli hěn zhòng.",
+        "vi": "Hành lý của tôi rất nặng.",
+        "th": "กระเป๋าของฉันหนักมาก",
+        "en": "My luggage is very heavy."
+      }
+    },
+    {
+      "hanzi": "护照",
+      "pinyin": "hùzhào",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "hộ chiếu",
+        "th": "หนังสือเดินทาง",
+        "en": "passport"
+      },
+      "image": "1f6c2",
+      "example": {
+        "hanzi": "别忘了带护照。",
+        "pinyin": "Bié wàng le dài hùzhào.",
+        "vi": "Đừng quên mang hộ chiếu.",
+        "th": "อย่าลืมพกหนังสือเดินทาง",
+        "en": "Don't forget your passport."
+      }
+    },
+    {
+      "hanzi": "安检",
+      "pinyin": "ānjiǎn",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "kiểm tra an ninh",
+        "th": "ตรวจความปลอดภัย",
+        "en": "security check"
+      },
+      "image": "1f50d",
+      "example": {
+        "hanzi": "安检的人很多。",
+        "pinyin": "Ānjiǎn de rén hěn duō.",
+        "vi": "Chỗ kiểm tra an ninh rất đông người.",
+        "th": "ที่ตรวจความปลอดภัยคนเยอะมาก",
+        "en": "There are many people at security."
+      }
+    },
+    {
+      "hanzi": "起飞",
+      "pinyin": "qǐfēi",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "cất cánh",
+        "th": "ขึ้นบิน",
+        "en": "to take off"
+      },
+      "image": "1f6eb",
+      "example": {
+        "hanzi": "飞机九点起飞。",
+        "pinyin": "Fēijī jiǔ diǎn qǐfēi.",
+        "vi": "Máy bay cất cánh lúc chín giờ.",
+        "th": "เครื่องบินขึ้นตอนเก้าโมง",
+        "en": "The plane takes off at nine."
+      }
+    },
+    {
+      "hanzi": "着急",
+      "pinyin": "zháojí",
+      "pos": "tính từ",
+      "meaning": {
+        "vi": "sốt ruột, lo lắng",
+        "th": "ร้อนใจ",
+        "en": "anxious, in a hurry"
+      },
+      "image": "1f630",
+      "example": {
+        "hanzi": "别着急，慢慢来。",
+        "pinyin": "Bié zháojí, mànmàn lái.",
+        "vi": "Đừng sốt ruột, cứ từ từ.",
+        "th": "ไม่ต้องร้อนใจ ค่อยๆ ทำ",
+        "en": "Don't worry, take your time."
+      }
+    }
+  ]
+}

@@ -1,0 +1,243 @@
+{
+  "id": "l2-07",
+  "version": 2,
+  "title": "Tại siêu thị",
+  "characters": [
+    {
+      "id": "kongling",
+      "name": "孔玲",
+      "full": "孔玲",
+      "pinyin": "Kǒng Líng",
+      "vi": "Khổng Linh",
+      "th": "ข่งหลิง",
+      "en": "Kong Ling",
+      "voice": "zh-CN-shaanxi-XiaoniNeural",
+      "pitch": "+5Hz",
+      "look": "woman ~33, black hair in a ponytail, cream knitted sweater, blue jeans, tote bag on her shoulder, pushing a shopping cart"
+    },
+    {
+      "id": "lujian",
+      "name": "卢建",
+      "full": "卢建",
+      "pinyin": "Lú Jiàn",
+      "vi": "Lư Kiến",
+      "th": "หลูเจี้ยน",
+      "en": "Lu Jian",
+      "voice": "zh-CN-YunxiaNeural",
+      "pitch": "-6Hz",
+      "look": "young cashier ~23, short black hair, green supermarket vest with no writing over a white shirt, friendly"
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "孔玲",
+      "hanzi": "今天超市的牛奶打折。",
+      "pinyin": "Jīntiān chāoshì de niúnǎi dǎzhé.",
+      "vi": "Hôm nay sữa ở siêu thị giảm giá.",
+      "th": "วันนี้นมในซูเปอร์ลดราคา",
+      "en": "Milk is on sale at the supermarket today."
+    },
+    {
+      "speaker": "卢建",
+      "hanzi": "对，牛奶打折，面包也打折。",
+      "pinyin": "Duì, niúnǎi dǎzhé, miànbāo yě dǎzhé.",
+      "vi": "Đúng, sữa giảm giá, bánh mì cũng giảm giá.",
+      "th": "ใช่ นมลดราคา ขนมปังก็ลดราคา",
+      "en": "Yes, milk is on sale, and bread too."
+    },
+    {
+      "speaker": "孔玲",
+      "hanzi": "那我买两瓶牛奶和一个面包。",
+      "pinyin": "Nà wǒ mǎi liǎng píng niúnǎi hé yí ge miànbāo.",
+      "vi": "Vậy tôi mua hai chai sữa và một cái bánh mì.",
+      "th": "งั้นฉันซื้อนมสองขวดกับขนมปังหนึ่งก้อน",
+      "en": "Then I'll buy two bottles of milk and a loaf of bread."
+    },
+    {
+      "speaker": "卢建",
+      "hanzi": "好的。你需要袋子吗？",
+      "pinyin": "Hǎo de. Nǐ xūyào dàizi ma?",
+      "vi": "Vâng. Chị có cần túi không?",
+      "th": "ได้ครับ ต้องการถุงไหมครับ",
+      "en": "OK. Do you need a bag?"
+    },
+    {
+      "speaker": "孔玲",
+      "hanzi": "需要，给我一个袋子。",
+      "pinyin": "Xūyào, gěi wǒ yí ge dàizi.",
+      "vi": "Cần, cho tôi một cái túi.",
+      "th": "ต้องการ ขอถุงหนึ่งใบ",
+      "en": "Yes, give me a bag."
+    },
+    {
+      "speaker": "卢建",
+      "hanzi": "一共二十五块。",
+      "pinyin": "Yígòng èrshíwǔ kuài.",
+      "vi": "Tổng cộng hai mươi lăm tệ.",
+      "th": "ทั้งหมดยี่สิบห้าหยวน",
+      "en": "That's twenty-five yuan in total."
+    },
+    {
+      "speaker": "孔玲",
+      "hanzi": "我可以用手机付款吗？",
+      "pinyin": "Wǒ kěyǐ yòng shǒujī fùkuǎn ma?",
+      "vi": "Tôi trả bằng điện thoại được không?",
+      "th": "ฉันจ่ายด้วยมือถือได้ไหม",
+      "en": "Can I pay with my phone?"
+    },
+    {
+      "speaker": "卢建",
+      "hanzi": "可以，谢谢！",
+      "pinyin": "Kěyǐ, xièxie!",
+      "vi": "Được ạ, cảm ơn chị!",
+      "th": "ได้ครับ ขอบคุณครับ!",
+      "en": "Sure, thank you!"
+    }
+  ],
+  "words": [
+    {
+      "hanzi": "超市",
+      "pinyin": "chāoshì",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "siêu thị",
+        "th": "ซูเปอร์มาร์เก็ต",
+        "en": "supermarket"
+      },
+      "image": "1f3ec",
+      "example": {
+        "hanzi": "我去超市买东西。",
+        "pinyin": "Wǒ qù chāoshì mǎi dōngxi.",
+        "vi": "Tôi đi siêu thị mua đồ.",
+        "th": "ฉันไปซูเปอร์มาร์เก็ตซื้อของ",
+        "en": "I'm going to the supermarket to shop."
+      }
+    },
+    {
+      "hanzi": "牛奶",
+      "pinyin": "niúnǎi",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "sữa",
+        "th": "นม",
+        "en": "milk"
+      },
+      "image": "1f95b",
+      "example": {
+        "hanzi": "我每天喝牛奶。",
+        "pinyin": "Wǒ měitiān hē niúnǎi.",
+        "vi": "Ngày nào tôi cũng uống sữa.",
+        "th": "ฉันดื่มนมทุกวัน",
+        "en": "I drink milk every day."
+      }
+    },
+    {
+      "hanzi": "面包",
+      "pinyin": "miànbāo",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "bánh mì",
+        "th": "ขนมปัง",
+        "en": "bread"
+      },
+      "image": "1f35e",
+      "example": {
+        "hanzi": "早上我吃面包。",
+        "pinyin": "Zǎoshang wǒ chī miànbāo.",
+        "vi": "Buổi sáng tôi ăn bánh mì.",
+        "th": "ตอนเช้าฉันกินขนมปัง",
+        "en": "I eat bread in the morning."
+      }
+    },
+    {
+      "hanzi": "袋子",
+      "pinyin": "dàizi",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "túi",
+        "th": "ถุง",
+        "en": "bag"
+      },
+      "image": "1f6cd",
+      "example": {
+        "hanzi": "这个袋子很大。",
+        "pinyin": "Zhège dàizi hěn dà.",
+        "vi": "Cái túi này rất to.",
+        "th": "ถุงใบนี้ใหญ่มาก",
+        "en": "This bag is very big."
+      }
+    },
+    {
+      "hanzi": "打折",
+      "pinyin": "dǎzhé",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "giảm giá",
+        "th": "ลดราคา",
+        "en": "to be on sale"
+      },
+      "image": "1f3f7",
+      "example": {
+        "hanzi": "这件衣服打折。",
+        "pinyin": "Zhè jiàn yīfu dǎzhé.",
+        "vi": "Cái áo này đang giảm giá.",
+        "th": "เสื้อตัวนี้ลดราคา",
+        "en": "This piece of clothing is on sale."
+      }
+    },
+    {
+      "hanzi": "一共",
+      "pinyin": "yígòng",
+      "pos": "phó từ",
+      "meaning": {
+        "vi": "tổng cộng",
+        "th": "ทั้งหมด",
+        "en": "in total"
+      },
+      "image": "1f9ee",
+      "example": {
+        "hanzi": "一共多少钱？",
+        "pinyin": "Yígòng duōshao qián?",
+        "vi": "Tổng cộng bao nhiêu tiền?",
+        "th": "ทั้งหมดเท่าไร",
+        "en": "How much in total?"
+      }
+    },
+    {
+      "hanzi": "付款",
+      "pinyin": "fùkuǎn",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "thanh toán",
+        "th": "จ่ายเงิน",
+        "en": "to pay"
+      },
+      "image": "1f4b3",
+      "example": {
+        "hanzi": "请在这里付款。",
+        "pinyin": "Qǐng zài zhèlǐ fùkuǎn.",
+        "vi": "Xin thanh toán ở đây.",
+        "th": "กรุณาจ่ายเงินที่นี่",
+        "en": "Please pay here."
+      }
+    },
+    {
+      "hanzi": "需要",
+      "pinyin": "xūyào",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "cần",
+        "th": "ต้องการ",
+        "en": "to need"
+      },
+      "image": "1f64b",
+      "example": {
+        "hanzi": "你需要帮助吗？",
+        "pinyin": "Nǐ xūyào bāngzhù ma?",
+        "vi": "Bạn có cần giúp không?",
+        "th": "คุณต้องการความช่วยเหลือไหม",
+        "en": "Do you need help?"
+      }
+    }
+  ]
+}

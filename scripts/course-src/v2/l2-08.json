@@ -1,0 +1,243 @@
+{
+  "id": "l2-08",
+  "version": 2,
+  "title": "Làm bài tập",
+  "characters": [
+    {
+      "id": "houxiaopeng",
+      "name": "侯小鹏",
+      "full": "侯小鹏",
+      "pinyin": "Hóu Xiǎopéng",
+      "vi": "Hầu Tiểu Bằng",
+      "th": "โหวเสี่ยวเผิง",
+      "en": "Hou Xiaopeng",
+      "voice": "zh-CN-YunxiaNeural",
+      "pitch": "+6Hz",
+      "look": "boy student ~16, buzz-cut black hair, orange and white school tracksuit, a pencil behind his ear, slightly confused"
+    },
+    {
+      "id": "tanxiaowen",
+      "name": "谭晓雯",
+      "full": "谭晓雯",
+      "pinyin": "Tán Xiǎowén",
+      "vi": "Đàm Hiểu Văn",
+      "th": "ถานเสี่ยวเหวิน",
+      "en": "Tan Xiaowen",
+      "voice": "zh-CN-liaoning-XiaobeiNeural",
+      "pitch": "+8Hz",
+      "look": "girl student ~16, long black hair in two neat braids, round glasses, matching orange and white school tracksuit, confident"
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "侯小鹏",
+      "hanzi": "晓雯，今天的作业你做完了吗？",
+      "pinyin": "Xiǎowén, jīntiān de zuòyè nǐ zuò wán le ma?",
+      "vi": "Hiểu Văn, bài tập hôm nay bạn làm xong chưa?",
+      "th": "เสี่ยวเหวิน การบ้านวันนี้ทำเสร็จหรือยัง",
+      "en": "Xiaowen, have you finished today's homework?"
+    },
+    {
+      "speaker": "谭晓雯",
+      "hanzi": "做完了，有十道题。",
+      "pinyin": "Zuò wán le, yǒu shí dào tí.",
+      "vi": "Xong rồi, có mười câu.",
+      "th": "เสร็จแล้ว มีสิบข้อ",
+      "en": "Done, there were ten questions."
+    },
+    {
+      "speaker": "侯小鹏",
+      "hanzi": "这道题我不懂，你能帮我吗？",
+      "pinyin": "Zhè dào tí wǒ bù dǒng, nǐ néng bāng wǒ ma?",
+      "vi": "Câu này mình không hiểu, bạn giúp mình được không?",
+      "th": "ข้อนี้ผมไม่เข้าใจ ช่วยผมหน่อยได้ไหม",
+      "en": "I don't understand this one, can you help me?"
+    },
+    {
+      "speaker": "谭晓雯",
+      "hanzi": "你看，答案在这里。",
+      "pinyin": "Nǐ kàn, dá'àn zài zhèlǐ.",
+      "vi": "Bạn xem, đáp án ở đây.",
+      "th": "ดูสิ คำตอบอยู่ตรงนี้",
+      "en": "Look, the answer is here."
+    },
+    {
+      "speaker": "侯小鹏",
+      "hanzi": "啊，我做错了！",
+      "pinyin": "À, wǒ zuò cuò le!",
+      "vi": "À, mình làm sai rồi!",
+      "th": "อ้อ ผมทำผิด!",
+      "en": "Oh, I got it wrong!"
+    },
+    {
+      "speaker": "谭晓雯",
+      "hanzi": "没关系，现在做对了。",
+      "pinyin": "Méi guānxi, xiànzài zuò duì le.",
+      "vi": "Không sao, giờ làm đúng rồi.",
+      "th": "ไม่เป็นไร ตอนนี้ทำถูกแล้ว",
+      "en": "No problem, now it's right."
+    },
+    {
+      "speaker": "侯小鹏",
+      "hanzi": "明天有考试，我们一起复习吧。",
+      "pinyin": "Míngtiān yǒu kǎoshì, wǒmen yìqǐ fùxí ba.",
+      "vi": "Mai có bài thi, chúng ta cùng ôn bài nhé.",
+      "th": "พรุ่งนี้มีสอบ เรามาทบทวนด้วยกันเถอะ",
+      "en": "There's an exam tomorrow, let's review together."
+    },
+    {
+      "speaker": "谭晓雯",
+      "hanzi": "好啊，放学以后在图书馆见！",
+      "pinyin": "Hǎo a, fàngxué yǐhòu zài túshūguǎn jiàn!",
+      "vi": "Được, tan học gặp nhau ở thư viện nhé!",
+      "th": "ได้เลย เลิกเรียนแล้วเจอกันที่ห้องสมุด!",
+      "en": "Sure, see you at the library after school!"
+    }
+  ],
+  "words": [
+    {
+      "hanzi": "作业",
+      "pinyin": "zuòyè",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "bài tập (về nhà)",
+        "th": "การบ้าน",
+        "en": "homework"
+      },
+      "image": "1f4dd",
+      "example": {
+        "hanzi": "今天的作业很多。",
+        "pinyin": "Jīntiān de zuòyè hěn duō.",
+        "vi": "Bài tập hôm nay rất nhiều.",
+        "th": "การบ้านวันนี้เยอะมาก",
+        "en": "There's a lot of homework today."
+      }
+    },
+    {
+      "hanzi": "题",
+      "pinyin": "tí",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "câu, đề bài",
+        "th": "ข้อ, โจทย์",
+        "en": "question, exercise"
+      },
+      "image": "1f4c4",
+      "example": {
+        "hanzi": "这道题很难。",
+        "pinyin": "Zhè dào tí hěn nán.",
+        "vi": "Câu này rất khó.",
+        "th": "ข้อนี้ยากมาก",
+        "en": "This question is very hard."
+      }
+    },
+    {
+      "hanzi": "对",
+      "pinyin": "duì",
+      "pos": "tính từ",
+      "meaning": {
+        "vi": "đúng",
+        "th": "ถูก",
+        "en": "correct"
+      },
+      "image": "2705",
+      "example": {
+        "hanzi": "你说得对。",
+        "pinyin": "Nǐ shuō de duì.",
+        "vi": "Bạn nói đúng.",
+        "th": "คุณพูดถูก",
+        "en": "You're right."
+      }
+    },
+    {
+      "hanzi": "错",
+      "pinyin": "cuò",
+      "pos": "tính từ",
+      "meaning": {
+        "vi": "sai",
+        "th": "ผิด",
+        "en": "wrong"
+      },
+      "image": "274c",
+      "example": {
+        "hanzi": "我写错了。",
+        "pinyin": "Wǒ xiě cuò le.",
+        "vi": "Tôi viết sai rồi.",
+        "th": "ฉันเขียนผิดแล้ว",
+        "en": "I wrote it wrong."
+      }
+    },
+    {
+      "hanzi": "懂",
+      "pinyin": "dǒng",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "hiểu",
+        "th": "เข้าใจ",
+        "en": "to understand"
+      },
+      "image": "1f4a1",
+      "example": {
+        "hanzi": "你懂了吗？",
+        "pinyin": "Nǐ dǒng le ma?",
+        "vi": "Bạn hiểu chưa?",
+        "th": "คุณเข้าใจหรือยัง",
+        "en": "Do you understand now?"
+      }
+    },
+    {
+      "hanzi": "答案",
+      "pinyin": "dá'àn",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "đáp án",
+        "th": "คำตอบ",
+        "en": "answer"
+      },
+      "image": "1f511",
+      "example": {
+        "hanzi": "答案是什么？",
+        "pinyin": "Dá'àn shì shénme?",
+        "vi": "Đáp án là gì?",
+        "th": "คำตอบคืออะไร",
+        "en": "What's the answer?"
+      }
+    },
+    {
+      "hanzi": "考试",
+      "pinyin": "kǎoshì",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "kỳ thi, bài thi",
+        "th": "การสอบ",
+        "en": "exam"
+      },
+      "image": "270d",
+      "example": {
+        "hanzi": "明天有考试。",
+        "pinyin": "Míngtiān yǒu kǎoshì.",
+        "vi": "Ngày mai có bài thi.",
+        "th": "พรุ่งนี้มีสอบ",
+        "en": "There's an exam tomorrow."
+      }
+    },
+    {
+      "hanzi": "复习",
+      "pinyin": "fùxí",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "ôn tập",
+        "th": "ทบทวน",
+        "en": "to review"
+      },
+      "image": "1f501",
+      "example": {
+        "hanzi": "晚上我复习生词。",
+        "pinyin": "Wǎnshang wǒ fùxí shēngcí.",
+        "vi": "Buổi tối tôi ôn từ mới.",
+        "th": "ตอนเย็นฉันทบทวนคำศัพท์ใหม่",
+        "en": "In the evening I review new words."
+      }
+    }
+  ]
+}

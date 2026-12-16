@@ -1,0 +1,243 @@
+{
+  "id": "l2-05",
+  "version": 2,
+  "title": "Phương thức đi lại",
+  "characters": [
+    {
+      "id": "yangfan",
+      "name": "杨帆",
+      "full": "杨帆",
+      "pinyin": "Yáng Fān",
+      "vi": "Dương Phàm",
+      "th": "หยางฟาน",
+      "en": "Yang Fan",
+      "voice": "zh-CN-YunxiNeural",
+      "pitch": "+0Hz",
+      "look": "young man ~27, short neat black hair, glasses with thin black frames, charcoal suit jacket over a light grey shirt, messenger bag"
+    },
+    {
+      "id": "taoran",
+      "name": "陶然",
+      "full": "陶然",
+      "pinyin": "Táo Rán",
+      "vi": "Đào Nhiên",
+      "th": "เถาหราน",
+      "en": "Tao Ran",
+      "voice": "zh-CN-XiaoyiNeural",
+      "pitch": "+0Hz",
+      "look": "young woman ~26, short wavy dark hair, sporty light green windbreaker, black leggings, bicycle helmet in hand, energetic"
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "陶然",
+      "hanzi": "杨帆，你每天怎么去公司？",
+      "pinyin": "Yáng Fān, nǐ měitiān zěnme qù gōngsī?",
+      "vi": "Dương Phàm, mỗi ngày bạn đi làm bằng gì?",
+      "th": "หยางฟาน ทุกวันคุณไปบริษัทยังไง",
+      "en": "Yang Fan, how do you get to work every day?"
+    },
+    {
+      "speaker": "杨帆",
+      "hanzi": "我坐地铁，地铁很快。",
+      "pinyin": "Wǒ zuò dìtiě, dìtiě hěn kuài.",
+      "vi": "Mình đi tàu điện ngầm, tàu điện ngầm rất nhanh.",
+      "th": "ผมนั่งรถไฟใต้ดิน รถไฟใต้ดินเร็วมาก",
+      "en": "I take the subway, it's very fast."
+    },
+    {
+      "speaker": "陶然",
+      "hanzi": "你不开车吗？",
+      "pinyin": "Nǐ bù kāichē ma?",
+      "vi": "Bạn không lái xe à?",
+      "th": "คุณไม่ขับรถเหรอ",
+      "en": "You don't drive?"
+    },
+    {
+      "speaker": "杨帆",
+      "hanzi": "开车太慢了，路上车很多。",
+      "pinyin": "Kāichē tài màn le, lù shang chē hěn duō.",
+      "vi": "Lái xe chậm lắm, trên đường nhiều xe.",
+      "th": "ขับรถช้าเกินไป บนถนนรถเยอะ",
+      "en": "Driving is too slow, there are lots of cars."
+    },
+    {
+      "speaker": "陶然",
+      "hanzi": "我骑自行车去，很方便。",
+      "pinyin": "Wǒ qí zìxíngchē qù, hěn fāngbiàn.",
+      "vi": "Mình đạp xe đạp đi, rất tiện.",
+      "th": "ฉันขี่จักรยานไป สะดวกมาก",
+      "en": "I ride my bike, it's very convenient."
+    },
+    {
+      "speaker": "杨帆",
+      "hanzi": "骑自行车不累吗？",
+      "pinyin": "Qí zìxíngchē bú lèi ma?",
+      "vi": "Đạp xe không mệt à?",
+      "th": "ขี่จักรยานไม่เหนื่อยเหรอ",
+      "en": "Isn't cycling tiring?"
+    },
+    {
+      "speaker": "陶然",
+      "hanzi": "不累。下雨的时候，我坐公共汽车。",
+      "pinyin": "Bú lèi. Xià yǔ de shíhou, wǒ zuò gōnggòng qìchē.",
+      "vi": "Không mệt. Khi trời mưa, mình đi xe buýt.",
+      "th": "ไม่เหนื่อย ตอนฝนตกฉันนั่งรถเมล์",
+      "en": "No. When it rains, I take the bus."
+    },
+    {
+      "speaker": "杨帆",
+      "hanzi": "公共汽车有点儿慢，还是地铁好。",
+      "pinyin": "Gōnggòng qìchē yǒudiǎnr màn, háishi dìtiě hǎo.",
+      "vi": "Xe buýt hơi chậm, vẫn là tàu điện ngầm tốt hơn.",
+      "th": "รถเมล์ช้านิดหน่อย รถไฟใต้ดินดีกว่า",
+      "en": "The bus is a bit slow, the subway is better."
+    }
+  ],
+  "words": [
+    {
+      "hanzi": "地铁",
+      "pinyin": "dìtiě",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "tàu điện ngầm",
+        "th": "รถไฟใต้ดิน",
+        "en": "subway"
+      },
+      "image": "1f687",
+      "example": {
+        "hanzi": "我坐地铁上班。",
+        "pinyin": "Wǒ zuò dìtiě shàngbān.",
+        "vi": "Tôi đi làm bằng tàu điện ngầm.",
+        "th": "ฉันนั่งรถไฟใต้ดินไปทำงาน",
+        "en": "I take the subway to work."
+      }
+    },
+    {
+      "hanzi": "公共汽车",
+      "pinyin": "gōnggòng qìchē",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "xe buýt",
+        "th": "รถเมล์",
+        "en": "bus"
+      },
+      "image": "1f68c",
+      "example": {
+        "hanzi": "公共汽车来了。",
+        "pinyin": "Gōnggòng qìchē lái le.",
+        "vi": "Xe buýt đến rồi.",
+        "th": "รถเมล์มาแล้ว",
+        "en": "The bus is here."
+      }
+    },
+    {
+      "hanzi": "自行车",
+      "pinyin": "zìxíngchē",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "xe đạp",
+        "th": "จักรยาน",
+        "en": "bicycle"
+      },
+      "image": "1f6b2",
+      "example": {
+        "hanzi": "这是我的新自行车。",
+        "pinyin": "Zhè shì wǒ de xīn zìxíngchē.",
+        "vi": "Đây là xe đạp mới của tôi.",
+        "th": "นี่คือจักรยานคันใหม่ของฉัน",
+        "en": "This is my new bike."
+      }
+    },
+    {
+      "hanzi": "开车",
+      "pinyin": "kāichē",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "lái xe",
+        "th": "ขับรถ",
+        "en": "to drive"
+      },
+      "image": "1f697",
+      "example": {
+        "hanzi": "我爸爸会开车。",
+        "pinyin": "Wǒ bàba huì kāichē.",
+        "vi": "Bố tôi biết lái xe.",
+        "th": "พ่อของฉันขับรถเป็น",
+        "en": "My dad can drive."
+      }
+    },
+    {
+      "hanzi": "坐",
+      "pinyin": "zuò",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "ngồi; đi (xe, tàu)",
+        "th": "นั่ง",
+        "en": "to sit; to take (a vehicle)"
+      },
+      "image": "1fa91",
+      "example": {
+        "hanzi": "我们坐出租车吧。",
+        "pinyin": "Wǒmen zuò chūzūchē ba.",
+        "vi": "Chúng ta đi taxi đi.",
+        "th": "เรานั่งแท็กซี่กันเถอะ",
+        "en": "Let's take a taxi."
+      }
+    },
+    {
+      "hanzi": "方便",
+      "pinyin": "fāngbiàn",
+      "pos": "tính từ",
+      "meaning": {
+        "vi": "tiện",
+        "th": "สะดวก",
+        "en": "convenient"
+      },
+      "image": "1f44d",
+      "example": {
+        "hanzi": "这里买东西很方便。",
+        "pinyin": "Zhèlǐ mǎi dōngxi hěn fāngbiàn.",
+        "vi": "Mua đồ ở đây rất tiện.",
+        "th": "ซื้อของที่นี่สะดวกมาก",
+        "en": "Shopping here is very convenient."
+      }
+    },
+    {
+      "hanzi": "快",
+      "pinyin": "kuài",
+      "pos": "tính từ",
+      "meaning": {
+        "vi": "nhanh",
+        "th": "เร็ว",
+        "en": "fast"
+      },
+      "image": "26a1",
+      "example": {
+        "hanzi": "他跑得很快。",
+        "pinyin": "Tā pǎo de hěn kuài.",
+        "vi": "Anh ấy chạy rất nhanh.",
+        "th": "เขาวิ่งเร็วมาก",
+        "en": "He runs very fast."
+      }
+    },
+    {
+      "hanzi": "慢",
+      "pinyin": "màn",
+      "pos": "tính từ",
+      "meaning": {
+        "vi": "chậm",
+        "th": "ช้า",
+        "en": "slow"
+      },
+      "image": "1f422",
+      "example": {
+        "hanzi": "请说慢一点儿。",
+        "pinyin": "Qǐng shuō màn yìdiǎnr.",
+        "vi": "Xin nói chậm một chút.",
+        "th": "กรุณาพูดช้าหน่อย",
+        "en": "Please speak a bit slower."
+      }
+    }
+  ]
+}

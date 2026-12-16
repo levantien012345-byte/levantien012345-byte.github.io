@@ -163,7 +163,7 @@ test("the lesson map opens in order and keeps paid levels behind a package", () 
   assert.equal(courseNodes().some((node) => node.level === 8), false);
   // v2 trial (update 10): l1-01 and l1-02 teach 7 words each (L1 = 6–7 words).
   assert.equal(WORD_COUNTS[1], 168);
-  assert.equal(WORD_COUNTS[2], 285);
+  assert.equal(WORD_COUNTS[2], 260);
   assert.equal(WORD_COUNTS[3], 600);
   assert.equal(WORD_COUNTS[4], 600);
   assert.equal(WORD_COUNTS[5], 2000);
