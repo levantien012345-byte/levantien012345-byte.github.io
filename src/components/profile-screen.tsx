@@ -2,7 +2,7 @@
 
 import { AvatarImage, AvatarPicker } from "./avatar-picker";
 import { useCustomAvatar } from "@/lib/avatar-photo";
-import { SYSTEM_AVATARS } from "@/lib/system-avatars";
+import { systemAvatar } from "@/lib/system-avatars";
 
 import { XU_UNLOCK } from "@/lib/unlock";
 import Link from "next/link";
@@ -14,12 +14,9 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dial
 import { useLearning } from "./providers";
 import { useLocale, useText } from "@/i18n/locale";
 import { LanguagePicker } from "./language-picker";
-import { countryByCode, countryOptions, flagEmoji } from "@/lib/countries";
-import { savePlayerProfile, usePlayerProfile } from "@/lib/player-profile";
-import { requestReminderPermission, saveReminders, useReminders } from "@/lib/reminders";
+import { ReminderCorner } from "./reminder-corner";
+import { countryForLanguage, flagEmoji } from "@/lib/countries";
 import { usePromoClock } from "./promo-banner";
-import { IosReminderHint } from "./reminder-clock";
-import { ReminderFields } from "./onboarding";
 import { Button } from "./ui/button";
 import { useStorePrices } from "@/lib/use-store-prices";
 
@@ -27,10 +24,7 @@ export function ProfileScreen() {
   const text = useText();
   const price = useStorePrices();
   const locale = useLocale();
-  const player = usePlayerProfile();
-  const reminders = useReminders();
   const promo = usePromoClock();
-  const [countryQuery, setCountryQuery] = useState("");
   const { progress, level, premium, today, setName, setMuted, setAvatar, resetProgress, revokeMock, entitlement } = useLearning();
   const [confirm, setConfirm] = useState(false);
   const standalone = useSyncExternalStore(subscribeStandalone, readStandalone, () => false);
@@ -40,18 +34,19 @@ export function ProfileScreen() {
   const learned = wordsLearned(progress);
   const minutes = studyMinutesToday(progress, today);
   const totalMinutes = studyMinutesTotal(progress);
-  const avatar = SYSTEM_AVATARS.find((item) => item.id === progress.avatar) ?? SYSTEM_AVATARS[0];
+  const avatar = systemAvatar(progress.avatar);
   const photo = useCustomAvatar();
   const known = Object.values(progress.words).filter((word) => word.known).length;
   const chars = Object.keys(progress.chars).length;
   const speaks = Object.keys(progress.speakingBest).length;
 
   return (
-    <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))]">
-      <div className="flex items-center gap-3">
+    <div className="relative px-4 pt-[max(1rem,env(safe-area-inset-top))]">
+      <ReminderCorner />
+      <div className="flex items-center gap-3 pr-24">
         <span className="relative grid h-20 w-20 place-items-center rounded-full bg-white text-4xl shadow-sm" aria-hidden>
           <AvatarImage photo={photo} avatar={avatar.id} size={80} />
-          <span className="absolute -right-1 -bottom-1 text-2xl">{player ? flagEmoji(player.country) : ""}</span>
+          <span className="absolute -right-1 -bottom-1 text-2xl">{flagEmoji(countryForLanguage(locale))}</span>
         </span>
         <div>
           <p className="text-sm font-bold text-soft" data-no-translate>{progress.name}</p>
@@ -73,31 +68,6 @@ export function ProfileScreen() {
           {promo.active ? <p className="mt-1 text-xs font-bold text-gold">{text("Giảm 10% cho người mới")} · {text("Còn {time}", { time: promo.left })}</p> : null}
         </Link>
       )}
-      <section className="card mt-4 p-4">
-        <h2 className="font-extrabold">{text("Quốc gia")}</h2>
-        <p className="mt-1 text-sm font-bold">{player ? `${flagEmoji(player.country)} ${countryByCode(player.country, locale)?.name ?? player.country}` : ""}</p>
-        <input value={countryQuery} onChange={(event) => setCountryQuery(event.target.value)} placeholder={text("Tìm quốc gia")} className="mt-2 h-12 w-full rounded-2xl border border-line bg-white px-3 text-base" />
-        <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto">
-          {countryOptions(locale).filter((item) => item.name.toLowerCase().includes(countryQuery.trim().toLowerCase())).slice(0, 12).map((item) => (
-            <li key={item.code}>
-              <button type="button" className="flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left font-bold hover:bg-[#fff1e6]" onClick={() => savePlayerProfile({ name: progress.name, country: item.code })}>
-                <span aria-hidden>{item.flag}</span>{item.name}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section className="card mt-4 p-4" id="nhac-hoc">
-        <h2 className="font-extrabold">{text("Nhắc học")}</h2>
-        <IosReminderHint />
-        <div className="mt-2 flex gap-2">
-          <button type="button" className={`h-10 rounded-full px-3 text-sm font-extrabold ${reminders?.status === "on" ? "bg-cinnabar text-white" : "bg-white"}`} onClick={() => { void requestReminderPermission(); saveReminders({ status: "on", days: reminders?.days.length ? reminders.days : [1, 2, 3, 4, 5], time: reminders?.time ?? "20:00", lastFired: reminders?.lastFired ?? "" }); }}>{text("Bật nhắc học")}</button>
-          <button type="button" className={`h-10 rounded-full px-3 text-sm font-extrabold ${reminders?.status === "off" ? "bg-ink text-white" : "bg-white"}`} onClick={() => saveReminders({ status: "off", days: reminders?.days ?? [], time: reminders?.time ?? "20:00", lastFired: reminders?.lastFired ?? "" })}>{text("Tắt nhắc học")}</button>
-        </div>
-        {reminders?.status === "on" ? (
-          <ReminderFields choice={reminders} onChange={(next) => saveReminders(next)} onSave={() => { void requestReminderPermission(); }} />
-        ) : null}
-      </section>
       <label className="mt-4 block text-sm font-extrabold">
         {text("Tên hiển thị")}
         <input

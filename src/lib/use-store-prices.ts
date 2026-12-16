@@ -2,20 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { useLocale } from "@/i18n/locale";
-import { usePlayerProfile } from "@/lib/player-profile";
 import { IAP, loadPrices, storePrice, type IapKey } from "@/lib/live/store";
+import { countryForLanguage } from "@/lib/countries";
 import { displayPrice, pickCurrency, type Currency, type PriceKey } from "@/lib/store-prices";
 
-function deviceLanguages(): readonly string[] {
-  if (typeof navigator === "undefined") return [];
-  return navigator.languages?.length ? navigator.languages : [navigator.language];
-}
-
-/** Currency for this player: the country they picked, else the app language (en-GB = £, en = $, vi = đ, th = ฿). */
+/** Currency for this player: the country of the app language (v19: the flag follows the language; en = $, vi = đ, th = ฿). */
 export function useCurrency(): Currency {
   const locale = useLocale();
-  const profile = usePlayerProfile();
-  return pickCurrency({ country: profile?.country, locale, languages: deviceLanguages() });
+  return pickCurrency({ country: countryForLanguage(locale), locale });
 }
 
 /**

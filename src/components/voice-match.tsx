@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import { nodesInLevel, visualState } from "@/lib/course";
 import { UNLOCK_ALL } from "@/lib/unlock";
 import { createVoiceBackend, type VoiceSession } from "@/lib/voice-room";
-import { useText } from "@/i18n/locale";
-import { flagEmoji } from "@/lib/countries";
+import { useLocale, useText } from "@/i18n/locale";
+import { countryForLanguage, flagEmoji } from "@/lib/countries";
 import { XU_UNLOCK } from "@/lib/unlock";
 import { MOCK_PURCHASES } from "@/lib/purchase";
 import { usePlayerProfile } from "@/lib/player-profile";
@@ -20,6 +20,7 @@ function secondsLeft(session: VoiceSession) {
 
 export function VoiceMatch() {
   const text = useText();
+  const locale = useLocale();
   const price = useStorePrices();
   const player = usePlayerProfile();
   const { progress, premium } = useLearning();
@@ -77,7 +78,7 @@ export function VoiceMatch() {
           </button>
         ) : (
           <div className="card mt-4 p-4 text-center">
-            <p className="text-xs font-extrabold text-soft" data-no-translate>{player ? `${flagEmoji(player.country)} ${progress.name}` : progress.name} · {text("Đang nói với")}</p>
+            <p className="text-xs font-extrabold text-soft" data-no-translate>{player ? `${flagEmoji(countryForLanguage(locale))} ${progress.name}` : progress.name} · {text("Đang nói với")}</p>
             <p className="mt-1 text-2xl font-extrabold">{session?.partnerName}</p>
             <p className="mt-2 text-4xl font-extrabold tabular-nums">{clock}</p>
             <p className="mt-2 text-sm text-soft">{text(MOCK_PURCHASES ? "Micro hai chiều chưa nối. Cần LIVEKIT_URL, LIVEKIT_API_KEY và LIVEKIT_API_SECRET trên máy chủ, rồi NEXT_PUBLIC_VOICE_ROOM_URL trỏ tới endpoint phát token." : "Đây là phòng nói mô phỏng, chưa có người thật. Bạn vẫn có thể tập nói theo.")}</p>

@@ -12,8 +12,7 @@ import { applyDocumentLocale, detectLocale, readLocaleChoice, setLocale, useLoca
 import { SKIP_ONBOARDING } from "@/lib/flags";
 import { startPromoIfNeeded } from "@/lib/promo";
 import { usePlayerProfile } from "@/lib/player-profile";
-import { useReminders } from "@/lib/reminders";
-import { ProfileSetup, ReminderPrompt } from "./onboarding";
+import { ProfileSetup } from "./onboarding";
 import { PromoBanner } from "./promo-banner";
 import { ReminderClock } from "./reminder-clock";
 import { UNLOCK_ALL, XU_UNLOCK } from "@/lib/unlock";
@@ -203,7 +202,6 @@ export function Providers({ children }: { children: ReactNode }) {
   const chosen = useLocaleChoice();
   const localeReady = useLocaleReady();
   const profile = usePlayerProfile();
-  const reminders = useReminders();
   const text = useText();
   const progress = useSyncExternalStore(subscribeProgress, readProgressSnapshot, () => serverProgress);
   const entitlement = useSyncExternalStore(subscribeEntitlement, readEntitlementSnapshot, () => EMPTY_ENTITLEMENT);
@@ -420,7 +418,7 @@ export function Providers({ children }: { children: ReactNode }) {
 
   // No stored language yet: it is picked from the device on the first effect. Render nothing until then,
   // and while the English table loads, so no Vietnamese flashes first.
-  const stage = !chosen || !localeReady ? "language" : !profile ? "profile" : !SKIP_ONBOARDING && !reminders ? "reminder" : "app";
+  const stage = !chosen || !localeReady ? "language" : !profile ? "profile" : "app";
   const privacy = pathname === "/privacy" || pathname === "/privacy/";
 
   return (
@@ -429,7 +427,6 @@ export function Providers({ children }: { children: ReactNode }) {
         <div className="app-frame">
           {stage === "app" && !privacy ? <DesktopNav pathname={pathname} /> : null}
           {stage === "profile" && !privacy ? <ProfileSetup onSaveName={(name) => value.setName(name)} /> : null}
-          {stage === "reminder" && !privacy ? <ReminderPrompt onDone={() => undefined} /> : null}
           {stage === "app" || privacy ? (
             <div className={showTabs(pathname) ? "pb-[calc(5.7rem+env(safe-area-inset-bottom))] min-[900px]:pb-8" : "pb-[calc(1.25rem+env(safe-area-inset-bottom))]"}>
               {privacy || XU_UNLOCK ? null : <PromoBanner premium={entitlement.premium} />}

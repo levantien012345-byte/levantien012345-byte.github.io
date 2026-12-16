@@ -2,8 +2,8 @@
 
 import { rankFor, RANKS } from "@/lib/economy";
 import { ScreenHeader, useLearning } from "@/components/providers";
-import { useText } from "@/i18n/locale";
-import { flagEmoji } from "@/lib/countries";
+import { useLocale, useText } from "@/i18n/locale";
+import { countryForLanguage, flagEmoji } from "@/lib/countries";
 import { usePlayerProfile } from "@/lib/player-profile";
 
 const SAMPLE = [
@@ -15,6 +15,7 @@ const SAMPLE = [
 
 export default function Page() {
   const text = useText();
+  const locale = useLocale();
   const player = usePlayerProfile();
   const { progress } = useLearning();
   const mine = { name: text("{name} (bạn)", { name: progress.name }), xu: progress.xuEarned, you: true };
@@ -36,7 +37,7 @@ export default function Page() {
         <ol className="mt-4 space-y-2">
           {rows.map((row, index) => (
             <li key={row.name} className={`card flex items-center justify-between px-4 py-3 ${row.you ? "ring-2 ring-gold" : ""}`}>
-              <span className="font-extrabold">{index + 1}. {row.you && player ? `${flagEmoji(player.country)} ` : ""}{row.you ? row.name : text(row.name)}</span>
+              <span className="font-extrabold">{index + 1}. {row.you && player ? `${flagEmoji(countryForLanguage(locale))} ` : ""}{row.you ? row.name : text(row.name)}</span>
               <span className="text-sm font-bold text-soft">{text("{n} xu", { n: row.xu })} · {text(rankFor(row.xu).name)}</span>
             </li>
           ))}

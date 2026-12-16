@@ -16,3 +16,20 @@ export function countryOptions(locale: string) {
 export function countryByCode(code: string, locale: string) {
   return countryOptions(locale).find((item) => item.code === code) ?? null;
 }
+
+/**
+ * v19: there is no country picker any more. The flag follows the interface language
+ * (a language spoken in many countries uses its main country, e.g. en -> US, pt -> BR).
+ */
+export const COUNTRY_BY_LANGUAGE: Record<string, string> = {
+  vi: "VN", en: "US", es: "ES", pt: "BR", ar: "SA", fr: "FR", de: "DE", it: "IT", ru: "RU", ja: "JP",
+  ko: "KR", th: "TH", id: "ID", ms: "MY", fil: "PH", km: "KH", lo: "LA", hi: "IN", tr: "TR", nl: "NL",
+  zh: "CN", pl: "PL", uk: "UA", sv: "SE", da: "DK", fi: "FI", nb: "NO", no: "NO", cs: "CZ", el: "GR",
+  hu: "HU", ro: "RO", bg: "BG", he: "IL", fa: "IR", bn: "BD", ur: "PK", ta: "IN", my: "MM", ne: "NP",
+  mn: "MN", kk: "KZ", sw: "KE",
+};
+
+export function countryForLanguage(locale: string | null | undefined) {
+  const base = (locale ?? "").trim().toLowerCase().split(/[-_]/)[0];
+  return COUNTRY_BY_LANGUAGE[base] ?? "US";
+}

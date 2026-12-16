@@ -4,12 +4,13 @@ import { useRef, useState } from "react";
 import { ImagePlus } from "lucide-react";
 import { useText } from "@/i18n/locale";
 import { clearCustomPhoto, photoErrorMessage, photoFromFile, saveAvatarPhoto, useCustomAvatar } from "@/lib/avatar-photo";
-import { SYSTEM_AVATARS } from "@/lib/system-avatars";
+import { SYSTEM_AVATARS, systemAvatar } from "@/lib/system-avatars";
 
 /** Built-in system avatars plus "Chọn ảnh từ thư viện" (photo library). Used on first launch and on Cá nhân. */
 export function AvatarPicker({ avatar, onPickSystem, preview = false }: { avatar: string; onPickSystem: (id: string) => void; preview?: boolean }) {
   const text = useText();
   const photo = useCustomAvatar();
+  const current = systemAvatar(avatar).id;
   const input = useRef<HTMLInputElement | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -37,15 +38,15 @@ export function AvatarPicker({ avatar, onPickSystem, preview = false }: { avatar
           <button
             key={item.id}
             type="button"
-            className={`grid h-12 w-12 place-items-center rounded-2xl bg-white text-2xl ${!photo && item.id === avatar ? "ring-2 ring-cinnabar" : ""}`}
-            aria-pressed={!photo && item.id === avatar}
+            className={`grid h-12 w-12 place-items-center overflow-hidden rounded-full bg-white ${!photo && item.id === current ? "ring-2 ring-cinnabar" : ""}`}
+            aria-pressed={!photo && item.id === current}
             onClick={() => {
               clearCustomPhoto();
               onPickSystem(item.id);
             }}
             aria-label={text(item.label)}
           >
-            {item.emoji}
+            <img src={item.src} alt="" className="h-full w-full rounded-full object-cover" draggable={false} />
           </button>
         ))}
         <button
@@ -71,15 +72,15 @@ export function AvatarPicker({ avatar, onPickSystem, preview = false }: { avatar
   );
 }
 
-/** Round avatar: the custom photo when there is one, otherwise the system avatar emoji. */
+/** Round avatar: the custom photo when there is one, otherwise the system avatar picture. */
 export function AvatarImage({ photo, avatar, size, className = "" }: { photo: string | null; avatar: string; size: number; className?: string }) {
-  const system = SYSTEM_AVATARS.find((item) => item.id === avatar) ?? SYSTEM_AVATARS[0];
+  const system = systemAvatar(avatar);
   return (
     <span className={`grid shrink-0 place-items-center overflow-hidden rounded-full bg-white shadow-sm ${className}`} style={{ width: size, height: size, fontSize: Math.round(size * 0.45) }} aria-hidden>
       {photo ? (
         <img src={photo} alt="" className="h-full w-full rounded-full object-cover" />
       ) : (
-        system.emoji
+        <img src={system.src} alt="" className="h-full w-full rounded-full object-cover" draggable={false} />
       )}
     </span>
   );

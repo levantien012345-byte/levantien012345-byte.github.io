@@ -735,6 +735,7 @@ const th: Record<string, string> = {
   "Điều hướng": "เมนูนำทาง",
   "Mũi tên trái và phải đổi cấp trên bản đồ.": "ลูกศรซ้ายและขวาเปลี่ยนระดับบนแผนที่",
   "Tên và quốc gia": "ชื่อและประเทศ",
+  "Tên của bạn": "ชื่อของคุณ",
   "Cờ quốc gia hiện cạnh ảnh của bạn trong phòng nói và bảng xếp hạng.": "ธงประเทศจะอยู่ข้างรูปของคุณในห้องพูดและตารางอันดับ",
   "Quốc gia": "ประเทศ",
   "Tìm quốc gia": "ค้นหาประเทศ",
