@@ -833,8 +833,9 @@ export function englishReady() {
 
 let enLoad: Promise<void> | null = null;
 export function loadEnglish() {
-  enLoad ??= import("./en.json").then((module) => {
-    EN = (module.default ?? module) as Record<string, string>;
+  // The English table is split into parts (scripts/split-en.mjs) so each built chunk stays small.
+  enLoad ??= Promise.all([import("./en-parts/en-1.json"), import("./en-parts/en-2.json"), import("./en-parts/en-3.json"), import("./en-parts/en-4.json")]).then((modules) => {
+    EN = Object.assign({}, ...modules.map((module) => (module.default ?? module) as Record<string, string>));
   });
   return enLoad;
 }
