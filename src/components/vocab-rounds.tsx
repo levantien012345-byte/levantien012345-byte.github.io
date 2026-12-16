@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Mic, Pause, Play, Star, Turtle, Volume2 } from "lucide-react";
 import { useLesson, type CourseWord } from "@/lib/level-store";
 import { useQueryParam } from "@/lib/query";
@@ -40,6 +40,9 @@ const MIC_SETTINGS = "Cài đặt > Safari > Micro";
 
 type Sheet = { ok: boolean; title: string; replay: string; hanzi: string; pinyin: string; vi?: string; th?: string };
 type VocabRun = { planKey: string; cursor: number; steps: VocabStep[]; reviewDone: boolean; sheet: Sheet | null; misses: Record<string, number>; combo: number };
+
+/** Karaoke highlighting on for this lesson's sentences (see lib/word-timing). */
+const KaraokeOn = createContext(false);
 
 export function VocabRounds() {
   const text = useText();
@@ -158,6 +161,9 @@ export function VocabRounds() {
     if (!element) return playModel(textValue, { rate });
     element.pause();
     element.src = url;
+    element.dataset.clipId = vocabClipIdSync(textValue);
+    element.dataset.clipSlow = url.includes("/audio/slow/") ? "1" : "0";
+    element.dataset.clipSrc = element.src;
     element.playbackRate = 1;
     const pending = element.play();
     if (pending) pending.catch(() => { audio.current = playModel(textValue, { rate }); });
@@ -444,6 +450,7 @@ export function VocabRounds() {
   const roundLabel = step ? (step.round > totals.groups ? text("Ôn các từ còn yếu") : text("Vòng {n}/{total}", { n: step.round, total: totals.groups })) : "";
 
   return (
+    <KaraokeOn.Provider value={karaokeLesson(lesson.id)}>
     <div className="flex min-h-[100dvh] flex-col bg-[#fff3e4]">
       <header className="flex items-center gap-2 px-4 pt-[max(0.6rem,env(safe-area-inset-top))]">
         <ExitButton href={`/bai/hoc/?id=${lesson.id}`} onClick={() => { audio.current?.(); saveRunRef.current(); }} />
@@ -499,6 +506,7 @@ export function VocabRounds() {
         </div>
       ) : null}
     </div>
+    </KaraokeOn.Provider>
   );
 }
 
@@ -1172,13 +1180,19 @@ function RetryHint() {
 function HanziSentence({ sentence, lexicon, focus, marks, blank, tone, onWord, className, light }: { sentence: string; lexicon: string[]; focus?: string; marks?: CharMark[]; blank?: string | null; tone?: string; onWord: (hanzi: string, sentence: string, el: HTMLElement) => void; className?: string; light?: boolean }) {
   const parts = segmentByWords(sentence, lexicon);
   let hanIndex = 0;
+  // Karaoke: while this sentence's clip plays, its words light up one by one.
+  const karaoke = useContext(KaraokeOn);
+  const range = useClipKaraoke(sentence, karaoke && blank === undefined);
+  const starts = parts.reduce<number[]>((list, part, index) => [...list, index ? list[index - 1] + [...parts[index - 1].text].length : 0], []);
   return (
     <p className={`hanzi ${className ?? ""}`}>
       {parts.map((part, index) => {
         if (focus && part.text === focus && blank !== undefined) {
           return <span key={index} className={`font-extrabold ${tone ?? ""}`}>{blank ?? "____"}</span>;
         }
-        const marked = marks?.length ? [...part.text].map((char, charIndex) => {
+        const from = starts[index];
+        const lit = range !== undefined && !marks?.length ? karaokeChars(part.text, range ? [range[0] - from, range[1] - from] : null).map((item) => <span key={item.index} className={item.on ? "karaoke-on" : ""}>{item.char}</span>) : null;
+        const marked = lit ? lit : marks?.length ? [...part.text].map((char, charIndex) => {
           if (!/[\u3400-\u9fff]/.test(char)) return <span key={charIndex}>{char}</span>;
           const mark = marks[hanIndex] ?? "unknown";
           hanIndex += 1;
