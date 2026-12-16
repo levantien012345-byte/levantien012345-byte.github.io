@@ -15,8 +15,8 @@ export type WordSpan = [number, number, number, number];
 export type WordTiming = { v: number; d: number; w: WordSpan[] };
 export type CharRange = [number, number];
 
-/** Lessons with karaoke highlighting: the Level 1 "Mở đầu" topic (l1-00) and L1-1 .. L1-10. */
-export const KARAOKE_LESSONS = new Set<string>(["l1-00", "l1-01", "l1-02", "l1-03", "l1-04", "l1-05", "l1-06", "l1-07", "l1-08", "l1-09", "l1-10"]);
+/** Lessons with karaoke highlighting: the Level 1 "Mở đầu" topic (l1-00) and L1-1 .. L1-15. */
+export const KARAOKE_LESSONS = new Set<string>(["l1-00", "l1-01", "l1-02", "l1-03", "l1-04", "l1-05", "l1-06", "l1-07", "l1-08", "l1-09", "l1-10", "l1-11", "l1-12", "l1-13", "l1-14", "l1-15"]);
 
 export function karaokeLesson(lessonId?: string | null) {
   return Boolean(lessonId && KARAOKE_LESSONS.has(lessonId));
