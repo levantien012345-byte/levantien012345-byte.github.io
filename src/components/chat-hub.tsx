@@ -62,16 +62,16 @@ export function ChatHub() {
           <TempleBell />
           <ExitButton href="/" />
           <ChatFace face="dragon" size={44} label={nameText("Tiểu Long")} />
-          <div className="min-w-0">
-            <p className="truncate text-lg font-extrabold">{text("Hi {name}", { name: progress.name })}</p>
-            <p className="text-sm font-bold text-soft">{text("Cùng trò chuyện nào!")}</p>
-          </div>
         </div>
         <div className="flex shrink-0 gap-2">
           <HubIcon label={text("Lịch sử phòng")} onClick={() => { setHistory(readHistory()); setPanel(panel === "history" ? null : "history"); }}><ClipboardList className="h-5 w-5" /></HubIcon>
           <HubIcon label={text("Quà")} onClick={() => setPanel(panel === "gift" ? null : "gift")}><Gift className="h-5 w-5" /></HubIcon>
         </div>
       </header>
+      <div className="mt-1 min-w-0" data-hub-greeting>
+        <p className="truncate text-base font-extrabold leading-tight">{text("Hi {name}", { name: progress.name })}</p>
+        <p className="line-clamp-2 text-[13px] font-bold leading-snug text-soft">{text("Cùng trò chuyện nào!")}</p>
+      </div>
             {panel === "history" ? (
         <ul className="mt-3 space-y-2 rounded-2xl bg-white p-3 text-sm shadow-sm">
           {history.length ? history.map((item) => (
