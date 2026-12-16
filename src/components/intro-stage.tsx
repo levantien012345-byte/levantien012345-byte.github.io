@@ -541,7 +541,7 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
   return (
     <div className="min-h-dvh bg-[#fff6ea] pb-28">
       <div ref={stickyRef} className="sticky top-0 z-30 bg-[#fff6ea] pb-2">
-      <ScreenHeader title={text("Video bài học")} back={`/bai/hoc/?id=${lessonId}`} sticky={false} />
+      <ScreenHeader title={text("Bài khóa")} back={`/bai/hoc/?id=${lessonId}`} sticky={false} />
       <div className="flex flex-wrap items-center justify-end gap-2 px-3">
         <button type="button" aria-label={paused ? text("Học tiếp") : text("Tạm dừng")} className="grid h-10 w-10 place-items-center rounded-full bg-white" onClick={() => (paused ? resume() : pause())}>{paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}</button>
         <button type="button" aria-pressed={showPinyin} aria-label={showPinyin ? text("Ẩn phiên âm") : text("Hiện phiên âm")} className={`grid h-10 w-10 place-items-center rounded-full text-xs font-extrabold ${showPinyin ? "bg-ink text-white" : "bg-white"}`} onClick={() => setShowPinyin((value) => !value)}>pī</button>

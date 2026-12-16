@@ -166,7 +166,7 @@ export function LessonDetail() {
       tone: "bg-[#ffe8d6]",
     }] : []),
     { title: text("Ngữ pháp"), icon: "语", subtitle: text(topic.grammar.title), href: `/ngu-phap/?id=${slug}`, percent: grammarDone ? 100 : 0, done: grammarDone, locked: false, plus: false, trial: !unlocked, tone: "bg-[#efe4ff]" },
-    { title: text("Video bài học"), icon: "读", subtitle: text(topic.reading.title), href: `/bai-khoa/?id=${slug}`, percent: readingDone ? 100 : 0, done: readingDone, locked: !unlocked, plus: lesson.level > 1, trial: false, tone: "bg-[#d9f3ea]" },
+    { title: text("Bài khóa"), icon: "读", subtitle: text(topic.reading.title), href: `/bai-khoa/?id=${slug}`, percent: readingDone ? 100 : 0, done: readingDone, locked: !unlocked, plus: lesson.level > 1, trial: false, tone: "bg-[#d9f3ea]" },
     { title: text("Bài kiểm tra"), icon: "试", subtitle: text("Củng cố từ vừa học"), href: `/quiz/?bai=${slug}`, percent: quizScore, done: quizScore >= 60, locked: !unlocked, plus: lesson.level > 1, trial: false, tone: "bg-[#dce8ff]" },
     { title: text("Luyện nói"), icon: "说", subtitle: text("Nghe mẫu và nói lại"), href: `/doc/?id=${slug}&phan=cau`, percent: speakPct, done: speakPct >= 60, locked: !unlocked, plus: lesson.level > 1, trial: false, tone: "bg-[#ffe1d6]" },
   ];
@@ -271,7 +271,7 @@ export function ReadingScreen() {
   if (!open) {
     return (
       <div>
-        <ScreenHeader title={text("Video bài học")} back={`/bai/hoc/?id=${slug}`} />
+        <ScreenHeader title={text("Bài khóa")} back={`/bai/hoc/?id=${slug}`} />
         <Paywall topicTitle={text(lesson.titles)} blurb={text(lesson.reading.title)} slug={slug} />
       </div>
     );
@@ -282,7 +282,7 @@ export function ReadingScreen() {
   const done = Boolean(progress.lessons[`reading:${slug}`]);
   return (
     <div>
-      <ScreenHeader title={text("Video bài học")} back={`/bai/hoc/?id=${slug}`} />
+      <ScreenHeader title={text("Bài khóa")} back={`/bai/hoc/?id=${slug}`} />
       <div className="px-4">
         <h2 className="text-xl font-extrabold">{text(extra.reading.title)}</h2>
         <p className="hanzi mt-3 text-lg leading-8">{extra.reading.hanzi}</p>

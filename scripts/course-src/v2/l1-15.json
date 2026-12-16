@@ -1,0 +1,237 @@
+{
+  "id": "l1-15",
+  "version": 2,
+  "title": "Cuộc sống gia đình",
+  "characters": [
+    {
+      "id": "hanmei",
+      "name": "韩梅",
+      "full": "韩梅",
+      "pinyin": "Hán Méi",
+      "vi": "Hàn Mai",
+      "th": "หานเหมย",
+      "en": "Han Mei",
+      "voice": "zh-CN-liaoning-XiaobeiNeural",
+      "pitch": "+0Hz",
+      "look": "woman ~45, warm motherly face, black hair in a neat shoulder-length cut, soft pink knit sweater, cream trousers, holding a plate of dumplings"
+    },
+    {
+      "id": "songyang",
+      "name": "宋阳",
+      "full": "宋阳",
+      "pinyin": "Sòng Yáng",
+      "vi": "Tống Dương",
+      "th": "ซ่งหยาง",
+      "en": "Song Yang",
+      "voice": "zh-CN-YunyangNeural",
+      "pitch": "+2Hz",
+      "look": "man ~48, father, square face, short black hair with a little grey at the temples, dark-green polo shirt, khaki trousers, reading glasses on a cord"
+    },
+    {
+      "id": "luxiaohu",
+      "name": "陆小虎",
+      "full": "陆小虎",
+      "pinyin": "Lù Xiǎohǔ",
+      "vi": "Lục Tiểu Hổ",
+      "th": "ลู่เสี่ยวหู่",
+      "en": "Lu Xiaohu",
+      "voice": "zh-CN-YunxiaNeural",
+      "pitch": "-3Hz",
+      "look": "teenage boy ~15, tall and slim, messy black hair, oversized grey hoodie with a plain star shape, black track pants, always a bit sleepy"
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "韩梅",
+      "hanzi": "小虎，晚上你和谁一起吃饭？",
+      "pinyin": "Xiǎohǔ, wǎnshang nǐ hé shéi yìqǐ chīfàn?",
+      "vi": "Tiểu Hổ, tối nay con ăn cơm với ai?",
+      "th": "เสี่ยวหู่ เย็นนี้ลูกกินข้าวกับใคร",
+      "en": "Xiaohu, who are you having dinner with tonight?"
+    },
+    {
+      "speaker": "陆小虎",
+      "hanzi": "我和爸爸妈妈一起吃。",
+      "pinyin": "Wǒ hé bàba māma yìqǐ chī.",
+      "vi": "Con ăn cùng bố mẹ.",
+      "th": "ผมกินกับพ่อแม่ครับ",
+      "en": "I'll eat with mom and dad."
+    },
+    {
+      "speaker": "宋阳",
+      "hanzi": "好！我们家的房子不大，可是很舒服。",
+      "pinyin": "Hǎo! Wǒmen jiā de fángzi bú dà, kěshì hěn shūfu.",
+      "vi": "Được! Nhà mình không lớn, nhưng rất thoải mái.",
+      "th": "ดี! บ้านเราไม่ใหญ่ แต่สบายมาก",
+      "en": "Good! Our house isn't big, but it's very comfortable."
+    },
+    {
+      "speaker": "韩梅",
+      "hanzi": "对，我们住在三楼。",
+      "pinyin": "Duì, wǒmen zhù zài sān lóu.",
+      "vi": "Đúng, nhà mình ở tầng ba.",
+      "th": "ใช่ เราอยู่ชั้นสาม",
+      "en": "Yes, we live on the third floor."
+    },
+    {
+      "speaker": "陆小虎",
+      "hanzi": "我的房间很小，可是我很喜欢。",
+      "pinyin": "Wǒ de fángjiān hěn xiǎo, kěshì wǒ hěn xǐhuan.",
+      "vi": "Phòng của con nhỏ, nhưng con rất thích.",
+      "th": "ห้องของผมเล็ก แต่ผมชอบมาก",
+      "en": "My room is small, but I like it a lot."
+    },
+    {
+      "speaker": "宋阳",
+      "hanzi": "厨房呢？妈妈每天在厨房做饭。",
+      "pinyin": "Chúfáng ne? Māma měitiān zài chúfáng zuò fàn.",
+      "vi": "Còn nhà bếp thì sao? Mẹ ngày nào cũng nấu ăn trong bếp.",
+      "th": "แล้วห้องครัวล่ะ แม่ทำอาหารในครัวทุกวัน",
+      "en": "And the kitchen? Mom cooks in the kitchen every day."
+    },
+    {
+      "speaker": "韩梅",
+      "hanzi": "厨房也很小，但是很好。来，吃饭吧！",
+      "pinyin": "Chúfáng yě hěn xiǎo, dànshì hěn hǎo. Lái, chīfàn ba!",
+      "vi": "Bếp cũng nhỏ, nhưng rất ổn. Nào, ăn cơm thôi!",
+      "th": "ครัวก็เล็ก แต่ดีมาก มา กินข้าวกันเถอะ",
+      "en": "The kitchen is small too, but it's nice. Come on, let's eat!"
+    },
+    {
+      "speaker": "陆小虎",
+      "hanzi": "好香！妈妈做的饭最好吃！",
+      "pinyin": "Hǎo xiāng! Māma zuò de fàn zuì hǎochī!",
+      "vi": "Thơm quá! Cơm mẹ nấu ngon nhất!",
+      "th": "หอมจัง! อาหารที่แม่ทำอร่อยที่สุด",
+      "en": "It smells great! Mom's cooking is the best!"
+    }
+  ],
+  "words": [
+    {
+      "hanzi": "和",
+      "pinyin": "hé",
+      "pos": "liên từ",
+      "meaning": {
+        "vi": "và, với",
+        "th": "และ, กับ",
+        "en": "and, with"
+      },
+      "image": "2795",
+      "example": {
+        "hanzi": "我和哥哥一起去。",
+        "pinyin": "Wǒ hé gēge yìqǐ qù.",
+        "vi": "Tôi đi cùng anh trai.",
+        "th": "ฉันไปกับพี่ชาย",
+        "en": "I go together with my older brother."
+      }
+    },
+    {
+      "hanzi": "吃饭",
+      "pinyin": "chīfàn",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "ăn cơm",
+        "th": "กินข้าว",
+        "en": "to eat a meal"
+      },
+      "image": "1f35a",
+      "example": {
+        "hanzi": "我们七点吃饭。",
+        "pinyin": "Wǒmen qī diǎn chīfàn.",
+        "vi": "Chúng tôi ăn cơm lúc bảy giờ.",
+        "th": "เรากินข้าวเจ็ดโมง",
+        "en": "We eat at seven."
+      }
+    },
+    {
+      "hanzi": "房子",
+      "pinyin": "fángzi",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "ngôi nhà",
+        "th": "บ้าน",
+        "en": "house"
+      },
+      "image": "1f3e1",
+      "example": {
+        "hanzi": "这个房子很大。",
+        "pinyin": "Zhège fángzi hěn dà.",
+        "vi": "Ngôi nhà này rất lớn.",
+        "th": "บ้านหลังนี้ใหญ่มาก",
+        "en": "This house is very big."
+      }
+    },
+    {
+      "hanzi": "房间",
+      "pinyin": "fángjiān",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "căn phòng",
+        "th": "ห้อง",
+        "en": "room"
+      },
+      "image": "1f6cf",
+      "example": {
+        "hanzi": "我的房间很干净。",
+        "pinyin": "Wǒ de fángjiān hěn gānjìng.",
+        "vi": "Phòng của tôi rất sạch.",
+        "th": "ห้องของฉันสะอาดมาก",
+        "en": "My room is very clean."
+      }
+    },
+    {
+      "hanzi": "住",
+      "pinyin": "zhù",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "ở",
+        "th": "อาศัย, พัก",
+        "en": "to live, to stay"
+      },
+      "image": "1f3d8",
+      "example": {
+        "hanzi": "你住在哪儿？",
+        "pinyin": "Nǐ zhù zài nǎr?",
+        "vi": "Bạn ở đâu?",
+        "th": "คุณอยู่ที่ไหน",
+        "en": "Where do you live?"
+      }
+    },
+    {
+      "hanzi": "厨房",
+      "pinyin": "chúfáng",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "nhà bếp",
+        "th": "ห้องครัว",
+        "en": "kitchen"
+      },
+      "image": "1f373",
+      "example": {
+        "hanzi": "妈妈在厨房。",
+        "pinyin": "Māma zài chúfáng.",
+        "vi": "Mẹ ở trong bếp.",
+        "th": "แม่อยู่ในครัว",
+        "en": "Mom is in the kitchen."
+      }
+    },
+    {
+      "hanzi": "三楼",
+      "pinyin": "sān lóu",
+      "pos": "cụm từ",
+      "meaning": {
+        "vi": "tầng ba",
+        "th": "ชั้นสาม",
+        "en": "third floor"
+      },
+      "image": "1f3e2",
+      "example": {
+        "hanzi": "我家在三楼。",
+        "pinyin": "Wǒ jiā zài sān lóu.",
+        "vi": "Nhà tôi ở tầng ba.",
+        "th": "บ้านฉันอยู่ชั้นสาม",
+        "en": "My home is on the third floor."
+      }
+    }
+  ]
+}

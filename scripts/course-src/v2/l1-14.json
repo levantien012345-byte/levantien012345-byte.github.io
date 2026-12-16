@@ -1,0 +1,225 @@
+{
+  "id": "l1-14",
+  "version": 2,
+  "title": "Thú cưng",
+  "characters": [
+    {
+      "id": "duyu",
+      "name": "杜宇",
+      "full": "杜宇",
+      "pinyin": "Dù Yǔ",
+      "vi": "Đỗ Vũ",
+      "th": "ตู้วี่",
+      "en": "Du Yu",
+      "voice": "zh-CN-YunjianNeural",
+      "pitch": "+3Hz",
+      "look": "young man ~20, tall, short buzz-cut black hair, friendly grin, mustard-yellow hoodie, dark jeans, holding a small fluffy white puppy"
+    },
+    {
+      "id": "shenyue",
+      "name": "沈悦",
+      "full": "沈悦",
+      "pinyin": "Shěn Yuè",
+      "vi": "Thẩm Duyệt",
+      "th": "เสิ่นเยวี่ย",
+      "en": "Shen Yue",
+      "voice": "zh-CN-XiaoyiNeural",
+      "pitch": "-2Hz",
+      "look": "young woman ~20, chin-length black hair with a red headband, freckles, teal sweater, black trousers, holding a small orange tabby kitten"
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "沈悦",
+      "hanzi": "杜宇，这是你的小狗吗？",
+      "pinyin": "Dù Yǔ, zhè shì nǐ de xiǎo gǒu ma?",
+      "vi": "Đỗ Vũ, đây là chú chó nhỏ của bạn à?",
+      "th": "ตู้วี่ นี่หมาตัวเล็กของเธอเหรอ",
+      "en": "Du Yu, is this your little dog?"
+    },
+    {
+      "speaker": "杜宇",
+      "hanzi": "对！它很小，也很可爱。",
+      "pinyin": "Duì! Tā hěn xiǎo, yě hěn kě'ài.",
+      "vi": "Đúng! Nó nhỏ xíu, lại rất đáng yêu.",
+      "th": "ใช่! มันตัวเล็กและน่ารักมาก",
+      "en": "Yes! It's small and very cute."
+    },
+    {
+      "speaker": "沈悦",
+      "hanzi": "我有一只猫，你看！",
+      "pinyin": "Wǒ yǒu yì zhī māo, nǐ kàn!",
+      "vi": "Mình có một con mèo, bạn xem này!",
+      "th": "ฉันมีแมวหนึ่งตัว ดูสิ",
+      "en": "I have a cat, look!"
+    },
+    {
+      "speaker": "杜宇",
+      "hanzi": "哇，小猫真可爱！它叫什么？",
+      "pinyin": "Wa, xiǎo māo zhēn kě'ài! Tā jiào shénme?",
+      "vi": "Ồ, mèo con đáng yêu thật! Nó tên gì?",
+      "th": "ว้าว ลูกแมวน่ารักจัง มันชื่ออะไร",
+      "en": "Wow, the kitten is so cute! What's its name?"
+    },
+    {
+      "speaker": "沈悦",
+      "hanzi": "它叫小白。你喜欢猫吗？",
+      "pinyin": "Tā jiào Xiǎobái. Nǐ xǐhuan māo ma?",
+      "vi": "Nó tên là Tiểu Bạch. Bạn thích mèo không?",
+      "th": "มันชื่อเสี่ยวไป๋ เธอชอบแมวไหม",
+      "en": "It's called Xiaobai. Do you like cats?"
+    },
+    {
+      "speaker": "杜宇",
+      "hanzi": "喜欢！可是我更喜欢狗。",
+      "pinyin": "Xǐhuan! Kěshì wǒ gèng xǐhuan gǒu.",
+      "vi": "Thích chứ! Nhưng mình thích chó hơn.",
+      "th": "ชอบ! แต่ฉันชอบหมามากกว่า",
+      "en": "I do! But I like dogs more."
+    },
+    {
+      "speaker": "沈悦",
+      "hanzi": "你家还有别的狗吗？",
+      "pinyin": "Nǐ jiā hái yǒu bié de gǒu ma?",
+      "vi": "Nhà bạn còn có con chó nào khác không?",
+      "th": "บ้านเธอยังมีหมาตัวอื่นไหม",
+      "en": "Does your family have any other dogs?"
+    },
+    {
+      "speaker": "杜宇",
+      "hanzi": "有，还有一只大狗！",
+      "pinyin": "Yǒu, hái yǒu yì zhī dà gǒu!",
+      "vi": "Có, còn một con chó to nữa!",
+      "th": "มี ยังมีหมาตัวใหญ่อีกหนึ่งตัว",
+      "en": "Yes, there's also a big dog!"
+    }
+  ],
+  "words": [
+    {
+      "hanzi": "狗",
+      "pinyin": "gǒu",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "chó",
+        "th": "หมา",
+        "en": "dog"
+      },
+      "image": "1f415",
+      "example": {
+        "hanzi": "我家有一只狗。",
+        "pinyin": "Wǒ jiā yǒu yì zhī gǒu.",
+        "vi": "Nhà tôi có một con chó.",
+        "th": "บ้านฉันมีหมาหนึ่งตัว",
+        "en": "My family has a dog."
+      }
+    },
+    {
+      "hanzi": "猫",
+      "pinyin": "māo",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "mèo",
+        "th": "แมว",
+        "en": "cat"
+      },
+      "image": "1f408",
+      "example": {
+        "hanzi": "这只猫很可爱。",
+        "pinyin": "Zhè zhī māo hěn kě'ài.",
+        "vi": "Con mèo này rất đáng yêu.",
+        "th": "แมวตัวนี้น่ารักมาก",
+        "en": "This cat is very cute."
+      }
+    },
+    {
+      "hanzi": "只",
+      "pinyin": "zhī",
+      "pos": "từ đếm",
+      "meaning": {
+        "vi": "con (đếm động vật)",
+        "th": "ตัว",
+        "en": "measure word for animals"
+      },
+      "image": "1f43e",
+      "example": {
+        "hanzi": "我有两只猫。",
+        "pinyin": "Wǒ yǒu liǎng zhī māo.",
+        "vi": "Tôi có hai con mèo.",
+        "th": "ฉันมีแมวสองตัว",
+        "en": "I have two cats."
+      }
+    },
+    {
+      "hanzi": "可爱",
+      "pinyin": "kě'ài",
+      "pos": "tính từ",
+      "meaning": {
+        "vi": "đáng yêu",
+        "th": "น่ารัก",
+        "en": "cute"
+      },
+      "image": "1f970",
+      "example": {
+        "hanzi": "妹妹很可爱。",
+        "pinyin": "Mèimei hěn kě'ài.",
+        "vi": "Em gái rất đáng yêu.",
+        "th": "น้องสาวน่ารักมาก",
+        "en": "My little sister is very cute."
+      }
+    },
+    {
+      "hanzi": "小",
+      "pinyin": "xiǎo",
+      "pos": "tính từ",
+      "meaning": {
+        "vi": "nhỏ",
+        "th": "เล็ก",
+        "en": "small, little"
+      },
+      "image": "1f90f",
+      "example": {
+        "hanzi": "这个房间很小。",
+        "pinyin": "Zhège fángjiān hěn xiǎo.",
+        "vi": "Căn phòng này rất nhỏ.",
+        "th": "ห้องนี้เล็กมาก",
+        "en": "This room is very small."
+      }
+    },
+    {
+      "hanzi": "喜欢",
+      "pinyin": "xǐhuan",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "thích",
+        "th": "ชอบ",
+        "en": "to like"
+      },
+      "image": "2764",
+      "example": {
+        "hanzi": "我喜欢喝茶。",
+        "pinyin": "Wǒ xǐhuan hē chá.",
+        "vi": "Tôi thích uống trà.",
+        "th": "ฉันชอบดื่มชา",
+        "en": "I like drinking tea."
+      }
+    },
+    {
+      "hanzi": "小猫",
+      "pinyin": "xiǎo māo",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "mèo con",
+        "th": "ลูกแมว",
+        "en": "kitten"
+      },
+      "image": "1f431",
+      "example": {
+        "hanzi": "小猫在睡觉。",
+        "pinyin": "Xiǎo māo zài shuìjiào.",
+        "vi": "Mèo con đang ngủ.",
+        "th": "ลูกแมวกำลังนอน",
+        "en": "The kitten is sleeping."
+      }
+    }
+  ]
+}

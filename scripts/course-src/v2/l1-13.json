@@ -1,0 +1,225 @@
+{
+  "id": "l1-13",
+  "version": 2,
+  "title": "Vị trí đồ vật",
+  "characters": [
+    {
+      "id": "zhoujie",
+      "name": "周杰",
+      "full": "周杰",
+      "pinyin": "Zhōu Jié",
+      "vi": "Chu Kiệt",
+      "th": "โจวเจี๋ย",
+      "en": "Zhou Jie",
+      "voice": "zh-CN-YunxiNeural",
+      "pitch": "-4Hz",
+      "look": "young man ~22, round glasses, neat side-parted black hair, olive cardigan over a white t-shirt, beige trousers, curious expression"
+    },
+    {
+      "id": "linxiaoyu",
+      "name": "林小雨",
+      "full": "林小雨",
+      "pinyin": "Lín Xiǎoyǔ",
+      "vi": "Lâm Tiểu Vũ",
+      "th": "หลินเสี่ยวหยู่",
+      "en": "Lin Xiaoyu",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "pitch": "+3Hz",
+      "look": "young woman ~21, long black hair with a thin braid on one side, lavender blouse, denim skirt, cheerful and tidy"
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "周杰",
+      "hanzi": "小雨，我的书在哪儿？",
+      "pinyin": "Xiǎoyǔ, wǒ de shū zài nǎr?",
+      "vi": "Tiểu Vũ, sách của mình ở đâu?",
+      "th": "เสี่ยวหยู่ หนังสือของฉันอยู่ที่ไหน",
+      "en": "Xiaoyu, where is my book?"
+    },
+    {
+      "speaker": "林小雨",
+      "hanzi": "在桌子上。",
+      "pinyin": "Zài zhuōzi shàng.",
+      "vi": "Ở trên bàn.",
+      "th": "อยู่บนโต๊ะ",
+      "en": "It's on the table."
+    },
+    {
+      "speaker": "周杰",
+      "hanzi": "桌子上没有啊。",
+      "pinyin": "Zhuōzi shàng méiyǒu a.",
+      "vi": "Trên bàn không có mà.",
+      "th": "บนโต๊ะไม่มีนะ",
+      "en": "It's not on the table."
+    },
+    {
+      "speaker": "林小雨",
+      "hanzi": "那在桌子下看看。",
+      "pinyin": "Nà zài zhuōzi xià kànkan.",
+      "vi": "Thế xem dưới gầm bàn thử.",
+      "th": "งั้นลองดูใต้โต๊ะสิ",
+      "en": "Then look under the table."
+    },
+    {
+      "speaker": "周杰",
+      "hanzi": "找到了！在书包里！",
+      "pinyin": "Zhǎodào le! Zài shūbāo lǐ!",
+      "vi": "Tìm thấy rồi! Ở trong cặp!",
+      "th": "เจอแล้ว! อยู่ในกระเป๋านักเรียน",
+      "en": "Found it! It's in the backpack!"
+    },
+    {
+      "speaker": "林小雨",
+      "hanzi": "书包在椅子前面，电脑旁边。",
+      "pinyin": "Shūbāo zài yǐzi qiánmiàn, diànnǎo pángbiān.",
+      "vi": "Cặp ở phía trước ghế, cạnh máy tính.",
+      "th": "กระเป๋าอยู่หน้าเก้าอี้ ข้างคอมพิวเตอร์",
+      "en": "The backpack is in front of the chair, next to the computer."
+    },
+    {
+      "speaker": "周杰",
+      "hanzi": "对！椅子后面还有我的杯子。",
+      "pinyin": "Duì! Yǐzi hòumiàn hái yǒu wǒ de bēizi.",
+      "vi": "Đúng rồi! Sau ghế còn có cốc của mình nữa.",
+      "th": "ใช่! หลังเก้าอี้ยังมีแก้วของฉันด้วย",
+      "en": "Right! My cup is behind the chair too."
+    },
+    {
+      "speaker": "林小雨",
+      "hanzi": "哈哈，你的东西到处都是！",
+      "pinyin": "Hāhā, nǐ de dōngxi dàochù dōu shì!",
+      "vi": "Ha ha, đồ của bạn ở khắp nơi!",
+      "th": "ฮ่าๆ ของเธออยู่ทั่วเลย",
+      "en": "Haha, your stuff is everywhere!"
+    }
+  ],
+  "words": [
+    {
+      "hanzi": "在",
+      "pinyin": "zài",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "ở, tại",
+        "th": "อยู่",
+        "en": "to be at, in"
+      },
+      "image": "1f4cd",
+      "example": {
+        "hanzi": "我在家。",
+        "pinyin": "Wǒ zài jiā.",
+        "vi": "Tôi ở nhà.",
+        "th": "ฉันอยู่บ้าน",
+        "en": "I'm at home."
+      }
+    },
+    {
+      "hanzi": "上",
+      "pinyin": "shàng",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "trên",
+        "th": "บน",
+        "en": "on, above"
+      },
+      "image": "2b06",
+      "example": {
+        "hanzi": "杯子在桌子上。",
+        "pinyin": "Bēizi zài zhuōzi shàng.",
+        "vi": "Cái cốc ở trên bàn.",
+        "th": "แก้วอยู่บนโต๊ะ",
+        "en": "The cup is on the table."
+      }
+    },
+    {
+      "hanzi": "下",
+      "pinyin": "xià",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "dưới",
+        "th": "ใต้",
+        "en": "under, below"
+      },
+      "image": "2b07",
+      "example": {
+        "hanzi": "猫在椅子下。",
+        "pinyin": "Māo zài yǐzi xià.",
+        "vi": "Con mèo ở dưới ghế.",
+        "th": "แมวอยู่ใต้เก้าอี้",
+        "en": "The cat is under the chair."
+      }
+    },
+    {
+      "hanzi": "里",
+      "pinyin": "lǐ",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "trong",
+        "th": "ใน",
+        "en": "inside"
+      },
+      "image": "1f4e5",
+      "example": {
+        "hanzi": "书在书包里。",
+        "pinyin": "Shū zài shūbāo lǐ.",
+        "vi": "Quyển sách ở trong cặp.",
+        "th": "หนังสืออยู่ในกระเป๋านักเรียน",
+        "en": "The book is in the backpack."
+      }
+    },
+    {
+      "hanzi": "前面",
+      "pinyin": "qiánmiàn",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "phía trước",
+        "th": "ข้างหน้า",
+        "en": "in front"
+      },
+      "image": "23ea",
+      "example": {
+        "hanzi": "学校前面有商店。",
+        "pinyin": "Xuéxiào qiánmiàn yǒu shāngdiàn.",
+        "vi": "Phía trước trường có cửa hàng.",
+        "th": "ข้างหน้าโรงเรียนมีร้านค้า",
+        "en": "There is a shop in front of the school."
+      }
+    },
+    {
+      "hanzi": "后面",
+      "pinyin": "hòumiàn",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "phía sau",
+        "th": "ข้างหลัง",
+        "en": "behind"
+      },
+      "image": "23e9",
+      "example": {
+        "hanzi": "房子后面有树。",
+        "pinyin": "Fángzi hòumiàn yǒu shù.",
+        "vi": "Phía sau nhà có cây.",
+        "th": "ข้างหลังบ้านมีต้นไม้",
+        "en": "There are trees behind the house."
+      }
+    },
+    {
+      "hanzi": "旁边",
+      "pinyin": "pángbiān",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "bên cạnh",
+        "th": "ข้าง ๆ",
+        "en": "beside, next to"
+      },
+      "image": "2194",
+      "example": {
+        "hanzi": "我坐在妈妈旁边。",
+        "pinyin": "Wǒ zuò zài māma pángbiān.",
+        "vi": "Tôi ngồi cạnh mẹ.",
+        "th": "ฉันนั่งข้างแม่",
+        "en": "I sit next to my mom."
+      }
+    }
+  ]
+}

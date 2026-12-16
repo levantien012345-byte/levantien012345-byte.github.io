@@ -1,0 +1,225 @@
+{
+  "id": "l1-16",
+  "version": 2,
+  "title": "Mua đồ",
+  "characters": [
+    {
+      "id": "xuqing",
+      "name": "许晴",
+      "full": "许晴",
+      "pinyin": "Xǔ Qíng",
+      "vi": "Hứa Tình",
+      "th": "สวี่ฉิง",
+      "en": "Xu Qing",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "pitch": "-4Hz",
+      "look": "young woman ~26, shopper, black hair tied in a low ponytail, camel trench coat, white scarf, small shoulder bag"
+    },
+    {
+      "id": "dengqiang",
+      "name": "邓强",
+      "full": "邓强",
+      "pinyin": "Dèng Qiáng",
+      "vi": "Đặng Cường",
+      "th": "เติ้งเฉียง",
+      "en": "Deng Qiang",
+      "voice": "zh-CN-YunjianNeural",
+      "pitch": "-6Hz",
+      "look": "shop owner ~40, stocky, bald head, big friendly smile, navy polo shirt with a plain apron (no letters), holding a mug"
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "许晴",
+      "hanzi": "你好！请问，这个杯子多少钱？",
+      "pinyin": "Nǐ hǎo! Qǐngwèn, zhège bēizi duōshao qián?",
+      "vi": "Xin chào! Cho hỏi, cái cốc này bao nhiêu tiền?",
+      "th": "สวัสดีค่ะ ขอถามหน่อย แก้วนี้เท่าไหร่คะ",
+      "en": "Hello! Excuse me, how much is this cup?"
+    },
+    {
+      "speaker": "邓强",
+      "hanzi": "这个二十五块。",
+      "pinyin": "Zhège èrshíwǔ kuài.",
+      "vi": "Cái này hai mươi lăm đồng.",
+      "th": "อันนี้ยี่สิบห้าหยวน",
+      "en": "This one is twenty-five yuan."
+    },
+    {
+      "speaker": "许晴",
+      "hanzi": "二十五块？太贵了！",
+      "pinyin": "Èrshíwǔ kuài? Tài guì le!",
+      "vi": "Hai mươi lăm đồng? Đắt quá!",
+      "th": "ยี่สิบห้าหยวนเหรอ แพงไป!",
+      "en": "Twenty-five yuan? That's too expensive!"
+    },
+    {
+      "speaker": "邓强",
+      "hanzi": "那个杯子便宜，十五块。",
+      "pinyin": "Nàge bēizi piányi, shíwǔ kuài.",
+      "vi": "Cái cốc kia rẻ, mười lăm đồng.",
+      "th": "แก้วนั้นถูก สิบห้าหยวน",
+      "en": "That cup is cheap, fifteen yuan."
+    },
+    {
+      "speaker": "许晴",
+      "hanzi": "那个好看吗？",
+      "pinyin": "Nàge hǎokàn ma?",
+      "vi": "Cái kia có đẹp không?",
+      "th": "อันนั้นสวยไหมคะ",
+      "en": "Is that one nice-looking?"
+    },
+    {
+      "speaker": "邓强",
+      "hanzi": "很好看！那个也不贵。",
+      "pinyin": "Hěn hǎokàn! Nàge yě bú guì.",
+      "vi": "Đẹp lắm! Cái kia cũng không đắt.",
+      "th": "สวยมาก! อันนั้นก็ไม่แพง",
+      "en": "Very nice! That one isn't expensive either."
+    },
+    {
+      "speaker": "许晴",
+      "hanzi": "好，我买那个。给你钱。",
+      "pinyin": "Hǎo, wǒ mǎi nàge. Gěi nǐ qián.",
+      "vi": "Được, tôi mua cái kia. Tiền đây.",
+      "th": "ได้ค่ะ ฉันเอาอันนั้น นี่เงินค่ะ",
+      "en": "OK, I'll buy that one. Here's the money."
+    },
+    {
+      "speaker": "邓强",
+      "hanzi": "谢谢！欢迎再来！",
+      "pinyin": "Xièxie! Huānyíng zài lái!",
+      "vi": "Cảm ơn! Hẹn gặp lại quý khách!",
+      "th": "ขอบคุณครับ ยินดีต้อนรับอีกนะครับ",
+      "en": "Thank you! Come again!"
+    }
+  ],
+  "words": [
+    {
+      "hanzi": "这",
+      "pinyin": "zhè",
+      "pos": "đại từ",
+      "meaning": {
+        "vi": "này, đây",
+        "th": "นี้",
+        "en": "this"
+      },
+      "image": "1f449",
+      "example": {
+        "hanzi": "这是我的书。",
+        "pinyin": "Zhè shì wǒ de shū.",
+        "vi": "Đây là sách của tôi.",
+        "th": "นี่คือหนังสือของฉัน",
+        "en": "This is my book."
+      }
+    },
+    {
+      "hanzi": "那",
+      "pinyin": "nà",
+      "pos": "đại từ",
+      "meaning": {
+        "vi": "kia, đó",
+        "th": "นั้น",
+        "en": "that"
+      },
+      "image": "1f448",
+      "example": {
+        "hanzi": "那是什么？",
+        "pinyin": "Nà shì shénme?",
+        "vi": "Kia là cái gì?",
+        "th": "นั่นคืออะไร",
+        "en": "What is that?"
+      }
+    },
+    {
+      "hanzi": "多少",
+      "pinyin": "duōshao",
+      "pos": "đại từ nghi vấn",
+      "meaning": {
+        "vi": "bao nhiêu",
+        "th": "เท่าไหร่",
+        "en": "how many, how much"
+      },
+      "image": "1f522",
+      "example": {
+        "hanzi": "你们班有多少人？",
+        "pinyin": "Nǐmen bān yǒu duōshao rén?",
+        "vi": "Lớp bạn có bao nhiêu người?",
+        "th": "ห้องคุณมีกี่คน",
+        "en": "How many people are in your class?"
+      }
+    },
+    {
+      "hanzi": "钱",
+      "pinyin": "qián",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "tiền",
+        "th": "เงิน",
+        "en": "money"
+      },
+      "image": "1f4b5",
+      "example": {
+        "hanzi": "我没有钱。",
+        "pinyin": "Wǒ méiyǒu qián.",
+        "vi": "Tôi không có tiền.",
+        "th": "ฉันไม่มีเงิน",
+        "en": "I have no money."
+      }
+    },
+    {
+      "hanzi": "块",
+      "pinyin": "kuài",
+      "pos": "từ đếm",
+      "meaning": {
+        "vi": "đồng (đơn vị tiền)",
+        "th": "หยวน (หน่วยเงิน)",
+        "en": "yuan (money unit)"
+      },
+      "image": "1fa99",
+      "example": {
+        "hanzi": "这本书十块钱。",
+        "pinyin": "Zhè běn shū shí kuài qián.",
+        "vi": "Quyển sách này mười đồng.",
+        "th": "หนังสือเล่มนี้สิบหยวน",
+        "en": "This book is ten yuan."
+      }
+    },
+    {
+      "hanzi": "贵",
+      "pinyin": "guì",
+      "pos": "tính từ",
+      "meaning": {
+        "vi": "đắt",
+        "th": "แพง",
+        "en": "expensive"
+      },
+      "image": "1f4b8",
+      "example": {
+        "hanzi": "这个手机很贵。",
+        "pinyin": "Zhège shǒujī hěn guì.",
+        "vi": "Chiếc điện thoại này rất đắt.",
+        "th": "มือถือเครื่องนี้แพงมาก",
+        "en": "This phone is very expensive."
+      }
+    },
+    {
+      "hanzi": "便宜",
+      "pinyin": "piányi",
+      "pos": "tính từ",
+      "meaning": {
+        "vi": "rẻ",
+        "th": "ถูก",
+        "en": "cheap"
+      },
+      "image": "1f3f7",
+      "example": {
+        "hanzi": "这个很便宜。",
+        "pinyin": "Zhège hěn piányi.",
+        "vi": "Cái này rất rẻ.",
+        "th": "อันนี้ถูกมาก",
+        "en": "This is very cheap."
+      }
+    }
+  ]
+}

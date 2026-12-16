@@ -1,0 +1,225 @@
+{
+  "id": "l1-17",
+  "version": 2,
+  "title": "Sức khỏe",
+  "characters": [
+    {
+      "id": "fanli",
+      "name": "范丽",
+      "full": "范丽",
+      "pinyin": "Fàn Lì",
+      "vi": "Phạm Lệ",
+      "th": "ฟ่านลี่",
+      "en": "Fan Li",
+      "voice": "zh-CN-shaanxi-XiaoniNeural",
+      "pitch": "+0Hz",
+      "look": "woman ~42, gentle face, black hair with a clip, light-blue cardigan, holding a thermometer and a glass of water"
+    },
+    {
+      "id": "jiangtao",
+      "name": "江涛",
+      "full": "江涛",
+      "pinyin": "Jiāng Tāo",
+      "vi": "Giang Đào",
+      "th": "เจียงเทา",
+      "en": "Jiang Tao",
+      "voice": "zh-CN-YunxiNeural",
+      "pitch": "-10Hz",
+      "look": "teenage boy ~16, pale and tired, black hair falling over his forehead, grey hoodie, wrapped in a soft blanket on the sofa"
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "范丽",
+      "hanzi": "小涛，你身体怎么样？",
+      "pinyin": "Xiǎo Tāo, nǐ shēntǐ zěnmeyàng?",
+      "vi": "Tiểu Đào, sức khỏe con thế nào?",
+      "th": "เสี่ยวเทา ร่างกายลูกเป็นยังไงบ้าง",
+      "en": "Xiaotao, how are you feeling?"
+    },
+    {
+      "speaker": "江涛",
+      "hanzi": "妈妈，我头疼，不想吃饭。",
+      "pinyin": "Māma, wǒ tóu téng, bù xiǎng chīfàn.",
+      "vi": "Mẹ ơi, con đau đầu, không muốn ăn cơm.",
+      "th": "แม่ครับ ผมปวดหัว ไม่อยากกินข้าว",
+      "en": "Mom, my head hurts, I don't want to eat."
+    },
+    {
+      "speaker": "范丽",
+      "hanzi": "你病了吗？我看看。",
+      "pinyin": "Nǐ bìng le ma? Wǒ kànkan.",
+      "vi": "Con bị ốm à? Để mẹ xem nào.",
+      "th": "ลูกป่วยเหรอ แม่ขอดูหน่อย",
+      "en": "Are you sick? Let me see."
+    },
+    {
+      "speaker": "江涛",
+      "hanzi": "有一点儿。我很累。",
+      "pinyin": "Yǒu yìdiǎnr. Wǒ hěn lèi.",
+      "vi": "Một chút ạ. Con mệt lắm.",
+      "th": "นิดหน่อยครับ ผมเหนื่อยมาก",
+      "en": "A little. I'm very tired."
+    },
+    {
+      "speaker": "范丽",
+      "hanzi": "这是药，你吃吧。",
+      "pinyin": "Zhè shì yào, nǐ chī ba.",
+      "vi": "Đây là thuốc, con uống đi.",
+      "th": "นี่คือยา ลูกกินนะ",
+      "en": "Here's some medicine, take it."
+    },
+    {
+      "speaker": "江涛",
+      "hanzi": "好。下午还是不舒服怎么办？",
+      "pinyin": "Hǎo. Xiàwǔ háishi bù shūfu zěnme bàn?",
+      "vi": "Vâng. Nếu chiều vẫn khó chịu thì làm sao ạ?",
+      "th": "ครับ ถ้าบ่ายยังไม่สบายจะทำยังไง",
+      "en": "OK. What if I still feel unwell this afternoon?"
+    },
+    {
+      "speaker": "范丽",
+      "hanzi": "那就去医院。",
+      "pinyin": "Nà jiù qù yīyuàn.",
+      "vi": "Thì đi bệnh viện.",
+      "th": "ก็ไปโรงพยาบาล",
+      "en": "Then we'll go to the hospital."
+    },
+    {
+      "speaker": "江涛",
+      "hanzi": "好，我先睡觉。谢谢妈妈！",
+      "pinyin": "Hǎo, wǒ xiān shuìjiào. Xièxie māma!",
+      "vi": "Vâng, con đi ngủ trước đã. Cảm ơn mẹ!",
+      "th": "ครับ ผมนอนก่อนนะ ขอบคุณครับแม่",
+      "en": "OK, I'll sleep first. Thanks, Mom!"
+    }
+  ],
+  "words": [
+    {
+      "hanzi": "身体",
+      "pinyin": "shēntǐ",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "cơ thể, sức khỏe",
+        "th": "ร่างกาย, สุขภาพ",
+        "en": "body, health"
+      },
+      "image": "1f9cd",
+      "example": {
+        "hanzi": "运动对身体很好。",
+        "pinyin": "Yùndòng duì shēntǐ hěn hǎo.",
+        "vi": "Vận động rất tốt cho sức khỏe.",
+        "th": "การออกกำลังกายดีต่อร่างกายมาก",
+        "en": "Exercise is very good for the body."
+      }
+    },
+    {
+      "hanzi": "怎么样",
+      "pinyin": "zěnmeyàng",
+      "pos": "đại từ nghi vấn",
+      "meaning": {
+        "vi": "thế nào",
+        "th": "เป็นอย่างไร",
+        "en": "how, how about"
+      },
+      "image": "1f914",
+      "example": {
+        "hanzi": "你的工作怎么样？",
+        "pinyin": "Nǐ de gōngzuò zěnmeyàng?",
+        "vi": "Công việc của bạn thế nào?",
+        "th": "งานของคุณเป็นอย่างไร",
+        "en": "How is your work?"
+      }
+    },
+    {
+      "hanzi": "病",
+      "pinyin": "bìng",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "bệnh, ốm",
+        "th": "ป่วย, โรค",
+        "en": "illness; to be ill"
+      },
+      "image": "1f912",
+      "example": {
+        "hanzi": "他病了，没来上课。",
+        "pinyin": "Tā bìng le, méi lái shàngkè.",
+        "vi": "Anh ấy bị ốm nên không đến lớp.",
+        "th": "เขาป่วย เลยไม่ได้มาเรียน",
+        "en": "He is ill and didn't come to class."
+      }
+    },
+    {
+      "hanzi": "医院",
+      "pinyin": "yīyuàn",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "bệnh viện",
+        "th": "โรงพยาบาล",
+        "en": "hospital"
+      },
+      "image": "1f3e5",
+      "example": {
+        "hanzi": "医院在学校旁边。",
+        "pinyin": "Yīyuàn zài xuéxiào pángbiān.",
+        "vi": "Bệnh viện ở cạnh trường.",
+        "th": "โรงพยาบาลอยู่ข้างโรงเรียน",
+        "en": "The hospital is next to the school."
+      }
+    },
+    {
+      "hanzi": "药",
+      "pinyin": "yào",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "thuốc",
+        "th": "ยา",
+        "en": "medicine"
+      },
+      "image": "1f48a",
+      "example": {
+        "hanzi": "我每天吃三次药。",
+        "pinyin": "Wǒ měitiān chī sān cì yào.",
+        "vi": "Mỗi ngày tôi uống thuốc ba lần.",
+        "th": "ฉันกินยาวันละสามครั้ง",
+        "en": "I take medicine three times a day."
+      }
+    },
+    {
+      "hanzi": "疼",
+      "pinyin": "téng",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "đau",
+        "th": "ปวด",
+        "en": "to ache, to hurt"
+      },
+      "image": "1f915",
+      "example": {
+        "hanzi": "我的手很疼。",
+        "pinyin": "Wǒ de shǒu hěn téng.",
+        "vi": "Tay tôi rất đau.",
+        "th": "มือฉันปวดมาก",
+        "en": "My hand hurts a lot."
+      }
+    },
+    {
+      "hanzi": "不舒服",
+      "pinyin": "bù shūfu",
+      "pos": "cụm từ",
+      "meaning": {
+        "vi": "khó chịu, không khỏe",
+        "th": "ไม่สบาย",
+        "en": "unwell, uncomfortable"
+      },
+      "image": "1f637",
+      "example": {
+        "hanzi": "我今天有点儿不舒服。",
+        "pinyin": "Wǒ jīntiān yǒudiǎnr bù shūfu.",
+        "vi": "Hôm nay tôi hơi khó chịu trong người.",
+        "th": "วันนี้ฉันไม่ค่อยสบาย",
+        "en": "I feel a bit unwell today."
+      }
+    }
+  ]
+}
