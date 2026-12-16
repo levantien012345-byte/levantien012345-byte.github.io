@@ -1,0 +1,243 @@
+{
+  "id": "l2-11",
+  "version": 2,
+  "title": "Cuộc sống cuối tuần",
+  "characters": [
+    {
+      "id": "weidong",
+      "name": "韦东",
+      "full": "韦东",
+      "pinyin": "Wéi Dōng",
+      "vi": "Vi Đông",
+      "th": "เหวยตง",
+      "en": "Wei Dong",
+      "voice": "zh-CN-YunjianNeural",
+      "pitch": "+0Hz",
+      "look": "man ~28, sporty short black hair, red windbreaker over a grey t-shirt, holding a water bottle, energetic"
+    },
+    {
+      "id": "moxiaolin",
+      "name": "莫小琳",
+      "full": "莫小琳",
+      "pinyin": "Mò Xiǎolín",
+      "vi": "Mạc Tiểu Lâm",
+      "th": "ม่อเสี่ยวหลิน",
+      "en": "Mo Xiaolin",
+      "voice": "zh-CN-XiaoyiNeural",
+      "pitch": "+2Hz",
+      "look": "woman ~27, long straight black hair with a lilac hairband, white blouse and light-blue jeans, holding a coffee cup"
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "韦东",
+      "hanzi": "小琳，这个周末你打算做什么？",
+      "pinyin": "Xiǎolín, zhè ge zhōumò nǐ dǎsuàn zuò shénme?",
+      "vi": "Tiểu Lâm, cuối tuần này cậu định làm gì?",
+      "th": "เสี่ยวหลิน สุดสัปดาห์นี้ตั้งใจจะทำอะไร",
+      "en": "Xiaolin, what are you planning to do this weekend?"
+    },
+    {
+      "speaker": "莫小琳",
+      "hanzi": "星期六我打算去逛街。你呢？",
+      "pinyin": "Xīngqīliù wǒ dǎsuàn qù guàngjiē. Nǐ ne?",
+      "vi": "Thứ bảy mình định đi dạo phố. Còn cậu?",
+      "th": "วันเสาร์ฉันตั้งใจจะไปเดินเล่นซื้อของ แล้วคุณล่ะ",
+      "en": "On Saturday I plan to go shopping in town. And you?"
+    },
+    {
+      "speaker": "韦东",
+      "hanzi": "我星期六去游泳，星期天去爬山。",
+      "pinyin": "Wǒ xīngqīliù qù yóuyǒng, xīngqītiān qù páshān.",
+      "vi": "Thứ bảy mình đi bơi, chủ nhật đi leo núi.",
+      "th": "วันเสาร์ฉันไปว่ายน้ำ วันอาทิตย์ไปปีนเขา",
+      "en": "I'm swimming on Saturday and hiking on Sunday."
+    },
+    {
+      "speaker": "莫小琳",
+      "hanzi": "你真喜欢运动！",
+      "pinyin": "Nǐ zhēn xǐhuan yùndòng!",
+      "vi": "Cậu thích vận động thật đấy!",
+      "th": "คุณชอบออกกำลังกายจริงๆ",
+      "en": "You really love exercise!"
+    },
+    {
+      "speaker": "韦东",
+      "hanzi": "山上很美，我常常在那儿拍照。",
+      "pinyin": "Shān shang hěn měi, wǒ chángcháng zài nàr pāizhào.",
+      "vi": "Trên núi đẹp lắm, mình hay chụp ảnh ở đó.",
+      "th": "บนเขาสวยมาก ฉันถ่ายรูปที่นั่นบ่อยๆ",
+      "en": "It's beautiful up the mountain; I often take photos there."
+    },
+    {
+      "speaker": "莫小琳",
+      "hanzi": "我也想去！我们在哪儿见面？",
+      "pinyin": "Wǒ yě xiǎng qù! Wǒmen zài nǎr jiànmiàn?",
+      "vi": "Mình cũng muốn đi! Chúng ta gặp nhau ở đâu?",
+      "th": "ฉันก็อยากไป! เราจะเจอกันที่ไหน",
+      "en": "I want to come too! Where shall we meet?"
+    },
+    {
+      "speaker": "韦东",
+      "hanzi": "早上七点在公园门口见面吧。",
+      "pinyin": "Zǎoshang qī diǎn zài gōngyuán ménkǒu jiànmiàn ba.",
+      "vi": "Bảy giờ sáng gặp ở cổng công viên nhé.",
+      "th": "เจ็ดโมงเช้าเจอกันที่หน้าประตูสวนสาธารณะนะ",
+      "en": "Let's meet at the park gate at seven in the morning."
+    },
+    {
+      "speaker": "莫小琳",
+      "hanzi": "太早了！不过好吧，我去！",
+      "pinyin": "Tài zǎo le! Búguò hǎo ba, wǒ qù!",
+      "vi": "Sớm quá! Nhưng thôi được, mình đi!",
+      "th": "เช้าเกินไป! แต่ก็ได้ ฉันไป!",
+      "en": "That's so early! But fine, I'm in!"
+    }
+  ],
+  "words": [
+    {
+      "hanzi": "逛街",
+      "pinyin": "guàngjiē",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "đi dạo phố",
+        "th": "เดินเที่ยว",
+        "en": "to go shopping, to stroll the streets"
+      },
+      "image": "1f6cd",
+      "example": {
+        "hanzi": "下午我们去逛街。",
+        "pinyin": "Xiàwǔ wǒmen qù guàngjiē.",
+        "vi": "Chiều chúng tôi đi dạo phố.",
+        "th": "บ่ายเราไปเดินช้อปปิ้ง",
+        "en": "We're going shopping this afternoon."
+      }
+    },
+    {
+      "hanzi": "爬山",
+      "pinyin": "páshān",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "leo núi",
+        "th": "ปีนเขา",
+        "en": "to hike, to climb a mountain"
+      },
+      "image": "1f3d4",
+      "example": {
+        "hanzi": "周末我去爬山。",
+        "pinyin": "Zhōumò wǒ qù páshān.",
+        "vi": "Cuối tuần tôi đi leo núi.",
+        "th": "วันหยุดฉันไปปีนเขา",
+        "en": "I go hiking on the weekend."
+      }
+    },
+    {
+      "hanzi": "游泳",
+      "pinyin": "yóuyǒng",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "bơi",
+        "th": "ว่ายน้ำ",
+        "en": "to swim"
+      },
+      "image": "1f3ca",
+      "example": {
+        "hanzi": "她常常去游泳。",
+        "pinyin": "Tā chángcháng qù yóuyǒng.",
+        "vi": "Cô ấy hay đi bơi.",
+        "th": "เธอไปว่ายน้ำบ่อย",
+        "en": "She often goes swimming."
+      }
+    },
+    {
+      "hanzi": "公园",
+      "pinyin": "gōngyuán",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "công viên",
+        "th": "สวนสาธารณะ",
+        "en": "park"
+      },
+      "image": "1f333",
+      "example": {
+        "hanzi": "我们去公园运动。",
+        "pinyin": "Wǒmen qù gōngyuán yùndòng.",
+        "vi": "Chúng ta ra công viên tập.",
+        "th": "เราไปออกกำลังที่สวน",
+        "en": "Let's go exercise in the park."
+      }
+    },
+    {
+      "hanzi": "见面",
+      "pinyin": "jiànmiàn",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "gặp mặt",
+        "th": "เจอกัน",
+        "en": "to meet"
+      },
+      "image": "1f91d",
+      "example": {
+        "hanzi": "我们下午见面。",
+        "pinyin": "Wǒmen xiàwǔ jiànmiàn.",
+        "vi": "Chiều chúng ta gặp nhau.",
+        "th": "บ่ายเราเจอกัน",
+        "en": "We'll meet in the afternoon."
+      }
+    },
+    {
+      "hanzi": "打算",
+      "pinyin": "dǎsuàn",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "định",
+        "th": "คิดจะ",
+        "en": "to plan"
+      },
+      "image": "1f4ad",
+      "example": {
+        "hanzi": "周末你打算做什么？",
+        "pinyin": "Zhōumò nǐ dǎsuàn zuò shénme?",
+        "vi": "Cuối tuần bạn định làm gì?",
+        "th": "วันหยุดคุณตั้งใจทำอะไร",
+        "en": "What are you planning to do on the weekend?"
+      }
+    },
+    {
+      "hanzi": "运动",
+      "pinyin": "yùndòng",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "tập thể dục",
+        "th": "ออกกำลังกาย",
+        "en": "to exercise; sport"
+      },
+      "image": "1f3cb",
+      "example": {
+        "hanzi": "我每天早上运动。",
+        "pinyin": "Wǒ měitiān zǎoshang yùndòng.",
+        "vi": "Sáng nào tôi cũng tập thể dục.",
+        "th": "ฉันออกกำลังกายทุกเช้า",
+        "en": "I exercise every morning."
+      }
+    },
+    {
+      "hanzi": "拍照",
+      "pinyin": "pāizhào",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "chụp ảnh",
+        "th": "ถ่ายรูป",
+        "en": "to take photos"
+      },
+      "image": "1f4f7",
+      "example": {
+        "hanzi": "我们在公园拍照。",
+        "pinyin": "Wǒmen zài gōngyuán pāizhào.",
+        "vi": "Chúng tôi chụp ảnh ở công viên.",
+        "th": "เราถ่ายรูปที่สวน",
+        "en": "We take photos in the park."
+      }
+    }
+  ]
+}

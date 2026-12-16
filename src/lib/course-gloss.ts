@@ -2819,4 +2819,15 @@ export const COURSE_GLOSS: Record<string, [string, string, string]> = {
   "卢建": ["Lú Jiàn","Lư Kiến (tên người)","หลูเจี้ยน (ชื่อคน)"],
   "侯小鹏": ["Hóu Xiǎopéng","Hầu Tiểu Bằng (tên người)","โหวเสี่ยวเผิง (ชื่อคน)"],
   "谭晓雯": ["Tán Xiǎowén","Đàm Hiểu Văn (tên người)","ถานเสี่ยวเหวิน (ชื่อคน)"],
+  // v2 l2-09..l2-13 (the cast's names)
+  "葛欣": ["Gě Xīn","Cát Hân (tên người)","เก๋อซิน (ชื่อคน)"],
+  "万丽": ["Wàn Lì","Vạn Lệ (tên người)","ว่านลี่ (ชื่อคน)"],
+  "姚佳琪": ["Yáo Jiāqí","Diêu Giai Kỳ (tên người)","เหยาเจียฉี (ชื่อคน)"],
+  "邱明": ["Qiū Míng","Khâu Minh (tên người)","ชิวหมิง (ชื่อคน)"],
+  "韦东": ["Wéi Dōng","Vi Đông (tên người)","เหวยตง (ชื่อคน)"],
+  "莫小琳": ["Mò Xiǎolín","Mạc Tiểu Lâm (tên người)","ม่อเสี่ยวหลิน (ชื่อคน)"],
+  "包小桃": ["Bāo Xiǎotáo","Bao Tiểu Đào (tên người)","เปาเสี่ยวเถา (ชื่อคน)"],
+  "包玉珍": ["Bāo Yùzhēn","Bao Ngọc Trân (tên người)","เปาอวี้เจิน (ชื่อคน)"],
+  "柳燕": ["Liǔ Yàn","Liễu Yến (tên người)","หลิ่วเยี่ยน (ชื่อคน)"],
+  "龚志强": ["Gōng Zhìqiáng","Cung Chí Cường (tên người)","กงจื้อเฉียง (ชื่อคน)"],
 };

@@ -1,0 +1,243 @@
+{
+  "id": "l2-09",
+  "version": 2,
+  "title": "Mua quần áo",
+  "characters": [
+    {
+      "id": "gexin",
+      "name": "葛欣",
+      "full": "葛欣",
+      "pinyin": "Gě Xīn",
+      "vi": "Cát Hân",
+      "th": "เก๋อซิน",
+      "en": "Ge Xin",
+      "voice": "zh-CN-XiaoyiNeural",
+      "pitch": "+4Hz",
+      "look": "woman ~27, long black hair in a low ponytail, mint-green cardigan over a white top, small canvas tote bag"
+    },
+    {
+      "id": "wanli",
+      "name": "万丽",
+      "full": "万丽",
+      "pinyin": "Wàn Lì",
+      "vi": "Vạn Lệ",
+      "th": "ว่านลี่",
+      "en": "Wan Li",
+      "voice": "zh-CN-shaanxi-XiaoniNeural",
+      "pitch": "+0Hz",
+      "look": "shop assistant woman ~35, short black bob with bangs, black apron over a burgundy blouse, a cloth measuring tape around her neck"
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "万丽",
+      "hanzi": "欢迎光临！您想买什么衣服？",
+      "pinyin": "Huānyíng guānglín! Nín xiǎng mǎi shénme yīfu?",
+      "vi": "Chào mừng quý khách! Chị muốn mua quần áo gì?",
+      "th": "ยินดีต้อนรับค่ะ! คุณอยากซื้อเสื้อผ้าแบบไหนคะ",
+      "en": "Welcome! What clothes would you like to buy?"
+    },
+    {
+      "speaker": "葛欣",
+      "hanzi": "我想买一件衬衫和一条裤子。",
+      "pinyin": "Wǒ xiǎng mǎi yí jiàn chènshān hé yì tiáo kùzi.",
+      "vi": "Tôi muốn mua một chiếc sơ mi và một cái quần.",
+      "th": "ฉันอยากซื้อเสื้อเชิ้ตหนึ่งตัวกับกางเกงหนึ่งตัว",
+      "en": "I'd like a shirt and a pair of trousers."
+    },
+    {
+      "speaker": "万丽",
+      "hanzi": "这件白衬衫怎么样？",
+      "pinyin": "Zhè jiàn bái chènshān zěnmeyàng?",
+      "vi": "Chiếc sơ mi trắng này thế nào?",
+      "th": "เสื้อเชิ้ตสีขาวตัวนี้เป็นอย่างไรคะ",
+      "en": "How about this white shirt?"
+    },
+    {
+      "speaker": "葛欣",
+      "hanzi": "颜色很好看。我可以试一下吗？",
+      "pinyin": "Yánsè hěn hǎokàn. Wǒ kěyǐ shì yíxià ma?",
+      "vi": "Màu rất đẹp. Tôi thử một chút được không?",
+      "th": "สีสวยมาก ขอลองหน่อยได้ไหมคะ",
+      "en": "The color is lovely. Can I try it on?"
+    },
+    {
+      "speaker": "万丽",
+      "hanzi": "当然可以，镜子在那儿。",
+      "pinyin": "Dāngrán kěyǐ, jìngzi zài nàr.",
+      "vi": "Tất nhiên được, gương ở đằng kia.",
+      "th": "ได้แน่นอนค่ะ กระจกอยู่ตรงนั้น",
+      "en": "Of course, the mirror is over there."
+    },
+    {
+      "speaker": "葛欣",
+      "hanzi": "很合适！我还要一双鞋子。",
+      "pinyin": "Hěn héshì! Wǒ hái yào yì shuāng xiézi.",
+      "vi": "Rất vừa! Tôi còn muốn một đôi giày nữa.",
+      "th": "พอดีมาก! ฉันอยากได้รองเท้าอีกหนึ่งคู่",
+      "en": "It fits well! I also want a pair of shoes."
+    },
+    {
+      "speaker": "万丽",
+      "hanzi": "这双黑鞋子很舒服，您试试。",
+      "pinyin": "Zhè shuāng hēi xiézi hěn shūfu, nín shìshi.",
+      "vi": "Đôi giày đen này rất êm, chị thử xem.",
+      "th": "รองเท้าสีดำคู่นี้ใส่สบายมาก ลองดูสิคะ",
+      "en": "These black shoes are very comfortable. Try them on."
+    },
+    {
+      "speaker": "葛欣",
+      "hanzi": "太好了！衣服和鞋子我都要了。",
+      "pinyin": "Tài hǎo le! Yīfu hé xiézi wǒ dōu yào le.",
+      "vi": "Tuyệt quá! Quần áo và giày tôi lấy hết.",
+      "th": "ดีมากเลย! เสื้อผ้ากับรองเท้าฉันเอาหมดเลย",
+      "en": "Great! I'll take the clothes and the shoes."
+    }
+  ],
+  "words": [
+    {
+      "hanzi": "衣服",
+      "pinyin": "yīfu",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "quần áo",
+        "th": "เสื้อผ้า",
+        "en": "clothes"
+      },
+      "image": "1f455",
+      "example": {
+        "hanzi": "我想买一件衣服。",
+        "pinyin": "Wǒ xiǎng mǎi yí jiàn yīfu.",
+        "vi": "Tôi muốn mua một cái áo.",
+        "th": "ฉันอยากซื้อเสื้อหนึ่งตัว",
+        "en": "I want to buy a piece of clothing."
+      }
+    },
+    {
+      "hanzi": "裤子",
+      "pinyin": "kùzi",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "quần",
+        "th": "กางเกง",
+        "en": "trousers"
+      },
+      "image": "1f456",
+      "example": {
+        "hanzi": "我想买一条裤子。",
+        "pinyin": "Wǒ xiǎng mǎi yì tiáo kùzi.",
+        "vi": "Tôi muốn mua một cái quần.",
+        "th": "ฉันอยากซื้อกางเกงหนึ่งตัว",
+        "en": "I want to buy a pair of trousers."
+      }
+    },
+    {
+      "hanzi": "衬衫",
+      "pinyin": "chènshān",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "áo sơ mi",
+        "th": "เสื้อเชิ้ต",
+        "en": "shirt"
+      },
+      "image": "1f454",
+      "example": {
+        "hanzi": "我想买一件衬衫。",
+        "pinyin": "Wǒ xiǎng mǎi yí jiàn chènshān.",
+        "vi": "Tôi muốn mua một chiếc sơ mi.",
+        "th": "ฉันอยากซื้อเสื้อเชิ้ตหนึ่งตัว",
+        "en": "I want to buy a shirt."
+      }
+    },
+    {
+      "hanzi": "鞋子",
+      "pinyin": "xiézi",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "giày",
+        "th": "รองเท้า",
+        "en": "shoes"
+      },
+      "image": "1f45f",
+      "example": {
+        "hanzi": "这双鞋子可以试吗？",
+        "pinyin": "Zhè shuāng xiézi kěyǐ shì ma?",
+        "vi": "Đôi giày này thử được không?",
+        "th": "รองเท้าคู่นี้ลองได้ไหม",
+        "en": "Can I try on these shoes?"
+      }
+    },
+    {
+      "hanzi": "件",
+      "pinyin": "jiàn",
+      "pos": "từ đếm",
+      "meaning": {
+        "vi": "chiếc",
+        "th": "ชิ้น",
+        "en": "(measure word for clothes)"
+      },
+      "image": "1f9e5",
+      "example": {
+        "hanzi": "我要一件红衬衫。",
+        "pinyin": "Wǒ yào yí jiàn hóng chènshān.",
+        "vi": "Tôi lấy một chiếc sơ mi đỏ.",
+        "th": "ฉันเอาเสื้อเชิ้ตแดงหนึ่งตัว",
+        "en": "I'll take a red shirt."
+      }
+    },
+    {
+      "hanzi": "双",
+      "pinyin": "shuāng",
+      "pos": "từ đếm",
+      "meaning": {
+        "vi": "đôi",
+        "th": "คู่",
+        "en": "pair"
+      },
+      "image": "1f9e6",
+      "example": {
+        "hanzi": "请给我一双鞋子。",
+        "pinyin": "Qǐng gěi wǒ yì shuāng xiézi.",
+        "vi": "Cho tôi một đôi giày.",
+        "th": "ขอรองเท้าหนึ่งคู่",
+        "en": "Please give me a pair of shoes."
+      }
+    },
+    {
+      "hanzi": "试",
+      "pinyin": "shì",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "thử",
+        "th": "ลอง",
+        "en": "to try (on)"
+      },
+      "image": "1fa9e",
+      "example": {
+        "hanzi": "这件衬衫可以试吗？",
+        "pinyin": "Zhè jiàn chènshān kěyǐ shì ma?",
+        "vi": "Chiếc sơ mi này thử được không?",
+        "th": "เสื้อเชิ้ตตัวนี้ลองได้ไหม",
+        "en": "Can I try on this shirt?"
+      }
+    },
+    {
+      "hanzi": "颜色",
+      "pinyin": "yánsè",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "màu",
+        "th": "สี",
+        "en": "color"
+      },
+      "image": "1f3a8",
+      "example": {
+        "hanzi": "这个颜色很好看。",
+        "pinyin": "Zhè ge yánsè hěn hǎokàn.",
+        "vi": "Màu này rất đẹp.",
+        "th": "สีนี้สวยมาก",
+        "en": "This color looks great."
+      }
+    }
+  ]
+}

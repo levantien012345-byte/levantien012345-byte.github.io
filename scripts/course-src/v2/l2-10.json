@@ -1,0 +1,243 @@
+{
+  "id": "l2-10",
+  "version": 2,
+  "title": "Bạn đang làm gì",
+  "characters": [
+    {
+      "id": "yaojiaqi",
+      "name": "姚佳琪",
+      "full": "姚佳琪",
+      "pinyin": "Yáo Jiāqí",
+      "vi": "Diêu Giai Kỳ",
+      "th": "เหยาเจียฉี",
+      "en": "Yao Jiaqi",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "pitch": "+3Hz",
+      "look": "young woman ~24, black hair in a high bun, beige trench coat over a yellow sweater, shoulder bag, just came home"
+    },
+    {
+      "id": "qiuming",
+      "name": "邱明",
+      "full": "邱明",
+      "pinyin": "Qiū Míng",
+      "vi": "Khâu Minh",
+      "th": "ชิวหมิง",
+      "en": "Qiu Ming",
+      "voice": "zh-CN-YunxiNeural",
+      "pitch": "+0Hz",
+      "look": "young man ~24, messy black hair, grey hoodie and dark sweatpants, holding a TV remote, relaxed"
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "姚佳琪",
+      "hanzi": "我回来了！邱明，你正在做什么？",
+      "pinyin": "Wǒ huílai le! Qiū Míng, nǐ zhèngzài zuò shénme?",
+      "vi": "Mình về rồi! Khâu Minh, cậu đang làm gì đấy?",
+      "th": "ฉันกลับมาแล้ว! ชิวหมิง กำลังทำอะไรอยู่",
+      "en": "I'm back! Qiu Ming, what are you doing?"
+    },
+    {
+      "speaker": "邱明",
+      "hanzi": "我正在看电视，这个节目很有意思。",
+      "pinyin": "Wǒ zhèngzài kàn diànshì, zhè ge jiémù hěn yǒu yìsi.",
+      "vi": "Mình đang xem tivi, chương trình này hay lắm.",
+      "th": "ฉันกำลังดูทีวี รายการนี้สนุกมาก",
+      "en": "I'm watching TV. This show is really interesting."
+    },
+    {
+      "speaker": "姚佳琪",
+      "hanzi": "你妹妹呢？她在房间里吗？",
+      "pinyin": "Nǐ mèimei ne? Tā zài fángjiān li ma?",
+      "vi": "Em gái cậu đâu? Em ấy ở trong phòng à?",
+      "th": "น้องสาวคุณล่ะ อยู่ในห้องหรือเปล่า",
+      "en": "Where's your sister? Is she in her room?"
+    },
+    {
+      "speaker": "邱明",
+      "hanzi": "她正在洗澡。刚才她在听音乐。",
+      "pinyin": "Tā zhèngzài xǐzǎo. Gāngcái tā zài tīng yīnyuè.",
+      "vi": "Em ấy đang tắm. Lúc nãy em ấy đang nghe nhạc.",
+      "th": "เธอกำลังอาบน้ำ เมื่อกี้เธอฟังเพลงอยู่",
+      "en": "She's taking a shower. A moment ago she was listening to music."
+    },
+    {
+      "speaker": "姚佳琪",
+      "hanzi": "我饿了。今天谁做饭？",
+      "pinyin": "Wǒ è le. Jīntiān shéi zuòfàn?",
+      "vi": "Mình đói rồi. Hôm nay ai nấu cơm?",
+      "th": "ฉันหิวแล้ว วันนี้ใครทำกับข้าว",
+      "en": "I'm hungry. Who's cooking today?"
+    },
+    {
+      "speaker": "邱明",
+      "hanzi": "我来打电话叫外卖吧。",
+      "pinyin": "Wǒ lái dǎ diànhuà jiào wàimài ba.",
+      "vi": "Để mình gọi điện đặt đồ ăn nhé.",
+      "th": "เดี๋ยวฉันโทรสั่งอาหารเอง",
+      "en": "Let me call and order takeout."
+    },
+    {
+      "speaker": "姚佳琪",
+      "hanzi": "别叫外卖了，我们一起做饭吧！",
+      "pinyin": "Bié jiào wàimài le, wǒmen yìqǐ zuòfàn ba!",
+      "vi": "Đừng gọi đồ ăn nữa, mình cùng nấu cơm đi!",
+      "th": "ไม่ต้องสั่งแล้ว เรามาทำกับข้าวด้วยกันเถอะ",
+      "en": "Don't order takeout, let's cook together!"
+    },
+    {
+      "speaker": "邱明",
+      "hanzi": "好主意！做饭的时候我们听音乐。",
+      "pinyin": "Hǎo zhǔyi! Zuòfàn de shíhou wǒmen tīng yīnyuè.",
+      "vi": "Ý hay! Lúc nấu cơm mình nghe nhạc nhé.",
+      "th": "ไอเดียดี! ตอนทำกับข้าวเราฟังเพลงกันนะ",
+      "en": "Good idea! Let's listen to music while we cook."
+    }
+  ],
+  "words": [
+    {
+      "hanzi": "正在",
+      "pinyin": "zhèngzài",
+      "pos": "phó từ",
+      "meaning": {
+        "vi": "đang",
+        "th": "กำลัง",
+        "en": "(be) doing right now"
+      },
+      "image": "23f3",
+      "example": {
+        "hanzi": "他正在看电视。",
+        "pinyin": "Tā zhèngzài kàn diànshì.",
+        "vi": "Anh ấy đang xem tivi.",
+        "th": "เขากำลังดูทีวี",
+        "en": "He's watching TV right now."
+      }
+    },
+    {
+      "hanzi": "看",
+      "pinyin": "kàn",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "xem",
+        "th": "ดู",
+        "en": "to watch, to look"
+      },
+      "image": "1f440",
+      "example": {
+        "hanzi": "我喜欢看电影。",
+        "pinyin": "Wǒ xǐhuan kàn diànyǐng.",
+        "vi": "Tôi thích xem phim.",
+        "th": "ฉันชอบดูหนัง",
+        "en": "I like watching movies."
+      }
+    },
+    {
+      "hanzi": "电视",
+      "pinyin": "diànshì",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "tivi",
+        "th": "ทีวี",
+        "en": "TV"
+      },
+      "image": "1f4fa",
+      "example": {
+        "hanzi": "晚上我们看电视。",
+        "pinyin": "Wǎnshang wǒmen kàn diànshì.",
+        "vi": "Tối chúng tôi xem tivi.",
+        "th": "ตอนเย็นเราดูทีวี",
+        "en": "We watch TV in the evening."
+      }
+    },
+    {
+      "hanzi": "听",
+      "pinyin": "tīng",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "nghe",
+        "th": "ฟัง",
+        "en": "to listen"
+      },
+      "image": "1f442",
+      "example": {
+        "hanzi": "今天我在听音乐。",
+        "pinyin": "Jīntiān wǒ zài tīng yīnyuè.",
+        "vi": "Hôm nay tôi đang nghe nhạc.",
+        "th": "วันนี้ฉันกำลังฟังเพลง",
+        "en": "Today I'm listening to music."
+      }
+    },
+    {
+      "hanzi": "音乐",
+      "pinyin": "yīnyuè",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "nhạc",
+        "th": "เพลง",
+        "en": "music"
+      },
+      "image": "1f3b5",
+      "example": {
+        "hanzi": "我喜欢听音乐。",
+        "pinyin": "Wǒ xǐhuan tīng yīnyuè.",
+        "vi": "Tôi thích nghe nhạc.",
+        "th": "ฉันชอบฟังเพลง",
+        "en": "I like listening to music."
+      }
+    },
+    {
+      "hanzi": "打电话",
+      "pinyin": "dǎ diànhuà",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "gọi điện",
+        "th": "โทร",
+        "en": "to make a phone call"
+      },
+      "image": "1f4de",
+      "example": {
+        "hanzi": "刚才我在打电话。",
+        "pinyin": "Gāngcái wǒ zài dǎ diànhuà.",
+        "vi": "Vừa nãy tôi đang gọi điện.",
+        "th": "เมื่อกี้ฉันกำลังโทรศัพท์",
+        "en": "I was on the phone just now."
+      }
+    },
+    {
+      "hanzi": "洗澡",
+      "pinyin": "xǐzǎo",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "tắm",
+        "th": "อาบน้ำ",
+        "en": "to take a shower"
+      },
+      "image": "1f6bf",
+      "example": {
+        "hanzi": "姐姐正在洗澡。",
+        "pinyin": "Jiějie zhèngzài xǐzǎo.",
+        "vi": "Chị đang tắm.",
+        "th": "พี่สาวกำลังอาบน้ำ",
+        "en": "My older sister is taking a shower."
+      }
+    },
+    {
+      "hanzi": "做饭",
+      "pinyin": "zuòfàn",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "nấu cơm",
+        "th": "ทำกับข้าว",
+        "en": "to cook"
+      },
+      "image": "1f373",
+      "example": {
+        "hanzi": "妈妈正在做饭。",
+        "pinyin": "Māma zhèngzài zuòfàn.",
+        "vi": "Mẹ đang nấu cơm.",
+        "th": "แม่กำลังทำอาหาร",
+        "en": "Mom is cooking."
+      }
+    }
+  ]
+}
