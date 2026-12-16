@@ -83,4 +83,5 @@ async function worker() {
 }
 await Promise.all(Array.from({ length: 4 }, worker));
 console.log(JSON.stringify({ recorded: jobs.length - failed, failed }));
+await run("node", [join(root, "scripts/build-v2-slim.mjs")]);
 if (failed) process.exit(1);
