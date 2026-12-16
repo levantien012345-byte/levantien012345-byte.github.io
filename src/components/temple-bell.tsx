@@ -91,83 +91,51 @@ export function playBellSound(): boolean {
   }
 }
 
-/* ---------------------------------------------------------------- art */
-/** Vietnamese temple bell (chuông chùa) hanging from a beam, with the wooden log striker on ropes. */
-export function TempleBellArt({ ringing, size = 44 }: { ringing: boolean; size?: number }) {
+/* ---------------------------------------------------------------- art: the owner's photo, background removed, split into two layers */
+/** Canvas of both layers: 136x128 px (2x), displayed 68x64 CSS px. */
+export function TempleBellArt({ ringing }: { ringing: boolean }) {
   return (
-    <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden data-ringing={ringing ? "1" : "0"} className={`temple-bell ${ringing ? "is-ringing" : ""}`}>
-      <defs>
-        <linearGradient id="tb-bronze" x1="0" x2="1" y1="0" y2="0">
-          <stop offset="0" stopColor="#2b2118" />
-          <stop offset="0.28" stopColor="#6b5136" />
-          <stop offset="0.5" stopColor="#4a3826" />
-          <stop offset="0.8" stopColor="#2a2017" />
-          <stop offset="1" stopColor="#1a140e" />
-        </linearGradient>
-        <linearGradient id="tb-wood" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#d8b98a" />
-          <stop offset="0.5" stopColor="#b08a55" />
-          <stop offset="1" stopColor="#7d5c34" />
-        </linearGradient>
-        <linearGradient id="tb-beam" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#7a4a26" />
-          <stop offset="1" stopColor="#4a2a14" />
-        </linearGradient>
-      </defs>
-      {/* beam and carved brackets */}
-      <rect x="0" y="1" width="48" height="4.2" rx="1" fill="url(#tb-beam)" />
-      <path d="M0 5.2h48v1.2H0z" fill="#c8952e" opacity="0.75" />
-      <path d="M4 1.5c1.5 2 3 2 4.5 0M39.5 1.5c1.5 2 3 2 4.5 0" stroke="#e0b04a" strokeWidth="0.6" fill="none" opacity="0.8" />
-      {/* bell */}
-      <g className="tb-bell">
-        <rect x="29.6" y="5" width="2.2" height="3.4" rx="1" fill="#3a2c1e" />
-        <path d="M30.7 7.2c-6.2 0-8.6 3.4-9 9.2c-0.3 5.2-0.8 9.4-2.6 12.6c-0.5 0.9 0 1.8 1 1.8h21.2c1 0 1.5-0.9 1-1.8c-1.8-3.2-2.3-7.4-2.6-12.6c-0.4-5.8-2.8-9.2-9-9.2z" fill="url(#tb-bronze)" stroke="#1a130c" strokeWidth="0.5" />
-        {/* gold bands and bosses */}
-        <path d="M22.2 12.4c5.6 1.4 11.4 1.4 17 0" stroke="#d9a83c" strokeWidth="0.7" fill="none" />
-        <path d="M21.7 16.2c6 1.3 12 1.3 18 0" stroke="#d9a83c" strokeWidth="0.6" fill="none" opacity="0.9" />
-        {[24.6, 27.1, 29.6, 32.1, 34.6, 37.1].map((x) => <circle key={x} cx={x} cy={14.3} r="0.55" fill="#e6bb55" />)}
-        <circle cx="30.7" cy="21.6" r="2.6" fill="none" stroke="#d9a83c" strokeWidth="0.7" />
-        <path d="M30.7 19.9v3.4M29 21.6h3.4" stroke="#d9a83c" strokeWidth="0.5" />
-        <path d="M21.4 25.8c6.2 1.2 12.4 1.2 18.6 0" stroke="#d9a83c" strokeWidth="0.6" fill="none" opacity="0.9" />
-        <path d="M19.6 29.6c7.4 1.2 14.8 1.2 22.2 0" stroke="#d9a83c" strokeWidth="0.8" fill="none" />
-        <path d="M26.2 10.4c-1 1.6-1.4 3.6-1.5 6" stroke="#a88a5e" strokeWidth="0.6" fill="none" opacity="0.45" />
-      </g>
-      {/* wooden log striker on two ropes */}
-      <g className="tb-log">
-        <path d="M6.5 5.2L9.2 22.5M20.5 5.2L17.6 22.5" stroke="#c9b18a" strokeWidth="0.7" />
-        <rect x="6.4" y="21.4" width="14" height="4.2" rx="2.1" fill="url(#tb-wood)" stroke="#5e4322" strokeWidth="0.5" />
-        <path d="M9 23.5h9" stroke="#8a6738" strokeWidth="0.4" opacity="0.7" />
-        <ellipse cx="19.6" cy="23.5" rx="0.9" ry="2.1" fill="#caa674" stroke="#5e4322" strokeWidth="0.4" />
-      </g>
-    </svg>
+    <span aria-hidden data-ringing={ringing ? "1" : "0"} className={`temple-bell relative block h-16 w-[68px] ${ringing ? "is-ringing" : ""}`}>
+      <img src="/bell/chuong-bell.webp" alt="" width={68} height={64} draggable={false} className="tb-bell absolute inset-0 h-full w-full" />
+      <img src="/bell/chuong-log.webp" alt="" width={68} height={64} draggable={false} className="tb-log absolute inset-0 h-full w-full" />
+    </span>
   );
 }
 
 const CSS = `
-.temple-bell .tb-bell { transform-box: fill-box; transform-origin: 50% 0%; }
-.temple-bell .tb-log { transform-box: fill-box; transform-origin: 50% 0%; }
-.temple-bell.is-ringing .tb-log { animation: tb-swing 1.3s cubic-bezier(.45,0,.55,1) 1; }
-.temple-bell.is-ringing .tb-bell { animation: tb-shake 1.9s ease-out 0.32s 1; }
+.temple-bell .tb-bell { transform-origin: 73.5% 0%; }
+.temple-bell .tb-log { transform-origin: 25.5% 0%; }
+.temple-bell:not(.is-ringing) .tb-log { animation: tb-idle 5s ease-in-out infinite; }
+.temple-bell.is-ringing .tb-log { animation: tb-swing 1.5s cubic-bezier(.4,0,.6,1) 1; }
+.temple-bell.is-ringing .tb-bell { animation: tb-shake 2.2s ease-out 0.36s 1; }
+@keyframes tb-idle {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(1.2deg); }
+}
+/* back swing, strike at ~24% (0.36 s, when the boong starts), small rebound, settle */
 @keyframes tb-swing {
-  0% { transform: rotate(0deg); }
-  18% { transform: rotate(-16deg); }
-  32% { transform: rotate(9deg); }
-  46% { transform: rotate(-4deg); }
-  62% { transform: rotate(2deg); }
+  0% { transform: rotate(0deg); animation-timing-function: ease-out; }
+  16% { transform: rotate(20deg); animation-timing-function: ease-in; }
+  24% { transform: rotate(-1.5deg); animation-timing-function: ease-out; }
+  34% { transform: rotate(9deg); animation-timing-function: ease-in-out; }
+  46% { transform: rotate(2deg); }
+  58% { transform: rotate(5deg); }
+  72% { transform: rotate(1deg); }
   100% { transform: rotate(0deg); }
 }
 @keyframes tb-shake {
   0% { transform: rotate(0deg); }
-  8% { transform: rotate(-7deg); }
-  20% { transform: rotate(6deg); }
-  34% { transform: rotate(-4.5deg); }
-  50% { transform: rotate(3deg); }
-  66% { transform: rotate(-2deg); }
-  82% { transform: rotate(1deg); }
+  7% { transform: rotate(-5deg); }
+  18% { transform: rotate(4deg); }
+  31% { transform: rotate(-3deg); }
+  45% { transform: rotate(2.2deg); }
+  60% { transform: rotate(-1.4deg); }
+  76% { transform: rotate(0.8deg); }
+  90% { transform: rotate(-0.3deg); }
   100% { transform: rotate(0deg); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .temple-bell.is-ringing .tb-log, .temple-bell.is-ringing .tb-bell { animation: none; }
+  .temple-bell .tb-log, .temple-bell.is-ringing .tb-log, .temple-bell.is-ringing .tb-bell { animation: none; }
 }
 `;
 
@@ -215,7 +183,7 @@ export function TempleBell() {
     setRinging(true);
     playBellSound();
     if (ringTimer.current) window.clearTimeout(ringTimer.current);
-    ringTimer.current = window.setTimeout(() => setRinging(false), 2400);
+    ringTimer.current = window.setTimeout(() => setRinging(false), 2700);
   }, []);
 
   useEffect(() => {
@@ -255,10 +223,10 @@ export function TempleBell() {
         data-unread={unread}
         aria-label={label}
         aria-haspopup="dialog"
-        className="relative grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-b from-[#3a2a1c] to-[#221810] shadow-md active:scale-95"
+        className="relative grid h-16 w-[68px] shrink-0 place-items-center rounded-2xl active:scale-95"
         onClick={() => { audio()?.resume?.().catch(() => undefined); setNow(Date.now()); setOpen(true); }}
       >
-        <TempleBellArt ringing={ringing} size={44} />
+        <TempleBellArt ringing={ringing} />
         {unread ? (
           <span data-bell-badge className="absolute -top-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-[#e23d2b] px-1 text-[11px] font-extrabold text-white shadow">
             {unread > 99 ? "99+" : unread}
