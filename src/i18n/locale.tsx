@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import { DEFAULT_LOCALE, englishReady, loadEnglish, translate, translateName, type Gloss, type Locale, type Vars } from "./index";
+import { DEFAULT_LOCALE, isLocale, loadLocale, RTL_LOCALES, tableReady, translate, translateName, type Gloss, type Locale, type Vars } from "./index";
 
 const KEY = "tieulong.locale.v1";
 const EVENT = "tieulong-locale";
@@ -20,7 +20,7 @@ export function readLocaleChoice(): Locale | null {
 function readChoice(): Locale | null {
   const raw = localStorage.getItem(KEY);
   if (cache.raw === raw) return cache.value;
-  const value = raw === "vi" || raw === "th" || raw === "en" ? raw : null;
+  const value = isLocale(raw) ? raw : null;
   cache = { raw, value };
   return value;
 }
@@ -37,15 +37,22 @@ function subscribe(listener: () => void) {
   };
 }
 
-/** Device language: Vietnamese and Thai keep their own catalog, everything else gets English. */
+/** Device language: the 20 app languages keep their own catalog, everything else gets English. */
 export function detectLocale(languages: readonly string[] = typeof navigator === "undefined" ? [] : navigator.languages?.length ? navigator.languages : [navigator.language]): Locale {
   for (const tag of languages) {
     const base = (tag || "").toLowerCase().split(/[-_]/)[0];
-    if (base === "vi") return "vi";
-    if (base === "th") return "th";
+    if (base === "tl") return "fil";
+    if (base === "in") return "id";
+    if (isLocale(base)) return base;
     if (base) return "en";
   }
   return "en";
+}
+
+/** Sets lang and the text direction (Arabic reads right to left). */
+export function applyDocumentLocale(locale: Locale) {
+  document.documentElement.lang = locale;
+  document.documentElement.dir = RTL_LOCALES.has(locale) ? "rtl" : "ltr";
 }
 
 export function useLocaleChoice() {
@@ -56,31 +63,31 @@ export function useLocale(): Locale {
   return useLocaleChoice() ?? DEFAULT_LOCALE;
 }
 
-/** False while the English table is still loading. Starts the load when English is chosen. */
+/** False while the chosen language's table is still loading. Starts the load when such a language is chosen. */
 export function useLocaleReady() {
   const locale = useLocaleChoice();
-  const ready = useSyncExternalStore(subscribe, englishReady, () => false);
+  const ready = useSyncExternalStore(subscribe, () => (locale ? tableReady(locale) : true), () => false);
   useEffect(() => {
-    if (locale === "en" && !englishReady()) {
-      void loadEnglish().then(() => {
+    if (locale && !tableReady(locale)) {
+      void loadLocale(locale).then(() => {
         cache = { raw: null, value: null };
         window.dispatchEvent(new Event(EVENT));
       });
     }
   }, [locale]);
-  return locale !== "en" || ready;
+  return !locale || ready;
 }
 
 export function setLocale(locale: Locale) {
   localStorage.setItem(KEY, locale);
   cache = { raw: null, value: null };
-  document.documentElement.lang = locale;
+  applyDocumentLocale(locale);
   window.dispatchEvent(new Event(EVENT));
 }
 
 export function useText() {
   const locale = useLocale();
-  useSyncExternalStore(subscribe, englishReady, () => false);
+  useSyncExternalStore(subscribe, () => tableReady(locale), () => false);
   return (value: string | Gloss | null | undefined, vars?: Vars) => translate(locale, value, vars);
 }
 

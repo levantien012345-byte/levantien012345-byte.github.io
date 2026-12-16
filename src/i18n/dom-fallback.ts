@@ -1,15 +1,17 @@
-import { englishLookup } from "./index";
+import { localeLookup, type Locale } from "./index";
 
 // Letters only Vietnamese uses; a text node without one has nothing to translate.
 const VIETNAMESE = /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹàáèéìíòóùúýãõĩũ]/i;
 const ATTRIBUTES = ["aria-label", "placeholder", "title", "alt"];
 const SKIP = "input,textarea,script,style,[contenteditable],[data-no-translate]";
 
+let active: Locale = "en";
+
 function swap(value: string) {
   if (!VIETNAMESE.test(value)) return null;
   const core = value.trim();
   // Exact match only: a capitalised name such as "Tiên" must not pick up the lower-case word "tiên".
-  const english = englishLookup(core, true);
+  const english = localeLookup(active, core, true);
   if (english === undefined || english === core) return null;
   const lead = value.slice(0, value.indexOf(core));
   return lead + english + value.slice(lead.length + core.length);
@@ -49,7 +51,8 @@ function translateNode(node: Node) {
  * Safety net for English: any Vietnamese text a screen renders without text() is swapped for its
  * English line from the same table. Screens should still call text(); this only catches strays.
  */
-export function startEnglishDomFallback(root: HTMLElement) {
+export function startEnglishDomFallback(root: HTMLElement, locale: Locale = "en") {
+  active = locale;
   translateNode(root);
   const observer = new MutationObserver((records) => {
     for (const record of records) {

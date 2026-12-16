@@ -12,11 +12,12 @@ const VIETNAMESE = /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽ
 // Letters only Vietnamese uses: these must never survive in the English text (café, sauté and pinyin may).
 const VIETNAMESE_ONLY = /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i;
 
-test("device language picks the catalog: vi and th keep theirs, everything else is English", () => {
+test("device language picks the catalog: one of the 20 languages, everything else is English", () => {
   assert.equal(detectLocale(["vi-VN"]), "vi");
   assert.equal(detectLocale(["th-TH", "en"]), "th");
   assert.equal(detectLocale(["en-US"]), "en");
-  assert.equal(detectLocale(["ja-JP", "vi"]), "en");
+  assert.equal(detectLocale(["ja-JP", "vi"]), "ja");
+  assert.equal(detectLocale(["sv-SE", "vi"]), "en");
   assert.equal(detectLocale([]), "en");
 });
 

@@ -6,13 +6,13 @@ export function flagEmoji(code: string) {
   return [...upper].map((char) => String.fromCodePoint(127397 + char.charCodeAt(0))).join("");
 }
 
-export function countryOptions(locale: "vi" | "th" | "en") {
+export function countryOptions(locale: string) {
   const names = new Intl.DisplayNames([locale], { type: "region" });
   return CODES.split(" ")
     .map((code) => ({ code, name: names.of(code) ?? code, flag: flagEmoji(code) }))
     .sort((a, b) => a.name.localeCompare(b.name, locale));
 }
 
-export function countryByCode(code: string, locale: "vi" | "th" | "en") {
+export function countryByCode(code: string, locale: string) {
   return countryOptions(locale).find((item) => item.code === code) ?? null;
 }

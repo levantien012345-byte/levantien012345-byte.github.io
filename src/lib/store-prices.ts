@@ -11,7 +11,7 @@
  */
 
 export type Currency = "VND" | "THB" | "GBP" | "USD" | "EUR";
-export type AppLocale = "vi" | "th" | "en";
+export type AppLocale = string;
 
 export type PriceKey =
   | "thang" | "nam" | "doi" | "goi-day-du"
@@ -62,7 +62,7 @@ export function currencyForLocale(locale: AppLocale, languages: readonly string[
   if (locale === "vi") return "VND";
   if (locale === "th") return "THB";
   for (const tag of languages) {
-    if (!/^en\b/i.test(tag ?? "")) continue;
+    if (locale === "en" ? !/^en\b/i.test(tag ?? "") : !(tag ?? "").toLowerCase().startsWith(locale)) continue;
     const region = regionOf(tag);
     if (region) return currencyForCountry(region) ?? "USD";
   }

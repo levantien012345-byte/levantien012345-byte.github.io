@@ -1,4 +1,5 @@
 import workPack from "../../scripts/course-src/th/work-pack.json";
+import { MT_PARTS } from "./mt-parts";
 
 /**
  * UI languages. Vietnamese is the source language and the default.
@@ -6,8 +7,52 @@ import workPack from "../../scripts/course-src/th/work-pack.json";
  * English: one table keyed by the Vietnamese text (UI and course content),
  * loaded on demand with loadEnglish() so Vietnamese and Thai users do not download it.
  */
-export const LOCALES = ["vi", "th", "en"] as const;
+export const LOCALES = ["vi", "th", "en", "ja", "ko", "id", "ms", "fil", "km", "lo", "es", "fr", "de", "pt", "it", "ru", "ar", "hi", "tr", "nl"] as const;
 export type Locale = (typeof LOCALES)[number];
+/** Languages whose table (keyed by the Vietnamese text, like English) is fetched from /i18n/<code>-<n>.json. */
+export type TableLocale = Exclude<Locale, "vi" | "th" | "en">;
+export const TABLE_LOCALES = LOCALES.filter((code): code is TableLocale => code !== "vi" && code !== "th" && code !== "en");
+/** Right-to-left UI languages. */
+export const RTL_LOCALES = new Set<Locale>(["ar"]);
+/** Each language's own name, so anyone can find theirs. */
+export const LOCALE_NAMES: Record<Locale, string> = {
+  vi: "Tiếng Việt",
+  en: "English",
+  th: "ภาษาไทย",
+  ja: "日本語",
+  ko: "한국어",
+  id: "Bahasa Indonesia",
+  ms: "Bahasa Melayu",
+  fil: "Filipino",
+  km: "ភាសាខ្មែរ",
+  lo: "ພາສາລາວ",
+  es: "Español",
+  fr: "Français",
+  de: "Deutsch",
+  pt: "Português",
+  it: "Italiano",
+  ru: "Русский",
+  ar: "العربية",
+  hi: "हिन्दी",
+  tr: "Türkçe",
+  nl: "Nederlands",
+};
+
+/** Each language's name in Vietnamese, shown after its native name in the language selector. */
+export const LOCALE_VI_NAMES: Record<Locale, string> = {
+  vi: "Tiếng Việt", en: "Tiếng Anh", th: "Tiếng Thái", ja: "Tiếng Nhật", ko: "Tiếng Hàn",
+  id: "Tiếng Indonesia", ms: "Tiếng Mã Lai", fil: "Tiếng Filipino", km: "Tiếng Khmer", lo: "Tiếng Lào",
+  es: "Tiếng Tây Ban Nha", fr: "Tiếng Pháp", de: "Tiếng Đức", pt: "Tiếng Bồ Đào Nha", it: "Tiếng Ý",
+  ru: "Tiếng Nga", ar: "Tiếng Ả Rập", hi: "Tiếng Hindi", tr: "Tiếng Thổ Nhĩ Kỳ", nl: "Tiếng Hà Lan",
+};
+
+export function isLocale(value: unknown): value is Locale {
+  return typeof value === "string" && (LOCALES as readonly string[]).includes(value);
+}
+
+export function isTableLocale(locale: Locale): locale is TableLocale {
+  return locale !== "vi" && locale !== "th" && locale !== "en";
+}
 export const DEFAULT_LOCALE: Locale = "vi";
 
 export type Gloss = { vi: string; th: string };
@@ -693,6 +738,7 @@ const th: Record<string, string> = {
   "Cờ quốc gia hiện cạnh ảnh của bạn trong phòng nói và bảng xếp hạng.": "ธงประเทศจะอยู่ข้างรูปของคุณในห้องพูดและตารางอันดับ",
   "Quốc gia": "ประเทศ",
   "Tìm quốc gia": "ค้นหาประเทศ",
+  "Tìm ngôn ngữ": "ค้นหาภาษา",
   "Tiếp tục": "ต่อไป",
   "Nhắc học": "เตือนให้เรียน",
   "Bạn có muốn được nhắc học không? Chọn ngày và giờ. Có thể đổi sau ở Cá nhân.": "อยากให้เตือนให้เรียนไหม เลือกวันและเวลา เปลี่ยนทีหลังได้ที่โปรไฟล์",
@@ -844,11 +890,62 @@ export function setEnglish(table: Record<string, string>) {
   EN = table;
 }
 
+// Other languages: one table per language keyed by the Vietnamese text, split into small files under
+// public/i18n so a learner downloads only their own language. Missing lines fall back to English.
+const TABLES: Partial<Record<TableLocale, Record<string, string>>> = {};
+const tableLoads: Partial<Record<TableLocale, Promise<void>>> = {};
+
+export function tableReady(locale: Locale) {
+  if (locale === "vi" || locale === "th") return true;
+  if (locale === "en") return EN !== null;
+  return EN !== null && TABLES[locale] !== undefined;
+}
+
+export function loadTable(locale: TableLocale) {
+  tableLoads[locale] ??= Promise.all([
+    loadEnglish(),
+    Promise.all(Array.from({ length: MT_PARTS[locale] ?? 0 }, (_, index) => fetch("/i18n/" + locale + "-" + (index + 1) + ".json").then((response) => (response.ok ? response.json() : {})).catch(() => ({})))),
+  ]).then(([, parts]) => {
+    TABLES[locale] = Object.assign({}, ...(parts as Record<string, string>[]));
+  });
+  return tableLoads[locale];
+}
+
+/** Starts loading what a language needs; resolves when its text can be shown. */
+export function loadLocale(locale: Locale): Promise<void> {
+  if (locale === "en") return loadEnglish();
+  if (isTableLocale(locale)) return loadTable(locale);
+  return Promise.resolve();
+}
+
+/** For tests and scripts that already hold the table. */
+export function setTable(locale: TableLocale, table: Record<string, string>) {
+  TABLES[locale] = table;
+}
+
+function tableLookup(locale: TableLocale, value: string, exact = false): string | undefined {
+  const table = TABLES[locale];
+  if (!table) return undefined;
+  const hit = table[value] ?? table[value.trim()];
+  if (hit !== undefined || exact) return hit;
+  const key = value.trim();
+  const first = key.charAt(0);
+  const flipped = first === first.toUpperCase() ? first.toLowerCase() + key.slice(1) : first.toUpperCase() + key.slice(1);
+  return table[flipped];
+}
+
+/** Any language's line for a Vietnamese string (its table, then English), or undefined. */
+export function localeLookup(locale: Locale, value: string, exact = false): string | undefined {
+  if (locale === "en") return englishLookup(value, exact);
+  if (!isTableLocale(locale)) return undefined;
+  return tableLookup(locale, value, exact) ?? englishLookup(value, exact);
+}
+
 /** Character names: the chat partners are named after animals, so English uses the animal. */
 const NAMES_EN: Record<string, string> = { "Hồ": "Fox", "Gấu": "Panda", "Thỏ": "Bunny", "Mèo": "Kitty", "Cú": "Owl", "Mật": "Honey", "Tiểu Long": "Xiao Long", "Tiểu Lan": "Xiao Lan" };
 
 export function translateName(locale: Locale, name: string) {
-  return locale === "en" ? (NAMES_EN[name] ?? name) : name;
+  return locale === "vi" || locale === "th" ? name : (NAMES_EN[name] ?? name);
 }
 
 function english(value: string) {
@@ -878,11 +975,16 @@ export function format(template: string, vars?: Vars) {
 export function translate(locale: Locale, value: string | Gloss | null | undefined, vars?: Vars) {
   if (value == null || value === "") return "";
   if (locale === "en") return format(english(typeof value === "string" ? value : value.vi), vars);
+  if (isTableLocale(locale)) {
+    const source = typeof value === "string" ? value : value.vi;
+    return format(localeLookup(locale, source) ?? source, vars);
+  }
   if (typeof value !== "string") return format(value[locale] || value.vi, vars);
   const template = locale === "vi" ? value : (UI[locale][value] ?? CONTENT_TH[value] ?? value);
   return format(template, vars);
 }
 
 export function uiCoverage(locale: Exclude<Locale, "vi">) {
+  if (isTableLocale(locale)) return Object.keys(TABLES[locale] ?? {}).length;
   return locale === "en" ? Object.keys(EN ?? {}).length : Object.keys(UI[locale]).length;
 }

@@ -8,7 +8,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState
 import { allTopics } from "@/lib/content";
 import { LEVEL1_SENTENCES } from "@/data/course-stats";
 import { startEnglishDomFallback } from "@/i18n/dom-fallback";
-import { detectLocale, readLocaleChoice, setLocale, useLocaleChoice, useLocaleReady, useText } from "@/i18n/locale";
+import { applyDocumentLocale, detectLocale, readLocaleChoice, setLocale, useLocaleChoice, useLocaleReady, useText } from "@/i18n/locale";
 import { SKIP_ONBOARDING } from "@/lib/flags";
 import { startPromoIfNeeded } from "@/lib/promo";
 import { usePlayerProfile } from "@/lib/player-profile";
@@ -406,15 +406,15 @@ export function Providers({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
-    if (chosen !== "en" || !localeReady) return;
-    return startEnglishDomFallback(document.body);
+    if (!chosen || chosen === "vi" || chosen === "th" || !localeReady) return;
+    return startEnglishDomFallback(document.body, chosen);
   }, [chosen, localeReady]);
 
   useEffect(() => {
     // During hydration `chosen` is still the server value (null) even when a language is saved,
     // so read storage directly: the device language is only used when nothing has been saved yet.
     const saved = readLocaleChoice();
-    if (saved) document.documentElement.lang = saved;
+    if (saved) applyDocumentLocale(saved);
     else setLocale(SKIP_ONBOARDING ? "vi" : detectLocale());
   }, [chosen]);
 
