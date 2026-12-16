@@ -6,6 +6,7 @@ import { useText } from "@/i18n/locale";
 import type { Participant } from "@/lib/live/logic";
 import type { RoomService, SocialStats } from "@/lib/live/service";
 import { RoomAvatar } from "./room-avatar";
+import { FriendButton } from "../chat-social";
 
 const EMPTY: SocialStats = { likes: 0, followers: 0, liked: false, following: false };
 
@@ -51,7 +52,7 @@ export function SessionSummary({ svc, title, people, onDone }: { svc: RoomServic
         <p className="text-4xl" aria-hidden>⏰</p>
         <h1 className="mt-2 text-2xl font-extrabold">{text("Hết giờ! Phòng đã đóng")}</h1>
         <p className="mt-1 truncate text-sm font-bold text-soft">{title}</p>
-        <p className="mt-2 text-sm text-soft">{text("Cảm ơn bạn đã luyện nói. Bấm Thích hoặc Theo dõi những bạn vừa nói chuyện cùng nhé!")}</p>
+        <p className="mt-2 text-sm text-soft">{text("Cảm ơn bạn đã luyện nói. Bấm Thích, Theo dõi hoặc Kết bạn với những bạn vừa nói chuyện cùng nhé!")}</p>
       </div>
 
       <h2 className="mt-5 font-extrabold">{text("Những người trong phòng ({n})", { n: people.length })}</h2>
@@ -60,7 +61,8 @@ export function SessionSummary({ svc, title, people, onDone }: { svc: RoomServic
         {people.map((person) => {
           const stat = stats[person.uid] ?? EMPTY;
           return (
-            <li key={person.uid} className="card flex items-center gap-3 p-3">
+            <li key={person.uid} className="card p-3">
+              <div className="flex items-center gap-3">
               <RoomAvatar uid={person.uid} face={person.face} photo={person.photo} size={48} label={person.name} />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-extrabold">{person.name}</p>
@@ -72,6 +74,8 @@ export function SessionSummary({ svc, title, people, onDone }: { svc: RoomServic
               <button type="button" disabled={busy !== null} aria-pressed={stat.following} className={`flex h-10 items-center gap-1 rounded-full px-3 text-xs font-extrabold disabled:opacity-60 ${stat.following ? "bg-jade text-white" : "bg-[#3b82f6] text-white"}`} onClick={() => void toggle(person.uid, "follow")}>
                 {stat.following ? <UserCheck className="h-4 w-4" aria-hidden /> : <UserPlus className="h-4 w-4" aria-hidden />}{stat.following ? text("Đang theo dõi") : text("Theo dõi")}
               </button>
+              </div>
+              <div className="mt-2"><FriendButton uid={person.uid} name={person.name} onNote={setNote} /></div>
             </li>
           );
         })}

@@ -26,6 +26,7 @@ import { useLearning } from "../providers";
 import { GiftInbox } from "./gift-inbox";
 import { RoomGate } from "./room-terms";
 import { SessionSummary } from "./session-summary";
+import { FriendButton } from "../chat-social";
 
 const REPORT_REASONS = ["Chửi tục, xúc phạm", "Quấy rối", "Nội dung tình dục", "Lừa đảo, quảng cáo", "Khác"];
 
@@ -503,6 +504,7 @@ function LiveRoomInner({ id }: { id: string }) {
         <Sheet title={pickedPerson.member?.name ?? "…"} onClose={() => setSheet(null)}>
           <div className="grid gap-2">
             <SheetButton onClick={() => void sendFlower(pickedPerson.uid)}><Gift className="h-5 w-5" />{text("Tặng hoa · {price}", { price: price("flower") })}</SheetButton>
+            {blocked.has(pickedPerson.uid) ? null : <FriendButton uid={pickedPerson.uid} name={pickedPerson.member?.name ?? "…"} onNote={setNote} />}
             <SheetButton onClick={() => setSheet("report")}><Flag className="h-5 w-5" />{text("Báo cáo")}</SheetButton>
             <SheetButton onClick={async () => {
               if (!svc) return;

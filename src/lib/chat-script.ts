@@ -1,4 +1,4 @@
-/** Scripted chat partners, topics, and word-guess cards. No live users. */
+/** Topics for the real-person rooms (lines and hints shown as conversation help). */
 
 export type ChatLine = { hanzi: string; pinyin: string; vi: string; th: string };
 
@@ -13,19 +13,6 @@ export type ChatTopic = {
 };
 
 export type FaceId = "dragon" | "fox" | "panda" | "rabbit" | "cat" | "owl" | "bear";
-
-export type ChatPartner = { id: string; name: string; face: FaceId };
-
-export type GuessWord = ChatLine & { clue: ChatLine; options: string[] };
-
-export const PARTNERS: ChatPartner[] = [
-  { id: "ho", name: "Hồ", face: "fox" },
-  { id: "gau", name: "Gấu", face: "panda" },
-  { id: "tho", name: "Thỏ", face: "rabbit" },
-  { id: "meo", name: "Mèo", face: "cat" },
-  { id: "cu", name: "Cú", face: "owl" },
-  { id: "mat", name: "Mật", face: "bear" },
-];
 
 const line = (hanzi: string, pinyin: string, vi: string, th: string): ChatLine => ({ hanzi, pinyin, vi, th });
 
@@ -274,81 +261,6 @@ export const CHAT_TOPICS: ChatTopic[] = [
   },
 ];
 
-export const GUESS_WORDS: GuessWord[] = [
-  { hanzi: "咖啡", pinyin: "kāfēi", vi: "cà phê", th: "กาแฟ", clue: line("这是一种热的饮料，早上很多人喝。", "Zhè shì yì zhǒng rè de yǐnliào, zǎoshang hěn duō rén hē.", "Đây là một đồ uống nóng, nhiều người uống buổi sáng.", "นี่คือเครื่องดื่มร้อน หลายคนดื่มตอนเช้า"), options: ["咖啡", "茶", "水", "牛奶"] },
-  { hanzi: "苹果", pinyin: "píngguǒ", vi: "táo", th: "แอปเปิล", clue: line("这是一种水果，红色或者绿色，很甜。", "Zhè shì yì zhǒng shuǐguǒ, hóngsè huòzhě lǜsè, hěn tián.", "Đây là một loại quả, đỏ hoặc xanh, rất ngọt.", "นี่คือผลไม้ สีแดงหรือเขียว หวานมาก"), options: ["书", "苹果", "茶", "手机"] },
-  { hanzi: "地铁", pinyin: "dìtiě", vi: "tàu điện ngầm", th: "รถไฟใต้ดิน", clue: line("人在地下坐这个去公司，又快又方便。", "Rén zài dìxià zuò zhège qù gōngsī, yòu kuài yòu fāngbiàn.", "Người ta ngồi cái này dưới đất để đi làm, vừa nhanh vừa tiện.", "คนนั่งอันนี้ใต้ดินไปทำงาน ทั้งเร็วและสะดวก"), options: ["机场", "医院", "地铁", "学校"] },
-  { hanzi: "护照", pinyin: "hùzhào", vi: "hộ chiếu", th: "หนังสือเดินทาง", clue: line("出国的时候必须带这个。", "Chū guó de shíhou bìxū dài zhège.", "Khi ra nước ngoài phải mang cái này.", "เวลาออกนอกประเทศต้องพกอันนี้"), options: ["护照", "书", "手机", "牛奶"] },
-  { hanzi: "老师", pinyin: "lǎoshī", vi: "giáo viên", th: "ครู", clue: line("在学校教我们中文的人。", "Zài xuéxiào jiāo wǒmen Zhōngwén de rén.", "Người dạy tiếng Trung cho chúng ta ở trường.", "คนที่สอนภาษาจีนให้เราที่โรงเรียน"), options: ["朋友", "老师", "家", "医院"] },
-  { hanzi: "天气", pinyin: "tiānqì", vi: "thời tiết", th: "อากาศ", clue: line("今天热不热，下雨不下雨，说的是这个。", "Jīntiān rè bu rè, xià yǔ bu xià yǔ, shuō de shì zhège.", "Hôm nay nóng không, mưa không, nói về cái này.", "วันนี้ร้อนไหม ฝนตกไหม พูดถึงสิ่งนี้"), options: ["电影", "天气", "周末", "谢谢"] },
-  { hanzi: "医院", pinyin: "yīyuàn", vi: "bệnh viện", th: "โรงพยาบาล", clue: line("生病了就去这个地方看医生。", "Shēngbìng le jiù qù zhège dìfang kàn yīshēng.", "Ốm thì đến chỗ này gặp bác sĩ.", "ป่วยแล้วไปที่นี่หาหมอ"), options: ["学校", "机场", "医院", "家"] },
-  { hanzi: "手机", pinyin: "shǒujī", vi: "điện thoại", th: "โทรศัพท์", clue: line("可以打电话，也可以拍照的小东西。", "Kěyǐ dǎ diànhuà, yě kěyǐ pāizhào de xiǎo dōngxi.", "Đồ nhỏ dùng để gọi điện và cũng chụp ảnh được.", "ของเล็กที่ใช้โทรและถ่ายรูปได้"), options: ["书", "茶", "手机", "水"] },
-  { hanzi: "周末", pinyin: "zhōumò", vi: "cuối tuần", th: "สุดสัปดาห์", clue: line("星期六和星期天，很多人不上班。", "Xīngqīliù hé xīngqītiān, hěn duō rén bú shàngbān.", "Thứ bảy và chủ nhật, nhiều người không đi làm.", "วันเสาร์และอาทิตย์ หลายคนไม่ไปทำงาน"), options: ["周末", "电影", "朋友", "谢谢"] },
-  { hanzi: "谢谢", pinyin: "xièxie", vi: "cảm ơn", th: "ขอบคุณ", clue: line("别人帮了你，你说这两个字。", "Biéren bāng le nǐ, nǐ shuō zhè liǎng ge zì.", "Người khác giúp bạn, bạn nói hai chữ này.", "คนอื่นช่วยคุณ คุณพูดสองคำนี้"), options: ["你好", "谢谢", "再见", "老师"] },
-];
-
-export const MOMENT_POSTS: { id: string; partner: string; hanzi: string; pinyin: string; vi: string; th: string; likes: number }[] = [
-  { id: "kafei", partner: "ho", hanzi: "今天的咖啡有点儿苦，我还是喝完了。", pinyin: "Jīntiān de kāfēi yǒudiǎnr kǔ, wǒ háishi hē wán le.", vi: "Cà phê hôm nay hơi đắng, tôi vẫn uống hết.", th: "กาแฟวันนี้ขมหน่อย ฉันก็ดื่มจนหมด", likes: 12 },
-  { id: "gongyuan", partner: "tho", hanzi: "下班以后我想去公园走走。", pinyin: "Xiàbān yǐhòu wǒ xiǎng qù gōngyuán zǒuzou.", vi: "Tan làm tôi muốn ra công viên đi dạo.", th: "เลิกงานแล้วฉันอยากไปเดินสวน", likes: 8 },
-  { id: "xiexie", partner: "gau", hanzi: "学中文的第一句，我想说谢谢。", pinyin: "Xué Zhōngwén de dì yī jù, wǒ xiǎng shuō xièxie.", vi: "Câu tiếng Trung đầu tiên tôi muốn nói là cảm ơn.", th: "ประโยคภาษาจีนแรกที่อยากพูดคือขอบคุณ", likes: 21 },
-  { id: "tianqi", partner: "meo", hanzi: "今天下雨，我带了伞。", pinyin: "Jīntiān xià yǔ, wǒ dài le sǎn.", vi: "Hôm nay mưa, tôi mang ô.", th: "วันนี้ฝนตก ฉันเอาร่มมา", likes: 5 },
-];
-
-export const DM_OPENERS: Record<string, ChatLine[]> = Object.fromEntries(
-  PARTNERS.map((partner) => [partner.id, [
-    line("你好，我是来练习中文的。", "Nǐ hǎo, wǒ shì lái liànxí Zhōngwén de.", "Xin chào, tôi đến để luyện tiếng Trung.", "สวัสดี ฉันมาฝึกภาษาจีน"),
-    line("你今天有空聊天吗？", "Nǐ jīntiān yǒu kòng liáotiān ma?", "Hôm nay bạn rảnh nói chuyện không?", "วันนี้คุณว่างคุยไหม?"),
-  ]]),
-);
-
-export const DM_REPLIES: ChatLine[] = [
-  line("好啊，我们慢慢说。", "Hǎo a, wǒmen mànman shuō.", "Được, chúng ta nói từ từ.", "ได้ เราค่อยๆ คุย"),
-  line("这个说法很好，我记下了。", "Zhège shuōfǎ hěn hǎo, wǒ jì xià le.", "Cách nói này hay, tôi ghi lại rồi.", "ประโยคนี้ดี ฉันจดไว้แล้ว"),
-  line("你可以再说一遍吗？", "Nǐ kěyǐ zài shuō yí biàn ma?", "Bạn nói lại một lần được không?", "คุณพูดอีกครั้งได้ไหม?"),
-  line("我也是这么想的。", "Wǒ yě shì zhème xiǎng de.", "Tôi cũng nghĩ vậy.", "ฉันก็คิดแบบนี้"),
-];
-
 export function topicById(id: string) {
   return CHAT_TOPICS.find((topic) => topic.id === id) ?? null;
-}
-
-export function partnersFor(index: number) {
-  const start = index % PARTNERS.length;
-  return [0, 1, 2].map((offset) => PARTNERS[(start + offset) % PARTNERS.length]);
-}
-
-export function partnerById(id: string) {
-  return PARTNERS.find((partner) => partner.id === id) ?? PARTNERS[0];
-}
-
-/** Simulated crowd size. It drifts inside 400–500 and only changes every few seconds. */
-export function simulatedOnline(now = Date.now()) {
-  const step = Math.floor(now / 6000);
-  return 400 + ((step * 17) % 101);
-}
-
-export function customScript(topic: string): { lines: ChatLine[]; hints: ChatLine[] } {
-  const subject = topic.trim() || "这个话题";
-  return {
-    lines: [
-      line("你好，我们来聊聊你的话题。", "Nǐ hǎo, wǒmen lái liáoliao nǐ de huàtí.", `Xin chào, chúng ta nói về: ${subject}`, `สวัสดี มาคุยเรื่อง: ${subject}`),
-      line("你为什么想聊这个？", "Nǐ wèi shénme xiǎng liáo zhège?", "Vì sao bạn muốn nói về chuyện này?", "ทำไมคุณอยากคุยเรื่องนี้?"),
-      line("你能举一个例子吗？", "Nǐ néng jǔ yí ge lìzi ma?", "Bạn cho một ví dụ được không?", "คุณยกตัวอย่างได้ไหม?"),
-      line("我明白了。你还想说什么？", "Wǒ míngbai le. Nǐ hái xiǎng shuō shénme?", "Tôi hiểu rồi. Bạn còn muốn nói gì?", "ฉันเข้าใจแล้ว คุณยังอยากพูดอะไร?"),
-    ],
-    hints: [
-      line("我想聊聊这个，因为我很感兴趣。", "Wǒ xiǎng liáoliao zhège, yīnwèi wǒ hěn gǎn xìngqù.", "Tôi muốn nói chuyện này vì tôi rất có hứng.", "ฉันอยากคุยเรื่องนี้เพราะสนใจมาก"),
-      line("比如说，我昨天就遇到了。", "Bǐrú shuō, wǒ zuótiān jiù yù dào le.", "Ví dụ, hôm qua tôi vừa gặp chuyện này.", "เช่น เมื่อวานฉันเพิ่งเจอ"),
-      line("我还想听听你的看法。", "Wǒ hái xiǎng tīngting nǐ de kànfǎ.", "Tôi còn muốn nghe cách nhìn của bạn.", "ฉันยังอยากฟังความเห็นคุณ"),
-    ],
-  };
-}
-
-export function guessHit(transcript: string, word: GuessWord) {
-  const heard = transcript.replace(/\s/g, "");
-  if (!heard) return false;
-  if (heard.includes(word.hanzi)) return true;
-  const folded = heard.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-  const plain = word.pinyin.normalize("NFD").replace(/\p{M}/gu, "").replace(/\s/g, "").toLowerCase();
-  return folded.includes(plain);
 }

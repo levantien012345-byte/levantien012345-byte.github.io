@@ -19,6 +19,7 @@ export const ROOM_RULES = [
   "Lời tục và đường link bị tự động che. Bạn có thể báo cáo hoặc chặn bất kỳ ai. Người bị chặn sẽ bị ẩn tin nhắn và tắt tiếng trên máy bạn.",
   "Chúng tôi xem các báo cáo trong vòng 24 giờ, gỡ nội dung vi phạm và cấm vĩnh viễn người vi phạm khỏi phòng trò chuyện.",
   "Giọng nói đi thẳng giữa các máy, không được ghi lại. Tin nhắn được lưu tạm trên máy chủ để hiện trong phòng và để xem xét khi có báo cáo.",
+  "Các quy định này cũng áp dụng cho Bạn bè, tin nhắn và Khoảnh khắc. Bạn xóa được bài, bình luận và tin nhắn của mình bất cứ lúc nào. Người bị chặn không thấy bài của bạn và không nhắn tin được cho bạn.",
   "Phòng dành cho người từ 13 tuổi trở lên.",
 ];
 
@@ -69,7 +70,7 @@ export function RoomGate({ children }: { children: ReactNode }) {
     return (
       <Shell>
         <h1 className="text-xl font-extrabold">{text("Phòng trò chuyện sắp mở")}</h1>
-        <p className="mt-2 text-sm leading-6 text-soft">{text("Máy chủ phòng trò chuyện chưa được bật trên bản này. Bạn vẫn học và chơi Đoán từ bình thường.")}</p>
+        <p className="mt-2 text-sm leading-6 text-soft">{text("Máy chủ phòng trò chuyện chưa được bật trên bản này. Bạn vẫn học bình thường.")}</p>
       </Shell>
     );
   }
