@@ -7,7 +7,7 @@
  * When a timing file is missing, the characters light up in proportion to the clip length.
  */
 import { useEffect, useState } from "react";
-import { vocabClipIdSync, vocabClipUrl, vocabSlowUrl } from "./clip-id";
+import { vocabClipIdSync } from "./clip-id";
 import { takeLessonAudio } from "./speech";
 
 /** [charStart, charEnd, startMs, endMs]: code-point range of the text and when it is spoken in the clip. */
@@ -15,8 +15,8 @@ export type WordSpan = [number, number, number, number];
 export type WordTiming = { v: number; d: number; w: WordSpan[] };
 export type CharRange = [number, number];
 
-/** Lessons with karaoke highlighting (one lesson first, for review). */
-export const KARAOKE_LESSONS = new Set<string>(["l1-01"]);
+/** Lessons with karaoke highlighting: the Level 1 "Mở đầu" topic (l1-00) and L1-1 .. L1-10. */
+export const KARAOKE_LESSONS = new Set<string>(["l1-00", "l1-01", "l1-02", "l1-03", "l1-04", "l1-05", "l1-06", "l1-07", "l1-08", "l1-09", "l1-10"]);
 
 export function karaokeLesson(lessonId?: string | null) {
   return Boolean(lessonId && KARAOKE_LESSONS.has(lessonId));
@@ -31,7 +31,9 @@ function key(id: string, slow: boolean) {
 }
 
 export function timingUrl(id: string, slow: boolean) {
-  return (slow ? vocabSlowUrl(id) : vocabClipUrl(id)).replace(/\.mp3$/, ".json");
+  // Timing files are small and always ship with the site itself (the preview keeps non-v2 audio such as
+  // l1-00 on the live origin, where no timing files exist).
+  return (slow ? "/audio/slow/" : "/audio/") + id + ".json";
 }
 
 export function validTiming(value: unknown): value is WordTiming {

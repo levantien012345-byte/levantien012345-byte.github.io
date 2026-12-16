@@ -7,7 +7,26 @@ import { KARAOKE_LESSONS, overlaps, pinyinPieces, proportionalTiming, spanAt, va
 
 const HAN = /[\u3400-\u9fff]/;
 
+/** The Level 1 "Mở đầu" topic (l1-00) is not a v2 lesson file: its words and examples are in the built course, its Bài khóa lines in intro-stage. */
+function introTexts() {
+  const course = JSON.parse(readFileSync("public/course/level-1.json", "utf8")) as { lessons: { id: string; parts: { words?: { hanzi: string; pinyin: string; examples?: { hanzi: string; pinyin: string }[] }[]; sentences?: { hanzi: string; pinyin: string }[] }[] }[] };
+  const intro = course.lessons.find((lesson) => lesson.id === "l1-00")!;
+  const out: { hanzi: string; pinyin: string }[] = [];
+  for (const part of intro.parts) {
+    for (const word of part.words ?? []) {
+      out.push({ hanzi: word.hanzi, pinyin: word.pinyin });
+      for (const example of word.examples ?? []) out.push({ hanzi: example.hanzi, pinyin: example.pinyin });
+    }
+    for (const sentence of part.sentences ?? []) out.push({ hanzi: sentence.hanzi, pinyin: sentence.pinyin });
+  }
+  const stage = readFileSync("src/components/intro-stage.tsx", "utf8");
+  const dialogue = stage.slice(stage.indexOf("const DIALOGUE"), stage.indexOf("const SELF_LINES"));
+  for (const m of dialogue.matchAll(/hanzi: "([^"]+)", pinyin: "([^"]+)"/g)) out.push({ hanzi: m[1], pinyin: m[2] });
+  return out;
+}
+
 function lessonTexts(id: string) {
+  if (id === "l1-00") return introTexts();
   const lesson = JSON.parse(readFileSync(`scripts/course-src/v2/${id}.json`, "utf8"));
   const lines = lesson.lines.map((line: { hanzi: string; pinyin: string }) => ({ hanzi: line.hanzi, pinyin: line.pinyin }));
   const words = lesson.words.flatMap((word: { hanzi: string; pinyin: string; example: { hanzi: string; pinyin: string } }) => [{ hanzi: word.hanzi, pinyin: word.pinyin }, { hanzi: word.example.hanzi, pinyin: word.example.pinyin }]);
@@ -71,7 +90,7 @@ test("highlight follows the audio clock: each word lights up from its start unti
   assert.deepEqual(spanAt(slow, 1500), [2, 5]);
 });
 
-test("every lesson-1 clip: the word lit at the middle of each span is that span (normal and slow)", () => {
+test("every karaoke clip: the word lit at the middle of each span is that span (normal and slow)", () => {
   for (const lessonId of KARAOKE_LESSONS) {
     for (const { hanzi } of lessonTexts(lessonId)) {
       for (const folder of ["public/audio", "public/audio/slow"]) {
