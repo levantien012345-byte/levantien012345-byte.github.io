@@ -15,16 +15,16 @@ function table(locale: string) {
   return out;
 }
 
-test("20 interface languages, each with its own name in the picker", () => {
-  assert.equal(LOCALES.length, 20);
-  assert.equal(new Set(LOCALES).size, 20);
+test("17 interface languages, each with its own name in the picker", () => {
+  assert.equal(LOCALES.length, 17);
+  assert.equal(new Set(LOCALES).size, 17);
   for (const code of LOCALES) assert.ok(LOCALE_NAMES[code]?.trim(), code);
   assert.equal(LOCALE_NAMES.ja, "日本語");
   assert.equal(LOCALE_NAMES.ar, "العربية");
-  assert.equal(TABLE_LOCALES.length, 17);
+  assert.equal(TABLE_LOCALES.length, 14);
 });
 
-test("every lesson with content: each Vietnamese line, word meaning, example and explanation has all 20 languages", () => {
+test("every lesson with content: each Vietnamese line, word meaning, example and explanation has all 17 languages", () => {
   const strings = lessonStrings();
   assert.ok(strings.length > 800, "lesson strings found: " + strings.length);
   const missing: string[] = [];
@@ -81,4 +81,16 @@ test("device language and translate button for the new languages", () => {
   assert.equal(detectLocale(["sv-SE"]), "en");
   assert.equal(translatePairLabel("ja"), "ZH/JA");
   assert.equal(translatePairLabel("fr"), "ZH/FR");
+});
+
+test("Hindi, Turkish and Dutch are no longer offered; a device or saved choice in them falls back to English", async () => {
+  const { isLocale } = await import("../i18n");
+  for (const code of ["hi", "tr", "nl"]) {
+    assert.ok(!(LOCALES as readonly string[]).includes(code), code);
+    assert.equal(isLocale(code), false, code);
+    assert.equal(detectLocale([code + "-" + code.toUpperCase()]), "en", code);
+    assert.equal(MT_PARTS[code], undefined, code);
+  }
+  assert.equal(detectLocale(["hi-IN", "ru-RU"]), "en");
+  assert.equal(detectLocale(["ar-SA"]), "ar");
 });

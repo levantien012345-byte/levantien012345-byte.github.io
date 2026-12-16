@@ -7,7 +7,7 @@ import { MT_PARTS } from "./mt-parts";
  * English: one table keyed by the Vietnamese text (UI and course content),
  * loaded on demand with loadEnglish() so Vietnamese and Thai users do not download it.
  */
-export const LOCALES = ["vi", "th", "en", "ja", "ko", "id", "ms", "fil", "km", "lo", "es", "fr", "de", "pt", "it", "ru", "ar", "hi", "tr", "nl"] as const;
+export const LOCALES = ["vi", "th", "en", "ja", "ko", "id", "ms", "fil", "km", "lo", "es", "fr", "de", "pt", "it", "ru", "ar"] as const;
 export type Locale = (typeof LOCALES)[number];
 /** Languages whose table (keyed by the Vietnamese text, like English) is fetched from /i18n/<code>-<n>.json. */
 export type TableLocale = Exclude<Locale, "vi" | "th" | "en">;
@@ -33,9 +33,6 @@ export const LOCALE_NAMES: Record<Locale, string> = {
   it: "Italiano",
   ru: "Русский",
   ar: "العربية",
-  hi: "हिन्दी",
-  tr: "Türkçe",
-  nl: "Nederlands",
 };
 
 /** Each language's name in Vietnamese, shown after its native name in the language selector. */
@@ -43,7 +40,7 @@ export const LOCALE_VI_NAMES: Record<Locale, string> = {
   vi: "Tiếng Việt", en: "Tiếng Anh", th: "Tiếng Thái", ja: "Tiếng Nhật", ko: "Tiếng Hàn",
   id: "Tiếng Indonesia", ms: "Tiếng Mã Lai", fil: "Tiếng Filipino", km: "Tiếng Khmer", lo: "Tiếng Lào",
   es: "Tiếng Tây Ban Nha", fr: "Tiếng Pháp", de: "Tiếng Đức", pt: "Tiếng Bồ Đào Nha", it: "Tiếng Ý",
-  ru: "Tiếng Nga", ar: "Tiếng Ả Rập", hi: "Tiếng Hindi", tr: "Tiếng Thổ Nhĩ Kỳ", nl: "Tiếng Hà Lan",
+  ru: "Tiếng Nga", ar: "Tiếng Ả Rập",
 };
 
 export function isLocale(value: unknown): value is Locale {
