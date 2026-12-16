@@ -18,6 +18,7 @@ import { bindMicWarmup, micV2Enabled, scoreV2Enabled, usageManualNextEnabled } f
 import { readingCounts } from "@/lib/score-streak";
 import { usagePinyinEnabled, usagePinyinPieces } from "@/lib/usage-pinyin";
 import { HeardLine } from "./heard-line";
+import { karaokeChars, karaokeLesson, useClipKaraoke } from "@/lib/word-timing";
 import { L1_NOTES } from "@/lib/l1-notes";
 import { L2_NOTES } from "@/lib/l2-notes";
 import { placeLevel1Popover } from "@/lib/l1-popover";
@@ -506,6 +507,12 @@ function LearnCard({ word, bare, hideSentence, showMic, readingMic = false, prom
   const points = useLessonScore();
   const image = cardImage(word);
   const line = hideSentence ? undefined : cardLine(word);
+  // Karaoke (one lesson for review): the word lights up while it is read; the example lights word by word.
+  const karaoke = karaokeLesson(word.id.match(/^l\d+-\d+/)?.[0]);
+  const wordRange = useClipKaraoke(word.hanzi, karaoke);
+  const lineRange = useClipKaraoke(line?.hanzi ?? "", karaoke && Boolean(line));
+  const wordLit = karaoke && wordRange !== undefined;
+  const wordFace = karaoke ? <span className={wordLit ? "karaoke-on" : ""}>{word.hanzi}</span> : word.hanzi;
   const [hearing, setHearing] = useState(false);
   const [block, setBlock] = useState("");
   const [score, setScore] = useState<number | null>(null);
@@ -536,14 +543,14 @@ function LearnCard({ word, bare, hideSentence, showMic, readingMic = false, prom
   return (
     <div className="card px-4 py-6 text-center">
       {image ? <Twemoji code={image} className="mx-auto h-28 w-28" /> : null}
-      {bare ? <button type="button" data-word-hit={word.hanzi} className="hanzi text-7xl" onClick={(event) => { onPlay(); onWord(word.hanzi, word.hanzi, event.currentTarget); }}>{word.hanzi}</button> : hideSentence ? <button type="button" data-word-hit={word.hanzi} className={image ? "hanzi mt-3 text-4xl" : "hanzi text-7xl"} onClick={(event) => { onPlay(); onWord(word.hanzi, word.hanzi, event.currentTarget); }}>{word.hanzi}</button> : !image ? <p className="hanzi text-7xl">{word.hanzi}</p> : <p className="hanzi mt-3 text-4xl">{word.hanzi}</p>}
-      <p className="mt-1 font-bold text-jade">{word.pinyin}</p>
+      {bare ? <button type="button" data-word-hit={word.hanzi} className="hanzi text-7xl" onClick={(event) => { onPlay(); onWord(word.hanzi, word.hanzi, event.currentTarget); }}>{wordFace}</button> : hideSentence ? <button type="button" data-word-hit={word.hanzi} className={image ? "hanzi mt-3 text-4xl" : "hanzi text-7xl"} onClick={(event) => { onPlay(); onWord(word.hanzi, word.hanzi, event.currentTarget); }}>{wordFace}</button> : !image ? <p className="hanzi text-7xl">{wordFace}</p> : <p className="hanzi mt-3 text-4xl">{wordFace}</p>}
+      <p className="mt-1 font-bold text-jade"><span className={wordLit ? "karaoke-on" : ""}>{word.pinyin}</span></p>
       {localHeard || heard ? <HeardLine transcript={(localHeard ?? heard)!.transcript} marks={(localHeard ?? heard)!.marks} /> : null}
       <p className="mt-1 text-sm font-extrabold text-[#f08a24]">{text(word.pos)}</p>
       <p className="mt-1 text-soft">{text(word.meaning)}</p>
       {line ? (
         <div className="mt-4">
-          <p className="hanzi text-lg leading-8">{paint(line.hanzi, word.hanzi, "text-[#f08a24]")}</p>
+          <p className="hanzi text-lg leading-8">{karaoke && lineRange !== undefined ? karaokeChars(line.hanzi, lineRange).map((item) => <span key={item.index} className={item.on ? "karaoke-on" : ""}>{item.char}</span>) : paint(line.hanzi, word.hanzi, "text-[#f08a24]")}</p>
           <p className="mt-1 text-sm text-soft">{text(line.meaning)}</p>
           <button type="button" className="mx-auto mt-2 grid h-11 w-11 place-items-center rounded-full bg-[#f5a623] text-white" data-sound-control aria-label={text("Nghe chậm")} onClick={() => onSlowLine(line.hanzi)}><Turtle className="h-5 w-5" /></button>
         </div>

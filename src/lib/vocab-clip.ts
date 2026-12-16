@@ -187,6 +187,9 @@ export function playVocabClip(
     }
     audio.pause();
     audio.src = src;
+    audio.dataset.clipId = vocabClipIdSync(text);
+    audio.dataset.clipSlow = "0";
+    audio.dataset.clipSrc = audio.src;
     audio.playbackRate = rate;
     const onEnd = () => {
       audio.removeEventListener("ended", onEnd);
@@ -291,6 +294,9 @@ export function playVocabSlow(
     }
     audio.pause();
     audio.src = src;
+    audio.dataset.clipId = vocabClipIdSync(text);
+    audio.dataset.clipSlow = "1";
+    audio.dataset.clipSrc = audio.src;
     audio.playbackRate = 1;
     const onEnd = () => {
       audio.removeEventListener("ended", onEnd);

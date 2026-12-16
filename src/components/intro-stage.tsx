@@ -20,6 +20,7 @@ import { playCue, primeAudio, speakLine, stopSpeaking, takeLessonAudio, unlockLe
 import { scoreLevel1Reading } from "@/lib/l1-mic";
 import { bindMicWarmup, scoreV2Enabled } from "@/lib/mic-v2";
 import { HeardLine } from "./heard-line";
+import { karaokeLesson, overlaps, pinyinPieces, preloadWordTimings, useClipKaraoke, type CharRange } from "@/lib/word-timing";
 import { pictureReady, pictureSrc, playVocabModel, playWordAudio, preloadPicture, preloadPictures, preloadVocabClips, waitForPreloaded, speakClip } from "@/lib/vocab-clip";
 import { dictPress, dictTone, DictInline, PointHint, SoundToggle, Twemoji, usePointHint } from "./lesson-flow";
 import { fillLines } from "@/lib/fill-line";
@@ -196,6 +197,13 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
   }, [progress.muted]);
   const line = script[index];
   const mine = role != null && line.speaker === role && !paused;
+  // Karaoke from real word timings (one lesson for review): follows the line's recording on the lesson audio.
+  const karaoke = karaokeLesson(lessonId);
+  const karaokeRange = useClipKaraoke(line.hanzi, karaoke);
+  useEffect(() => {
+    if (karaoke) preloadWordTimings(script.map((item) => item.hanzi));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [karaoke, lessonId]);
 
   function stopAudio() {
     phaseRef.current = "idle";
@@ -541,7 +549,7 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
   return (
     <div className="min-h-dvh bg-[#fff6ea] pb-28">
       <div ref={stickyRef} className="sticky top-0 z-30 bg-[#fff6ea] pb-2">
-      <ScreenHeader title={text("Bài khóa")} back={`/bai/hoc/?id=${lessonId}`} sticky={false} />
+      <ScreenHeader title={text("Video bài học")} back={`/bai/hoc/?id=${lessonId}`} sticky={false} />
       <div className="flex flex-wrap items-center justify-end gap-2 px-3">
         <button type="button" aria-label={paused ? text("Học tiếp") : text("Tạm dừng")} className="grid h-10 w-10 place-items-center rounded-full bg-white" onClick={() => (paused ? resume() : pause())}>{paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}</button>
         <button type="button" aria-pressed={showPinyin} aria-label={showPinyin ? text("Ẩn phiên âm") : text("Hiện phiên âm")} className={`grid h-10 w-10 place-items-center rounded-full text-xs font-extrabold ${showPinyin ? "bg-ink text-white" : "bg-white"}`} onClick={() => setShowPinyin((value) => !value)}>pī</button>
@@ -588,9 +596,9 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
                 </button>
                 </span>
               </div>
-              <LineHanzi text={item.hanzi} active={itemIndex === index ? highlight : 0} onWord={recordedReading(lessonId) ? playTappedWord : undefined} />
+              <LineHanzi text={item.hanzi} active={itemIndex === index ? highlight : 0} range={karaoke && itemIndex === index ? karaokeRange : undefined} onWord={recordedReading(lessonId) ? playTappedWord : undefined} />
               {current && heardLine ? <HeardLine transcript={heardLine.transcript} marks={heardLine.marks} /> : null}
-              {showPinyin ? <p className="text-sm font-bold text-jade">{item.pinyin}</p> : null}
+              {showPinyin ? <p className="text-sm font-bold text-jade">{karaoke ? <KaraokePinyin hanzi={item.hanzi} pinyin={item.pinyin} range={itemIndex === index ? karaokeRange : undefined} /> : item.pinyin}</p> : null}
               {showVi ? <p className="text-sm text-soft">{text({ vi: item.vi, th: item.th })}</p> : null}
               {current && mine ? (
                 <div className="mt-2 text-center">
@@ -616,8 +624,17 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
   );
 }
 
-function LineHanzi({ text: value, active, onWord }: { text: string; active: number; onWord?: (hanzi: string) => void }) {
+/** Pinyin with the syllables of the word being spoken lit. */
+function KaraokePinyin({ hanzi, pinyin, range }: { hanzi: string; pinyin: string; range?: CharRange | null }) {
+  const pieces = pinyinPieces(hanzi, pinyin);
+  if (!pieces) return <>{pinyin}</>;
+  return <>{pieces.map((piece, index) => <span key={index} className={piece.chars && overlaps(piece.chars, range ?? null) ? "karaoke-on" : ""}>{piece.text}</span>)}</>;
+}
+
+/** range: karaoke word (code points) from real timings; undefined keeps the older one-character reveal. */
+function LineHanzi({ text: value, active, range, onWord }: { text: string; active: number; range?: CharRange | null; onWord?: (hanzi: string) => void }) {
   let seen = 0;
+  let point = 0;
   return (
     <p className="hanzi text-2xl leading-snug">
       {segmentIntro(value).map((part, index) => {
@@ -625,7 +642,10 @@ function LineHanzi({ text: value, active, onWord }: { text: string; active: numb
           const han = /[\u3400-\u9fff]/.test(char);
           if (han) seen += 1;
           const gate = seen;
-          return <span key={`${index}-${gate}-${char}`} className={han && gate === active ? "karaoke-on" : ""}>{char}</span>;
+          const at = point;
+          point += 1;
+          const on = range !== undefined ? Boolean(han && range && at >= range[0] && at < range[1]) : han && gate === active;
+          return <span key={`${index}-${gate}-${char}`} className={on ? "karaoke-on" : ""}>{char}</span>;
         });
         if (!part.gloss) return <span key={index}>{body}</span>;
         const press = dictPress(part.gloss);

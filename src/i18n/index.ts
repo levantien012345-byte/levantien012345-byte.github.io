@@ -300,6 +300,7 @@ const th: Record<string, string> = {
   "Bắt đầu": "เริ่ม",
   "Ngữ pháp": "ไวยากรณ์",
   "Bài khóa": "บทอ่าน",
+  "Video bài học": "วิดีโอบทเรียน",
   "Từ vựng {n}": "คำศัพท์ {n}",
   "Phần {n}": "ส่วนที่ {n}",
   "Từ vựng": "คำศัพท์",
