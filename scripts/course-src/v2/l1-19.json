@@ -1,0 +1,225 @@
+{
+  "id": "l1-19",
+  "version": 2,
+  "title": "Đi công tác",
+  "characters": [
+    {
+      "id": "tangmin",
+      "name": "唐敏",
+      "full": "唐敏",
+      "pinyin": "Táng Mǐn",
+      "vi": "Đường Mẫn",
+      "th": "ถังหมิ่น",
+      "en": "Tang Min",
+      "voice": "zh-CN-liaoning-XiaobeiNeural",
+      "pitch": "+0Hz",
+      "look": "woman ~38, short black bob, dark grey blazer over a cream blouse, slim glasses on a chain, confident manager"
+    },
+    {
+      "id": "caolei",
+      "name": "曹磊",
+      "full": "曹磊",
+      "pinyin": "Cáo Lěi",
+      "vi": "Tào Lỗi",
+      "th": "เฉาเหล่ย",
+      "en": "Cao Lei",
+      "voice": "zh-CN-YunxiNeural",
+      "pitch": "+4Hz",
+      "look": "young man ~26, neat short black hair, light blue shirt with a dark tie, grey trousers, eager office worker"
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "唐敏",
+      "hanzi": "曹磊，明天你去上海出差。",
+      "pinyin": "Cáo Lěi, míngtiān nǐ qù Shànghǎi chūchāi.",
+      "vi": "Tào Lỗi, ngày mai cậu đi công tác Thượng Hải.",
+      "th": "เฉาเหล่ย พรุ่งนี้คุณไปเซี่ยงไฮ้ติดต่องานนะ",
+      "en": "Cao Lei, tomorrow you're going to Shanghai on a business trip."
+    },
+    {
+      "speaker": "曹磊",
+      "hanzi": "好的。我坐飞机去吗？",
+      "pinyin": "Hǎo de. Wǒ zuò fēijī qù ma?",
+      "vi": "Vâng. Em đi máy bay ạ?",
+      "th": "ได้ครับ ผมนั่งเครื่องบินไปไหมครับ",
+      "en": "OK. Do I go by plane?"
+    },
+    {
+      "speaker": "唐敏",
+      "hanzi": "对，这是你的票。",
+      "pinyin": "Duì, zhè shì nǐ de piào.",
+      "vi": "Đúng, đây là vé của cậu.",
+      "th": "ใช่ นี่คือตั๋วของคุณ",
+      "en": "Yes, here's your ticket."
+    },
+    {
+      "speaker": "曹磊",
+      "hanzi": "我住哪个酒店？",
+      "pinyin": "Wǒ zhù nǎge jiǔdiàn?",
+      "vi": "Em ở khách sạn nào ạ?",
+      "th": "ผมพักโรงแรมไหนครับ",
+      "en": "Which hotel do I stay at?"
+    },
+    {
+      "speaker": "唐敏",
+      "hanzi": "上海公司旁边有一个酒店。",
+      "pinyin": "Shànghǎi gōngsī pángbiān yǒu yí ge jiǔdiàn.",
+      "vi": "Bên cạnh công ty ở Thượng Hải có một khách sạn.",
+      "th": "ข้างบริษัทที่เซี่ยงไฮ้มีโรงแรมอยู่แห่งหนึ่ง",
+      "en": "There's a hotel next to the Shanghai office."
+    },
+    {
+      "speaker": "曹磊",
+      "hanzi": "去几天？",
+      "pinyin": "Qù jǐ tiān?",
+      "vi": "Đi mấy ngày ạ?",
+      "th": "ไปกี่วันครับ",
+      "en": "For how many days?"
+    },
+    {
+      "speaker": "唐敏",
+      "hanzi": "三天。这几天公司很忙。",
+      "pinyin": "Sān tiān. Zhè jǐ tiān gōngsī hěn máng.",
+      "vi": "Ba ngày. Mấy hôm nay công ty rất bận.",
+      "th": "สามวัน ช่วงนี้บริษัทยุ่งมาก",
+      "en": "Three days. The company is very busy these days."
+    },
+    {
+      "speaker": "曹磊",
+      "hanzi": "好，我明天早上去。",
+      "pinyin": "Hǎo, wǒ míngtiān zǎoshang qù.",
+      "vi": "Vâng, sáng mai em đi.",
+      "th": "ได้ครับ พรุ่งนี้เช้าผมไป",
+      "en": "OK, I'll go tomorrow morning."
+    }
+  ],
+  "words": [
+    {
+      "hanzi": "公司",
+      "pinyin": "gōngsī",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "công ty",
+        "th": "บริษัท",
+        "en": "company"
+      },
+      "image": "1f3e2",
+      "example": {
+        "hanzi": "我的公司很大。",
+        "pinyin": "Wǒ de gōngsī hěn dà.",
+        "vi": "Công ty của tôi rất lớn.",
+        "th": "บริษัทของฉันใหญ่มาก",
+        "en": "My company is very big."
+      }
+    },
+    {
+      "hanzi": "飞机",
+      "pinyin": "fēijī",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "máy bay",
+        "th": "เครื่องบิน",
+        "en": "plane"
+      },
+      "image": "2708",
+      "example": {
+        "hanzi": "飞机很大。",
+        "pinyin": "Fēijī hěn dà.",
+        "vi": "Máy bay rất to.",
+        "th": "เครื่องบินใหญ่มาก",
+        "en": "The plane is very big."
+      }
+    },
+    {
+      "hanzi": "酒店",
+      "pinyin": "jiǔdiàn",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "khách sạn",
+        "th": "โรงแรม",
+        "en": "hotel"
+      },
+      "image": "1f3e8",
+      "example": {
+        "hanzi": "这个酒店很好。",
+        "pinyin": "Zhège jiǔdiàn hěn hǎo.",
+        "vi": "Khách sạn này rất tốt.",
+        "th": "โรงแรมนี้ดีมาก",
+        "en": "This hotel is very good."
+      }
+    },
+    {
+      "hanzi": "三天",
+      "pinyin": "sān tiān",
+      "pos": "cụm từ",
+      "meaning": {
+        "vi": "ba ngày",
+        "th": "สามวัน",
+        "en": "three days"
+      },
+      "image": "1f5d3",
+      "example": {
+        "hanzi": "我在上海住三天。",
+        "pinyin": "Wǒ zài Shànghǎi zhù sān tiān.",
+        "vi": "Tôi ở Thượng Hải ba ngày.",
+        "th": "ฉันพักที่เซี่ยงไฮ้สามวัน",
+        "en": "I'm staying in Shanghai for three days."
+      }
+    },
+    {
+      "hanzi": "出差",
+      "pinyin": "chūchāi",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "đi công tác",
+        "th": "ไปติดต่องาน",
+        "en": "to go on a business trip"
+      },
+      "image": "1f9f3",
+      "example": {
+        "hanzi": "他去出差了。",
+        "pinyin": "Tā qù chūchāi le.",
+        "vi": "Anh ấy đi công tác rồi.",
+        "th": "เขาไปติดต่องานแล้ว",
+        "en": "He's gone on a business trip."
+      }
+    },
+    {
+      "hanzi": "票",
+      "pinyin": "piào",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "vé",
+        "th": "ตั๋ว",
+        "en": "ticket"
+      },
+      "image": "1f3ab",
+      "example": {
+        "hanzi": "我有两张票。",
+        "pinyin": "Wǒ yǒu liǎng zhāng piào.",
+        "vi": "Tôi có hai cái vé.",
+        "th": "ฉันมีตั๋วสองใบ",
+        "en": "I have two tickets."
+      }
+    },
+    {
+      "hanzi": "上海",
+      "pinyin": "Shànghǎi",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "Thượng Hải",
+        "th": "เซี่ยงไฮ้",
+        "en": "Shanghai"
+      },
+      "image": "1f3d9",
+      "example": {
+        "hanzi": "上海很大。",
+        "pinyin": "Shànghǎi hěn dà.",
+        "vi": "Thượng Hải rất rộng lớn.",
+        "th": "เซี่ยงไฮ้ใหญ่มาก",
+        "en": "Shanghai is very big."
+      }
+    }
+  ]
+}

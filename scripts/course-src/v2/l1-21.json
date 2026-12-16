@@ -1,0 +1,225 @@
+{
+  "id": "l1-21",
+  "version": 2,
+  "title": "Gọi xe",
+  "characters": [
+    {
+      "id": "qinxue",
+      "name": "秦雪",
+      "full": "秦雪",
+      "pinyin": "Qín Xuě",
+      "vi": "Tần Tuyết",
+      "th": "ฉินเสวี่ย",
+      "en": "Qin Xue",
+      "voice": "zh-CN-XiaoyiNeural",
+      "pitch": "+5Hz",
+      "look": "young woman ~27, long straight black hair, camel trench coat, red scarf, pulls a small black suitcase"
+    },
+    {
+      "id": "hewei",
+      "name": "贺伟",
+      "full": "贺伟",
+      "pinyin": "Hè Wěi",
+      "vi": "Hạ Vĩ",
+      "th": "เฮ่อเหว่ย",
+      "en": "He Wei",
+      "voice": "zh-CN-YunjianNeural",
+      "pitch": "-8Hz",
+      "look": "man ~45, short greying hair, kind face, light green taxi driver polo shirt, dark trousers, flat cap"
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "秦雪",
+      "hanzi": "出租车！出租车！",
+      "pinyin": "Chūzūchē! Chūzūchē!",
+      "vi": "Taxi! Taxi!",
+      "th": "แท็กซี่! แท็กซี่!",
+      "en": "Taxi! Taxi!"
+    },
+    {
+      "speaker": "贺伟",
+      "hanzi": "你好，你去哪里？",
+      "pinyin": "Nǐ hǎo, nǐ qù nǎlǐ?",
+      "vi": "Chào cô, cô đi đâu?",
+      "th": "สวัสดีครับ จะไปไหนครับ",
+      "en": "Hello, where are you going?"
+    },
+    {
+      "speaker": "秦雪",
+      "hanzi": "我去车站。走这条路对吗？",
+      "pinyin": "Wǒ qù chēzhàn. Zǒu zhè tiáo lù duì ma?",
+      "vi": "Tôi ra trạm xe. Đi đường này có đúng không?",
+      "th": "ฉันไปสถานี ไปทางถนนนี้ถูกไหมคะ",
+      "en": "I'm going to the station. Is this road right?"
+    },
+    {
+      "speaker": "贺伟",
+      "hanzi": "对，这条路很快。",
+      "pinyin": "Duì, zhè tiáo lù hěn kuài.",
+      "vi": "Đúng, đường này rất nhanh.",
+      "th": "ถูกครับ ถนนนี้เร็วมาก",
+      "en": "Yes, this road is very fast."
+    },
+    {
+      "speaker": "秦雪",
+      "hanzi": "司机，车站在哪里？",
+      "pinyin": "Sījī, chēzhàn zài nǎlǐ?",
+      "vi": "Bác tài, trạm xe ở đâu ạ?",
+      "th": "คุณคนขับคะ สถานีอยู่ที่ไหน",
+      "en": "Driver, where's the station?"
+    },
+    {
+      "speaker": "贺伟",
+      "hanzi": "在前面。我们到了。",
+      "pinyin": "Zài qiánmiàn. Wǒmen dào le.",
+      "vi": "Ở phía trước. Chúng ta đến rồi.",
+      "th": "อยู่ข้างหน้าครับ เราถึงแล้ว",
+      "en": "It's ahead. We're here."
+    },
+    {
+      "speaker": "秦雪",
+      "hanzi": "请等一下，我给你钱。",
+      "pinyin": "Qǐng děng yíxià, wǒ gěi nǐ qián.",
+      "vi": "Xin đợi một chút, tôi đưa tiền cho bác.",
+      "th": "รอสักครู่นะคะ ฉันจะจ่ายเงิน",
+      "en": "Wait a moment, I'll pay you."
+    },
+    {
+      "speaker": "贺伟",
+      "hanzi": "好的，谢谢，再见！",
+      "pinyin": "Hǎo de, xièxie, zàijiàn!",
+      "vi": "Được, cảm ơn, tạm biệt!",
+      "th": "ได้ครับ ขอบคุณ ลาก่อน!",
+      "en": "OK, thanks, goodbye!"
+    }
+  ],
+  "words": [
+    {
+      "hanzi": "出租车",
+      "pinyin": "chūzūchē",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "taxi",
+        "th": "แท็กซี่",
+        "en": "taxi"
+      },
+      "image": "1f695",
+      "example": {
+        "hanzi": "我们坐出租车吧。",
+        "pinyin": "Wǒmen zuò chūzūchē ba.",
+        "vi": "Chúng ta đi taxi đi.",
+        "th": "เรานั่งแท็กซี่กันเถอะ",
+        "en": "Let's take a taxi."
+      }
+    },
+    {
+      "hanzi": "哪里",
+      "pinyin": "nǎlǐ",
+      "pos": "đại từ nghi vấn",
+      "meaning": {
+        "vi": "ở đâu",
+        "th": "ที่ไหน",
+        "en": "where"
+      },
+      "image": "2753",
+      "example": {
+        "hanzi": "你家在哪里？",
+        "pinyin": "Nǐ jiā zài nǎlǐ?",
+        "vi": "Nhà bạn ở đâu?",
+        "th": "บ้านคุณอยู่ที่ไหน",
+        "en": "Where is your home?"
+      }
+    },
+    {
+      "hanzi": "司机",
+      "pinyin": "sījī",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "tài xế",
+        "th": "คนขับ",
+        "en": "driver"
+      },
+      "image": "1f468",
+      "example": {
+        "hanzi": "他是出租车司机。",
+        "pinyin": "Tā shì chūzūchē sījī.",
+        "vi": "Anh ấy là tài xế taxi.",
+        "th": "เขาเป็นคนขับแท็กซี่",
+        "en": "He's a taxi driver."
+      }
+    },
+    {
+      "hanzi": "路",
+      "pinyin": "lù",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "đường",
+        "th": "ถนน",
+        "en": "road"
+      },
+      "image": "1f6e3",
+      "example": {
+        "hanzi": "这条路很长。",
+        "pinyin": "Zhè tiáo lù hěn cháng.",
+        "vi": "Con đường này rất dài.",
+        "th": "ถนนเส้นนี้ยาวมาก",
+        "en": "This road is very long."
+      }
+    },
+    {
+      "hanzi": "车站",
+      "pinyin": "chēzhàn",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "trạm xe, nhà ga",
+        "th": "สถานี",
+        "en": "station"
+      },
+      "image": "1f68f",
+      "example": {
+        "hanzi": "我在车站等你。",
+        "pinyin": "Wǒ zài chēzhàn děng nǐ.",
+        "vi": "Tôi đợi bạn ở trạm xe.",
+        "th": "ฉันรอคุณที่สถานี",
+        "en": "I'll wait for you at the station."
+      }
+    },
+    {
+      "hanzi": "走",
+      "pinyin": "zǒu",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "đi",
+        "th": "ไป, เดิน",
+        "en": "to go, to walk"
+      },
+      "image": "1f6b6",
+      "example": {
+        "hanzi": "我们走吧。",
+        "pinyin": "Wǒmen zǒu ba.",
+        "vi": "Chúng ta đi thôi.",
+        "th": "เราไปกันเถอะ",
+        "en": "Let's go."
+      }
+    },
+    {
+      "hanzi": "等一下",
+      "pinyin": "děng yíxià",
+      "pos": "cụm từ",
+      "meaning": {
+        "vi": "đợi một chút",
+        "th": "รอสักครู่",
+        "en": "wait a moment"
+      },
+      "image": "23f3",
+      "example": {
+        "hanzi": "请等一下。",
+        "pinyin": "Qǐng děng yíxià.",
+        "vi": "Xin đợi một chút.",
+        "th": "กรุณารอสักครู่",
+        "en": "Please wait a moment."
+      }
+    }
+  ]
+}

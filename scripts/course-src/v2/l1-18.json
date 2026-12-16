@@ -1,0 +1,237 @@
+{
+  "id": "l1-18",
+  "version": 2,
+  "title": "Giao tiếp xã hội",
+  "characters": [
+    {
+      "id": "hejing",
+      "name": "何静",
+      "full": "何静",
+      "pinyin": "Hé Jìng",
+      "vi": "Hà Tĩnh",
+      "th": "เหอจิ้ง",
+      "en": "He Jing",
+      "voice": "zh-CN-XiaoyiNeural",
+      "pitch": "+2Hz",
+      "look": "young woman ~24, shoulder-length wavy brown hair, coral sweater, white trousers, warm welcoming smile"
+    },
+    {
+      "id": "mengfei",
+      "name": "孟飞",
+      "full": "孟飞",
+      "pinyin": "Mèng Fēi",
+      "vi": "Mạnh Phi",
+      "th": "เมิ่งเฟย",
+      "en": "Meng Fei",
+      "voice": "zh-CN-YunyangNeural",
+      "pitch": "-2Hz",
+      "look": "young man ~25, short spiky black hair, navy denim jacket over a grey t-shirt, black jeans, friendly"
+    },
+    {
+      "id": "bailu",
+      "name": "白露",
+      "full": "白露",
+      "pinyin": "Bái Lù",
+      "vi": "Bạch Lộ",
+      "th": "ไป๋ลู่",
+      "en": "Bai Lu",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "pitch": "+6Hz",
+      "look": "young woman ~22, high black ponytail, mint green dress, small pearl earrings, slightly shy"
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "何静",
+      "hanzi": "孟飞，欢迎你来我家！",
+      "pinyin": "Mèng Fēi, huānyíng nǐ lái wǒ jiā!",
+      "vi": "Mạnh Phi, chào mừng cậu đến nhà mình!",
+      "th": "เมิ่งเฟย ยินดีต้อนรับสู่บ้านฉัน!",
+      "en": "Meng Fei, welcome to my home!"
+    },
+    {
+      "speaker": "孟飞",
+      "hanzi": "谢谢！她是谁？",
+      "pinyin": "Xièxie! Tā shì shéi?",
+      "vi": "Cảm ơn! Cô ấy là ai vậy?",
+      "th": "ขอบคุณ! เธอคือใคร",
+      "en": "Thanks! Who is she?"
+    },
+    {
+      "speaker": "何静",
+      "hanzi": "我介绍一下，这是我的朋友白露。",
+      "pinyin": "Wǒ jièshào yíxià, zhè shì wǒ de péngyou Bái Lù.",
+      "vi": "Để mình giới thiệu, đây là bạn mình, Bạch Lộ.",
+      "th": "ขอแนะนำหน่อย นี่คือไป๋ลู่ เพื่อนของฉัน",
+      "en": "Let me introduce you: this is my friend Bai Lu."
+    },
+    {
+      "speaker": "白露",
+      "hanzi": "你好！我的名字叫白露。",
+      "pinyin": "Nǐ hǎo! Wǒ de míngzi jiào Bái Lù.",
+      "vi": "Xin chào! Tên mình là Bạch Lộ.",
+      "th": "สวัสดี! ฉันชื่อไป๋ลู่",
+      "en": "Hi! My name is Bai Lu."
+    },
+    {
+      "speaker": "孟飞",
+      "hanzi": "你好，我叫孟飞。认识你很高兴！",
+      "pinyin": "Nǐ hǎo, wǒ jiào Mèng Fēi. Rènshi nǐ hěn gāoxìng!",
+      "vi": "Chào bạn, mình là Mạnh Phi. Rất vui được quen bạn!",
+      "th": "สวัสดี ผมชื่อเมิ่งเฟย ยินดีที่ได้รู้จัก!",
+      "en": "Hi, I'm Meng Fei. Nice to meet you!"
+    },
+    {
+      "speaker": "白露",
+      "hanzi": "认识你，我也很高兴。",
+      "pinyin": "Rènshi nǐ, wǒ yě hěn gāoxìng.",
+      "vi": "Mình cũng rất vui được quen bạn.",
+      "th": "ฉันก็ดีใจที่ได้รู้จักคุณ",
+      "en": "I'm glad to meet you too."
+    },
+    {
+      "speaker": "孟飞",
+      "hanzi": "我要回家了。",
+      "pinyin": "Wǒ yào huí jiā le.",
+      "vi": "Mình phải về nhà rồi.",
+      "th": "ผมต้องกลับบ้านแล้ว",
+      "en": "I have to go home now."
+    },
+    {
+      "speaker": "白露",
+      "hanzi": "好，再见，明天见！",
+      "pinyin": "Hǎo, zàijiàn, míngtiān jiàn!",
+      "vi": "Được, tạm biệt, mai gặp nhé!",
+      "th": "ได้ ลาก่อน พรุ่งนี้เจอกัน!",
+      "en": "OK, bye, see you tomorrow!"
+    }
+  ],
+  "words": [
+    {
+      "hanzi": "朋友",
+      "pinyin": "péngyou",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "bạn, bạn bè",
+        "th": "เพื่อน",
+        "en": "friend"
+      },
+      "image": "1f46b",
+      "example": {
+        "hanzi": "我有很多朋友。",
+        "pinyin": "Wǒ yǒu hěn duō péngyou.",
+        "vi": "Tôi có rất nhiều bạn.",
+        "th": "ฉันมีเพื่อนเยอะมาก",
+        "en": "I have lots of friends."
+      }
+    },
+    {
+      "hanzi": "认识",
+      "pinyin": "rènshi",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "quen, quen biết",
+        "th": "รู้จัก",
+        "en": "to know (someone)"
+      },
+      "image": "1f91d",
+      "example": {
+        "hanzi": "我认识他。",
+        "pinyin": "Wǒ rènshi tā.",
+        "vi": "Tôi quen anh ấy.",
+        "th": "ฉันรู้จักเขา",
+        "en": "I know him."
+      }
+    },
+    {
+      "hanzi": "高兴",
+      "pinyin": "gāoxìng",
+      "pos": "tính từ",
+      "meaning": {
+        "vi": "vui mừng",
+        "th": "ดีใจ",
+        "en": "happy, glad"
+      },
+      "image": "1f60a",
+      "example": {
+        "hanzi": "今天我很高兴。",
+        "pinyin": "Jīntiān wǒ hěn gāoxìng.",
+        "vi": "Hôm nay tôi rất vui.",
+        "th": "วันนี้ฉันดีใจมาก",
+        "en": "I'm very happy today."
+      }
+    },
+    {
+      "hanzi": "再见",
+      "pinyin": "zàijiàn",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "tạm biệt",
+        "th": "ลาก่อน",
+        "en": "goodbye"
+      },
+      "image": "1f44b",
+      "example": {
+        "hanzi": "老师，再见！",
+        "pinyin": "Lǎoshī, zàijiàn!",
+        "vi": "Chào thầy, em về ạ!",
+        "th": "ลาก่อนค่ะคุณครู!",
+        "en": "Goodbye, teacher!"
+      }
+    },
+    {
+      "hanzi": "欢迎",
+      "pinyin": "huānyíng",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "hoan nghênh, chào mừng",
+        "th": "ยินดีต้อนรับ",
+        "en": "to welcome"
+      },
+      "image": "1f917",
+      "example": {
+        "hanzi": "欢迎你来中国！",
+        "pinyin": "Huānyíng nǐ lái Zhōngguó!",
+        "vi": "Chào mừng bạn đến Trung Quốc!",
+        "th": "ยินดีต้อนรับสู่ประเทศจีน!",
+        "en": "Welcome to China!"
+      }
+    },
+    {
+      "hanzi": "介绍",
+      "pinyin": "jièshào",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "giới thiệu",
+        "th": "แนะนำ",
+        "en": "to introduce"
+      },
+      "image": "1f465",
+      "example": {
+        "hanzi": "我来介绍一下。",
+        "pinyin": "Wǒ lái jièshào yíxià.",
+        "vi": "Để tôi giới thiệu một chút.",
+        "th": "ขอผมแนะนำหน่อย",
+        "en": "Let me introduce."
+      }
+    },
+    {
+      "hanzi": "名字",
+      "pinyin": "míngzi",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "tên",
+        "th": "ชื่อ",
+        "en": "name"
+      },
+      "image": "1f4db",
+      "example": {
+        "hanzi": "你叫什么名字？",
+        "pinyin": "Nǐ jiào shénme míngzi?",
+        "vi": "Bạn tên là gì?",
+        "th": "คุณชื่ออะไร",
+        "en": "What's your name?"
+      }
+    }
+  ]
+}
