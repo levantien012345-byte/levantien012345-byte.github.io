@@ -12,7 +12,8 @@
     "test": "REVIEW_UNLOCK_ALL_OFF=1 tsx --test src/lib/*.test.ts src/lib/live/*.test.ts && node scripts/check-v2-lessons.mjs",
     "check:v2": "node scripts/check-v2-lessons.mjs && node scripts/check-v2-clips.mjs",
     "audio:v2": "node scripts/build-v2-audio.mjs",
-    "test:rooms": "tsx --test --test-force-exit tools/live-rooms.emulator.ts"
+    "test:rooms": "tsx --test --test-force-exit tools/live-rooms.emulator.ts",
+    "test:social": "tsx --test --test-force-exit tools/social.emulator.ts"
   },
   "dependencies": {
     "@capacitor-community/admob": "^9.0.0",

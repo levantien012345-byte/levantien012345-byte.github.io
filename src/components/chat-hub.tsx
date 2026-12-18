@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { Bell, ClipboardList, Gift, MessagesSquare, Mic, Sparkles, Type } from "lucide-react";
+import { ClipboardList, Gift, MessageCircle, MessagesSquare, Mic, Sparkles, Users } from "lucide-react";
 import { useNameText, useText } from "@/i18n/locale";
-import { PARTNERS } from "@/lib/chat-script";
+import type { FaceId } from "@/lib/chat-script";
 import { FLOWER_XU } from "@/lib/live/config";
 import { useStorePrices } from "@/lib/use-store-prices";
 import { useLearning } from "./providers";
 import { ChatFace } from "./chat-face";
 import { ExitButton } from "./exit-button";
+import { TempleBell } from "./temple-bell";
 import { GiftInbox } from "./live/gift-inbox";
 import { RewardedAdButton } from "./live/rewarded-ad";
 
@@ -32,10 +33,13 @@ export function readHistory(): HistoryItem[] {
   }
 }
 
+/** Decoration around Tiểu Long only (no names, no virtual partners). */
+const RING_FACES: FaceId[] = ["fox", "panda", "rabbit", "cat", "owl", "bear"];
+
 const CARDS = [
   { href: "/tro-chuyen/ghep/", title: "Ghép nhóm", body: "Ghép ngẫu nhiên 4 người thật, nói và nhắn tin", wash: "from-[#3ecf8e] to-[#3ec6e0]", Icon: Mic },
-  { href: "/tro-chuyen/doan-tu/", title: "Đoán từ", body: "Chơi đoán từ", wash: "from-[#f6c945] to-[#f08a24]", Icon: Type },
-  { href: "/tro-chuyen/khoanh-khac/", title: "Khoảnh khắc", body: "Cộng đồng tiếng Trung", wash: "from-[#b07cff] to-[#f472b6]", Icon: Sparkles },
+  { href: "/tro-chuyen/tin-nhan/", title: "Tin nhắn", body: "Nhắn tin với bạn bè, giống Messenger", wash: "from-[#f6c945] to-[#f08a24]", Icon: MessageCircle },
+  { href: "/tro-chuyen/khoanh-khac/", title: "Khoảnh khắc", body: "Đăng bài cho mình, bạn bè hoặc mọi người", wash: "from-[#b07cff] to-[#f472b6]", Icon: Sparkles },
   { href: "/tro-chuyen/chu-de/", title: "Chủ đề", body: "Vào phòng chủ đề đang mở hoặc tự mở phòng", wash: "from-[#ff6b4a] to-[#ff9f45]", Icon: MessagesSquare },
 ];
 
@@ -44,7 +48,7 @@ export function ChatHub() {
   const price = useStorePrices();
   const nameText = useNameText();
   const { progress } = useLearning();
-  const [panel, setPanel] = useState<"bell" | "history" | "gift" | null>(null);
+  const [panel, setPanel] = useState<"history" | "gift" | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
 
   useEffect(() => {
@@ -55,21 +59,20 @@ export function ChatHub() {
     <div className="px-4 pt-[max(0.8rem,env(safe-area-inset-top))]">
       <header className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
+          <TempleBell />
           <ExitButton href="/" />
           <ChatFace face="dragon" size={44} label={nameText("Tiểu Long")} />
-          <div className="min-w-0">
-            <p className="truncate text-lg font-extrabold">{text("Hi {name}", { name: progress.name })}</p>
-            <p className="text-sm font-bold text-soft">{text("Cùng trò chuyện nào!")}</p>
-          </div>
         </div>
         <div className="flex shrink-0 gap-2">
-          <HubIcon label={text("Thông báo")} onClick={() => setPanel(panel === "bell" ? null : "bell")}><Bell className="h-5 w-5" /></HubIcon>
           <HubIcon label={text("Lịch sử phòng")} onClick={() => { setHistory(readHistory()); setPanel(panel === "history" ? null : "history"); }}><ClipboardList className="h-5 w-5" /></HubIcon>
           <HubIcon label={text("Quà")} onClick={() => setPanel(panel === "gift" ? null : "gift")}><Gift className="h-5 w-5" /></HubIcon>
         </div>
       </header>
-      {panel === "bell" ? <p className="mt-3 rounded-2xl bg-white px-3 py-3 text-sm font-bold text-soft shadow-sm">{text("Chưa có thông báo mới.")}</p> : null}
-      {panel === "history" ? (
+      <div className="mt-1 min-w-0" data-hub-greeting>
+        <p className="truncate text-base font-extrabold leading-tight">{text("Hi {name}", { name: progress.name })}</p>
+        <p className="line-clamp-2 text-[13px] font-bold leading-snug text-soft">{text("Cùng trò chuyện nào!")}</p>
+      </div>
+            {panel === "history" ? (
         <ul className="mt-3 space-y-2 rounded-2xl bg-white p-3 text-sm shadow-sm">
           {history.length ? history.map((item) => (
             <li key={item.id}><Link className="font-extrabold text-cinnabar" href={`/tro-chuyen/phong/?id=${item.id}`}>{item.title || text("Phòng trò chuyện")}</Link></li>
@@ -89,17 +92,17 @@ export function ChatHub() {
           <span className="absolute h-24 w-24 rounded-full bg-[#ede9fe]" />
         </div>
         <div className="chat-spin absolute inset-6">
-          {PARTNERS.slice(0, 6).map((partner, index) => {
+          {RING_FACES.map((face, index) => {
             const angle = (index / 6) * Math.PI * 2;
             const radius = index % 2 === 0 ? 38 : 28;
             return (
               <span
-                key={partner.id}
+                key={face}
                 className="absolute"
                 style={{ left: `${50 + Math.cos(angle) * radius}%`, top: `${50 + Math.sin(angle) * radius}%`, transform: "translate(-50%, -50%)" }}
               >
                 <span className="chat-spin block" style={{ animationDirection: "reverse", animationDuration: "22s" }}>
-                  <ChatFace face={partner.face} size={36} label={nameText(partner.name)} />
+                  <ChatFace face={face} size={36} />
                 </span>
               </span>
             );
@@ -116,6 +119,7 @@ export function ChatHub() {
           </Link>
         ))}
       </div>
+      <p className="mt-3 text-center text-sm font-bold"><Link href="/tro-chuyen/ban-be/" className="inline-flex items-center gap-1 text-cinnabar"><Users className="h-4 w-4" aria-hidden />{text("Bạn bè và lời mời")}</Link></p>
       <RewardedAdButton className="mt-4" />
       <p className="mt-3 text-center text-xs font-bold text-soft"><Link href="/tro-chuyen/dieu-khoan/" className="underline">{text("Quy định phòng trò chuyện")}</Link></p>
       <GiftInbox />

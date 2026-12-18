@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { allTopics } from "../src/lib/content";
-import { CHAT_TOPICS, DM_OPENERS, DM_REPLIES, GUESS_WORDS, MOMENT_POSTS } from "../src/lib/chat-script";
+import { CHAT_TOPICS } from "../src/lib/chat-script";
 
 const root = process.cwd();
 const idOf = (text: string) => createHash("sha256").update(text).digest("hex").slice(0, 16);
@@ -42,10 +42,6 @@ for (const topic of CHAT_TOPICS) {
     if (Array.isArray(value)) for (const item of value as { hanzi?: string }[]) add("chat", item?.hanzi);
   }
 }
-for (const word of GUESS_WORDS) { add("chat", word.hanzi); add("chat", word.clue.hanzi); for (const option of word.options) add("chat", option); }
-for (const post of MOMENT_POSTS) add("chat", post.hanzi);
-for (const lines of Object.values(DM_OPENERS)) for (const line of lines) add("chat", line.hanzi);
-for (const line of DM_REPLIES) add("chat", line.hanzi);
 const intro = readFileSync(join(root, "src/components/intro-stage.tsx"), "utf8");
 for (const match of intro.matchAll(/\bhanzi: "([^"]+)"/g)) add("intro-stage", match[1]);
 for (const file of ["src/lib/studio-pack.ts", "src/lib/studio-pack-l1-rest.ts"]) {

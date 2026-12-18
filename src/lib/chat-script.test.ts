@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CHAT_TOPICS, GUESS_WORDS, MOMENT_POSTS, PARTNERS, customScript, guessHit, partnersFor, simulatedOnline, topicById } from "./chat-script";
+import { CHAT_TOPICS, topicById } from "./chat-script";
+import * as chatScript from "./chat-script";
 
 test("chat topics are scripted rooms with lines and hints", () => {
   assert.ok(CHAT_TOPICS.length >= 12);
@@ -19,35 +20,9 @@ test("chat topics are scripted rooms with lines and hints", () => {
   assert.ok(topicById("loc-dep")?.hanzi.includes("滤镜"));
 });
 
-test("guess words come from known vocabulary and can be matched from speech", () => {
-  assert.ok(GUESS_WORDS.length >= 8);
-  const hanzi = new Set(GUESS_WORDS.map((word) => word.hanzi));
-  assert.equal(hanzi.size, GUESS_WORDS.length);
-  for (const word of GUESS_WORDS) {
-    assert.equal(word.options.length, 4);
-    assert.ok(word.options.includes(word.hanzi));
-    assert.equal(guessHit(`我想喝${word.hanzi}`, word), true);
-    assert.equal(guessHit("", word), false);
+test("no simulated chat partners, word-guess game or sample Khoảnh khắc posts are left", () => {
+  const exported = Object.keys(chatScript);
+  for (const name of ["PARTNERS", "GUESS_WORDS", "MOMENT_POSTS", "DM_OPENERS", "DM_REPLIES", "partnersFor", "partnerById", "simulatedOnline", "customScript", "guessHit"]) {
+    assert.equal(exported.includes(name), false, name);
   }
-  assert.equal(guessHit("kafei", GUESS_WORDS[0]), true);
-  assert.equal(guessHit("shu", GUESS_WORDS[0]), false);
-});
-
-test("the simulated crowd stays between 400 and 500", () => {
-  for (let step = 0; step < 40; step += 1) {
-    const count = simulatedOnline(step * 6000);
-    assert.ok(count >= 400 && count <= 500);
-  }
-  assert.notEqual(simulatedOnline(0), simulatedOnline(6 * 6000));
-});
-
-test("each room has three distinct simulated partners", () => {
-  const seats = partnersFor(2);
-  assert.equal(seats.length, 3);
-  assert.equal(new Set(seats.map((seat) => seat.id)).size, 3);
-  assert.ok(PARTNERS.length >= 4);
-  assert.ok(MOMENT_POSTS.every((post) => PARTNERS.some((partner) => partner.id === post.partner)));
-  const made = customScript("Cuối tuần");
-  assert.equal(made.lines.length, 4);
-  assert.equal(made.hints.length, 3);
 });
