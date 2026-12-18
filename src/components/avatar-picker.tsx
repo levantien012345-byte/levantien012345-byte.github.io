@@ -7,7 +7,7 @@ import { clearCustomPhoto, photoErrorMessage, photoFromFile, saveAvatarPhoto, us
 import { SYSTEM_AVATARS, systemAvatar } from "@/lib/system-avatars";
 
 /** Built-in system avatars plus "Chọn ảnh từ thư viện" (photo library). Used on first launch and on Cá nhân. */
-export function AvatarPicker({ avatar, onPickSystem, preview = false }: { avatar: string; onPickSystem: (id: string) => void; preview?: boolean }) {
+export function AvatarPicker({ avatar, onPickSystem, preview = false, stacked = false }: { avatar: string; onPickSystem: (id: string) => void; preview?: boolean; stacked?: boolean }) {
   const text = useText();
   const photo = useCustomAvatar();
   const current = systemAvatar(avatar).id;
@@ -26,6 +26,22 @@ export function AvatarPicker({ avatar, onPickSystem, preview = false }: { avatar
     if (input.current) input.current.value = "";
   }
 
+  const avatarButtons = SYSTEM_AVATARS.map((item) => (
+    <button
+      key={item.id}
+      type="button"
+      className={`grid h-12 w-12 place-items-center overflow-hidden rounded-full bg-white ${!photo && item.id === current ? "ring-2 ring-cinnabar" : ""}`}
+      aria-pressed={!photo && item.id === current}
+      onClick={() => {
+        clearCustomPhoto();
+        onPickSystem(item.id);
+      }}
+      aria-label={text(item.label)}
+    >
+      <img src={item.src} alt="" className="h-full w-full rounded-full object-cover" draggable={false} />
+    </button>
+  ));
+
   return (
     <div>
       {preview ? (
@@ -33,26 +49,12 @@ export function AvatarPicker({ avatar, onPickSystem, preview = false }: { avatar
           <AvatarImage photo={photo} avatar={avatar} size={72} />
         </div>
       ) : null}
-      <div className="flex flex-wrap items-center gap-2">
-        {SYSTEM_AVATARS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={`grid h-12 w-12 place-items-center overflow-hidden rounded-full bg-white ${!photo && item.id === current ? "ring-2 ring-cinnabar" : ""}`}
-            aria-pressed={!photo && item.id === current}
-            onClick={() => {
-              clearCustomPhoto();
-              onPickSystem(item.id);
-            }}
-            aria-label={text(item.label)}
-          >
-            <img src={item.src} alt="" className="h-full w-full rounded-full object-cover" draggable={false} />
-          </button>
-        ))}
+      <div className={stacked ? "flex flex-col items-start gap-3" : "flex flex-wrap items-center gap-2"}>
+        {stacked ? <div className="flex flex-wrap items-center gap-2.5">{avatarButtons}</div> : avatarButtons}
         <button
           type="button"
           disabled={busy}
-          className={`flex h-12 items-center gap-2 rounded-2xl bg-white px-3 text-sm font-extrabold text-cinnabar disabled:opacity-60 ${photo ? "ring-2 ring-cinnabar" : ""}`}
+          className={`flex h-11 items-center gap-2 ${stacked ? "rounded-full px-4" : "rounded-2xl px-3"} bg-white text-sm font-extrabold text-cinnabar disabled:opacity-60 ${photo ? "ring-2 ring-cinnabar" : ""}`}
           onClick={() => input.current?.click()}
         >
           {photo ? (

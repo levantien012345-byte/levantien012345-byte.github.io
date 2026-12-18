@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Cloud, CloudCheck, LogIn, LogOut, RefreshCw, ShieldAlert, Trash2, UserPlus, X } from "lucide-react";
+import { Check, ChevronDown, Cloud, LogOut, RefreshCw, ShieldAlert, Trash2, X } from "lucide-react";
 import { useText } from "@/i18n/locale";
 import {
   backupToCloud,
@@ -25,6 +25,7 @@ export function AccountBackupCard() {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [expanded, setExpanded] = useState(false);
 
   async function refresh() {
     setStatus(await getAccountStatus());
@@ -143,136 +144,145 @@ export function AccountBackupCard() {
     ? new Date(status.lastSyncedAt).toLocaleString()
     : text("Chưa đồng bộ");
 
-  return (
-    <section className="card mt-4 p-4" data-account-backup>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="flex items-center gap-2 font-extrabold">
-            {linked ? <CloudCheck className="h-5 w-5 text-jade" aria-hidden /> : <Cloud className="h-5 w-5 text-cinnabar" aria-hidden />}
-            <span>{text("Tài khoản & Sao lưu")}</span>
-          </h2>
-          <p className="mt-1 text-xs font-bold text-soft">
-            {linked
-              ? text("Đã liên kết: {email}", { email: status.email ?? "" })
-              : text("Liên kết Email & Mật khẩu để lưu tiến độ học, xu, kim cương, VIP và gói học khi đổi máy.")}
-          </p>
-          <p className="mt-0.5 text-[11px] font-bold text-soft">
-            {text("Đồng bộ gần nhất: {time}", { time: syncLabel })}
-          </p>
-        </div>
-      </div>
+  const noteLine = note ? (
+    <p className={`mt-2.5 px-1 text-xs font-bold ${note.kind === "ok" ? "text-jade" : "text-cinnabar"}`} role="status">
+      {note.text}
+    </p>
+  ) : null;
 
-      {!linked ? (
-        <div className="mt-3 space-y-2.5">
-          {mode === "idle" ? (
+  const deleteDialog = (
+    <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+      <DialogContent>
+        <DialogTitle className="flex items-center gap-2 text-[#dc2626]">
+          <ShieldAlert className="h-5 w-5" aria-hidden />
+          {text("Xóa tài khoản?")}
+        </DialogTitle>
+        <DialogDescription>
+          {text("Tài khoản email và toàn bộ bản sao lưu trên đám mây sẽ bị xóa vĩnh viễn. Thao tác này không thể hoàn tác.")}
+        </DialogDescription>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <Button variant="outline" onClick={() => setConfirmDelete(false)} disabled={busy}>{text("Hủy")}</Button>
+          <Button className="bg-[#dc2626] text-white hover:bg-[#b91c1c]" onClick={() => void onDeleteAccount()} disabled={busy}>
+            {busy ? text("Đang xóa...") : text("Xóa vĩnh viễn")}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+
+  if (linked) {
+    return (
+      <div className="mt-4" data-account-backup data-account-linked>
+        <button
+          type="button"
+          className="flex w-full items-center gap-2.5 rounded-3xl bg-white px-4 py-3.5 text-left shadow-sm"
+          aria-expanded={expanded}
+          aria-controls="account-backup-drawer"
+          onClick={() => setExpanded((open) => !open)}
+        >
+          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#22a55b] text-white" aria-hidden>
+            <Check className="h-4 w-4" strokeWidth={3} />
+          </span>
+          <span className="shrink-0 text-base font-extrabold">{text("Đã sao lưu")}</span>
+          <span className="ml-auto min-w-0 truncate text-sm font-bold text-soft" data-no-translate title={status.email ?? ""}>{status.email}</span>
+          <ChevronDown className={`h-4 w-4 shrink-0 text-soft transition-transform ${expanded ? "rotate-180" : ""}`} aria-hidden />
+        </button>
+        {expanded ? (
+          <div id="account-backup-drawer" className="mt-2 space-y-2 rounded-3xl bg-white p-3 shadow-sm">
+            <p className="px-1 text-[11px] font-bold text-soft">{text("Đồng bộ gần nhất: {time}", { time: syncLabel })}</p>
             <div className="grid grid-cols-2 gap-2">
-              <Button type="button" size="sm" onClick={() => { setMode("link"); setNote(null); }}>
-                <UserPlus className="mr-1.5 h-4 w-4" aria-hidden />
-                {text("Liên kết Email")}
+              <Button type="button" size="sm" disabled={busy} onClick={() => void onSyncNow()}>
+                <RefreshCw className="mr-1.5 h-4 w-4" aria-hidden />
+                {text("Đồng bộ ngay")}
               </Button>
-              <Button type="button" size="sm" variant="outline" onClick={() => { setMode("signin"); setNote(null); }}>
-                <LogIn className="mr-1.5 h-4 w-4" aria-hidden />
-                {text("Đăng nhập")}
+              <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void onRestoreNow()}>
+                {text("Khôi phục dữ liệu")}
               </Button>
             </div>
-          ) : (
-            <form onSubmit={(e) => void (mode === "link" ? onLink(e) : onSignIn(e))} className="space-y-2 rounded-2xl bg-[#fff8f3] p-3">
-              <p className="text-xs font-extrabold text-ink">
-                {mode === "link" ? text("Liên kết Email & Mật khẩu để sao lưu") : text("Đăng nhập để khôi phục trên máy này")}
-              </p>
-              <input
-                type="email"
-                required
-                autoComplete="email"
-                placeholder={text("Email của bạn")}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="h-11 w-full rounded-xl border border-line bg-white px-3 text-sm"
-              />
-              <input
-                type="password"
-                required
-                minLength={6}
-                autoComplete={mode === "link" ? "new-password" : "current-password"}
-                placeholder={text("Mật khẩu (tối thiểu 6 ký tự)")}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="h-11 w-full rounded-xl border border-line bg-white px-3 text-sm"
-              />
-              <div className="flex gap-2">
-                <Button type="submit" size="sm" className="flex-1" disabled={busy}>
-                  {busy ? text("Đang xử lý...") : mode === "link" ? text("Lưu & Liên kết") : text("Đăng nhập & Khôi phục")}
-                </Button>
-                <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => setMode("idle")}>
-                  {text("Hủy")}
-                </Button>
-              </div>
-            </form>
-          )}
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void onSyncNow()}
-            className="flex w-full items-center justify-center gap-1.5 rounded-full bg-[#f4f1ea] py-2 text-xs font-extrabold text-ink disabled:opacity-50"
-          >
-            <RefreshCw className="h-3.5 w-3.5" aria-hidden />
-            {text("Đồng bộ ngay")}
-          </button>
-        </div>
-      ) : (
-        <div className="mt-3 space-y-2">
-          <div className="grid grid-cols-2 gap-2">
-            <Button type="button" size="sm" disabled={busy} onClick={() => void onSyncNow()}>
-              <RefreshCw className="mr-1.5 h-4 w-4" aria-hidden />
-              {text("Đồng bộ ngay")}
-            </Button>
-            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void onRestoreNow()}>
-              {text("Khôi phục dữ liệu")}
-            </Button>
+            <div className="grid grid-cols-2 gap-2">
+              <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void onSignOut()}>
+                <LogOut className="mr-1.5 h-4 w-4" aria-hidden />
+                {text("Đăng xuất")}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={busy}
+                onClick={() => setConfirmDelete(true)}
+                className="border-[#fecaca] text-[#dc2626] hover:bg-[#fef2f2]"
+              >
+                <Trash2 className="mr-1.5 h-4 w-4" aria-hidden />
+                {text("Xóa tài khoản")}
+              </Button>
+            </div>
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void onSignOut()}>
-              <LogOut className="mr-1.5 h-4 w-4" aria-hidden />
-              {text("Đăng xuất")}
-            </Button>
-            <Button
+        ) : null}
+        {noteLine}
+        {deleteDialog}
+      </div>
+    );
+  }
+
+  return (
+    <section className="mt-4 rounded-3xl bg-white p-4 shadow-sm" data-account-backup>
+      <h2 className="text-lg font-extrabold">{text("Tài khoản & Sao lưu")}</h2>
+      {mode === "idle" ? (
+        <>
+          <p className="mt-1 text-sm leading-6 text-soft">{text("Liên kết email để lưu tiến độ & gói học")}</p>
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            <button
               type="button"
-              size="sm"
-              variant="outline"
-              disabled={busy}
-              onClick={() => setConfirmDelete(true)}
-              className="border-[#fecaca] text-[#dc2626] hover:bg-[#fef2f2]"
+              onClick={() => { setMode("link"); setNote(null); }}
+              className="inline-flex h-11 items-center justify-center rounded-full bg-cinnabar px-4 text-sm font-extrabold text-white shadow-sm"
             >
-              <Trash2 className="mr-1.5 h-4 w-4" aria-hidden />
-              {text("Xóa tài khoản")}
+              {text("Liên kết Email")}
+            </button>
+            <button
+              type="button"
+              onClick={() => { setMode("signin"); setNote(null); }}
+              className="inline-flex h-11 items-center justify-center rounded-full border border-[#eadfd3] bg-white px-4 text-sm font-extrabold text-ink"
+            >
+              {text("Đăng nhập")}
+            </button>
+          </div>
+        </>
+      ) : (
+        <form onSubmit={(e) => void (mode === "link" ? onLink(e) : onSignIn(e))} className="mt-3 space-y-2 rounded-2xl bg-[#fff8f3] p-3">
+          <p className="text-xs font-extrabold text-ink">
+            {mode === "link" ? text("Liên kết Email & Mật khẩu để sao lưu") : text("Đăng nhập để khôi phục trên máy này")}
+          </p>
+          <input
+            type="email"
+            required
+            autoComplete="email"
+            placeholder={text("Email của bạn")}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="h-11 w-full rounded-xl border border-line bg-white px-3 text-sm"
+          />
+          <input
+            type="password"
+            required
+            minLength={6}
+            autoComplete={mode === "link" ? "new-password" : "current-password"}
+            placeholder={text("Mật khẩu (tối thiểu 6 ký tự)")}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="h-11 w-full rounded-xl border border-line bg-white px-3 text-sm"
+          />
+          <div className="flex gap-2">
+            <Button type="submit" size="sm" className="flex-1" disabled={busy}>
+              {busy ? text("Đang xử lý...") : mode === "link" ? text("Lưu & Liên kết") : text("Đăng nhập & Khôi phục")}
+            </Button>
+            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => setMode("idle")}>
+              {text("Hủy")}
             </Button>
           </div>
-        </div>
+        </form>
       )}
-
-      {note ? (
-        <p className={`mt-2.5 text-xs font-bold ${note.kind === "ok" ? "text-jade" : "text-cinnabar"}`} role="status">
-          {note.text}
-        </p>
-      ) : null}
-
-      <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-        <DialogContent>
-          <DialogTitle className="flex items-center gap-2 text-[#dc2626]">
-            <ShieldAlert className="h-5 w-5" aria-hidden />
-            {text("Xóa tài khoản?")}
-          </DialogTitle>
-          <DialogDescription>
-            {text("Tài khoản email và toàn bộ bản sao lưu trên đám mây sẽ bị xóa vĩnh viễn. Thao tác này không thể hoàn tác.")}
-          </DialogDescription>
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <Button variant="outline" onClick={() => setConfirmDelete(false)} disabled={busy}>{text("Hủy")}</Button>
-            <Button className="bg-[#dc2626] text-white hover:bg-[#b91c1c]" onClick={() => void onDeleteAccount()} disabled={busy}>
-              {busy ? text("Đang xóa...") : text("Xóa vĩnh viễn")}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      {noteLine}
+      {deleteDialog}
     </section>
   );
 }
