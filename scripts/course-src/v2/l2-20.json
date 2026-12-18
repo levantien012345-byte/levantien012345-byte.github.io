@@ -1,0 +1,243 @@
+{
+  "id": "l2-20",
+  "version": 2,
+  "title": "Kế hoạch du lịch",
+  "characters": [
+    {
+      "id": "ningkeer",
+      "name": "宁可儿",
+      "full": "宁可儿",
+      "pinyin": "Níng Kě'ér",
+      "vi": "Ninh Khả Nhi",
+      "th": "หนิงเข่อเอ๋อร์",
+      "en": "Ning Ke'er",
+      "voice": "zh-CN-XiaoyiNeural",
+      "pitch": "+8Hz",
+      "look": "young traveler woman ~24, long black hair under a straw sun hat, white t-shirt, light denim overall dress, small tan backpack"
+    },
+    {
+      "id": "fuwenjie",
+      "name": "符文杰",
+      "full": "符文杰",
+      "pinyin": "Fú Wénjié",
+      "vi": "Phù Văn Kiệt",
+      "th": "ฝูเหวินเจี๋ย",
+      "en": "Fu Wenjie",
+      "voice": "zh-CN-YunyangNeural",
+      "pitch": "+3Hz",
+      "look": "travel agent man ~31, neat short black hair, friendly smile, teal polo shirt, holding a folded paper map with no writing"
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "宁可儿",
+      "hanzi": "你好，我想去杭州旅游，你能推荐一下吗？",
+      "pinyin": "Nǐ hǎo, wǒ xiǎng qù Hángzhōu lǚyóu, nǐ néng tuījiàn yíxià ma?",
+      "vi": "Chào anh, tôi muốn đi du lịch Hàng Châu, anh giới thiệu giúp tôi được không?",
+      "th": "สวัสดีค่ะ ฉันอยากไปเที่ยวหังโจว ช่วยแนะนำหน่อยได้ไหมคะ",
+      "en": "Hi, I'd like to travel to Hangzhou. Could you recommend something?"
+    },
+    {
+      "speaker": "符文杰",
+      "hanzi": "当然！西湖是最有名的景点。",
+      "pinyin": "Dāngrán! Xīhú shì zuì yǒumíng de jǐngdiǎn.",
+      "vi": "Được chứ! Tây Hồ là điểm tham quan nổi tiếng nhất.",
+      "th": "ได้เลยครับ ทะเลสาบซีหูเป็นสถานที่ท่องเที่ยวที่ดังที่สุด",
+      "en": "Sure! West Lake is the most famous sight."
+    },
+    {
+      "speaker": "宁可儿",
+      "hanzi": "西湖好玩吗？门票贵不贵？",
+      "pinyin": "Xīhú hǎowán ma? Ménpiào guì bu guì?",
+      "vi": "Tây Hồ có vui không? Vé vào cửa có đắt không?",
+      "th": "ซีหูสนุกไหมคะ ค่าเข้าแพงไหม",
+      "en": "Is West Lake fun? Are the tickets expensive?"
+    },
+    {
+      "speaker": "符文杰",
+      "hanzi": "很好玩，西湖不要门票。",
+      "pinyin": "Hěn hǎowán, Xīhú bú yào ménpiào.",
+      "vi": "Vui lắm, Tây Hồ không cần vé vào cửa.",
+      "th": "สนุกมากครับ ซีหูไม่ต้องซื้อบัตรเข้าชม",
+      "en": "It's a lot of fun, and West Lake is free to enter."
+    },
+    {
+      "speaker": "宁可儿",
+      "hanzi": "太好了！有导游吗？",
+      "pinyin": "Tài hǎo le! Yǒu dǎoyóu ma?",
+      "vi": "Tốt quá! Có hướng dẫn viên không?",
+      "th": "ดีจังเลย มีไกด์ไหมคะ",
+      "en": "Great! Is there a tour guide?"
+    },
+    {
+      "speaker": "符文杰",
+      "hanzi": "有，这是三天的行程。",
+      "pinyin": "Yǒu, zhè shì sān tiān de xíngchéng.",
+      "vi": "Có, đây là lịch trình ba ngày.",
+      "th": "มีครับ นี่คือแผนการเดินทางสามวัน",
+      "en": "Yes, here's the three-day itinerary."
+    },
+    {
+      "speaker": "宁可儿",
+      "hanzi": "我们什么时候出发？",
+      "pinyin": "Wǒmen shénme shíhou chūfā?",
+      "vi": "Khi nào mình khởi hành?",
+      "th": "เราจะออกเดินทางเมื่อไหร่คะ",
+      "en": "When do we set off?"
+    },
+    {
+      "speaker": "符文杰",
+      "hanzi": "周五早上八点出发，祝你玩得开心！",
+      "pinyin": "Zhōuwǔ zǎoshang bā diǎn chūfā, zhù nǐ wán de kāixīn!",
+      "vi": "Tám giờ sáng thứ sáu khởi hành, chúc chị đi chơi vui vẻ!",
+      "th": "ออกเดินทางแปดโมงเช้าวันศุกร์ ขอให้เที่ยวให้สนุกนะครับ",
+      "en": "We leave Friday at eight in the morning. Have a great trip!"
+    }
+  ],
+  "words": [
+    {
+      "hanzi": "旅游",
+      "pinyin": "lǚyóu",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "du lịch",
+        "th": "ท่องเที่ยว",
+        "en": "to travel"
+      },
+      "image": "1f9f3",
+      "example": {
+        "hanzi": "我喜欢去旅游。",
+        "pinyin": "Wǒ xǐhuan qù lǚyóu.",
+        "vi": "Tôi thích đi du lịch.",
+        "th": "ฉันชอบไปเที่ยว",
+        "en": "I like to travel."
+      }
+    },
+    {
+      "hanzi": "景点",
+      "pinyin": "jǐngdiǎn",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "điểm tham quan",
+        "th": "สถานที่ท่องเที่ยว",
+        "en": "tourist sight"
+      },
+      "image": "1f3de",
+      "example": {
+        "hanzi": "北京有很多景点。",
+        "pinyin": "Běijīng yǒu hěn duō jǐngdiǎn.",
+        "vi": "Bắc Kinh có rất nhiều điểm tham quan.",
+        "th": "ปักกิ่งมีสถานที่ท่องเที่ยวเยอะมาก",
+        "en": "Beijing has many sights."
+      }
+    },
+    {
+      "hanzi": "门票",
+      "pinyin": "ménpiào",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "vé vào cửa",
+        "th": "บัตรเข้าชม",
+        "en": "admission ticket"
+      },
+      "image": "1f3ab",
+      "example": {
+        "hanzi": "一张门票五十块。",
+        "pinyin": "Yì zhāng ménpiào wǔshí kuài.",
+        "vi": "Một vé vào cửa năm mươi tệ.",
+        "th": "บัตรเข้าชมใบละห้าสิบหยวน",
+        "en": "One ticket is fifty yuan."
+      }
+    },
+    {
+      "hanzi": "导游",
+      "pinyin": "dǎoyóu",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "hướng dẫn viên",
+        "th": "ไกด์",
+        "en": "tour guide"
+      },
+      "image": "1f6a9",
+      "example": {
+        "hanzi": "导游会说中文和英文。",
+        "pinyin": "Dǎoyóu huì shuō Zhōngwén hé Yīngwén.",
+        "vi": "Hướng dẫn viên nói được tiếng Trung và tiếng Anh.",
+        "th": "ไกด์พูดภาษาจีนกับภาษาอังกฤษได้",
+        "en": "The guide speaks Chinese and English."
+      }
+    },
+    {
+      "hanzi": "出发",
+      "pinyin": "chūfā",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "khởi hành",
+        "th": "ออกเดินทาง",
+        "en": "to set off"
+      },
+      "image": "1f6eb",
+      "example": {
+        "hanzi": "我们明天早上出发。",
+        "pinyin": "Wǒmen míngtiān zǎoshang chūfā.",
+        "vi": "Sáng mai chúng ta khởi hành.",
+        "th": "เราจะออกเดินทางพรุ่งนี้เช้า",
+        "en": "We set off tomorrow morning."
+      }
+    },
+    {
+      "hanzi": "好玩",
+      "pinyin": "hǎowán",
+      "pos": "tính từ",
+      "meaning": {
+        "vi": "vui, hay",
+        "th": "สนุก",
+        "en": "fun"
+      },
+      "image": "1f604",
+      "example": {
+        "hanzi": "这个游戏很好玩。",
+        "pinyin": "Zhège yóuxì hěn hǎowán.",
+        "vi": "Trò chơi này rất vui.",
+        "th": "เกมนี้สนุกมาก",
+        "en": "This game is a lot of fun."
+      }
+    },
+    {
+      "hanzi": "行程",
+      "pinyin": "xíngchéng",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "lịch trình",
+        "th": "แผนการเดินทาง",
+        "en": "itinerary"
+      },
+      "image": "1f5fa",
+      "example": {
+        "hanzi": "这次的行程很满。",
+        "pinyin": "Zhè cì de xíngchéng hěn mǎn.",
+        "vi": "Lịch trình chuyến này rất kín.",
+        "th": "แผนการเดินทางครั้งนี้แน่นมาก",
+        "en": "This trip's itinerary is packed."
+      }
+    },
+    {
+      "hanzi": "推荐",
+      "pinyin": "tuījiàn",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "giới thiệu, gợi ý",
+        "th": "แนะนำ",
+        "en": "to recommend"
+      },
+      "image": "1f44d",
+      "example": {
+        "hanzi": "你推荐什么菜？",
+        "pinyin": "Nǐ tuījiàn shénme cài?",
+        "vi": "Bạn gợi ý món gì?",
+        "th": "คุณแนะนำอาหารอะไร",
+        "en": "What dish do you recommend?"
+      }
+    }
+  ]
+}

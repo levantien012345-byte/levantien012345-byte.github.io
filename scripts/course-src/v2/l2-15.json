@@ -1,0 +1,243 @@
+{
+  "id": "l2-15",
+  "version": 2,
+  "title": "Sức khỏe",
+  "characters": [
+    {
+      "id": "panglina",
+      "name": "庞丽娜",
+      "full": "庞丽娜",
+      "pinyin": "Páng Lìnà",
+      "vi": "Bàng Lệ Na",
+      "th": "ผังลี่นา",
+      "en": "Pang Lina",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "pitch": "-3Hz",
+      "look": "office worker woman ~26, long black hair in a loose low ponytail, pale face, cream knitted cardigan over a white top, holding a tissue"
+    },
+    {
+      "id": "chezhigang",
+      "name": "车志刚",
+      "full": "车志刚",
+      "pinyin": "Chē Zhìgāng",
+      "vi": "Xa Chí Cương",
+      "th": "เชอจื้อกาง",
+      "en": "Che Zhigang",
+      "voice": "zh-CN-YunxiNeural",
+      "pitch": "+2Hz",
+      "look": "office worker man ~30, short spiky black hair, friendly round face, light grey sweater over a collared blue shirt"
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "车志刚",
+      "hanzi": "丽娜，你怎么了？脸色不太好。",
+      "pinyin": "Lìnà, nǐ zěnme le? Liǎnsè bú tài hǎo.",
+      "vi": "Lệ Na, em sao thế? Sắc mặt không được tốt.",
+      "th": "ลี่นา เป็นอะไรไป สีหน้าไม่ค่อยดีเลย",
+      "en": "Lina, what's wrong? You don't look well."
+    },
+    {
+      "speaker": "庞丽娜",
+      "hanzi": "我感冒了，头疼得厉害。",
+      "pinyin": "Wǒ gǎnmào le, tóuténg de lìhai.",
+      "vi": "Em bị cảm rồi, đau đầu dữ lắm.",
+      "th": "ฉันเป็นหวัด ปวดหัวมากเลย",
+      "en": "I've caught a cold and have a bad headache."
+    },
+    {
+      "speaker": "车志刚",
+      "hanzi": "发烧吗？咳嗽吗？",
+      "pinyin": "Fāshāo ma? Késou ma?",
+      "vi": "Có sốt không? Có ho không?",
+      "th": "มีไข้ไหม ไอไหม",
+      "en": "Do you have a fever? A cough?"
+    },
+    {
+      "speaker": "庞丽娜",
+      "hanzi": "有点儿发烧，还一直咳嗽。",
+      "pinyin": "Yǒudiǎnr fāshāo, hái yìzhí késou.",
+      "vi": "Hơi sốt, lại còn ho suốt.",
+      "th": "มีไข้นิดหน่อย แล้วก็ไอตลอดเลย",
+      "en": "A bit of a fever, and I keep coughing."
+    },
+    {
+      "speaker": "车志刚",
+      "hanzi": "严重吗？要不要去医院？",
+      "pinyin": "Yánzhòng ma? Yào bu yào qù yīyuàn?",
+      "vi": "Có nặng không? Có cần đi bệnh viện không?",
+      "th": "หนักไหม ต้องไปโรงพยาบาลไหม",
+      "en": "Is it serious? Do you need to go to the hospital?"
+    },
+    {
+      "speaker": "庞丽娜",
+      "hanzi": "不太严重。我想请假回家休息。",
+      "pinyin": "Bú tài yánzhòng. Wǒ xiǎng qǐngjià huí jiā xiūxi.",
+      "vi": "Không nặng lắm. Em muốn xin nghỉ về nhà nghỉ ngơi.",
+      "th": "ไม่ค่อยหนัก ฉันอยากลางานกลับไปพักที่บ้าน",
+      "en": "Not too serious. I want to take the day off and rest at home."
+    },
+    {
+      "speaker": "车志刚",
+      "hanzi": "好，你要注意多喝水，早点儿睡。",
+      "pinyin": "Hǎo, nǐ yào zhùyì duō hē shuǐ, zǎo diǎnr shuì.",
+      "vi": "Ừ, em nhớ uống nhiều nước, ngủ sớm một chút nhé.",
+      "th": "ได้ อย่าลืมดื่มน้ำเยอะ ๆ แล้วนอนเร็วหน่อยนะ",
+      "en": "Okay, make sure you drink lots of water and sleep early."
+    },
+    {
+      "speaker": "庞丽娜",
+      "hanzi": "谢谢车哥，你也保重！",
+      "pinyin": "Xièxie Chē gē, nǐ yě bǎozhòng!",
+      "vi": "Cảm ơn anh Cương, anh cũng giữ gìn sức khỏe nhé!",
+      "th": "ขอบคุณค่ะพี่เชอ พี่ก็ดูแลตัวเองด้วยนะ",
+      "en": "Thanks, Zhigang, you take care too!"
+    }
+  ],
+  "words": [
+    {
+      "hanzi": "感冒",
+      "pinyin": "gǎnmào",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "bị cảm",
+        "th": "เป็นหวัด",
+        "en": "to catch a cold"
+      },
+      "image": "1f927",
+      "example": {
+        "hanzi": "天冷了，小心感冒。",
+        "pinyin": "Tiān lěng le, xiǎoxīn gǎnmào.",
+        "vi": "Trời lạnh rồi, cẩn thận bị cảm.",
+        "th": "อากาศหนาวแล้ว ระวังเป็นหวัดนะ",
+        "en": "It's getting cold, be careful not to catch a cold."
+      }
+    },
+    {
+      "hanzi": "发烧",
+      "pinyin": "fāshāo",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "sốt",
+        "th": "มีไข้",
+        "en": "to have a fever"
+      },
+      "image": "1f321",
+      "example": {
+        "hanzi": "孩子发烧了。",
+        "pinyin": "Háizi fāshāo le.",
+        "vi": "Đứa bé bị sốt rồi.",
+        "th": "ลูกมีไข้แล้ว",
+        "en": "The child has a fever."
+      }
+    },
+    {
+      "hanzi": "咳嗽",
+      "pinyin": "késou",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "ho",
+        "th": "ไอ",
+        "en": "to cough"
+      },
+      "image": "1f637",
+      "example": {
+        "hanzi": "他咳嗽了三天。",
+        "pinyin": "Tā késou le sān tiān.",
+        "vi": "Anh ấy ho ba ngày rồi.",
+        "th": "เขาไอมาสามวันแล้ว",
+        "en": "He has been coughing for three days."
+      }
+    },
+    {
+      "hanzi": "头疼",
+      "pinyin": "tóuténg",
+      "pos": "tính từ",
+      "meaning": {
+        "vi": "đau đầu",
+        "th": "ปวดหัว",
+        "en": "to have a headache"
+      },
+      "image": "1f915",
+      "example": {
+        "hanzi": "我今天有点儿头疼。",
+        "pinyin": "Wǒ jīntiān yǒudiǎnr tóuténg.",
+        "vi": "Hôm nay tôi hơi đau đầu.",
+        "th": "วันนี้ฉันปวดหัวนิดหน่อย",
+        "en": "I have a bit of a headache today."
+      }
+    },
+    {
+      "hanzi": "请假",
+      "pinyin": "qǐngjià",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "xin nghỉ",
+        "th": "ลางาน, ลาหยุด",
+        "en": "to ask for leave"
+      },
+      "image": "1f4dd",
+      "example": {
+        "hanzi": "明天我要请假。",
+        "pinyin": "Míngtiān wǒ yào qǐngjià.",
+        "vi": "Ngày mai tôi phải xin nghỉ.",
+        "th": "พรุ่งนี้ฉันต้องลางาน",
+        "en": "I need to take tomorrow off."
+      }
+    },
+    {
+      "hanzi": "严重",
+      "pinyin": "yánzhòng",
+      "pos": "tính từ",
+      "meaning": {
+        "vi": "nặng, nghiêm trọng",
+        "th": "รุนแรง, หนัก",
+        "en": "serious"
+      },
+      "image": "26a0",
+      "example": {
+        "hanzi": "他的病不严重。",
+        "pinyin": "Tā de bìng bù yánzhòng.",
+        "vi": "Bệnh của anh ấy không nặng.",
+        "th": "อาการป่วยของเขาไม่หนัก",
+        "en": "His illness isn't serious."
+      }
+    },
+    {
+      "hanzi": "注意",
+      "pinyin": "zhùyì",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "chú ý",
+        "th": "ระวัง, ใส่ใจ",
+        "en": "to pay attention"
+      },
+      "image": "1f440",
+      "example": {
+        "hanzi": "过马路要注意安全。",
+        "pinyin": "Guò mǎlù yào zhùyì ānquán.",
+        "vi": "Qua đường phải chú ý an toàn.",
+        "th": "ข้ามถนนต้องระวังความปลอดภัย",
+        "en": "Be careful when crossing the road."
+      }
+    },
+    {
+      "hanzi": "保重",
+      "pinyin": "bǎozhòng",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "giữ gìn sức khỏe",
+        "th": "ดูแลตัวเอง",
+        "en": "to take care of oneself"
+      },
+      "image": "1f4aa",
+      "example": {
+        "hanzi": "一路上多保重！",
+        "pinyin": "Yí lù shang duō bǎozhòng!",
+        "vi": "Đi đường giữ gìn sức khỏe nhé!",
+        "th": "เดินทางดูแลตัวเองด้วยนะ",
+        "en": "Take care on your trip!"
+      }
+    }
+  ]
+}

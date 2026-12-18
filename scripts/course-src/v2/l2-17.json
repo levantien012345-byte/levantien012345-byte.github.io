@@ -1,0 +1,243 @@
+{
+  "id": "l2-17",
+  "version": 2,
+  "title": "Ở khách sạn",
+  "characters": [
+    {
+      "id": "shangmeiling",
+      "name": "尚美玲",
+      "full": "尚美玲",
+      "pinyin": "Shàng Měilíng",
+      "vi": "Thượng Mỹ Linh",
+      "th": "ซั่งเหม่ยหลิง",
+      "en": "Shang Meiling",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "pitch": "+4Hz",
+      "look": "hotel guest woman ~32, chin-length bob of dark brown hair, coral pink short-sleeved blouse, beige trousers, fanning herself with one hand"
+    },
+    {
+      "id": "luodahai",
+      "name": "骆大海",
+      "full": "骆大海",
+      "pinyin": "Luò Dàhǎi",
+      "vi": "Lạc Đại Hải",
+      "th": "ลั่วต้าไห่",
+      "en": "Luo Dahai",
+      "voice": "zh-CN-YunyangNeural",
+      "pitch": "-4Hz",
+      "look": "hotel maintenance man ~45, short greying black hair, kind tanned face, dark blue work uniform with a plain cap, holding a small red toolbox"
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "骆大海",
+      "hanzi": "您好，我是服务员。房间有什么问题？",
+      "pinyin": "Nín hǎo, wǒ shì fúwùyuán. Fángjiān yǒu shénme wèntí?",
+      "vi": "Chào chị, tôi là nhân viên phục vụ. Phòng có vấn đề gì ạ?",
+      "th": "สวัสดีครับ ผมเป็นพนักงานบริการ ห้องมีปัญหาอะไรครับ",
+      "en": "Hello, I'm from hotel service. What's the problem with the room?"
+    },
+    {
+      "speaker": "尚美玲",
+      "hanzi": "空调坏了，房间太热了。",
+      "pinyin": "Kōngtiáo huài le, fángjiān tài rè le.",
+      "vi": "Điều hòa hỏng rồi, phòng nóng quá.",
+      "th": "แอร์เสีย ห้องร้อนมากเลยค่ะ",
+      "en": "The air conditioner is broken; the room is too hot."
+    },
+    {
+      "speaker": "骆大海",
+      "hanzi": "别着急，我马上修理。",
+      "pinyin": "Bié zháojí, wǒ mǎshàng xiūlǐ.",
+      "vi": "Chị đừng lo, tôi sửa ngay.",
+      "th": "ไม่ต้องรีบร้อนครับ ผมจะซ่อมเดี๋ยวนี้",
+      "en": "Don't worry, I'll fix it right away."
+    },
+    {
+      "speaker": "尚美玲",
+      "hanzi": "还有，浴室没有热水。",
+      "pinyin": "Hái yǒu, yùshì méiyǒu rè shuǐ.",
+      "vi": "Còn nữa, phòng tắm không có nước nóng.",
+      "th": "แล้วก็ ห้องน้ำไม่มีน้ำร้อนค่ะ",
+      "en": "Also, there's no hot water in the bathroom."
+    },
+    {
+      "speaker": "骆大海",
+      "hanzi": "好的，热水的问题我也看一下。",
+      "pinyin": "Hǎo de, rè shuǐ de wèntí wǒ yě kàn yíxià.",
+      "vi": "Vâng, chuyện nước nóng tôi cũng xem luôn.",
+      "th": "ได้ครับ เรื่องน้ำร้อนผมจะดูให้ด้วย",
+      "en": "Okay, I'll take a look at the hot water too."
+    },
+    {
+      "speaker": "尚美玲",
+      "hanzi": "能再给我一条毛巾和一个枕头吗？",
+      "pinyin": "Néng zài gěi wǒ yì tiáo máojīn hé yí ge zhěntou ma?",
+      "vi": "Cho tôi thêm một cái khăn và một cái gối được không?",
+      "th": "ขอผ้าขนหนูอีกผืนกับหมอนอีกใบได้ไหมคะ",
+      "en": "Could I have one more towel and a pillow?"
+    },
+    {
+      "speaker": "骆大海",
+      "hanzi": "没问题，修好空调我就送来。",
+      "pinyin": "Méi wèntí, xiūhǎo kōngtiáo wǒ jiù sònglái.",
+      "vi": "Không vấn đề gì, sửa xong điều hòa tôi mang tới ngay.",
+      "th": "ไม่มีปัญหาครับ ซ่อมแอร์เสร็จผมจะเอามาให้",
+      "en": "No problem, I'll bring them once the air conditioner is fixed."
+    },
+    {
+      "speaker": "尚美玲",
+      "hanzi": "谢谢，你们的服务真好！",
+      "pinyin": "Xièxie, nǐmen de fúwù zhēn hǎo!",
+      "vi": "Cảm ơn, dịch vụ ở đây tốt thật!",
+      "th": "ขอบคุณค่ะ บริการของที่นี่ดีจริง ๆ",
+      "en": "Thank you, your service is really good!"
+    }
+  ],
+  "words": [
+    {
+      "hanzi": "空调",
+      "pinyin": "kōngtiáo",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "điều hòa",
+        "th": "แอร์",
+        "en": "air conditioner"
+      },
+      "image": "2744",
+      "example": {
+        "hanzi": "请把空调打开。",
+        "pinyin": "Qǐng bǎ kōngtiáo dǎkāi.",
+        "vi": "Làm ơn bật điều hòa lên.",
+        "th": "ช่วยเปิดแอร์หน่อย",
+        "en": "Please turn on the air conditioner."
+      }
+    },
+    {
+      "hanzi": "毛巾",
+      "pinyin": "máojīn",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "khăn",
+        "th": "ผ้าขนหนู",
+        "en": "towel"
+      },
+      "image": "1f9fc",
+      "example": {
+        "hanzi": "这条毛巾很干净。",
+        "pinyin": "Zhè tiáo máojīn hěn gānjìng.",
+        "vi": "Cái khăn này rất sạch.",
+        "th": "ผ้าขนหนูผืนนี้สะอาดมาก",
+        "en": "This towel is very clean."
+      }
+    },
+    {
+      "hanzi": "热水",
+      "pinyin": "rè shuǐ",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "nước nóng",
+        "th": "น้ำร้อน",
+        "en": "hot water"
+      },
+      "image": "2668",
+      "example": {
+        "hanzi": "我想喝一杯热水。",
+        "pinyin": "Wǒ xiǎng hē yì bēi rè shuǐ.",
+        "vi": "Tôi muốn uống một cốc nước nóng.",
+        "th": "ฉันอยากดื่มน้ำร้อนสักแก้ว",
+        "en": "I'd like a cup of hot water."
+      }
+    },
+    {
+      "hanzi": "坏",
+      "pinyin": "huài",
+      "pos": "tính từ",
+      "meaning": {
+        "vi": "hỏng",
+        "th": "เสีย",
+        "en": "broken"
+      },
+      "image": "1f494",
+      "example": {
+        "hanzi": "我的手机坏了。",
+        "pinyin": "Wǒ de shǒujī huài le.",
+        "vi": "Điện thoại của tôi hỏng rồi.",
+        "th": "มือถือของฉันเสียแล้ว",
+        "en": "My phone is broken."
+      }
+    },
+    {
+      "hanzi": "修理",
+      "pinyin": "xiūlǐ",
+      "pos": "động từ",
+      "meaning": {
+        "vi": "sửa",
+        "th": "ซ่อม",
+        "en": "to repair"
+      },
+      "image": "1f527",
+      "example": {
+        "hanzi": "电视坏了，需要修理。",
+        "pinyin": "Diànshì huài le, xūyào xiūlǐ.",
+        "vi": "Ti vi hỏng rồi, cần phải sửa.",
+        "th": "ทีวีเสีย ต้องซ่อม",
+        "en": "The TV is broken and needs repairing."
+      }
+    },
+    {
+      "hanzi": "问题",
+      "pinyin": "wèntí",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "vấn đề, câu hỏi",
+        "th": "ปัญหา, คำถาม",
+        "en": "problem, question"
+      },
+      "image": "1f4ac",
+      "example": {
+        "hanzi": "我有一个问题。",
+        "pinyin": "Wǒ yǒu yí ge wèntí.",
+        "vi": "Tôi có một câu hỏi.",
+        "th": "ฉันมีคำถามข้อหนึ่ง",
+        "en": "I have a question."
+      }
+    },
+    {
+      "hanzi": "枕头",
+      "pinyin": "zhěntou",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "gối",
+        "th": "หมอน",
+        "en": "pillow"
+      },
+      "image": "1f6cf",
+      "example": {
+        "hanzi": "这个枕头太高了。",
+        "pinyin": "Zhège zhěntou tài gāo le.",
+        "vi": "Cái gối này cao quá.",
+        "th": "หมอนใบนี้สูงเกินไป",
+        "en": "This pillow is too high."
+      }
+    },
+    {
+      "hanzi": "服务",
+      "pinyin": "fúwù",
+      "pos": "danh từ",
+      "meaning": {
+        "vi": "dịch vụ",
+        "th": "บริการ",
+        "en": "service"
+      },
+      "image": "1f6ce",
+      "example": {
+        "hanzi": "这家饭店的服务很好。",
+        "pinyin": "Zhè jiā fàndiàn de fúwù hěn hǎo.",
+        "vi": "Dịch vụ của khách sạn này rất tốt.",
+        "th": "บริการของโรงแรมนี้ดีมาก",
+        "en": "The service at this hotel is very good."
+      }
+    }
+  ]
+}

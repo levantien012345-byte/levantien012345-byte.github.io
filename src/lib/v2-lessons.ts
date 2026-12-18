@@ -1,51 +1,59 @@
-import l101 from "../../scripts/course-src/v2/l1-01.json";
-import l102 from "../../scripts/course-src/v2/l1-02.json";
-import l103 from "../../scripts/course-src/v2/l1-03.json";
-import l104 from "../../scripts/course-src/v2/l1-04.json";
-import l105 from "../../scripts/course-src/v2/l1-05.json";
-import l106 from "../../scripts/course-src/v2/l1-06.json";
-import l107 from "../../scripts/course-src/v2/l1-07.json";
-import l108 from "../../scripts/course-src/v2/l1-08.json";
-import l109 from "../../scripts/course-src/v2/l1-09.json";
-import l110 from "../../scripts/course-src/v2/l1-10.json";
-import l111 from "../../scripts/course-src/v2/l1-11.json";
-import l112 from "../../scripts/course-src/v2/l1-12.json";
-import l113 from "../../scripts/course-src/v2/l1-13.json";
-import l114 from "../../scripts/course-src/v2/l1-14.json";
-import l115 from "../../scripts/course-src/v2/l1-15.json";
-import l116 from "../../scripts/course-src/v2/l1-16.json";
-import l117 from "../../scripts/course-src/v2/l1-17.json";
-import l118 from "../../scripts/course-src/v2/l1-18.json";
-import l119 from "../../scripts/course-src/v2/l1-19.json";
-import l120 from "../../scripts/course-src/v2/l1-20.json";
-import l121 from "../../scripts/course-src/v2/l1-21.json";
-import l122 from "../../scripts/course-src/v2/l1-22.json";
-import l123 from "../../scripts/course-src/v2/l1-23.json";
-import l124 from "../../scripts/course-src/v2/l1-24.json";
-import l201 from "../../scripts/course-src/v2/l2-01.json";
-import l202 from "../../scripts/course-src/v2/l2-02.json";
-import l203 from "../../scripts/course-src/v2/l2-03.json";
-import l204 from "../../scripts/course-src/v2/l2-04.json";
-import l205 from "../../scripts/course-src/v2/l2-05.json";
-import l206 from "../../scripts/course-src/v2/l2-06.json";
-import l207 from "../../scripts/course-src/v2/l2-07.json";
-import l208 from "../../scripts/course-src/v2/l2-08.json";
-import l209 from "../../scripts/course-src/v2/l2-09.json";
-import l210 from "../../scripts/course-src/v2/l2-10.json";
-import l211 from "../../scripts/course-src/v2/l2-11.json";
-import l212 from "../../scripts/course-src/v2/l2-12.json";
-import l213 from "../../scripts/course-src/v2/l2-13.json";
+import l101 from "../data/v2/l1-01.json";
+import l102 from "../data/v2/l1-02.json";
+import l103 from "../data/v2/l1-03.json";
+import l104 from "../data/v2/l1-04.json";
+import l105 from "../data/v2/l1-05.json";
+import l106 from "../data/v2/l1-06.json";
+import l107 from "../data/v2/l1-07.json";
+import l108 from "../data/v2/l1-08.json";
+import l109 from "../data/v2/l1-09.json";
+import l110 from "../data/v2/l1-10.json";
+import l111 from "../data/v2/l1-11.json";
+import l112 from "../data/v2/l1-12.json";
+import l113 from "../data/v2/l1-13.json";
+import l114 from "../data/v2/l1-14.json";
+import l115 from "../data/v2/l1-15.json";
+import l116 from "../data/v2/l1-16.json";
+import l117 from "../data/v2/l1-17.json";
+import l118 from "../data/v2/l1-18.json";
+import l119 from "../data/v2/l1-19.json";
+import l120 from "../data/v2/l1-20.json";
+import l121 from "../data/v2/l1-21.json";
+import l122 from "../data/v2/l1-22.json";
+import l123 from "../data/v2/l1-23.json";
+import l124 from "../data/v2/l1-24.json";
+import l201 from "../data/v2/l2-01.json";
+import l202 from "../data/v2/l2-02.json";
+import l203 from "../data/v2/l2-03.json";
+import l204 from "../data/v2/l2-04.json";
+import l205 from "../data/v2/l2-05.json";
+import l206 from "../data/v2/l2-06.json";
+import l207 from "../data/v2/l2-07.json";
+import l208 from "../data/v2/l2-08.json";
+import l209 from "../data/v2/l2-09.json";
+import l210 from "../data/v2/l2-10.json";
+import l211 from "../data/v2/l2-11.json";
+import l212 from "../data/v2/l2-12.json";
+import l213 from "../data/v2/l2-13.json";
+import l214 from "../data/v2/l2-14.json";
+import l215 from "../data/v2/l2-15.json";
+import l216 from "../data/v2/l2-16.json";
+import l217 from "../data/v2/l2-17.json";
+import l218 from "../data/v2/l2-18.json";
+import l219 from "../data/v2/l2-19.json";
+import l220 from "../data/v2/l2-20.json";
 
 /** Lessons rebuilt with the v2 spec (talking MP4 clips, own cast, 8 lines, 15 words). Source: scripts/course-src/v2/<id>.json */
-export type V2Character = { id: string; name: string; full: string; pinyin: string; vi: string; th: string; en: string; voice: string; pitch?: string; look: string };
-export type V2Line = { speaker: string; hanzi: string; pinyin: string; vi: string; th: string; en: string };
+/** Bundled from src/data/v2 (scripts/build-v2-slim.mjs): the "en" strings and characters[].look are left out of the app bundle. */
+export type V2Character = { id: string; name: string; full: string; pinyin: string; vi: string; th: string; en?: string; voice: string; pitch?: string; look?: string };
+export type V2Line = { speaker: string; hanzi: string; pinyin: string; vi: string; th: string; en?: string };
 export type V2Word = {
   hanzi: string;
   pinyin: string;
   pos: string;
-  meaning: { vi: string; th: string; en: string };
+  meaning: { vi: string; th: string; en?: string };
   image: string;
-  example: { hanzi: string; pinyin: string; vi: string; th: string; en: string };
+  example: { hanzi: string; pinyin: string; vi: string; th: string; en?: string };
 };
 export type V2Lesson = { id: string; version: number; title: string; characters: V2Character[]; lines: V2Line[]; words: V2Word[] };
 
@@ -87,6 +95,13 @@ export const V2_LESSONS: Record<string, V2Lesson> = {
   "l2-11": l211 as V2Lesson,
   "l2-12": l212 as V2Lesson,
   "l2-13": l213 as V2Lesson,
+  "l2-14": l214 as V2Lesson,
+  "l2-15": l215 as V2Lesson,
+  "l2-16": l216 as V2Lesson,
+  "l2-17": l217 as V2Lesson,
+  "l2-18": l218 as V2Lesson,
+  "l2-19": l219 as V2Lesson,
+  "l2-20": l220 as V2Lesson,
 };
 
 export function v2Lesson(lessonId: string | null | undefined): V2Lesson | null {

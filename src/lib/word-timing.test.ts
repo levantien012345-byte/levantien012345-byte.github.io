@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { test } from "node:test";
 import { vocabClipIdSync } from "./clip-id";
+import { studioPack } from "./studio-pack";
 import { KARAOKE_LESSONS, overlaps, pinyinPieces, proportionalTiming, spanAt, validTiming, type WordTiming } from "./word-timing";
 
 const HAN = /[\u3400-\u9fff]/;
@@ -25,8 +26,27 @@ function introTexts() {
   return out;
 }
 
+/** Lessons that are not v2 (L2-14 on): Video bài học lines come from the studio pack, words/examples/sentences from the built course. */
+function legacyTexts(id: string) {
+  const level = id.startsWith("l2-") ? 2 : 1;
+  const course = JSON.parse(readFileSync(`public/course/level-${level}.json`, "utf8")) as { lessons: { id: string; parts: { words?: { hanzi: string; pinyin: string; examples?: { hanzi: string; pinyin: string }[] }[]; sentences?: { hanzi: string; pinyin: string }[] }[] }[] };
+  const lesson = course.lessons.find((item) => item.id === id)!;
+  const out: { hanzi: string; pinyin: string }[] = [];
+  const pack = studioPack(id);
+  for (const line of pack?.lines ?? []) out.push({ hanzi: line.hanzi, pinyin: line.pinyin });
+  for (const part of lesson.parts) {
+    for (const sentence of part.sentences ?? []) out.push({ hanzi: sentence.hanzi, pinyin: sentence.pinyin });
+    for (const word of part.words ?? []) {
+      out.push({ hanzi: word.hanzi, pinyin: word.pinyin });
+      for (const example of word.examples ?? []) out.push({ hanzi: example.hanzi, pinyin: example.pinyin });
+    }
+  }
+  return out;
+}
+
 function lessonTexts(id: string) {
   if (id === "l1-00") return introTexts();
+  if (!existsSync(`scripts/course-src/v2/${id}.json`)) return legacyTexts(id);
   const lesson = JSON.parse(readFileSync(`scripts/course-src/v2/${id}.json`, "utf8"));
   const lines = lesson.lines.map((line: { hanzi: string; pinyin: string }) => ({ hanzi: line.hanzi, pinyin: line.pinyin }));
   const words = lesson.words.flatMap((word: { hanzi: string; pinyin: string; example: { hanzi: string; pinyin: string } }) => [{ hanzi: word.hanzi, pinyin: word.pinyin }, { hanzi: word.example.hanzi, pinyin: word.example.pinyin }]);
