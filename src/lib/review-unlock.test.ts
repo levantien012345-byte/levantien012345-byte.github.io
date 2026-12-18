@@ -44,8 +44,8 @@ test("review switch on (tests only): topic 21 onward still follows the normal ru
   assert.equal(rules.topicAccess(progress, "l2-01").state, "need-pass");
   const nodes = course.courseNodes();
   assert.equal(course.visualState(nodes.find((item) => item.topic.slug === ORDER[20])!, nodes, progress, false), "premium");
-  assert.equal(rules.isPaidTopic(ORDER[19]), true, "the paid rule itself is untouched");
-  assert.equal(rules.isPaidTopic(ORDER[18]), false);
+  assert.equal(rules.isPaidTopic(ORDER[8]), true, "the paid rule itself is untouched");
+  assert.equal(rules.isPaidTopic(ORDER[7]), false);
 });
 
 test("review switch off: back to the normal rules", () => {
@@ -55,8 +55,8 @@ test("review switch off: back to the normal rules", () => {
   assert.equal(rules.topicAccess(progress, "l1-02").state, "need-previous");
   assert.equal(rules.topicAccess(progress, "l1-00").state, "open");
   assert.equal(rules.topicAccess(progress, "l1-01").state, "open");
-  assert.equal(rules.topicAccess(progress, ORDER[15]).state, "need-previous", "topic 16 is an xu topic again");
-  assert.equal(rules.topicAccess(progress, ORDER[18]).state, "need-previous", "topic 19 is an xu topic");
-  assert.equal(rules.topicAccess(progress, ORDER[19]).state, "need-pass", "topic 20 needs a package");
+  assert.equal(rules.topicAccess(progress, ORDER[5]).state, "need-previous", "l1-05 is an xu topic again");
+  assert.equal(rules.topicAccess(progress, ORDER[7]).state, "need-previous", "l1-07 is the last xu-only topic");
+  assert.equal(rules.topicAccess(progress, ORDER[8]).state, "need-pass", "l1-08 needs a package");
   review.setReviewUnlock(false);
 });

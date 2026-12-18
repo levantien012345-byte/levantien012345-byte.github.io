@@ -153,6 +153,7 @@ export function LessonDetail() {
   const written = writeChars.filter((char) => (progress.chars[char]?.clears ?? 0) > 0).length;
   const rows = [
     ...partRows,
+    { title: text("Video bài học"), icon: "读", subtitle: text(topic.reading.title), href: `/bai-khoa/?id=${slug}`, percent: readingDone ? 100 : 0, done: readingDone, locked: !unlocked, plus: lesson.level > 1, trial: false, tone: "bg-[#d9f3ea]" },
     ...(studio ? [{
       title: text("Tập viết"),
       icon: "写",
@@ -166,7 +167,6 @@ export function LessonDetail() {
       tone: "bg-[#ffe8d6]",
     }] : []),
     { title: text("Ngữ pháp"), icon: "语", subtitle: text(topic.grammar.title), href: `/ngu-phap/?id=${slug}`, percent: grammarDone ? 100 : 0, done: grammarDone, locked: false, plus: false, trial: !unlocked, tone: "bg-[#efe4ff]" },
-    { title: text("Video bài học"), icon: "读", subtitle: text(topic.reading.title), href: `/bai-khoa/?id=${slug}`, percent: readingDone ? 100 : 0, done: readingDone, locked: !unlocked, plus: lesson.level > 1, trial: false, tone: "bg-[#d9f3ea]" },
     { title: text("Bài kiểm tra"), icon: "试", subtitle: text("Củng cố từ vừa học"), href: `/quiz/?bai=${slug}`, percent: quizScore, done: quizScore >= 60, locked: !unlocked, plus: lesson.level > 1, trial: false, tone: "bg-[#dce8ff]" },
     { title: text("Luyện nói"), icon: "说", subtitle: text("Nghe mẫu và nói lại"), href: `/doc/?id=${slug}&phan=cau`, percent: speakPct, done: speakPct >= 60, locked: !unlocked, plus: lesson.level > 1, trial: false, tone: "bg-[#ffe1d6]" },
   ];
@@ -178,7 +178,7 @@ export function LessonDetail() {
           <span className="grid h-16 w-16 place-items-center rounded-2xl bg-white text-3xl shadow-sm">{lesson.icon}</span>
           <div>
             <h2 className="text-lg font-extrabold">{code} {text(topic.titles)}</h2>
-            <p className="mt-1 text-xs font-bold text-soft">{text("{minutes} · {words} từ · {today} phút hôm nay", { minutes: estimate.minutesLabel, words: wordsLearned(progress), today: studyMinutesToday(progress, today) })}</p>
+            <p className="mt-1 text-xs font-bold text-soft">{text("{minutes} · {words} từ · {today} phút hôm nay", { minutes: estimate.minutesLabel, words: pack.words.length, today: studyMinutesToday(progress, today) })}</p>
             {lessonBest(slug) > 0 ? <p className="mt-1 text-xs font-extrabold text-[#c98412]">{text("Kỷ lục {n}", { n: lessonBest(slug) })} · {text("Tổng điểm {n}", { n: readPointStore().overall })}</p> : null}
           </div>
         </div>

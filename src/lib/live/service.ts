@@ -24,16 +24,19 @@ import {
 import { MATCH_SIZE, OWNER_ROOM_SIZE, TOPIC_ROOM_SIZE } from "./config";
 import { cleanName, cleanText } from "./moderation";
 import { isAvatarPhoto } from "@/lib/avatar-photo";
-import { endsAt, freeSeats, lobbyRooms, rankMatchRooms, seatedCount, shouldStart, type ChatMessage, type GiftKind, type Listener, type LobbyEntry, type Member, type RoomKind, type RoomMeta } from "./logic";
+import { endsAt, freeSeats, lobbyRooms, rankMatchRooms, seatedCount, shouldStart, type ChatMessage, type GiftKind, type JoinRequest, type Listener, type LobbyEntry, type Member, type RoomKind, type RoomMeta } from "./logic";
 
 export type Profile = { name: string; face: string; photo?: string | null; level?: number; studyMin?: number; vip?: number; hideLevel?: boolean; hideStudy?: boolean };
-export type JoinResult = { ok: true; rid: string; seat: string } | { ok: false; reason: "full" | "banned" | "ended" | "missing" | "error" };
+export type JoinResult = { ok: true; rid: string; seat: string } | { ok: false; reason: "full" | "banned" | "ended" | "missing" | "need-approval" | "error" };
 export type RoomState = {
   meta: RoomMeta | null;
   seats: Record<string, string>;
   members: Record<string, Member>;
   listeners: Record<string, Listener>;
   banned: Record<string, true>;
+  kicked: Record<string, true>;
+  joinRequests: Record<string, JoinRequest>;
+  approved: Record<string, true>;
 };
 /** A gift event in rooms/{rid}/gifts. from/to are the sender and recipient uids; type "rose" (older flowers have no type); names are for the chat line. */
 export type Gift = { id: string; from: string; to: string; at: number; type?: string; fromName?: string; toName?: string };
@@ -109,12 +112,23 @@ export class RoomService {
     return this.createRoom("match", topic, "", profile);
   }
 
-  async createRoom(kind: RoomKind, topic: string, title: string, profile: Profile): Promise<JoinResult> {
+  async createRoom(kind: RoomKind, topic: string, title: string, profile: Profile, requireApproval = kind === "owner"): Promise<JoinResult> {
     const rid = push(ref(this.db, "rooms")).key as string;
     const cap = kind === "owner" ? OWNER_ROOM_SIZE : kind === "topic" ? TOPIC_ROOM_SIZE : MATCH_SIZE;
     const me = this.profile(profile);
     const cleanTitle = cleanText(title.slice(0, 80)).text.slice(0, 80);
-    const meta = { kind, cap, owner: kind === "owner" ? this.uid : "", topic: topic.slice(0, 40), title: cleanTitle, createdAt: serverTimestamp(), status: "waiting", startAt: 0, ext: 0 };
+    const meta = {
+      kind,
+      cap,
+      owner: kind === "owner" ? this.uid : "",
+      topic: topic.slice(0, 40),
+      title: cleanTitle,
+      createdAt: serverTimestamp(),
+      status: "waiting",
+      startAt: 0,
+      ext: 0,
+      ...(kind === "owner" ? { requireApproval: Boolean(requireApproval) } : {}),
+    };
     try {
       await update(ref(this.db), {
         [`rooms/${rid}/meta`]: meta,
@@ -130,15 +144,20 @@ export class RoomService {
   }
 
   async joinRoom(rid: string, profile: Profile, blocked: Set<string> = new Set()): Promise<JoinResult> {
-    const [metaSnap, seatsSnap, bannedSnap] = await Promise.all([
+    const [metaSnap, seatsSnap, bannedSnap, kickedSnap, approvedSnap] = await Promise.all([
       get(ref(this.db, `rooms/${rid}/meta`)),
       get(ref(this.db, `rooms/${rid}/seats`)),
       get(ref(this.db, `rooms/${rid}/banned/${this.uid}`)),
+      get(ref(this.db, `rooms/${rid}/kicked/${this.uid}`)).catch(() => null),
+      get(ref(this.db, `rooms/${rid}/approved/${this.uid}`)).catch(() => null),
     ]);
     const meta = val<RoomMeta>(metaSnap);
     if (!meta) return { ok: false, reason: "missing" };
-    if (bannedSnap.exists()) return { ok: false, reason: "banned" };
+    if (bannedSnap.exists() || Boolean(kickedSnap?.exists())) return { ok: false, reason: "banned" };
     if (meta.startAt && endsAt(meta) <= this.now()) return { ok: false, reason: "ended" };
+    if (meta.kind === "owner" && meta.requireApproval && meta.owner !== this.uid && !approvedSnap?.exists()) {
+      return { ok: false, reason: "need-approval" };
+    }
     const seats = val<Record<string, string>>(seatsSnap) ?? {};
     const mine = Object.entries(seats).find(([, uid]) => uid === this.uid);
     if (mine) {
@@ -284,12 +303,15 @@ export class RoomService {
 
   /** Room state. Members, messages and gifts are readable only while seated. */
   watchRoom(rid: string, onState: (state: RoomState) => void, onMessage: (message: ChatMessage) => void, onGift: (gift: Gift) => void) {
-    const state: RoomState = { meta: null, seats: {}, members: {}, listeners: {}, banned: {} };
+    const state: RoomState = { meta: null, seats: {}, members: {}, listeners: {}, banned: {}, kicked: {}, joinRequests: {}, approved: {} };
     const emit = () => onState({ ...state });
     const stops = [
       onValue(ref(this.db, `rooms/${rid}/meta`), (snap) => { state.meta = val(snap); emit(); }),
       onValue(ref(this.db, `rooms/${rid}/seats`), (snap) => { state.seats = val(snap) ?? {}; emit(); }),
       onValue(ref(this.db, `rooms/${rid}/banned`), (snap) => { state.banned = val(snap) ?? {}; emit(); }),
+      onValue(ref(this.db, `rooms/${rid}/kicked`), (snap) => { state.kicked = val(snap) ?? {}; emit(); }, () => { state.kicked = {}; emit(); }),
+      onValue(ref(this.db, `rooms/${rid}/joinRequests`), (snap) => { state.joinRequests = val(snap) ?? {}; emit(); }, () => { state.joinRequests = {}; emit(); }),
+      onValue(ref(this.db, `rooms/${rid}/approved`), (snap) => { state.approved = val(snap) ?? {}; emit(); }, () => { state.approved = {}; emit(); }),
       onValue(ref(this.db, `rooms/${rid}/members`), (snap) => { state.members = val(snap) ?? {}; emit(); }, () => { state.members = {}; emit(); }),
       onValue(ref(this.db, `rooms/${rid}/listeners`), (snap) => { state.listeners = val(snap) ?? {}; emit(); }, () => { state.listeners = {}; emit(); }),
       onChildAdded(query(ref(this.db, `rooms/${rid}/msgs`), limitToLast(100)), (snap) => {
@@ -424,14 +446,88 @@ export class RoomService {
     await remove(ref(this.db, `inbox/${this.uid}/${id}`));
   }
 
-  /** Owner rooms: remove a member and keep them out of this room. */
-  async kick(rid: string, target: string, seat: string) {
-    await update(ref(this.db), {
+  /** Owner rooms: remove a speaker or listener immediately and keep them out of this room. */
+  async kick(rid: string, target: string, seat: string | null) {
+    const updates: Record<string, unknown> = {
       [`rooms/${rid}/banned/${target}`]: true,
+      [`rooms/${rid}/kicked/${target}`]: true,
+      [`rooms/${rid}/approved/${target}`]: null,
+      [`rooms/${rid}/joinRequests/${target}`]: null,
       [`rooms/${rid}/members/${target}`]: null,
-      [`rooms/${rid}/seats/${seat}`]: null,
-    });
+      [`rooms/${rid}/listeners/${target}`]: null,
+    };
+    if (seat) updates[`rooms/${rid}/seats/${seat}`] = null;
+    await update(ref(this.db), updates);
     await this.refreshLobby(rid);
+  }
+
+  /** Toggle whether non-host learners need approval before entering this owner room. */
+  async setRequireApproval(rid: string, on: boolean) {
+    await set(ref(this.db, `rooms/${rid}/meta/requireApproval`), Boolean(on));
+  }
+
+  /** Submit a join request to the room host and auto-clean on disconnect. */
+  async requestJoin(rid: string, profile: Profile) {
+    const me = this.profile(profile);
+    const payload: Record<string, unknown> = { name: me.name, face: me.face, at: serverTimestamp() };
+    if (me.photo) payload.photo = me.photo;
+    const reqRef = ref(this.db, `rooms/${rid}/joinRequests/${this.uid}`);
+    await set(reqRef, payload);
+    await onDisconnect(reqRef).remove().catch(() => undefined);
+  }
+
+  async cancelJoinRequest(rid: string) {
+    const reqRef = ref(this.db, `rooms/${rid}/joinRequests/${this.uid}`);
+    await onDisconnect(reqRef).cancel().catch(() => undefined);
+    await remove(reqRef).catch(() => undefined);
+  }
+
+  /** Watch host's decision on my join request (approved or rejected/kicked or approval turned off). */
+  watchJoinDecision(rid: string, onDecision: (decision: "approved" | "rejected") => void) {
+    let settled = false;
+    let sawRequest = false;
+    const decide = (d: "approved" | "rejected") => {
+      if (settled) return;
+      settled = true;
+      onDecision(d);
+    };
+    const stops = [
+      onValue(ref(this.db, `rooms/${rid}/approved/${this.uid}`), (snap) => {
+        if (snap.exists()) decide("approved");
+      }),
+      onValue(ref(this.db, `rooms/${rid}/meta/requireApproval`), (snap) => {
+        if (snap.exists() && snap.val() === false) decide("approved");
+      }),
+      onValue(ref(this.db, `rooms/${rid}/kicked/${this.uid}`), (snap) => {
+        if (snap.exists()) decide("rejected");
+      }),
+      onValue(ref(this.db, `rooms/${rid}/joinRequests/${this.uid}`), (snap) => {
+        if (snap.exists()) {
+          sawRequest = true;
+        } else if (sawRequest) {
+          // Request removed: check if approved shortly after, otherwise rejected
+          window.setTimeout(() => {
+            void get(ref(this.db, `rooms/${rid}/approved/${this.uid}`)).then((a) => {
+              decide(a.exists() ? "approved" : "rejected");
+            }).catch(() => decide("rejected"));
+          }, 250);
+        }
+      }),
+    ];
+    return () => stops.forEach((s) => s());
+  }
+
+  /** Host approves a pending join request. */
+  async approveJoin(rid: string, target: string) {
+    await update(ref(this.db), {
+      [`rooms/${rid}/approved/${target}`]: true,
+      [`rooms/${rid}/joinRequests/${target}`]: null,
+    });
+  }
+
+  /** Host rejects a pending join request. */
+  async rejectJoin(rid: string, target: string) {
+    await remove(ref(this.db, `rooms/${rid}/joinRequests/${target}`));
   }
 
   async report(rid: string, target: string, reason: string, name: string, text = "") {

@@ -28,8 +28,8 @@ export { XU_UNLOCK };
 
 export const FREE_TOPIC_IDS: readonly string[] = ["l1-00", "l1-01"];
 
-/** Build 15: topics 1-2 are free, topics 3-19 open with xu, topic 20 onward (l1-19, order >= 19) needs a learning package. */
-export const FREE_COURSE_TOPICS = 19;
+/** v21: topics 1-2 (l1-00, l1-01) are free, topics 3-8 (l1-02..l1-07) open with xu without a package, l1-08 onward (order >= 8) needs an active learning package AND still unlocks sequentially with xu. */
+export const FREE_COURSE_TOPICS = 8;
 let paidBoundary = FREE_COURSE_TOPICS;
 /** Tests only: move the paid boundary (Infinity = the old all-xu rules). */
 export function setPaidBoundary(limit: number) {
@@ -147,7 +147,10 @@ export function isLevelFinished(progress: Progress, level: number) {
 }
 
 export function levelOpen(progress: Progress, level: number) {
-  return level <= 1 || reviewUnlockAll() || hasLearningPass() || Boolean(progress.levelsUnlocked?.[String(level)]) || (level === 2 && progress.level2Unlocked);
+  if (level <= 1 || reviewUnlockAll()) return true;
+  const first = LEVELS.find((item) => item.level === level)?.lessons[0];
+  if (first && isPaidTopic(first.id) && !hasLearningPass()) return false;
+  return Boolean(progress.levelsUnlocked?.[String(level)]) || (level === 2 && progress.level2Unlocked);
 }
 
 /** Build 16: topics 3-9 (course order 2..8) cost STAGE1_TOPIC_COST xu, topics 10-19 (order 9..18) cost STAGE2_TOPIC_COST xu. */
@@ -159,21 +162,23 @@ export const STAGE2_FROM_ORDER = 9;
 export const STAGE1_POINTS_PER_XU = 5;
 export const STAGE2_POINTS_PER_XU = 10;
 
+/** First course order after the stage-2 fixed xu pricing (l1-19, order 19). */
+const STAGE2_END_ORDER = 19;
+
 /** xu to open this topic, once the topic before it is finished. 0 for free topics and for the first topic of a level. */
 export function topicCost(slug: string) {
   if (FREE_TOPIC_IDS.includes(slug)) return 0;
   const order = courseOrder(slug);
   if (order >= 2 && order < STAGE2_FROM_ORDER) return STAGE1_TOPIC_COST;
-  if (order >= STAGE2_FROM_ORDER && order < FREE_COURSE_TOPICS) return STAGE2_TOPIC_COST;
-  // Past the xu part of the course (a learning package opens these). Kept for the old all-xu rules.
+  if (order >= STAGE2_FROM_ORDER && order < STAGE2_END_ORDER) return STAGE2_TOPIC_COST;
   const previous = previousTopicId(slug);
   return previous ? costAfter(previous) : 0;
 }
 
-/** Vocabulary points that make 1 study xu for this topic. 0 = this topic's Vocabulary pays no xu (topic 20 onward, other tracks). */
+/** Vocabulary points that make 1 study xu for this topic. 0 = non-course tracks. */
 export function vocabPointsPerXu(slug: string) {
   const order = courseOrder(slug);
-  if (order < 0 || order >= FREE_COURSE_TOPICS) return 0;
+  if (order < 0) return 0;
   return order < STAGE2_FROM_ORDER ? STAGE1_POINTS_PER_XU : STAGE2_POINTS_PER_XU;
 }
 
@@ -244,13 +249,13 @@ export function topicAccess(progress: Progress, slug: string): Access {
   const hit = find(slug);
   if (!hit) return { state: "open" };
   if (FREE_TOPIC_IDS.includes(slug)) return { state: "open" };
-  if (hasLearningPass()) return { state: "open" };
   // Review build: the first 20 topics are open (see review-unlock.ts, one line to turn off).
   if (isReviewUnlocked(slug)) return { state: "open" };
   const level = hit.level.level;
-  if (isPaidTopic(slug)) {
-    const grandfathered = progress.topicsUnlocked?.[slug] || (hit.position === 0 && level >= 2 && levelOpen(progress, level));
-    return grandfathered ? { state: "open" } : { state: "need-pass" };
+  // v21: l1-08 onward (isPaidTopic) requires an active learning package; when expired it locks again
+  // while preserving progress & topicsUnlocked in storage so renewal immediately restores access.
+  if (isPaidTopic(slug) && !hasLearningPass()) {
+    return { state: "need-pass" };
   }
   if (!levelOpen(progress, level)) {
     return { state: "need-level", level, cost: levelCost(level), previousLevelDone: isLevelFinished(progress, level - 1), levelBelowOpen: levelOpen(progress, level - 1) };
@@ -307,7 +312,7 @@ export type LevelAccess =
 export function levelAccess(progress: Progress, level: number): LevelAccess {
   if (levelOpen(progress, level)) return { state: "open" };
   const first = LEVELS.find((item) => item.level === level)?.lessons[0];
-  if (first && isPaidTopic(first.id)) return { state: "need-pass" };
+  if (first && isPaidTopic(first.id) && !hasLearningPass()) return { state: "need-pass" };
   const cost = levelCost(level);
   if (!levelOpen(progress, level - 1) || !isLevelFinished(progress, level - 1)) return { state: "need-previous-level", cost };
   return { state: "need-xu", cost };
@@ -423,6 +428,6 @@ export function migrateUnlocks(progress: Progress): Progress {
 export function lessonUnlocked(progress: Progress, premium: boolean, level: number, slug: string) {
   if (UNLOCK_ALL) return true;
   if (isReviewUnlocked(slug)) return true;
-  if (XU_UNLOCK) return premium || courseTopicOpen(progress, slug);
+  if (XU_UNLOCK) return courseTopicOpen(progress, slug);
   return level === 1 || premium || (level === 2 && progress.level2Unlocked);
 }

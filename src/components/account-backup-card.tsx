@@ -1,0 +1,368 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Cloud, CloudCheck, LogIn, LogOut, RefreshCw, ShieldAlert, Trash2, UserPlus, X } from "lucide-react";
+import { useText } from "@/i18n/locale";
+import {
+  backupToCloud,
+  deleteAccountAndCloudData,
+  getAccountStatus,
+  linkEmailPassword,
+  restoreFromCloud,
+  signInEmailPassword,
+  signOutEmailAccount,
+  type AccountStatus,
+} from "@/lib/account-backup";
+import { Button } from "./ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
+
+export function AccountBackupCard() {
+  const text = useText();
+  const [status, setStatus] = useState<AccountStatus>({ ready: false, uid: null, email: null, isAnonymous: true, lastSyncedAt: null });
+  const [mode, setMode] = useState<"idle" | "link" | "signin">("idle");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  async function refresh() {
+    setStatus(await getAccountStatus());
+  }
+
+  useEffect(() => {
+    void refresh();
+  }, []);
+
+  async function onLink(event: React.FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setNote(null);
+    const res = await linkEmailPassword(email, password);
+    setBusy(false);
+    if (res.ok) {
+      setEmail("");
+      setPassword("");
+      setMode("idle");
+      setNote({ kind: "ok", text: text("Đã liên kết tài khoản và sao lưu tiến độ lên đám mây.") });
+      await refresh();
+    } else {
+      setNote({ kind: "err", text: text(res.message) });
+    }
+  }
+
+  async function onSignIn(event: React.FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setNote(null);
+    const res = await signInEmailPassword(email, password);
+    setBusy(false);
+    if (res.ok) {
+      setEmail("");
+      setPassword("");
+      setMode("idle");
+      setNote({
+        kind: "ok",
+        text: res.restored
+          ? text("Đã đăng nhập và khôi phục tiến độ, xu, kim cương và gói học.")
+          : text("Đã đăng nhập tài khoản. Chưa có bản sao lưu trước đó."),
+      });
+      await refresh();
+      if (res.restored) {
+        window.setTimeout(() => window.location.reload(), 650);
+      }
+    } else {
+      setNote({ kind: "err", text: text(res.message) });
+    }
+  }
+
+  async function onSyncNow() {
+    if (busy) return;
+    setBusy(true);
+    setNote(null);
+    const res = await backupToCloud();
+    setBusy(false);
+    if (res.ok) {
+      setNote({ kind: "ok", text: text("Đã đồng bộ dữ liệu lên đám mây.") });
+      await refresh();
+    } else {
+      setNote({ kind: "err", text: text(res.message) });
+    }
+  }
+
+  async function onRestoreNow() {
+    if (busy) return;
+    setBusy(true);
+    setNote(null);
+    const res = await restoreFromCloud();
+    setBusy(false);
+    if (res.ok) {
+      setNote({
+        kind: "ok",
+        text: res.found ? text("Đã khôi phục dữ liệu từ đám mây.") : text("Chưa có bản sao lưu nào trên tài khoản này."),
+      });
+      if (res.found) window.setTimeout(() => window.location.reload(), 650);
+    } else {
+      setNote({ kind: "err", text: text(res.message) });
+    }
+  }
+
+  async function onSignOut() {
+    if (busy) return;
+    setBusy(true);
+    setNote(null);
+    const res = await signOutEmailAccount();
+    setBusy(false);
+    if (res.ok) {
+      setNote({ kind: "ok", text: text("Đã đăng xuất khỏi tài khoản email.") });
+      await refresh();
+    } else {
+      setNote({ kind: "err", text: text(res.message) });
+    }
+  }
+
+  async function onDeleteAccount() {
+    if (busy) return;
+    setBusy(true);
+    setNote(null);
+    const res = await deleteAccountAndCloudData();
+    setBusy(false);
+    setConfirmDelete(false);
+    if (res.ok) {
+      setNote({ kind: "ok", text: text("Đã xóa tài khoản và dữ liệu sao lưu trên đám mây.") });
+      await refresh();
+    } else {
+      setNote({ kind: "err", text: text(res.message) });
+    }
+  }
+
+  const linked = !status.isAnonymous && Boolean(status.email);
+  const syncLabel = status.lastSyncedAt
+    ? new Date(status.lastSyncedAt).toLocaleString()
+    : text("Chưa đồng bộ");
+
+  return (
+    <section className="card mt-4 p-4" data-account-backup>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="flex items-center gap-2 font-extrabold">
+            {linked ? <CloudCheck className="h-5 w-5 text-jade" aria-hidden /> : <Cloud className="h-5 w-5 text-cinnabar" aria-hidden />}
+            <span>{text("Tài khoản & Sao lưu")}</span>
+          </h2>
+          <p className="mt-1 text-xs font-bold text-soft">
+            {linked
+              ? text("Đã liên kết: {email}", { email: status.email ?? "" })
+              : text("Liên kết Email & Mật khẩu để lưu tiến độ học, xu, kim cương, VIP và gói học khi đổi máy.")}
+          </p>
+          <p className="mt-0.5 text-[11px] font-bold text-soft">
+            {text("Đồng bộ gần nhất: {time}", { time: syncLabel })}
+          </p>
+        </div>
+      </div>
+
+      {!linked ? (
+        <div className="mt-3 space-y-2.5">
+          {mode === "idle" ? (
+            <div className="grid grid-cols-2 gap-2">
+              <Button type="button" size="sm" onClick={() => { setMode("link"); setNote(null); }}>
+                <UserPlus className="mr-1.5 h-4 w-4" aria-hidden />
+                {text("Liên kết Email")}
+              </Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => { setMode("signin"); setNote(null); }}>
+                <LogIn className="mr-1.5 h-4 w-4" aria-hidden />
+                {text("Đăng nhập")}
+              </Button>
+            </div>
+          ) : (
+            <form onSubmit={(e) => void (mode === "link" ? onLink(e) : onSignIn(e))} className="space-y-2 rounded-2xl bg-[#fff8f3] p-3">
+              <p className="text-xs font-extrabold text-ink">
+                {mode === "link" ? text("Liên kết Email & Mật khẩu để sao lưu") : text("Đăng nhập để khôi phục trên máy này")}
+              </p>
+              <input
+                type="email"
+                required
+                autoComplete="email"
+                placeholder={text("Email của bạn")}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="h-11 w-full rounded-xl border border-line bg-white px-3 text-sm"
+              />
+              <input
+                type="password"
+                required
+                minLength={6}
+                autoComplete={mode === "link" ? "new-password" : "current-password"}
+                placeholder={text("Mật khẩu (tối thiểu 6 ký tự)")}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="h-11 w-full rounded-xl border border-line bg-white px-3 text-sm"
+              />
+              <div className="flex gap-2">
+                <Button type="submit" size="sm" className="flex-1" disabled={busy}>
+                  {busy ? text("Đang xử lý...") : mode === "link" ? text("Lưu & Liên kết") : text("Đăng nhập & Khôi phục")}
+                </Button>
+                <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => setMode("idle")}>
+                  {text("Hủy")}
+                </Button>
+              </div>
+            </form>
+          )}
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void onSyncNow()}
+            className="flex w-full items-center justify-center gap-1.5 rounded-full bg-[#f4f1ea] py-2 text-xs font-extrabold text-ink disabled:opacity-50"
+          >
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden />
+            {text("Đồng bộ ngay")}
+          </button>
+        </div>
+      ) : (
+        <div className="mt-3 space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            <Button type="button" size="sm" disabled={busy} onClick={() => void onSyncNow()}>
+              <RefreshCw className="mr-1.5 h-4 w-4" aria-hidden />
+              {text("Đồng bộ ngay")}
+            </Button>
+            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void onRestoreNow()}>
+              {text("Khôi phục dữ liệu")}
+            </Button>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void onSignOut()}>
+              <LogOut className="mr-1.5 h-4 w-4" aria-hidden />
+              {text("Đăng xuất")}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={busy}
+              onClick={() => setConfirmDelete(true)}
+              className="border-[#fecaca] text-[#dc2626] hover:bg-[#fef2f2]"
+            >
+              <Trash2 className="mr-1.5 h-4 w-4" aria-hidden />
+              {text("Xóa tài khoản")}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {note ? (
+        <p className={`mt-2.5 text-xs font-bold ${note.kind === "ok" ? "text-jade" : "text-cinnabar"}`} role="status">
+          {note.text}
+        </p>
+      ) : null}
+
+      <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+        <DialogContent>
+          <DialogTitle className="flex items-center gap-2 text-[#dc2626]">
+            <ShieldAlert className="h-5 w-5" aria-hidden />
+            {text("Xóa tài khoản?")}
+          </DialogTitle>
+          <DialogDescription>
+            {text("Tài khoản email và toàn bộ bản sao lưu trên đám mây sẽ bị xóa vĩnh viễn. Thao tác này không thể hoàn tác.")}
+          </DialogDescription>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <Button variant="outline" onClick={() => setConfirmDelete(false)} disabled={busy}>{text("Hủy")}</Button>
+            <Button className="bg-[#dc2626] text-white hover:bg-[#b91c1c]" onClick={() => void onDeleteAccount()} disabled={busy}>
+              {busy ? text("Đang xóa...") : text("Xóa vĩnh viễn")}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </section>
+  );
+}
+
+/** Gentle, dismissible prompt offered right after a purchase so the learner can link Email + Password. Never blocks purchasing! */
+export function PostPurchaseBackupPrompt({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const text = useText();
+  const [alreadyLinked, setAlreadyLinked] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    void getAccountStatus().then((st) => {
+      if (!st.isAnonymous && st.email) {
+        setAlreadyLinked(true);
+        onClose();
+      } else {
+        setAlreadyLinked(false);
+      }
+    });
+  }, [open, onClose]);
+
+  if (!open || alreadyLinked) return null;
+
+  async function onSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setNote(null);
+    const res = await linkEmailPassword(email, password);
+    setBusy(false);
+    if (res.ok) {
+      setNote({ kind: "ok", text: text("Đã sao lưu thành công! Gói mua và tiến độ của bạn đã an toàn.") });
+      window.setTimeout(() => onClose(), 1100);
+    } else {
+      setNote({ kind: "err", text: text(res.message) });
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-end bg-ink/40 px-4 pb-[max(1.2rem,env(safe-area-inset-bottom))]" role="dialog" aria-modal="true" aria-label={text("Sao lưu gói vừa mua")}>
+      <div className="mx-auto w-full max-w-sm rounded-3xl bg-white p-5 shadow-xl">
+        <div className="flex items-start justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-lg font-extrabold">
+            <Cloud className="h-5 w-5 text-cinnabar" aria-hidden />
+            <span>{text("Sao lưu để không mất gói mua")}</span>
+          </h2>
+          <button type="button" onClick={onClose} aria-label={text("Đóng")} className="grid h-8 w-8 place-items-center rounded-full bg-[#f4f1ea] text-soft">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <p className="mt-1.5 text-sm leading-6 text-soft">
+          {text("Liên kết Email & Mật khẩu để lưu gói vừa mua, xu, kim cương và tiến độ học — đổi điện thoại vẫn khôi phục được ngay.")}
+        </p>
+        <form onSubmit={(e) => void onSubmit(e)} className="mt-3 space-y-2.5">
+          <input
+            type="email"
+            required
+            autoComplete="email"
+            placeholder={text("Email của bạn")}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="h-11 w-full rounded-xl border border-line bg-[#fffbf5] px-3 text-sm"
+          />
+          <input
+            type="password"
+            required
+            minLength={6}
+            autoComplete="new-password"
+            placeholder={text("Mật khẩu (tối thiểu 6 ký tự)")}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="h-11 w-full rounded-xl border border-line bg-[#fffbf5] px-3 text-sm"
+          />
+          {note ? (
+            <p className={`text-xs font-bold ${note.kind === "ok" ? "text-jade" : "text-cinnabar"}`} role="status">
+              {note.text}
+            </p>
+          ) : null}
+          <Button type="submit" className="h-11 w-full rounded-full" disabled={busy}>
+            {busy ? text("Đang lưu...") : text("Liên kết & Sao lưu ngay")}
+          </Button>
+          <button type="button" onClick={onClose} className="h-10 w-full text-sm font-extrabold text-soft">
+            {text("Để sau")}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}

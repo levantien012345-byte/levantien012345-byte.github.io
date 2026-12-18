@@ -5,22 +5,20 @@ import { roomAvatar } from "@/lib/avatar-photo";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Clock, Crown, Shuffle, Users } from "lucide-react";
+import { Clock, Crown, Plus, ShieldCheck, Shuffle, Users, X } from "lucide-react";
 import { useText } from "@/i18n/locale";
 import { CHAT_TOPICS } from "@/lib/chat-script";
-import { PACKAGES } from "@/lib/economy";
-import { OWNER_ROOM_SIZE, TOPIC_ROOM_SIZE, TOPIC_ROOM_XU } from "@/lib/live/config";
+import { OWNER_ROOM_SIZE } from "@/lib/live/config";
 import { roomService } from "@/lib/live/client";
-import { faceFor, formatClock, hasRoomOwnerPerks, lobbyTimeLeft, pickTopic, type LobbyEntry, type RoomKind } from "@/lib/live/logic";
+import { faceFor, formatClock, hasRoomOwnerPerks, lobbyTimeLeft, pickTopic, type LobbyEntry } from "@/lib/live/logic";
 import { cleanText } from "@/lib/live/moderation";
 import { loadPrices } from "@/lib/live/store";
-import { useStorePrices } from "@/lib/use-store-prices";
 import { ExitButton } from "../exit-button";
+import { PassOffer } from "../pass-offer";
 import { useLearning } from "../providers";
 import { rememberRoom } from "../chat-hub";
 import { Button } from "../ui/button";
 import { GiftInbox } from "./gift-inbox";
-import { RewardedAdButton } from "./rewarded-ad";
 import { RoomGate } from "./room-terms";
 
 export function LiveTopics() {
@@ -36,13 +34,13 @@ const TOPIC_MAX = 60;
 
 function LiveTopicsInner() {
   const text = useText();
-  const price = useStorePrices();
   const router = useRouter();
-  const { progress, entitlement, spendXu, grantXu, restore } = useLearning();
+  const { progress, entitlement } = useLearning();
   const owner = hasRoomOwnerPerks(entitlement);
   const [rooms, setRooms] = useState<[string, LobbyEntry][] | null>(null);
-  const [open, setOpen] = useState(false);
+  const [sheet, setSheet] = useState<"create" | "packages" | null>(null);
   const [draft, setDraft] = useState("");
+  const [requireApproval, setRequireApproval] = useState(true);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -75,43 +73,50 @@ function LiveTopicsInner() {
     return () => window.clearTimeout(timer);
   }, [note]);
 
-  async function create(kind: RoomKind, customTopic = "") {
-    if (busy) return;
+  // If the user buys a package while the packages sheet is open, switch directly to create-room sheet!
+  useEffect(() => {
+    if (owner && sheet === "packages") {
+      setSheet("create");
+    }
+  }, [owner, sheet]);
+
+  async function createOwnerRoom() {
+    if (busy || !owner) return;
     let topicId = pickTopic(CHAT_TOPICS).id;
     let title = "";
-    if (kind === "owner") {
-      const typed = customTopic.trim().slice(0, TOPIC_MAX);
-      if (typed) {
-        const cleaned = cleanText(typed);
-        if (cleaned.masked) {
-          setNote(text("Chủ đề có từ không phù hợp. Bạn đổi chủ đề khác nhé."));
-          return;
-        }
-        title = cleaned.text;
-        topicId = "tu-chon";
+    const typed = draft.trim().slice(0, TOPIC_MAX);
+    if (typed) {
+      const cleaned = cleanText(typed);
+      if (cleaned.masked) {
+        setNote(text("Chủ đề có từ không phù hợp. Bạn đổi chủ đề khác nhé."));
+        return;
       }
-    }
-    if (kind === "topic" && !spendXu(TOPIC_ROOM_XU)) {
-      setNote(text("Cần {n} xu để mở phòng chủ đề. Bạn có {have} xu.", { n: TOPIC_ROOM_XU, have: progress.xu }));
-      return;
+      title = cleaned.text;
+      topicId = "tu-chon";
     }
     setBusy(true);
     try {
       const svc = await roomService();
-      const result = await svc.createRoom(kind, topicId, title, { name: progress.name, face: faceFor(svc.uid), photo: roomAvatar(faceFor(svc.uid)) });
+      const result = await svc.createRoom(
+        "owner",
+        topicId,
+        title,
+        { name: progress.name, face: faceFor(svc.uid), photo: roomAvatar(faceFor(svc.uid)) },
+        requireApproval,
+      );
       if (!result.ok) throw new Error("create");
       const chosen = CHAT_TOPICS.find((item) => item.id === topicId);
       rememberRoom(result.rid, title || (chosen ? text({ vi: chosen.vi, th: chosen.th }) : ""));
+      setSheet(null);
       router.push(`/tro-chuyen/phong/?id=${result.rid}`);
     } catch {
-      if (kind === "topic") grantXu(TOPIC_ROOM_XU);
       setNote(text("Chưa tạo được phòng. Bạn thử lại nhé."));
       setBusy(false);
     }
   }
 
   return (
-    <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-36">
+    <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-32">
       <div className="flex items-center gap-3">
         <ExitButton href="/tro-chuyen/" />
         <h1 className="text-2xl font-extrabold">{text("Phòng đang mở")}</h1>
@@ -154,53 +159,91 @@ function LiveTopicsInner() {
         })}
       </ul>
 
-      {owner ? (
-        <section className="card mt-5 p-4">
-          <h2 className="flex items-center gap-2 font-extrabold"><Crown className="h-5 w-5 text-[#f0b429]" aria-hidden />{text("Bạn có quyền chủ phòng")}</h2>
-          <p className="mt-1 text-sm text-soft">{text("Gói học của bạn đang còn hạn: mở phòng miễn phí tối đa {n} người, tự đặt chủ đề và mời người gây rối ra khỏi phòng.", { n: OWNER_ROOM_SIZE })}</p>
-          {open ? (
-            <form className="mt-3" onSubmit={(event) => { event.preventDefault(); void create("owner", draft); }}>
-              <label className="block text-sm font-extrabold" htmlFor="topic-draft">{text("Chủ đề phòng của bạn")}</label>
-              <input id="topic-draft" value={draft} maxLength={TOPIC_MAX} placeholder={text("Ví dụ: Luyện phỏng vấn tiếng Trung")} onChange={(event) => setDraft(event.target.value)} className="mt-2 h-12 w-full rounded-2xl border border-line bg-white px-3" />
-              <p className="mt-1 text-xs text-soft">{text("Để trống thì hệ thống chọn ngẫu nhiên một chủ đề. Chủ đề có lời tục sẽ bị chặn.")}</p>
-              <div className="mt-3 flex gap-2">
-                <Button type="button" variant="outline" onClick={() => setOpen(false)}>{text("Hủy")}</Button>
-                <Button type="submit" className="flex-1" disabled={busy}>{text("Tạo phòng {n} người", { n: OWNER_ROOM_SIZE })}</Button>
+      {note ? <p className="mt-4 rounded-2xl bg-[#fff4d8] px-3 py-2 text-center text-sm font-bold text-ink" role="status">{note}</p> : null}
+
+      {/* Clean single bottom CTA: "+ Tạo phòng" (host-only, opens packages modal if not subscribed) */}
+      <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-md bg-gradient-to-t from-[#faf5ec] via-[#faf5ec] to-transparent px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <Button
+          type="button"
+          className="h-12 w-full rounded-full shadow-md"
+          onClick={() => setSheet(owner ? "create" : "packages")}
+        >
+          <Plus className="mr-1.5 h-5 w-5" aria-hidden />
+          {text("Tạo phòng")}
+        </Button>
+      </div>
+
+      {/* Create room sheet (active learning package holders only) */}
+      {sheet === "create" && owner ? (
+        <div className="fixed inset-0 z-40 grid place-items-end bg-ink/40 px-4 pb-[max(1.2rem,env(safe-area-inset-bottom))]" role="dialog" aria-modal="true" aria-label={text("Tạo phòng")}>
+          <div className="mx-auto w-full max-w-sm rounded-3xl bg-white p-5 shadow-xl">
+            <div className="flex items-center justify-between">
+              <h2 className="flex items-center gap-2 text-lg font-extrabold">
+                <Crown className="h-5 w-5 text-[#f0b429]" aria-hidden />
+                {text("Tạo phòng mới")}
+              </h2>
+              <button type="button" onClick={() => setSheet(null)} aria-label={text("Đóng")} className="grid h-8 w-8 place-items-center rounded-full bg-[#f4f1ea] text-soft">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <p className="mt-1 text-xs font-bold text-soft">
+              {text("Phòng chủ phòng tối đa {n} người, tự đặt chủ đề, duyệt người vào và kích người khỏi phòng.", { n: OWNER_ROOM_SIZE })}
+            </p>
+            <form
+              className="mt-4 space-y-3"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void createOwnerRoom();
+              }}
+            >
+              <div>
+                <label className="block text-sm font-extrabold" htmlFor="topic-draft">{text("Chủ đề phòng của bạn")}</label>
+                <input
+                  id="topic-draft"
+                  value={draft}
+                  maxLength={TOPIC_MAX}
+                  onChange={(event) => setDraft(event.target.value)}
+                  placeholder={text("Ví dụ: Luyện giao tiếp đi du lịch...")}
+                  className="mt-1.5 h-12 w-full rounded-2xl border border-line bg-[#fffbf5] px-3 text-sm"
+                />
               </div>
+              <label className="flex items-center justify-between gap-3 rounded-2xl bg-[#fff8f3] px-3.5 py-3">
+                <span className="flex items-center gap-2 text-sm font-extrabold">
+                  <ShieldCheck className="h-4 w-4 text-cinnabar" aria-hidden />
+                  <span>{text("Cần chủ phòng duyệt trước khi vào")}</span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={requireApproval}
+                  onChange={(event) => setRequireApproval(event.target.checked)}
+                  className="h-5 w-5 accent-cinnabar"
+                />
+              </label>
+              <Button type="submit" disabled={busy} className="h-12 w-full rounded-full">
+                {busy ? text("Đang tạo phòng...") : text("Tạo phòng ngay")}
+              </Button>
             </form>
-          ) : (
-            <Button className="mt-3 w-full" onClick={() => setOpen(true)}>{text("Tạo phòng {n} người · miễn phí", { n: OWNER_ROOM_SIZE })}</Button>
-          )}
-        </section>
-      ) : (
-        <section className="card mt-5 p-4">
-          <h2 className="flex items-center gap-2 font-extrabold"><Crown className="h-5 w-5 text-[#f0b429]" aria-hidden />{text("Quyền chủ phòng có trong gói học")}</h2>
-          <p className="mt-1 text-sm text-soft">{text("Mua gói học 1 tháng, 1 năm hoặc trọn đời để mở toàn bộ bài học và có quyền chủ phòng trong thời hạn gói: mở phòng miễn phí tối đa {n} người, tự đặt chủ đề, mời người gây rối ra khỏi phòng.", { n: OWNER_ROOM_SIZE })}</p>
-          <ul className="mt-2 grid grid-cols-3 gap-2 text-center text-xs font-extrabold">
-            {PACKAGES.map((pack) => (
-              <li key={pack.id} className="rounded-2xl bg-[#fff1e6] px-1 py-2">{text(pack.title)}<span className="block text-cinnabar">{price(pack.id)}</span></li>
-            ))}
-          </ul>
-          <div className="mt-3 grid gap-2">
-            <Button asChild><Link href="/mua-goi/">{text("Xem gói học")}</Link></Button>
-            <button type="button" disabled={busy} className="h-10 text-sm font-extrabold text-cinnabar" onClick={async () => {
-              setBusy(true);
-              setNote(text(await restore()));
-              setBusy(false);
-            }}>{text("Khôi phục giao dịch")}</button>
           </div>
-        </section>
-      )}
+        </div>
+      ) : null}
 
-      <RewardedAdButton className="mt-4" />
-
-      {owner ? null : (
-        <button type="button" disabled={busy} className="fixed bottom-6 left-1/2 z-20 h-12 -translate-x-1/2 rounded-full bg-[#3b82f6] px-5 text-sm font-extrabold text-white shadow-lg disabled:opacity-60" onClick={() => void create("topic")}>
-          {text("+ Tạo phòng {n} người · {xu} xu", { n: TOPIC_ROOM_SIZE, xu: TOPIC_ROOM_XU })}
-        </button>
-      )}
-      {owner ? null : <p className="mt-3 text-center text-xs text-soft">{text("Phòng mở bằng xu được hệ thống chọn ngẫu nhiên một chủ đề.")}</p>}
-      {note ? <p className="fixed inset-x-4 bottom-20 z-30 mx-auto max-w-sm rounded-2xl bg-ink px-4 py-3 text-center text-sm font-bold text-white" role="status">{note}</p> : null}
+      {/* Learning package sheet (shown ONLY when non-subscriber taps "+ Tạo phòng") */}
+      {sheet === "packages" && !owner ? (
+        <div className="fixed inset-0 z-40 grid place-items-end bg-ink/40 px-3 pb-[max(1rem,env(safe-area-inset-bottom))]" role="dialog" aria-modal="true" aria-label={text("Gói học")}>
+          <div className="mx-auto max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-3xl bg-[#faf5ec] p-3 shadow-xl">
+            <div className="mb-2 flex items-center justify-between px-1">
+              <p className="text-sm font-extrabold text-ink">{text("Tạo phòng dành cho gói học")}</p>
+              <button type="button" onClick={() => setSheet(null)} aria-label={text("Đóng")} className="grid h-8 w-8 place-items-center rounded-full bg-white text-soft shadow-xs">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <PassOffer
+              compact
+              blurb={text("Tạo phòng tự ghi chủ đề (tối đa {n} người) và quyền chủ phòng đi theo đúng thời hạn gói học bạn chọn.", { n: OWNER_ROOM_SIZE })}
+            />
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

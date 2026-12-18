@@ -22,7 +22,7 @@ test("Build 16: 2-stage costs and points per xu", () => {
   for (const slug of ORDER.slice(9, 19)) assert.equal(rules.topicCost(slug), 20, slug);
   for (const slug of ORDER.slice(0, 9)) assert.equal(rules.vocabPointsPerXu(slug), 5, slug);
   for (const slug of ORDER.slice(9, 19)) assert.equal(rules.vocabPointsPerXu(slug), 10, slug);
-  assert.equal(rules.vocabPointsPerXu(ORDER[19]), 0);
+  assert.equal(rules.vocabPointsPerXu(ORDER[19]), 10);
   assert.equal(rules.vocabPointsPerXu("not-a-topic"), 0);
 });
 
@@ -53,8 +53,8 @@ test("Build 16: finishing Vocabulary passes the topic and pays points as study x
   const hard = rules.claimVocabXu(fresh(), ORDER[9], 39);
   assert.equal(hard.xu, 3);
   assert.equal(hard.pointsPerXu, 10);
-  // Topic 20 onward pays no Vocabulary xu (learning package part).
-  assert.equal(rules.claimVocabXu(fresh(), ORDER[19], 100).xu, 0);
+  // Topic 20 onward also pays Vocabulary xu (10 points = 1 xu) so subscribers can unlock sequentially with xu.
+  assert.equal(rules.claimVocabXu(fresh(), ORDER[19], 100).xu, 10);
 });
 
 test("Build 16: opening a topic drops leftover study xu but keeps flower/ad xu", () => {

@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dial
 import { useLearning } from "./providers";
 import { useLocale, useText } from "@/i18n/locale";
 import { LanguagePicker } from "./language-picker";
+import { AccountBackupCard } from "./account-backup-card";
 import { ReminderCorner } from "./reminder-corner";
 import { countryForLanguage, flagEmoji } from "@/lib/countries";
 import { usePromoClock } from "./promo-banner";
@@ -163,6 +164,8 @@ export function ProfileScreen() {
         </div>
       </section>
 
+      <AccountBackupCard />
+
       <div className="mt-4 grid grid-cols-3 gap-2">
         <Stat label={text("Từ thuộc")} value={String(known)} />
         <Stat label={text("Chữ đã viết")} value={String(chars)} />
@@ -200,8 +203,8 @@ export function ProfileScreen() {
       {XU_UNLOCK ? (
         <section className="card mt-4 p-4">
           <h2 className="font-extrabold">{text("Mở bài bằng xu")}</h2>
-          <p className="mt-1 text-sm leading-6 text-soft">{text("Bạn có {n} xu. Học xong phần Từ vựng của mỗi bài sẽ đổi điểm sang xu, mỗi bài 1 lần (bài 1–9: 5 điểm = 1 xu; bài 10–19: 10 điểm = 1 xu). Qua bài rồi đổi xu để mở bài tiếp theo theo thứ tự (bài 3–9: 8 xu; bài 10–19: 20 xu; từ bài 20 cần gói học). Xu học tập còn dư sẽ mất khi mở bài mới; xu từ hoa và quảng cáo được giữ lại.", { n: Math.floor(progress.xu) })}</p>
-          <p className="mt-2 text-sm leading-6 text-soft">{premium ? (entitlement.expiresAt ? text("Gói học còn hạn đến {date}.", { date: new Date(entitlement.expiresAt).toLocaleDateString() }) : text("Gói học trọn đời, không hết hạn.")) : text("{n} bài đầu học bằng xu. Từ bài {next} trở đi, mua một gói học để mở toàn bộ bài học và từ vựng.", { n: 15, next: 16 })}</p>
+          <p className="mt-1 text-sm leading-6 text-soft">{text("Bạn có {n} xu. Học miễn phí và đổi xu đến hết L1-7 (Sinh nhật). Từ L1-8 trở đi cần gói học còn hạn và vẫn mở từng bài bằng xu theo đúng bậc (không nhảy cóc). Khi hết hạn gói, bài từ L1-8 sẽ khóa lại và giữ nguyên tiến độ.", { n: Math.floor(progress.xu) })}</p>
+          <p className="mt-2 text-sm leading-6 text-soft">{premium ? (entitlement.expiresAt ? text("Gói học còn hạn đến {date}.", { date: new Date(entitlement.expiresAt).toLocaleDateString() }) : text("Gói học trọn đời, không hết hạn.")) : text("Đổi xu miễn phí đến hết L1-7. Từ L1-8 đến Cấp 7 cần gói học còn hạn và mở từng bài bằng xu theo bậc.")}</p>
           <Button asChild className="mt-3" variant={premium ? "outline" : "default"}>
             <Link href="/mua-goi/">{premium ? text("Xem gói") : text("Mua gói học")}</Link>
           </Button>

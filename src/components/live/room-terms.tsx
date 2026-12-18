@@ -65,6 +65,7 @@ export function RoomGate({ children }: { children: ReactNode }) {
   const [agree, setAgree] = useState(false);
   const [name, setDraft] = useState(progress.name);
   const [error, setError] = useState("");
+  const [rulesOpen, setRulesOpen] = useState(false);
 
   if (!LIVE_ROOMS_READY) {
     return (
@@ -87,7 +88,23 @@ export function RoomGate({ children }: { children: ReactNode }) {
   return (
     <Shell>
       <h1 className="text-xl font-extrabold">{text("Quy định phòng trò chuyện")}</h1>
-      <div className="mt-3"><RoomRulesList /></div>
+      <p className="mt-1 text-sm text-soft">{text("Phòng dành cho người học thật từ 13 tuổi trở lên. Tôn trọng mọi người và giữ nội dung lành mạnh.")}</p>
+      <div className="mt-3 rounded-2xl border border-line bg-[#fffbf5]">
+        <button
+          type="button"
+          aria-expanded={rulesOpen}
+          onClick={() => setRulesOpen((open) => !open)}
+          className="flex w-full items-center justify-between px-4 py-3 text-left text-sm font-extrabold text-ink"
+        >
+          <span>{rulesOpen ? text("Thu gọn quy định") : text("Xem quy định phòng trò chuyện")}</span>
+          <span className="text-xs text-soft" aria-hidden>{rulesOpen ? "▴" : "▾"}</span>
+        </button>
+        {rulesOpen ? (
+          <div className="max-h-56 overflow-y-auto border-t border-line px-4 py-3">
+            <RoomRulesList />
+          </div>
+        ) : null}
+      </div>
       <label className="mt-4 block text-sm font-extrabold" htmlFor="room-name">{text("Tên hiển thị trong phòng")}</label>
       <input id="room-name" value={name} maxLength={NAME_MAX} onChange={(event) => { setDraft(event.target.value); setError(""); }} className="mt-2 h-12 w-full rounded-2xl border border-line bg-white px-3" />
       {error ? <p className="mt-1 text-sm font-bold text-cinnabar">{error}</p> : null}

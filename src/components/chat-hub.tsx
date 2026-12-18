@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { ClipboardList, Gift, MessageCircle, MessagesSquare, Mic, Sparkles, Users } from "lucide-react";
 import { useNameText, useText } from "@/i18n/locale";
-import type { FaceId } from "@/lib/chat-script";
 import { FLOWER_XU } from "@/lib/live/config";
 import { useStorePrices } from "@/lib/use-store-prices";
 import { useLearning } from "./providers";
@@ -33,8 +32,14 @@ export function readHistory(): HistoryItem[] {
   }
 }
 
-/** Decoration around Tiểu Long only (no names, no virtual partners). */
-const RING_FACES: FaceId[] = ["fox", "panda", "rabbit", "cat", "owl", "bear"];
+/** Five international chibi learner portraits orbiting the globe (Mẫu 2). */
+const ORBIT_LEARNERS = [
+  "/images/chat-orbit/learner-1.webp",
+  "/images/chat-orbit/learner-2.webp",
+  "/images/chat-orbit/learner-3.webp",
+  "/images/chat-orbit/learner-4.webp",
+  "/images/chat-orbit/learner-5.webp",
+];
 
 const CARDS = [
   { href: "/tro-chuyen/ghep/", title: "Ghép nhóm", body: "Ghép ngẫu nhiên 4 người thật, nói và nhắn tin", wash: "from-[#3ecf8e] to-[#3ec6e0]", Icon: Mic },
@@ -84,31 +89,47 @@ export function ChatHub() {
           {text("Trong phòng, bấm vào một người để tặng hoa ({price}). Người nhận được {n} xu.", { price: price("flower"), n: FLOWER_XU })}
         </p>
       ) : null}
-      <div className="relative mx-auto mt-2 h-64 w-full max-w-sm">
-        <div className="pointer-events-none absolute inset-0 grid place-items-center" aria-hidden>
-          {[0, 1, 2].map((index) => (
-            <span key={index} className="chat-ripple absolute h-56 w-56 rounded-full border border-[#c4b5fd]" style={{ animationDelay: `${index * 1.1}s` }} />
-          ))}
-          <span className="absolute h-24 w-24 rounded-full bg-[#ede9fe]" />
+      <div className="relative mx-auto mt-2 h-72 w-full max-w-sm">
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center pb-5" aria-hidden>
+          <span className="absolute h-56 w-56 rounded-full border-[1.5px] border-[#f2a082]/75" />
+          <span className="absolute h-48 w-48 rounded-full border border-[#f6b99c]/65" />
+          <span className="absolute h-32 w-32 rounded-full bg-[#fde8be]/65 blur-xl" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/chat-orbit/globe.webp"
+            alt=""
+            width={118}
+            height={130}
+            className="relative z-10 h-[126px] w-auto object-contain drop-shadow-[0_6px_14px_rgba(217,120,76,0.22)]"
+          />
         </div>
-        <div className="chat-spin absolute inset-6">
-          {RING_FACES.map((face, index) => {
-            const angle = (index / 6) * Math.PI * 2;
-            const radius = index % 2 === 0 ? 38 : 28;
-            return (
-              <span
-                key={face}
-                className="absolute"
-                style={{ left: `${50 + Math.cos(angle) * radius}%`, top: `${50 + Math.sin(angle) * radius}%`, transform: "translate(-50%, -50%)" }}
-              >
-                <span className="chat-spin block" style={{ animationDirection: "reverse", animationDuration: "22s" }}>
-                  <ChatFace face={face} size={36} />
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center pb-5" aria-hidden>
+          <div className="chat-spin relative h-56 w-56" style={{ animationDuration: "26s" }}>
+            {ORBIT_LEARNERS.map((srcImg, index) => {
+              const angle = (index / ORBIT_LEARNERS.length) * Math.PI * 2 - Math.PI / 2;
+              const radius = 49;
+              return (
+                <span
+                  key={srcImg}
+                  className="absolute h-[52px] w-[52px]"
+                  style={{ left: `${50 + Math.cos(angle) * radius}%`, top: `${50 + Math.sin(angle) * radius}%`, transform: "translate(-50%, -50%)" }}
+                >
+                  <span className="chat-spin block h-[52px] w-[52px]" style={{ animationDirection: "reverse", animationDuration: "26s" }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={srcImg}
+                      alt=""
+                      width={52}
+                      height={52}
+                      className="h-[52px] w-[52px] rounded-full border-[2.5px] border-white bg-[#fffdf8] object-cover shadow-[0_4px_12px_rgba(92,58,36,0.18)]"
+                    />
+                  </span>
                 </span>
-              </span>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
-        <p className="absolute inset-x-0 bottom-1 text-center text-sm font-extrabold">{text("Nói chuyện với người học thật")}</p>
+        <p className="absolute inset-x-0 bottom-0 text-center text-sm font-extrabold">{text("Nói chuyện với người học thật")}</p>
       </div>
       <div className="mt-2 grid grid-cols-2 gap-3">
         {CARDS.map((card) => (

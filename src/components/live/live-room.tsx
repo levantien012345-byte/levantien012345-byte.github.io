@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Ban, Clock, Flag, Gift, Headphones, Mic, MicOff, PlusCircle, Send, UserPlus, UserX, Volume2 } from "lucide-react";
+import { Ban, Check, Clock, Flag, Gift, Headphones, Mic, MicOff, PlusCircle, Send, ShieldCheck, UserPlus, UserX, Volume2, X } from "lucide-react";
 import { useText } from "@/i18n/locale";
 import { CHAT_TOPICS } from "@/lib/chat-script";
 import { MESSAGE_MAX, ROOM_MS } from "@/lib/live/config";
@@ -69,9 +69,9 @@ function LiveRoomInner({ id }: { id: string }) {
   const totalMinutes = studyMinutesTotal(progress);
 
   const [svc, setSvc] = useState<RoomService | null>(null);
-  const [status, setStatus] = useState<"joining" | "in" | "full" | "banned" | "ended" | "missing" | "error" | "kicked" | "summary">("joining");
+  const [status, setStatus] = useState<"joining" | "waiting-approval" | "rejected" | "in" | "full" | "banned" | "ended" | "missing" | "error" | "kicked" | "summary">("joining");
   const [role, setRole] = useState<"speaker" | "listener">("speaker");
-  const [room, setRoom] = useState<RoomState>({ meta: null, seats: {}, members: {}, listeners: {}, banned: {} });
+  const [room, setRoom] = useState<RoomState>({ meta: null, seats: {}, members: {}, listeners: {}, banned: {}, kicked: {}, joinRequests: {}, approved: {} });
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [gifts, setGifts] = useState<RoomGift[]>([]);
   const [draft, setDraft] = useState("");
@@ -113,10 +113,77 @@ function LiveRoomInner({ id }: { id: string }) {
     };
   }
 
-  // Join (speaker if seat open, otherwise audience listener), then watch the room.
+  // Join (speaker if seat open, otherwise audience listener; or wait for host approval when required), then watch the room.
   useEffect(() => {
     let alive = true;
     let stop: (() => void) | null = null;
+    let stopDecision: (() => void) | null = null;
+    let requested = false;
+
+    async function enterRoom(service: RoomService, blocks: Set<string>): Promise<void> {
+      const profile = myRoomProfile(service.uid);
+      const result = await service.joinRoom(id, profile);
+      if (!alive) return;
+      if (result.ok) {
+        seatRef.current = result.seat;
+        roleRef.current = "speaker";
+        setRole("speaker");
+      } else if (result.reason === "need-approval") {
+        requested = true;
+        await service.requestJoin(id, profile);
+        if (!alive) return;
+        setStatus("waiting-approval");
+        stopDecision = service.watchJoinDecision(id, (decision) => {
+          stopDecision?.();
+          stopDecision = null;
+          requested = false;
+          if (!alive) return;
+          if (decision === "approved") {
+            setStatus("joining");
+            void enterRoom(service, blocks);
+          } else {
+            setStatus("rejected");
+          }
+        });
+        return;
+      } else if (result.reason === "full") {
+        const listenResult = await service.joinAsListener(id, profile);
+        if (!alive) return;
+        if (!listenResult.ok) {
+          setStatus(listenResult.reason);
+          return;
+        }
+        seatRef.current = null;
+        roleRef.current = "listener";
+        setRole("listener");
+      } else {
+        setStatus(result.reason);
+        return;
+      }
+      stayRef.current = true;
+      setStatus("in");
+      const joinedAt = service.now() - 2000;
+      stop = service.watchRoom(
+        id,
+        (state) => {
+          setRoom(state);
+          setSeen((current) => rememberParticipants(current, state.members));
+        },
+        (message) => setMessages((list) => (list.some((item) => item.id === message.id) ? list : [...list, message].slice(-150))),
+        (gift) => {
+          setGifts((list) => (list.some((item) => item.id === gift.id) ? list : [...list, gift].slice(-30)));
+          if (!shouldAnimateRose(gift, joinedAt, service.now()) || blockedRef.current.has(gift.from)) return;
+          const kind: GiftKind = gift.type === "bomb" || gift.type === "egg" ? gift.type : "rose";
+          setRoses((list) => (list.some((item) => item.id === gift.id) ? list : [...list, { id: gift.id, from: gift.from, to: gift.to, type: kind }].slice(-12)));
+        },
+      );
+      const voiceMesh = new VoiceMesh(service, id, setVoice);
+      for (const uid of blocks) voiceMesh.setPeerMuted(uid, true);
+      voiceMesh.start();
+      mesh.current = voiceMesh;
+      void loadPrices();
+    }
+
     void (async () => {
       try {
         const service = await roomService();
@@ -129,49 +196,7 @@ function LiveRoomInner({ id }: { id: string }) {
         const blocks = await service.loadBlocks();
         setBlocked(blocks);
         blockedRef.current = blocks;
-        const profile = myRoomProfile(service.uid);
-        const result = await service.joinRoom(id, profile);
-        if (!alive) return;
-        if (result.ok) {
-          seatRef.current = result.seat;
-          roleRef.current = "speaker";
-          setRole("speaker");
-        } else if (result.reason === "full") {
-          const listenResult = await service.joinAsListener(id, profile);
-          if (!alive) return;
-          if (!listenResult.ok) {
-            setStatus(listenResult.reason);
-            return;
-          }
-          seatRef.current = null;
-          roleRef.current = "listener";
-          setRole("listener");
-        } else {
-          setStatus(result.reason);
-          return;
-        }
-        stayRef.current = true;
-        setStatus("in");
-        const joinedAt = service.now() - 2000;
-        stop = service.watchRoom(
-          id,
-          (state) => {
-            setRoom(state);
-            setSeen((current) => rememberParticipants(current, state.members));
-          },
-          (message) => setMessages((list) => (list.some((item) => item.id === message.id) ? list : [...list, message].slice(-150))),
-          (gift) => {
-            setGifts((list) => (list.some((item) => item.id === gift.id) ? list : [...list, gift].slice(-30)));
-            if (!shouldAnimateRose(gift, joinedAt, service.now()) || blockedRef.current.has(gift.from)) return;
-            const kind: GiftKind = gift.type === "bomb" || gift.type === "egg" ? gift.type : "rose";
-            setRoses((list) => (list.some((item) => item.id === gift.id) ? list : [...list, { id: gift.id, from: gift.from, to: gift.to, type: kind }].slice(-12)));
-          },
-        );
-        const voiceMesh = new VoiceMesh(service, id, setVoice);
-        for (const uid of blocks) voiceMesh.setPeerMuted(uid, true);
-        voiceMesh.start();
-        mesh.current = voiceMesh;
-        void loadPrices();
+        await enterRoom(service, blocks);
       } catch {
         if (alive) setStatus("error");
       }
@@ -179,11 +204,15 @@ function LiveRoomInner({ id }: { id: string }) {
     return () => {
       alive = false;
       stop?.();
+      stopDecision?.();
       mesh.current?.stop();
       mesh.current = null;
       stopSpeaking();
       stayRef.current = false;
-      void roomService().then((service) => service.leaveRoom(id, seatRef.current)).catch(() => undefined);
+      void roomService().then(async (service) => {
+        if (requested) await service.cancelJoinRequest(id);
+        await service.leaveRoom(id, seatRef.current);
+      }).catch(() => undefined);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
@@ -281,7 +310,7 @@ function LiveRoomInner({ id }: { id: string }) {
     return () => window.clearTimeout(timer);
   }, [seatLost, room.seats]);
 
-  const kicked = status === "in" && Boolean(me && room.banned[me]);
+  const kicked = status === "in" && Boolean(me && (room.banned[me] || room.kicked[me]));
   useEffect(() => {
     if (kicked) {
       stayRef.current = false;
@@ -354,20 +383,37 @@ function LiveRoomInner({ id }: { id: string }) {
   if (shown !== "in") {
     const messagesFor: Record<string, string> = {
       joining: "Đang vào phòng...",
+      "waiting-approval": "Đang chờ chủ phòng duyệt...",
+      rejected: "Chủ phòng chưa duyệt yêu cầu vào phòng lần này.",
       full: "Phòng đã đủ người.",
       banned: "Bạn không vào được phòng này.",
       ended: "Phòng đã hết giờ.",
       missing: "Không thấy phòng này.",
       error: "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại nhé.",
       summary: "Phòng đã hết giờ.",
-      kicked: "Chủ phòng đã mời bạn ra khỏi phòng.",
+      kicked: "Bạn đã được chủ phòng mời ra khỏi phòng.",
     };
     return (
       <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-[#fff8f3] px-6 text-center">
+        {shown === "waiting-approval" ? (
+          <div className="mb-3 grid h-14 w-14 animate-pulse place-items-center rounded-full bg-[#fff1cc] text-[#c98412]">
+            <ShieldCheck className="h-7 w-7" aria-hidden />
+          </div>
+        ) : null}
         <p className="text-lg font-extrabold">{text(messagesFor[shown])}</p>
+        {shown === "waiting-approval" ? (
+          <p className="mt-1.5 max-w-xs text-sm text-soft">{text("Chủ phòng sẽ thấy yêu cầu của bạn ngay. Bạn sẽ tự động vào phòng khi được cho phép.")}</p>
+        ) : null}
         {shown !== "joining" ? (
-          <button type="button" className="mt-5 h-12 rounded-full bg-cinnabar px-6 font-extrabold text-white" onClick={() => router.push("/tro-chuyen/chu-de/")}>
-            {text("Quay lại")}
+          <button
+            type="button"
+            className="mt-5 h-12 rounded-full bg-cinnabar px-6 font-extrabold text-white"
+            onClick={() => {
+              if (shown === "waiting-approval" && svc) void svc.cancelJoinRequest(id);
+              router.push("/tro-chuyen/chu-de/");
+            }}
+          >
+            {shown === "waiting-approval" ? text("Hủy yêu cầu") : text("Quay lại")}
           </button>
         ) : null}
       </div>
@@ -586,12 +632,61 @@ function LiveRoomInner({ id }: { id: string }) {
               <Headphones className="h-3 w-3 text-[#2563eb]" aria-hidden />
               <span>{text("{n} người nghe", { n: listenerIds.length })}</span>
             </button>
+            {iAmOwner ? (
+              <button
+                type="button"
+                data-approval-toggle
+                onClick={() => {
+                  if (!svc) return;
+                  const nextOn = !meta?.requireApproval;
+                  void svc.setRequireApproval(id, nextOn).then(() => {
+                    setNote(nextOn ? text("Đã bật duyệt người vào phòng.") : text("Đã tắt duyệt — mọi người có thể vào tự do."));
+                  }).catch(() => undefined);
+                }}
+                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 shadow-xs ${meta?.requireApproval ? "bg-[#fff1cc] text-[#a16207]" : "bg-white text-soft"}`}
+              >
+                <ShieldCheck className="h-3 w-3" aria-hidden />
+                <span>{meta?.requireApproval ? text("Duyệt: Bật") : text("Duyệt: Tắt")}</span>
+              </button>
+            ) : null}
           </div>
         </div>
         <div className="w-10 shrink-0 text-right text-[11px] font-extrabold text-soft">
           {seated}/{cap}
         </div>
       </header>
+
+      {/* Host live pending join requests banner */}
+      {iAmOwner && Object.keys(room.joinRequests).length > 0 ? (
+        <div className="mt-2 space-y-1.5 rounded-2xl border border-[#f5d08a] bg-[#fff9eb] p-2.5 shadow-xs" role="region" aria-label={text("Yêu cầu vào phòng")}>
+          <p className="flex items-center gap-1.5 text-xs font-extrabold text-[#a16207]">
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
+            <span>{text("Yêu cầu vào phòng ({n})", { n: Object.keys(room.joinRequests).length })}</span>
+          </p>
+          {Object.entries(room.joinRequests).map(([reqUid, req]) => (
+            <div key={reqUid} className="flex items-center gap-2 rounded-xl bg-white px-2.5 py-1.5 shadow-2xs">
+              <RoomAvatar uid={reqUid} face={req.face} photo={req.photo} size={32} label={req.name} />
+              <span className="min-w-0 flex-1 truncate text-xs font-extrabold">{req.name}</span>
+              <button
+                type="button"
+                onClick={() => void svc?.approveJoin(id, reqUid).then(() => setNote(text("Đã cho {name} vào phòng.", { name: req.name }))).catch(() => undefined)}
+                className="inline-flex h-7 items-center gap-1 rounded-full bg-jade px-2.5 text-xs font-extrabold text-white"
+              >
+                <Check className="h-3.5 w-3.5" aria-hidden />
+                {text("Cho vào")}
+              </button>
+              <button
+                type="button"
+                onClick={() => void svc?.rejectJoin(id, reqUid).catch(() => undefined)}
+                className="inline-flex h-7 items-center gap-1 rounded-full bg-[#f4f1ea] px-2.5 text-xs font-extrabold text-soft"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden />
+                {text("Từ chối")}
+              </button>
+            </div>
+          ))}
+        </div>
+      ) : null}
 
       {/* Larger top-row speaker avatars with compact Rank & VIP pills */}
       <section className={`mt-3 grid gap-2 ${cols}`} aria-label={text("Ghế nói")}>
@@ -960,16 +1055,20 @@ function LiveRoomInner({ id }: { id: string }) {
                     {text("Tặng quà")}
                   </button>
                 </div>
-                {iAmOwner && pickedSeat ? (
-                  <SheetButton onClick={async () => {
-                    if (!svc) return;
-                    await svc.kick(id, picked, pickedSeat).catch(() => undefined);
-                    setSheet(null);
-                    setNote(text("Đã mời ra khỏi phòng."));
-                  }}>
+                {iAmOwner ? (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!svc) return;
+                      await svc.kick(id, picked, pickedSeat).catch(() => undefined);
+                      setSheet(null);
+                      setNote(text("Đã kích khỏi phòng."));
+                    }}
+                    className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#dc2626] text-sm font-extrabold text-white shadow-xs"
+                  >
                     <UserX className="h-4 w-4" />
-                    {text("Mời ra khỏi phòng")}
-                  </SheetButton>
+                    {text("Kích khỏi phòng")}
+                  </button>
                 ) : null}
                 <div className="grid grid-cols-2 gap-2">
                   <SheetButton onClick={() => setSheet("report")}>

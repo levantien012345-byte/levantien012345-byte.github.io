@@ -3,7 +3,7 @@ import indexJson from "@/data/course-index.json";
 import { isTopicComplete, type Progress } from "./learn";
 import { UNLOCK_ALL, XU_UNLOCK } from "./unlock";
 import { lessonHasContent, reviewUnlockAll } from "./review-unlock";
-import { courseTopicOpen, hasLearningPass, isNextLevel, levelOpen, topicAccess, topicPassed } from "./unlock-xu";
+import { courseTopicOpen, isNextLevel, levelOpen, topicAccess, topicPassed } from "./unlock-xu";
 
 export type IndexLesson = {
   id: string;
@@ -100,7 +100,6 @@ export function visualState(node: MapNode, nodes: MapNode[], progress: Progress,
   // v2 review switch: every lesson with content is open, no lock, no xu (src/lib/review-unlock.ts).
   if (reviewUnlockAll() && lessonHasContent(node.topic.slug)) return isTopicComplete(progress, node.topic) || topicPassed(progress, node.topic.slug) ? "done" : "current";
   if (XU_UNLOCK) {
-    if (premium || hasLearningPass()) return topicPassed(progress, node.topic.slug) ? "done" : "current";
     if (topicAccess(progress, node.topic.slug).state === "need-pass") return "premium";
     if (!levelOpen(progress, node.level)) return node.order === nodes.findIndex((item) => item.level === node.level) && isNextLevel(progress, node.level) ? "xu" : "locked";
     if (topicPassed(progress, node.topic.slug) && courseTopicOpen(progress, node.topic.slug)) return "done";

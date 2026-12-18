@@ -12,6 +12,13 @@ export type RoomMeta = {
   status: "waiting" | "live";
   startAt: number;
   ext: number;
+  requireApproval?: boolean;
+};
+export type JoinRequest = {
+  name: string;
+  face: string;
+  photo?: string;
+  at: number;
 };
 export type Member = {
   seat: string;

@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { PostPurchaseBackupPrompt } from "@/components/account-backup-card";
 import { ScreenHeader } from "@/components/providers";
+import { autoSyncCloud } from "@/lib/account-backup";
 import { useText } from "@/i18n/locale";
 import { DIAMOND_PACKS, ROOM_ENTRY_DIAMONDS, useDiamonds } from "@/lib/diamonds";
 import { XU_UNLOCK } from "@/lib/unlock";
@@ -16,6 +18,7 @@ export default function Page() {
   const need = useQueryParam("need");
   const diamonds = useDiamonds();
   const [note, setNote] = useState("");
+  const [showBackupPrompt, setShowBackupPrompt] = useState(false);
   if (!MOCK_PURCHASES) {
     return (
       <div>
@@ -43,6 +46,8 @@ export default function Page() {
                 onClick={() => {
                   diamonds.add(pack.diamonds, pack.vnd);
                   setNote(text("Đã nạp {n} kim cương. Không trừ tiền.", { n: pack.diamonds }));
+                  autoSyncCloud();
+                  setShowBackupPrompt(true);
                 }}
               >
                 <span className="font-extrabold">{pack.diamonds} {text("Kim cương")}</span>
@@ -58,6 +63,7 @@ export default function Page() {
           <Link href="/tro-chuyen/chu-de/" className="mt-3 block h-12 rounded-full bg-cinnabar text-center leading-[3rem] font-extrabold text-white">{text("Chủ đề")}</Link>
         ) : null}
       </div>
+      <PostPurchaseBackupPrompt open={showBackupPrompt} onClose={() => setShowBackupPrompt(false)} />
     </div>
   );
 }

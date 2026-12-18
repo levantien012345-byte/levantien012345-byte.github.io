@@ -9,11 +9,12 @@ import { OWNER_ROOM_SIZE } from "@/lib/live/config";
 import { useStorePrices } from "@/lib/use-store-prices";
 import type { PriceKey } from "@/lib/store-prices";
 import { XU_UNLOCK } from "@/lib/unlock";
-import { FREE_COURSE_TOPICS } from "@/lib/unlock-xu";
 import { useText } from "@/i18n/locale";
 import { usePromoClock } from "./promo-banner";
 import { Mascot } from "./mascot";
 import { useLearning } from "./providers";
+import { autoSyncCloud } from "@/lib/account-backup";
+import { PostPurchaseBackupPrompt } from "./account-backup-card";
 import { Button } from "./ui/button";
 
 /**
@@ -28,13 +29,19 @@ export function PassOffer({ topicTitle, blurb, compact = false }: { topicTitle?:
   const sale = !REAL_STORE && !XU_UNLOCK && promo.active && !premium;
   const [pending, setPending] = useState<"buy" | "restore" | null>(null);
   const [message, setMessage] = useState("");
+  const [showBackupPrompt, setShowBackupPrompt] = useState(false);
 
   async function onBuy(productId: string) {
     setPending("buy");
     setMessage("");
     if (!REAL_STORE) await new Promise((resolve) => setTimeout(resolve, 700));
-    setMessage(await buy(productId));
+    const msg = await buy(productId);
+    setMessage(msg);
     setPending(null);
+    if (msg && !msg.toLowerCase().includes("chưa") && !msg.toLowerCase().includes("hủy") && !msg.toLowerCase().includes("lỗi")) {
+      autoSyncCloud();
+      setShowBackupPrompt(true);
+    }
   }
 
   async function onRestore() {
@@ -45,8 +52,8 @@ export function PassOffer({ topicTitle, blurb, compact = false }: { topicTitle?:
 
   const until = entitlement.expiresAt ? new Date(entitlement.expiresAt).toLocaleDateString() : null;
   const intro = topicTitle
-    ? text("«{title}» nằm sau {n} bài đầu. Mua một gói học để mở tiếp.", { title: topicTitle, n: FREE_COURSE_TOPICS })
-    : text("{n} bài đầu học bằng xu. Từ bài {next} trở đi, mua một gói học để mở toàn bộ bài học và từ vựng.", { n: FREE_COURSE_TOPICS, next: FREE_COURSE_TOPICS + 1 });
+    ? text("«{title}» nằm từ L1-8 trở đi. Cần có gói học còn hạn để mở tiếp bằng xu theo đúng bậc.", { title: topicTitle })
+    : text("Đổi xu miễn phí đến hết L1-7 (Sinh nhật). Từ L1-8 đến Cấp 7 cần gói học còn hạn và mở từng bài bằng xu theo bậc (không nhảy cóc).");
 
   return (
     <div className={compact ? "" : "px-4 pt-2"}>
@@ -54,15 +61,15 @@ export function PassOffer({ topicTitle, blurb, compact = false }: { topicTitle?:
         <div className="bg-[#2a1b14] px-5 py-6 text-white">
           {compact ? null : <Mascot mood={premium ? "cheer" : "think"} className="h-20 w-20" />}
           <p className="mt-2 text-xs font-extrabold tracking-wide text-gold uppercase">{text("Gói học")}</p>
-          <h2 className="text-2xl font-extrabold">{premium ? text("Bạn đã mở khóa") : text("Mở mọi bài học")}</h2>
+          <h2 className="text-2xl font-extrabold">{premium ? text("Bạn đã có gói học") : text("Gói học & Quyền chủ phòng")}</h2>
           <p className="mt-1 text-sm leading-6 text-white/80">{premium ? (until ? text("Gói học còn hạn đến {date}.", { date: until }) : text("Gói học trọn đời, không hết hạn.")) : intro}</p>
           {blurb && !premium && !XU_UNLOCK ? <p className="mt-1 text-sm leading-6 text-white/80">{text(blurb)}</p> : null}
           {sale ? <p className="mt-2 text-sm font-extrabold text-gold">{text("Giảm 10% cho người mới")} · {text("Còn {time}", { time: promo.left })}</p> : null}
         </div>
         <div className="p-5">
           <ul className="space-y-1 text-sm leading-6">
-            <li>✅ {text("Mở toàn bộ bài học và từ vựng của 7 cấp")}</li>
-            <li className="flex items-start gap-1"><Crown className="mt-1 h-4 w-4 shrink-0 text-[#f0b429]" aria-hidden />{text("Quyền chủ phòng: mở phòng trò chuyện miễn phí tối đa {n} người, tự đặt chủ đề, mời người gây rối ra khỏi phòng", { n: OWNER_ROOM_SIZE })}</li>
+            <li>✅ {text("Mở quyền học tiếp từ L1-8 đến Cấp 7 theo bậc (vẫn đổi xu mở từng bài, không nhảy cóc; hết hạn gói sẽ khóa lại và giữ nguyên tiến độ)")}</li>
+            <li className="flex items-start gap-1"><Crown className="mt-1 h-4 w-4 shrink-0 text-[#f0b429]" aria-hidden />{text("Quyền chủ phòng theo thời hạn gói: tạo phòng tối đa {n} người, tự đặt chủ đề, duyệt người vào và kích người khỏi phòng", { n: OWNER_ROOM_SIZE })}</li>
           </ul>
           <ul className="mt-4 space-y-2">
             {PACKAGES.map((pack) => (
@@ -98,6 +105,7 @@ export function PassOffer({ topicTitle, blurb, compact = false }: { topicTitle?:
           {message ? <p className="mt-3 text-center text-sm font-bold text-jade" role="status">{text(message)}</p> : null}
         </div>
       </div>
+      <PostPurchaseBackupPrompt open={showBackupPrompt} onClose={() => setShowBackupPrompt(false)} />
     </div>
   );
 }
