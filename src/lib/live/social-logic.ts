@@ -29,7 +29,7 @@ export const DM_TEXT_MAX = 500;
 export const MOMENT_IMG_MAX_CHARS = 140_000;
 export const MOMENT_IMG_RE = /^data:image\/(?:webp|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/;
 
-export type Person = { uid: string; name: string; face: string; photo?: string };
+export type Person = { uid: string; name: string; face: string; photo?: string; level?: number; studyMin?: number; vip?: number; hideLevel?: boolean; hideStudy?: boolean };
 export type FriendRequest = { from: string; name: string; face: string; at: number };
 export type FriendStatus = "self" | "friend" | "sent" | "incoming" | "blocked" | "none";
 
@@ -187,4 +187,43 @@ export function sortNotifications(list: AppNotification[]) {
 
 export function unreadCount(list: AppNotification[]) {
   return list.filter((item) => !item.read).length;
+}
+
+export type ReactionId = "like" | "love" | "care" | "haha" | "wow" | "sad" | "angry";
+export type ReactionDef = { id: ReactionId; emoji: string; label: string; color: string };
+export const REACTIONS: readonly ReactionDef[] = [
+  { id: "like", emoji: "👍", label: "Thích", color: "#2563eb" },
+  { id: "love", emoji: "❤️", label: "Yêu thích", color: "#e11d48" },
+  { id: "care", emoji: "🥰", label: "Thương thương", color: "#d97706" },
+  { id: "haha", emoji: "😆", label: "Haha", color: "#ca8a04" },
+  { id: "wow", emoji: "😮", label: "Wow", color: "#ca8a04" },
+  { id: "sad", emoji: "😢", label: "Buồn", color: "#2563eb" },
+  { id: "angry", emoji: "😡", label: "Phẫn nộ", color: "#dc2626" },
+] as const;
+
+const REACTION_SET = new Set<string>(REACTIONS.map((r) => r.id));
+
+export function parseReaction(raw: unknown): ReactionId | null {
+  if (raw === true) return "like";
+  if (typeof raw === "string" && REACTION_SET.has(raw)) return raw as ReactionId;
+  return null;
+}
+
+export function reactionDef(id: ReactionId | null | undefined): ReactionDef | null {
+  if (!id) return null;
+  return REACTIONS.find((r) => r.id === id) ?? null;
+}
+
+export function summarizeReactions(map: Record<string, ReactionId>): { total: number; top: ReactionId[] } {
+  const counts = new Map<ReactionId, number>();
+  let total = 0;
+  for (const id of Object.values(map)) {
+    counts.set(id, (counts.get(id) ?? 0) + 1);
+    total += 1;
+  }
+  const top = [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([id]) => id);
+  return { total, top };
 }

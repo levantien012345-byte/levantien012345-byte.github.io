@@ -91,3 +91,32 @@ test("Build 14: each +10 phút (meta.ext + 1) adds exactly 10 minutes to the cou
   // A room that has not started has no end yet; the +10 rule needs startAt > 0.
   assert.equal(endsAt({ startAt: 0, ext: 1 }), 0);
 });
+
+import { GIFT_CATALOG, canExpandRandomRoom, giftSpecFor } from "./logic";
+import { tuneOpusSdp } from "./voice";
+
+test("live gifts catalog: rose (5k, +4 xu), bomb (3k, 0 xu), egg (3k, 0 xu)", () => {
+  assert.equal(GIFT_CATALOG.length, 3);
+  assert.equal(giftSpecFor("rose").vnd, 5000);
+  assert.equal(giftSpecFor("rose").xu, 4);
+  assert.equal(giftSpecFor("bomb").vnd, 3000);
+  assert.equal(giftSpecFor("bomb").xu, 0);
+  assert.equal(giftSpecFor("egg").vnd, 3000);
+  assert.equal(giftSpecFor("egg").xu, 0);
+});
+
+test("random room seat expansion applies only once when a 4-seat match room is full", () => {
+  assert.equal(canExpandRandomRoom({ kind: "match", cap: 4 }, 4), true);
+  assert.equal(canExpandRandomRoom({ kind: "match", cap: 4 }, 3), false);
+  assert.equal(canExpandRandomRoom({ kind: "match", cap: 5 }, 5), false);
+  assert.equal(canExpandRandomRoom({ kind: "topic", cap: 4 }, 4), false);
+  assert.equal(canExpandRandomRoom({ kind: "owner", cap: 10 }, 10), false);
+});
+
+test("tuneOpusSdp enables in-band FEC, 56kbps voice bitrate, and mono", () => {
+  const sample = "v=0\r\na=rtpmap:111 opus/48000/2\r\na=fmtp:111 minptime=10;useinbandfec=0\r\n";
+  const tuned = tuneOpusSdp(sample) ?? "";
+  assert.ok(tuned.includes("useinbandfec=1"));
+  assert.ok(tuned.includes("maxaveragebitrate=56000"));
+  assert.ok(tuned.includes("stereo=0"));
+});

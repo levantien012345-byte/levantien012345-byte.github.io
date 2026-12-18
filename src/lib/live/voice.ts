@@ -4,6 +4,8 @@
  * Voice: a WebRTC mesh (each pair of people has one audio connection), signaled through the room's
  * Firebase signal inbox. Free public STUN only, no TURN relay, so two phones behind strict/symmetric NAT
  * (some mobile carriers) may not hear each other. Text chat does not depend on this.
+ * Audio upgraded for clear speech: 48 kHz mono, echoCancellation + noiseSuppression, autoGainControl off
+ * (avoids iPhone background hiss pumping), Opus FEC + 56–64 kbps voice bitrate.
  */
 import { ICE_SERVERS } from "./config";
 import { isOfferer } from "./logic";
@@ -18,6 +20,40 @@ function debug(...args: unknown[]) {
     if (localStorage.getItem("tieulong.voice-debug") === "1") console.log("[voice]", ...args);
   } catch {
     // no storage
+  }
+}
+
+/** Tune Opus fmtp line in SDP for crisp speech (48–64 kbps, in-band FEC, mono). */
+export function tuneOpusSdp(sdp: string | undefined): string | undefined {
+  if (!sdp) return sdp;
+  const rtpmap = /a=rtpmap:(\d+)\s+opus\/48000/i.exec(sdp);
+  if (!rtpmap) return sdp;
+  const pt = rtpmap[1];
+  const fmtpRe = new RegExp(`(a=fmtp:${pt}\s+[^\r\n]*)`);
+  const extras = ["useinbandfec=1", "maxaveragebitrate=56000", "stereo=0"];
+  if (fmtpRe.test(sdp)) {
+    return sdp.replace(fmtpRe, (line) => {
+      let out = line;
+      for (const kv of extras) {
+        const key = kv.split("=")[0];
+        const keyRe = new RegExp(`${key}=[^;\s]+`);
+        out = keyRe.test(out) ? out.replace(keyRe, kv) : `${out};${kv}`;
+      }
+      return out;
+    });
+  }
+  return sdp.replace(rtpmap[0], `${rtpmap[0]}\r\na=fmtp:${pt} ${extras.join(";")}`);
+}
+
+async function applySenderBitrate(sender: RTCRtpSender | null) {
+  if (!sender || typeof sender.getParameters !== "function") return;
+  try {
+    const params = sender.getParameters();
+    if (!params.encodings || params.encodings.length === 0) params.encodings = [{}];
+    params.encodings[0].maxBitrate = 64_000;
+    await sender.setParameters(params);
+  } catch {
+    // Some mobile browsers ignore maxBitrate on audio senders
   }
 }
 
@@ -59,15 +95,29 @@ export class VoiceMesh {
   async setMic(on: boolean) {
     if (on && !this.track) {
       try {
-        this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+        try {
+          this.stream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false, sampleRate: 48000, channelCount: 1 },
+          });
+        } catch {
+          this.stream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true },
+          });
+        }
         this.track = this.stream.getAudioTracks()[0] ?? null;
+        if (this.track && "contentHint" in this.track) {
+          try { this.track.contentHint = "speech"; } catch { /* ignore */ }
+        }
       } catch {
         this.micOn = false;
         return false;
       }
     }
     if (this.track) this.track.enabled = on;
-    for (const peer of this.peers.values()) await peer.sender?.replaceTrack(on ? this.track : null).catch(() => undefined);
+    for (const peer of this.peers.values()) {
+      await peer.sender?.replaceTrack(on ? this.track : null).catch(() => undefined);
+      if (on) await applySenderBitrate(peer.sender);
+    }
     this.micOn = on && Boolean(this.track);
     return this.micOn;
   }
@@ -129,8 +179,12 @@ export class VoiceMesh {
     const peer = this.peer(id);
     const transceiver = peer.pc.addTransceiver("audio", { direction: "sendrecv" });
     peer.sender = transceiver.sender;
-    if (this.micOn && this.track) await peer.sender.replaceTrack(this.track);
-    const offer = await peer.pc.createOffer();
+    if (this.micOn && this.track) {
+      await peer.sender.replaceTrack(this.track);
+      await applySenderBitrate(peer.sender);
+    }
+    const rawOffer = await peer.pc.createOffer();
+    const offer: RTCSessionDescriptionInit = { type: rawOffer.type, sdp: tuneOpusSdp(rawOffer.sdp) };
     await peer.pc.setLocalDescription(offer);
     await this.svc.sendSignal(this.rid, id, "offer", JSON.stringify(offer));
   }
@@ -141,21 +195,27 @@ export class VoiceMesh {
       if (t === "offer") {
         if (this.peers.get(from)?.pc.remoteDescription) this.close(from);
         const peer = this.peer(from);
-        await peer.pc.setRemoteDescription(JSON.parse(d));
+        const remoteOffer = JSON.parse(d) as RTCSessionDescriptionInit;
+        await peer.pc.setRemoteDescription({ type: remoteOffer.type, sdp: tuneOpusSdp(remoteOffer.sdp) });
         const transceiver = peer.pc.getTransceivers()[0];
         if (transceiver) {
           transceiver.direction = "sendrecv";
           peer.sender = transceiver.sender;
-          if (this.micOn && this.track) await peer.sender.replaceTrack(this.track);
+          if (this.micOn && this.track) {
+            await peer.sender.replaceTrack(this.track);
+            await applySenderBitrate(peer.sender);
+          }
         }
-        const answer = await peer.pc.createAnswer();
+        const rawAnswer = await peer.pc.createAnswer();
+        const answer: RTCSessionDescriptionInit = { type: rawAnswer.type, sdp: tuneOpusSdp(rawAnswer.sdp) };
         await peer.pc.setLocalDescription(answer);
         await this.svc.sendSignal(this.rid, from, "answer", JSON.stringify(answer));
         await this.flushIce(peer);
       } else if (t === "answer") {
         const peer = this.peers.get(from);
         if (!peer || peer.pc.signalingState !== "have-local-offer") return;
-        await peer.pc.setRemoteDescription(JSON.parse(d));
+        const remoteAnswer = JSON.parse(d) as RTCSessionDescriptionInit;
+        await peer.pc.setRemoteDescription({ type: remoteAnswer.type, sdp: tuneOpusSdp(remoteAnswer.sdp) });
         await this.flushIce(peer);
       } else if (t === "ice") {
         const peer = this.peers.get(from) ?? this.peer(from);

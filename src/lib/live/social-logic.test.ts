@@ -87,3 +87,17 @@ test("Messenger-style times and the Đã xem receipt", () => {
   assert.equal(seenMessageId(list, "me", 2), null);
   assert.equal(seenMessageId([...list, m("e", "fr", 5)], "me", 9), null);
 });
+
+import { parseReaction, summarizeReactions } from "./social-logic";
+
+test("moment reactions are backward-compatible with boolean likes and summarize top 3", () => {
+  assert.equal(parseReaction(true), "like");
+  assert.equal(parseReaction("love"), "love");
+  assert.equal(parseReaction("angry"), "angry");
+  assert.equal(parseReaction("bogus"), null);
+  assert.equal(parseReaction(false), null);
+  const s = summarizeReactions({ a: "love", b: "love", c: "haha", d: "like", e: "wow" });
+  assert.equal(s.total, 5);
+  assert.equal(s.top[0], "love");
+  assert.equal(s.top.length, 3);
+});

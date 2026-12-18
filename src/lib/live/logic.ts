@@ -13,7 +13,46 @@ export type RoomMeta = {
   startAt: number;
   ext: number;
 };
-export type Member = { seat: string; name: string; face: string; joinedAt: number; mic?: boolean; photo?: string };
+export type Member = {
+  seat: string;
+  name: string;
+  face: string;
+  joinedAt: number;
+  mic?: boolean;
+  photo?: string;
+  level?: number;
+  studyMin?: number;
+  vip?: number;
+  hideLevel?: boolean;
+  hideStudy?: boolean;
+};
+export type Listener = Omit<Member, "seat" | "mic">;
+export type GiftKind = "rose" | "bomb" | "egg";
+export type GiftSpec = {
+  kind: GiftKind;
+  priceKey: "flower" | "bomb" | "egg";
+  emoji: string;
+  label: string;
+  vnd: number;
+  xu: number;
+  note: string;
+};
+export const GIFT_CATALOG: readonly GiftSpec[] = [
+  { kind: "rose", priceKey: "flower", emoji: "🌹", label: "Hoa hồng", vnd: 5_000, xu: 4, note: "+4 xu cho người nhận" },
+  { kind: "bomb", priceKey: "bomb", emoji: "💣", label: "Quả bom", vnd: 3_000, xu: 0, note: "Ném vui · không nhận xu" },
+  { kind: "egg", priceKey: "egg", emoji: "🥚", label: "Trứng gà", vnd: 3_000, xu: 0, note: "Ném vui · không nhận xu" },
+] as const;
+
+export function giftSpecFor(kind: string | undefined): GiftSpec {
+  if (kind === "bomb") return GIFT_CATALOG[1];
+  if (kind === "egg") return GIFT_CATALOG[2];
+  return GIFT_CATALOG[0];
+}
+
+/** Random match room can expand from 4 to 5 seats once when all 4 free seats are taken. */
+export function canExpandRandomRoom(meta: Pick<RoomMeta, "kind" | "cap"> | null | undefined, seated: number): boolean {
+  return Boolean(meta && meta.kind === "match" && meta.cap === 4 && seated >= 4);
+}
 export type LobbyEntry = { kind: RoomKind; cap: number; createdAt: number; n: number; topic?: string; title?: string; startAt?: number; ext?: number };
 export type ChatMessage = { id: string; uid: string; name: string; text: string; at: number };
 

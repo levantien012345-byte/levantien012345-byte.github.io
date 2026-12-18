@@ -19,6 +19,14 @@ import { countryForLanguage, flagEmoji } from "@/lib/countries";
 import { usePromoClock } from "./promo-banner";
 import { Button } from "./ui/button";
 import { useStorePrices } from "@/lib/use-store-prices";
+import { useDiamonds } from "@/lib/diamonds";
+import { useProfilePrivacy } from "@/lib/profile-privacy";
+import { studyLevelOf } from "@/lib/rank";
+import { RankOverviewGrid, StudyRankPill, VipPill } from "./rank-badges";
+import { LIVE_ROOMS_READY } from "@/lib/live/config";
+import { socialService } from "@/lib/live/client";
+import { faceFor } from "@/lib/live/logic";
+import { roomAvatar } from "@/lib/avatar-photo";
 
 export function ProfileScreen() {
   const text = useText();
@@ -39,6 +47,23 @@ export function ProfileScreen() {
   const known = Object.values(progress.words).filter((word) => word.known).length;
   const chars = Object.keys(progress.chars).length;
   const speaks = Object.keys(progress.speakingBest).length;
+  const diamonds = useDiamonds();
+  const privacy = useProfilePrivacy();
+  const studyLevel = studyLevelOf(progress);
+
+  function syncPrivacyToCloud(nextHideLevel: boolean, nextHideStudy: boolean) {
+    if (!LIVE_ROOMS_READY) return;
+    void socialService().then((svc) => svc.saveProfile({
+      name: progress.name,
+      face: faceFor(svc.uid),
+      photo: roomAvatar(faceFor(svc.uid)),
+      level: studyLevel,
+      studyMin: totalMinutes,
+      vip: diamonds.vip,
+      hideLevel: nextHideLevel,
+      hideStudy: nextHideStudy,
+    })).catch(() => undefined);
+  }
 
   return (
     <div className="relative px-4 pt-[max(1rem,env(safe-area-inset-top))]">
@@ -49,7 +74,11 @@ export function ProfileScreen() {
           <span className="absolute -right-1 -bottom-1 text-2xl">{flagEmoji(countryForLanguage(locale))}</span>
         </span>
         <div>
-          <p className="text-sm font-bold text-soft" data-no-translate>{progress.name}</p>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <p className="text-sm font-bold text-soft" data-no-translate>{progress.name}</p>
+            <StudyRankPill level={studyLevel} compact />
+            <VipPill vip={diamonds.vip} compact />
+          </div>
           <h1 className="text-2xl font-extrabold">{text(rank.name)} · {text("{n} xu", { n: progress.xu })}</h1>
           <p className="text-sm text-soft">{text("{minutes} phút hôm nay · {total} phút đã học · {words} từ", { minutes, total: totalMinutes, words: learned })}</p>
         </div>
@@ -77,6 +106,63 @@ export function ProfileScreen() {
           onChange={(event) => setName(event.target.value)}
         />
       </label>
+      <section className="card mt-4 p-4">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-extrabold">{text("Hạng học tập & VIP")}</h2>
+          <div className="flex items-center gap-1.5">
+            <StudyRankPill level={studyLevel} compact />
+            <VipPill vip={diamonds.vip} compact />
+          </div>
+        </div>
+        <p className="mt-1 text-xs leading-5 text-soft">
+          {diamonds.vipStatus.next
+            ? text("VIP tăng theo tổng kim cương đã mua ({spent}đ / {next}đ để lên {label}).", {
+                spent: diamonds.spendVnd.toLocaleString("vi-VN"),
+                next: diamonds.vipStatus.next.minVnd.toLocaleString("vi-VN"),
+                label: diamonds.vipStatus.next.label,
+              })
+            : text("Bạn đã đạt cấp VIP cao nhất (VIP 7).")}
+        </p>
+        <RankOverviewGrid currentLevel={studyLevel} />
+      </section>
+
+      <section className="card mt-4 p-4">
+        <h2 className="font-extrabold">{text("Cài đặt hiển thị hồ sơ")}</h2>
+        <p className="mt-1 text-xs leading-5 text-soft">{text("Tự chọn ẩn hoặc hiện thông tin khi người khác xem hồ sơ của bạn trong phòng nói chuyện.")}</p>
+        <div className="mt-3 space-y-2.5">
+          <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl bg-[#fff8f3] px-3.5 py-2.5">
+            <span className="text-sm font-bold">{text("Ẩn cấp độ")}</span>
+            <input
+              type="checkbox"
+              role="switch"
+              aria-label={text("Ẩn cấp độ")}
+              checked={privacy.hideLevel}
+              onChange={(event) => {
+                const next = event.target.checked;
+                privacy.setHideLevel(next);
+                syncPrivacyToCloud(next, privacy.hideStudy);
+              }}
+              className="h-5 w-5 accent-[#c83e2b]"
+            />
+          </label>
+          <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl bg-[#fff8f3] px-3.5 py-2.5">
+            <span className="text-sm font-bold">{text("Ẩn thời gian học")}</span>
+            <input
+              type="checkbox"
+              role="switch"
+              aria-label={text("Ẩn thời gian học")}
+              checked={privacy.hideStudy}
+              onChange={(event) => {
+                const next = event.target.checked;
+                privacy.setHideStudy(next);
+                syncPrivacyToCloud(privacy.hideLevel, next);
+              }}
+              className="h-5 w-5 accent-[#c83e2b]"
+            />
+          </label>
+        </div>
+      </section>
+
       <div className="mt-4 grid grid-cols-3 gap-2">
         <Stat label={text("Từ thuộc")} value={String(known)} />
         <Stat label={text("Chữ đã viết")} value={String(chars)} />

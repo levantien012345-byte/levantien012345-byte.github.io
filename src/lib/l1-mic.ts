@@ -3,7 +3,7 @@
 import { vocabClipIdSync, vocabClipUrl } from "./clip-id";
 import { scoreSpoken, type HeardMark } from "./spoken-score";
 import { listenMandarinV2, micV2Enabled } from "./mic-v2";
-import { listenChinese, recognitionSupported, type ListenOutcome } from "./speech";
+import { listenChinese, recognitionSupported, stopSpeaking, type ListenOutcome } from "./speech";
 
 export type Level1MicResult =
   | { ok: true; score: number; approximate: boolean; transcript: string; marks: HeardMark[] }
@@ -90,7 +90,17 @@ function denied(error: unknown) {
 
 async function openMic() {
   if (!navigator.mediaDevices?.getUserMedia) throw new Error("no-mic");
-  return navigator.mediaDevices.getUserMedia({ audio: true });
+  try {
+    return await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false, sampleRate: 48000, channelCount: 1 },
+    });
+  } catch {
+    try {
+      return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    } catch {
+      return navigator.mediaDevices.getUserMedia({ audio: true });
+    }
+  }
 }
 
 async function sampleEnvelope(stream: MediaStream, ms: number) {
@@ -149,24 +159,18 @@ export function scoreLevel1Reading(target: string, lessonId?: string): Promise<L
     if (!forced.alternatives.length) return Promise.resolve({ ok: false, reason: "no-speech" });
     return Promise.resolve(scored(target, forced.alternatives));
   }
+  // Stop any playing sample audio before capturing so iOS Safari does not route sample audio into the mic.
+  stopSpeaking();
   const skipRecognition = typeof window !== "undefined" && (window as Window & { __l1SkipRecognition?: boolean }).__l1SkipRecognition;
-  let micPromise: Promise<MediaStream>;
-  try {
-    micPromise = openMic();
-  } catch {
-    return Promise.resolve({ ok: false, reason: "failed" });
-  }
   if (!recognitionSupported() || skipRecognition) {
-    return micPromise.then((stream) => estimate(stream, target)).catch((error: unknown) => ({ ok: false as const, reason: denied(error) ? "denied" as const : "failed" as const }));
+    return openMic()
+      .then((stream) => estimate(stream, target))
+      .catch((error: unknown) => ({ ok: false as const, reason: denied(error) ? "denied" as const : "failed" as const }));
   }
+  // Start SpeechRecognition directly without holding a competing getUserMedia stream on iOS Safari
+  // (holding both simultaneously causes AVAudioSession crackling and clipped syllables on iPhone).
   const heardPromise = micV2Enabled(lessonId) ? listenMandarinV2() : listenChinese(4500);
   return (async () => {
-    let stream: MediaStream | null = null;
-    try {
-      stream = await micPromise;
-    } catch (error) {
-      return { ok: false as const, reason: denied(error) ? "denied" as const : "failed" as const };
-    }
     try {
       const heard = await heardPromise;
       if (!heard.ok) return { ok: false as const, reason: heard.reason === "denied" ? "denied" as const : "no-speech" as const };
@@ -174,8 +178,6 @@ export function scoreLevel1Reading(target: string, lessonId?: string): Promise<L
       return scored(target, heard.alternatives);
     } catch {
       return { ok: false as const, reason: "failed" as const };
-    } finally {
-      stream.getTracks().forEach((track) => track.stop());
     }
   })();
 }

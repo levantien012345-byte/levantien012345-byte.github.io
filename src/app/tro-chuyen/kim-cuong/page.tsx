@@ -41,7 +41,7 @@ export default function Page() {
                 type="button"
                 className="flex w-full items-center justify-between rounded-2xl bg-white px-4 py-3 text-left hover:bg-[#fff6ee] focus-visible:outline focus-visible:outline-2 focus-visible:outline-cinnabar"
                 onClick={() => {
-                  diamonds.add(pack.diamonds);
+                  diamonds.add(pack.diamonds, pack.vnd);
                   setNote(text("Đã nạp {n} kim cương. Không trừ tiền.", { n: pack.diamonds }));
                 }}
               >

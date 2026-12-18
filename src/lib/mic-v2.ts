@@ -48,7 +48,7 @@ let warmed = false;
 export function prewarmLessonMic() {
   if (warmed || typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) return;
   warmed = true;
-  const pending = navigator.mediaDevices.getUserMedia({ audio: true });
+  const pending = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false, channelCount: 1 } });
   void pending.then((stream) => {
     globalThis.setTimeout(() => {
       stream.getTracks().forEach((track) => track.stop());
@@ -144,7 +144,10 @@ export function listenMandarinV2(): Promise<ListenOutcome> {
       settled = true;
       window.clearTimeout(maxTimer);
       window.clearTimeout(silenceTimer);
-      try { active?.abort(); } catch { /* already stopped */ }
+      try {
+        if (value.ok && value.alternatives.length > 0) active?.stop();
+        else active?.abort();
+      } catch { /* already stopped */ }
       resolve(value);
     };
     const maxTimer = window.setTimeout(() => finish({ ok: true, alternatives: bag.list() }), MIC_V2_MAX_MS);
@@ -181,6 +184,7 @@ export function listenMandarinV2(): Promise<ListenOutcome> {
       recognition.onerror = (event) => {
         const code = event.error || "";
         if (code === "not-allowed" || code === "service-not-allowed") finish({ ok: false, reason: "denied" });
+        else if (code === "audio-capture" || code === "network") finish({ ok: true, alternatives: bag.list() });
       };
       recognition.onend = () => {
         if (settled || active !== recognition) return;

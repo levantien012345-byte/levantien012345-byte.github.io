@@ -15,7 +15,7 @@ export type AppLocale = string;
 
 export type PriceKey =
   | "thang" | "nam" | "doi" | "goi-day-du"
-  | "flower" | "extend"
+  | "flower" | "bomb" | "egg" | "extend"
   | "thang-sale" | "nam-sale" | "doi-sale"
   | "diamond-entry" | "diamond-small" | "diamond-large"
   | "voice-extend" | "voice-flower";
@@ -26,6 +26,8 @@ export const PRICE_TABLE: Record<PriceKey, Record<Currency, number>> = {
   doi: { VND: 2_000_000, THB: 2_790, GBP: 69.99, USD: 79.99, EUR: 79.99 },
   "goi-day-du": { VND: 149_000, THB: 199, GBP: 4.99, USD: 5.99, EUR: 5.99 },
   flower: { VND: 5_000, THB: 10, GBP: 0.29, USD: 0.29, EUR: 0.29 },
+  bomb: { VND: 3_000, THB: 5, GBP: 0.19, USD: 0.19, EUR: 0.19 },
+  egg: { VND: 3_000, THB: 5, GBP: 0.19, USD: 0.19, EUR: 0.19 },
   extend: { VND: 10_000, THB: 15, GBP: 0.49, USD: 0.49, EUR: 0.49 },
   "thang-sale": { VND: 135_000, THB: 179, GBP: 4.49, USD: 5.49, EUR: 5.49 },
   "nam-sale": { VND: 450_000, THB: 599, GBP: 14.99, USD: 17.99, EUR: 17.99 },

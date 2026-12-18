@@ -24,14 +24,15 @@ import {
 import { MATCH_SIZE, OWNER_ROOM_SIZE, TOPIC_ROOM_SIZE } from "./config";
 import { cleanName, cleanText } from "./moderation";
 import { isAvatarPhoto } from "@/lib/avatar-photo";
-import { endsAt, freeSeats, lobbyRooms, rankMatchRooms, seatedCount, shouldStart, type ChatMessage, type LobbyEntry, type Member, type RoomKind, type RoomMeta } from "./logic";
+import { endsAt, freeSeats, lobbyRooms, rankMatchRooms, seatedCount, shouldStart, type ChatMessage, type GiftKind, type Listener, type LobbyEntry, type Member, type RoomKind, type RoomMeta } from "./logic";
 
-export type Profile = { name: string; face: string; photo?: string | null };
+export type Profile = { name: string; face: string; photo?: string | null; level?: number; studyMin?: number; vip?: number; hideLevel?: boolean; hideStudy?: boolean };
 export type JoinResult = { ok: true; rid: string; seat: string } | { ok: false; reason: "full" | "banned" | "ended" | "missing" | "error" };
 export type RoomState = {
   meta: RoomMeta | null;
   seats: Record<string, string>;
   members: Record<string, Member>;
+  listeners: Record<string, Listener>;
   banned: Record<string, true>;
 };
 /** A gift event in rooms/{rid}/gifts. from/to are the sender and recipient uids; type "rose" (older flowers have no type); names are for the chat line. */
@@ -63,11 +64,38 @@ export class RoomService {
 
   private profile(profile: Profile): Profile {
     const photo = isAvatarPhoto(profile.photo) ? profile.photo : null;
-    return { name: cleanName(profile.name) ?? "Học viên", face: profile.face.slice(0, 12) || "panda", photo };
+    const level = typeof profile.level === "number" && profile.level >= 1 && profile.level <= 7 ? Math.floor(profile.level) : undefined;
+    const studyMin = typeof profile.studyMin === "number" && profile.studyMin >= 0 ? Math.min(1_000_000, Math.floor(profile.studyMin)) : undefined;
+    const vip = typeof profile.vip === "number" && profile.vip >= 0 && profile.vip <= 7 ? Math.floor(profile.vip) : undefined;
+    return {
+      name: cleanName(profile.name) ?? "Học viên",
+      face: profile.face.slice(0, 12) || "panda",
+      photo,
+      ...(level !== undefined ? { level } : {}),
+      ...(studyMin !== undefined ? { studyMin } : {}),
+      ...(vip !== undefined ? { vip } : {}),
+      ...(typeof profile.hideLevel === "boolean" ? { hideLevel: profile.hideLevel } : {}),
+      ...(typeof profile.hideStudy === "boolean" ? { hideStudy: profile.hideStudy } : {}),
+    };
+  }
+
+  private metaFields(me: Profile) {
+    return {
+      ...(me.photo ? { photo: me.photo } : {}),
+      ...(me.level !== undefined ? { level: me.level } : {}),
+      ...(me.studyMin !== undefined ? { studyMin: me.studyMin } : {}),
+      ...(me.vip !== undefined ? { vip: me.vip } : {}),
+      ...(typeof me.hideLevel === "boolean" ? { hideLevel: me.hideLevel } : {}),
+      ...(typeof me.hideStudy === "boolean" ? { hideStudy: me.hideStudy } : {}),
+    };
   }
 
   private member(seat: string, me: Profile) {
-    return { seat, name: me.name, face: me.face, ...(me.photo ? { photo: me.photo } : {}), joinedAt: serverTimestamp() };
+    return { seat, name: me.name, face: me.face, ...this.metaFields(me), joinedAt: serverTimestamp() };
+  }
+
+  private listenerRecord(me: Profile) {
+    return { name: me.name, face: me.face, ...this.metaFields(me), joinedAt: serverTimestamp() };
   }
 
   /** Random match: join the best room with a free seat, or open a new 4-person room on `topic` (picked by the system). */
@@ -159,10 +187,11 @@ export class RoomService {
 
   async leaveRoom(rid: string, seat: string | null) {
     try {
-      const updates: Record<string, null> = { [`rooms/${rid}/members/${this.uid}`]: null };
+      const updates: Record<string, null> = { [`rooms/${rid}/members/${this.uid}`]: null, [`rooms/${rid}/listeners/${this.uid}`]: null };
       if (seat) updates[`rooms/${rid}/seats/${seat}`] = null;
       await update(ref(this.db), updates);
       await onDisconnect(ref(this.db, `rooms/${rid}/members/${this.uid}`)).cancel();
+      await onDisconnect(ref(this.db, `rooms/${rid}/listeners/${this.uid}`)).cancel().catch(() => undefined);
       if (seat) await onDisconnect(ref(this.db, `rooms/${rid}/seats/${seat}`)).cancel();
       await remove(ref(this.db, `rooms/${rid}/signal/${this.uid}`));
     } catch {
@@ -255,13 +284,14 @@ export class RoomService {
 
   /** Room state. Members, messages and gifts are readable only while seated. */
   watchRoom(rid: string, onState: (state: RoomState) => void, onMessage: (message: ChatMessage) => void, onGift: (gift: Gift) => void) {
-    const state: RoomState = { meta: null, seats: {}, members: {}, banned: {} };
+    const state: RoomState = { meta: null, seats: {}, members: {}, listeners: {}, banned: {} };
     const emit = () => onState({ ...state });
     const stops = [
       onValue(ref(this.db, `rooms/${rid}/meta`), (snap) => { state.meta = val(snap); emit(); }),
       onValue(ref(this.db, `rooms/${rid}/seats`), (snap) => { state.seats = val(snap) ?? {}; emit(); }),
       onValue(ref(this.db, `rooms/${rid}/banned`), (snap) => { state.banned = val(snap) ?? {}; emit(); }),
       onValue(ref(this.db, `rooms/${rid}/members`), (snap) => { state.members = val(snap) ?? {}; emit(); }, () => { state.members = {}; emit(); }),
+      onValue(ref(this.db, `rooms/${rid}/listeners`), (snap) => { state.listeners = val(snap) ?? {}; emit(); }, () => { state.listeners = {}; emit(); }),
       onChildAdded(query(ref(this.db, `rooms/${rid}/msgs`), limitToLast(100)), (snap) => {
         const message = snap.val() as Omit<ChatMessage, "id">;
         onMessage({ id: snap.key as string, ...message, text: cleanText(String(message.text ?? "")).text, name: cleanName(String(message.name ?? "")) ?? "…" });
@@ -319,10 +349,70 @@ export class RoomService {
     throw lastError ?? new Error("extend-not-committed");
   }
 
-  /** A flower, after the purchase succeeded: shown in the room and queued in the receiver's inbox (they get the xu). */
-  async sendGift(rid: string, to: string, myName: string, toName = "") {
-    await push(ref(this.db, `rooms/${rid}/gifts`), { from: this.uid, to, at: serverTimestamp(), type: "rose", fromName: cleanName(myName) ?? "Học viên", toName: cleanName(toName) ?? "Học viên" });
-    await push(ref(this.db, `inbox/${to}`), { from: this.uid, name: cleanName(myName) ?? "Học viên", rid, at: serverTimestamp() });
+  /** Join a room as an audience listener (receive-only audio + chat, no speaker seat). */
+  async joinAsListener(rid: string, profile: Profile): Promise<{ ok: true; rid: string } | { ok: false; reason: "banned" | "ended" | "missing" | "error" }> {
+    const [metaSnap, bannedSnap] = await Promise.all([
+      get(ref(this.db, `rooms/${rid}/meta`)),
+      get(ref(this.db, `rooms/${rid}/banned/${this.uid}`)),
+    ]);
+    const meta = val<RoomMeta>(metaSnap);
+    if (!meta) return { ok: false, reason: "missing" };
+    if (bannedSnap.exists()) return { ok: false, reason: "banned" };
+    if (meta.startAt && endsAt(meta) <= this.now()) return { ok: false, reason: "ended" };
+    const me = this.profile(profile);
+    try {
+      await set(ref(this.db, `rooms/${rid}/listeners/${this.uid}`), this.listenerRecord(me));
+      await onDisconnect(ref(this.db, `rooms/${rid}/listeners/${this.uid}`)).remove();
+      return { ok: true, rid };
+    } catch {
+      return { ok: false, reason: "error" };
+    }
+  }
+
+  /** Promote from listener to an open speaker seat. */
+  async takeSeatFromListener(rid: string, profile: Profile, blocked: Set<string> = new Set()): Promise<JoinResult> {
+    const result = await this.joinRoom(rid, profile, blocked);
+    if (result.ok) {
+      await remove(ref(this.db, `rooms/${rid}/listeners/${this.uid}`)).catch(() => undefined);
+      await onDisconnect(ref(this.db, `rooms/${rid}/listeners/${this.uid}`)).cancel().catch(() => undefined);
+    }
+    return result;
+  }
+
+  /** Step down from a speaker seat into the listener audience. */
+  async stepDownToListener(rid: string, seat: string | null, profile: Profile) {
+    const me = this.profile(profile);
+    await set(ref(this.db, `rooms/${rid}/listeners/${this.uid}`), this.listenerRecord(me));
+    await onDisconnect(ref(this.db, `rooms/${rid}/listeners/${this.uid}`)).remove();
+    const updates: Record<string, null> = { [`rooms/${rid}/members/${this.uid}`]: null };
+    if (seat) updates[`rooms/${rid}/seats/${seat}`] = null;
+    await update(ref(this.db), updates);
+    await onDisconnect(ref(this.db, `rooms/${rid}/members/${this.uid}`)).cancel().catch(() => undefined);
+    if (seat) await onDisconnect(ref(this.db, `rooms/${rid}/seats/${seat}`)).cancel().catch(() => undefined);
+    await this.refreshLobby(rid);
+  }
+
+  /** Expand a full 4-seat random match room to 5 seats (applicable once per room). */
+  async expandRandomRoom(rid: string): Promise<boolean> {
+    const capRef = ref(this.db, `rooms/${rid}/meta/cap`);
+    const result = await runTransaction(capRef, (current: number | null) => {
+      if (current === null) return 5;
+      if (current === 4) return 5;
+      return current;
+    }, { applyLocally: false });
+    if (result.committed && Number(result.snapshot.val()) === 5) {
+      await this.refreshLobby(rid);
+      return true;
+    }
+    return false;
+  }
+
+  /** A gift (rose/bomb/egg), after the purchase succeeded: shown in the room; only rose credits xu via inbox. */
+  async sendGift(rid: string, to: string, myName: string, toName = "", type: GiftKind = "rose") {
+    await push(ref(this.db, `rooms/${rid}/gifts`), { from: this.uid, to, at: serverTimestamp(), type, fromName: cleanName(myName) ?? "Học viên", toName: cleanName(toName) ?? "Học viên" });
+    if (type === "rose") {
+      await push(ref(this.db, `inbox/${to}`), { from: this.uid, name: cleanName(myName) ?? "Học viên", rid, at: serverTimestamp() });
+    }
   }
 
   /** Gifts waiting for me. The caller credits the xu, then calls claimGift. */

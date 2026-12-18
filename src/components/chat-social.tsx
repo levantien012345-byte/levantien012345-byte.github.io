@@ -9,12 +9,27 @@ import { faceFor } from "@/lib/live/logic";
 import type { MyProfile, SocialService } from "@/lib/live/social";
 import { friendStatus, type FriendRequest, type FriendStatus } from "@/lib/live/social-logic";
 import { useLearning } from "./providers";
+import { studyMinutesTotal } from "@/lib/learn";
+import { studyLevelOf } from "@/lib/rank";
+import { useDiamonds } from "@/lib/diamonds";
+import { useProfilePrivacy } from "@/lib/profile-privacy";
 
 export const REPORT_REASONS = ["Chửi tục, xúc phạm", "Quấy rối", "Nội dung tình dục", "Lừa đảo, quảng cáo", "Khác"];
 
 export function useMyProfile(uid: string | null): MyProfile {
   const { progress } = useLearning();
-  return { name: progress.name, face: uid ? faceFor(uid) : "panda", photo: readAvatarPhoto() };
+  const diamonds = useDiamonds();
+  const privacy = useProfilePrivacy();
+  return {
+    name: progress.name,
+    face: uid ? faceFor(uid) : "panda",
+    photo: readAvatarPhoto(),
+    level: studyLevelOf(progress),
+    studyMin: studyMinutesTotal(progress),
+    vip: diamonds.vip,
+    hideLevel: privacy.hideLevel,
+    hideStudy: privacy.hideStudy,
+  };
 }
 
 export type SocialState = {
@@ -61,7 +76,7 @@ export function useSocial(): SocialState {
   useEffect(() => {
     if (svc) void svc.saveProfile(me).catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [svc, me.name, me.photo]);
+  }, [svc, me.name, me.photo, me.level, me.studyMin, me.vip, me.hideLevel, me.hideStudy]);
 
   return { svc, failed, friends, requests, blocked, blockedBy, hidden: new Set([...blocked, ...blockedBy]), me };
 }

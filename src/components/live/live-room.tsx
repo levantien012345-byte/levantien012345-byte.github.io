@@ -2,21 +2,35 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Ban, Clock, Flag, Gift, Lightbulb, Mic, MicOff, Send, UserX, Volume2 } from "lucide-react";
+import { Ban, Clock, Flag, Gift, Headphones, Mic, MicOff, PlusCircle, Send, UserPlus, UserX, Volume2 } from "lucide-react";
 import { useText } from "@/i18n/locale";
 import { CHAT_TOPICS } from "@/lib/chat-script";
-import { FLOWER_XU, MESSAGE_MAX, ROOM_MS } from "@/lib/live/config";
-import { roomService } from "@/lib/live/client";
+import { MESSAGE_MAX, ROOM_MS } from "@/lib/live/config";
+import { roomService, socialService } from "@/lib/live/client";
 import { cleanText } from "@/lib/live/moderation";
-import { faceFor, formatClock, isRoomOver, rememberParticipants, remainingMs, seatedCount, summaryPeople, type ChatMessage, type Participant } from "@/lib/live/logic";
-import type { Gift as RoomGift, RoomService, RoomState } from "@/lib/live/service";
+import {
+  GIFT_CATALOG,
+  canExpandRandomRoom,
+  faceFor,
+  formatClock,
+  giftSpecFor,
+  isRoomOver,
+  rememberParticipants,
+  remainingMs,
+  seatedCount,
+  summaryPeople,
+  type ChatMessage,
+  type GiftKind,
+  type Listener,
+  type Member,
+  type Participant,
+} from "@/lib/live/logic";
+import type { Gift as RoomGift, Profile, RoomService, RoomState } from "@/lib/live/service";
+import type { Person } from "@/lib/live/social-logic";
 import { buy, loadPrices, purchasesAvailable } from "@/lib/live/store";
 import { useStorePrices } from "@/lib/use-store-prices";
 import { VoiceMesh } from "@/lib/live/voice";
-import { listenMandarinV2 } from "@/lib/mic-v2";
-import { marksFromTranscript, scoreFromMarks } from "@/lib/pronunciation";
 import { stopSpeaking } from "@/lib/speech";
-import { speakClip } from "@/lib/vocab-clip";
 import { RoomAvatar } from "./room-avatar";
 import { shouldAnimateRose, type Box } from "@/lib/live/rose";
 import { RoseFlights, type RoseTrip } from "./rose-flights";
@@ -27,6 +41,11 @@ import { GiftInbox } from "./gift-inbox";
 import { RoomGate } from "./room-terms";
 import { SessionSummary } from "./session-summary";
 import { FriendButton } from "../chat-social";
+import { StudyRankPill, VipPill } from "../rank-badges";
+import { formatStudyTime, studyLevelOf } from "@/lib/rank";
+import { studyMinutesTotal } from "@/lib/learn";
+import { useDiamonds } from "@/lib/diamonds";
+import { useProfilePrivacy } from "@/lib/profile-privacy";
 
 const REPORT_REASONS = ["Chửi tục, xúc phạm", "Quấy rối", "Nội dung tình dục", "Lừa đảo, quảng cáo", "Khác"];
 
@@ -44,37 +63,57 @@ function LiveRoomInner({ id }: { id: string }) {
   const price = useStorePrices();
   const router = useRouter();
   const { progress } = useLearning();
+  const diamonds = useDiamonds();
+  const privacy = useProfilePrivacy();
+  const studyLevel = studyLevelOf(progress);
+  const totalMinutes = studyMinutesTotal(progress);
+
   const [svc, setSvc] = useState<RoomService | null>(null);
   const [status, setStatus] = useState<"joining" | "in" | "full" | "banned" | "ended" | "missing" | "error" | "kicked" | "summary">("joining");
-  const [room, setRoom] = useState<RoomState>({ meta: null, seats: {}, members: {}, banned: {} });
+  const [role, setRole] = useState<"speaker" | "listener">("speaker");
+  const [room, setRoom] = useState<RoomState>({ meta: null, seats: {}, members: {}, listeners: {}, banned: {} });
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [gifts, setGifts] = useState<RoomGift[]>([]);
   const [draft, setDraft] = useState("");
   const [now, setNow] = useState(() => Date.now());
   const [blocked, setBlocked] = useState<Set<string>>(new Set());
   const [picked, setPicked] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<null | "person" | "report" | "leave" | "gift">(null);
+  const [pickedProfile, setPickedProfile] = useState<Person | null>(null);
+  const [pickedPhotos, setPickedPhotos] = useState<string[]>([]);
+  const [pickedLoading, setPickedLoading] = useState(false);
+  const [sheet, setSheet] = useState<null | "person" | "report" | "leave" | "gift" | "listeners">(null);
+  const [selectedGift, setSelectedGift] = useState<GiftKind>("rose");
   const [note, setNote] = useState("");
   const [micOn, setMicOn] = useState(false);
   const [voice, setVoice] = useState<Record<string, string>>({});
-  const [hintAt, setHintAt] = useState(0);
-  const [score, setScore] = useState<number | null>(null);
-  const [listening, setListening] = useState(false);
   const [busy, setBusy] = useState(false);
   const [roses, setRoses] = useState<RoseTrip[]>([]);
   const [seen, setSeen] = useState<Record<string, Participant>>({});
   const mesh = useRef<VoiceMesh | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   const seatRef = useRef<string | null>(null);
-  // Avatar elements of the top row by participant id (the rose flies between their on-screen positions).
+  const roleRef = useRef<"speaker" | "listener">("speaker");
   const avatarRefs = useRef<Map<string, HTMLElement>>(new Map());
   const blockedRef = useRef<Set<string>>(new Set());
-  // False once I leave on purpose, get kicked, or the room ends: then the seat is never re-taken automatically.
   const stayRef = useRef(true);
   const statusRef = useRef(status);
   const reseatRef = useRef<Promise<boolean> | null>(null);
 
-  // Join, then watch the room.
+  function myRoomProfile(uid: string): Profile {
+    const face = faceFor(uid);
+    return {
+      name: progress.name,
+      face,
+      photo: roomAvatar(face),
+      level: studyLevel,
+      studyMin: totalMinutes,
+      vip: diamonds.vip,
+      hideLevel: privacy.hideLevel,
+      hideStudy: privacy.hideStudy,
+    };
+  }
+
+  // Join (speaker if seat open, otherwise audience listener), then watch the room.
   useEffect(() => {
     let alive = true;
     let stop: (() => void) | null = null;
@@ -90,23 +129,44 @@ function LiveRoomInner({ id }: { id: string }) {
         const blocks = await service.loadBlocks();
         setBlocked(blocks);
         blockedRef.current = blocks;
-        const result = await service.joinRoom(id, { name: progress.name, face: faceFor(service.uid), photo: roomAvatar(faceFor(service.uid)) });
+        const profile = myRoomProfile(service.uid);
+        const result = await service.joinRoom(id, profile);
         if (!alive) return;
-        if (!result.ok) {
+        if (result.ok) {
+          seatRef.current = result.seat;
+          roleRef.current = "speaker";
+          setRole("speaker");
+        } else if (result.reason === "full") {
+          const listenResult = await service.joinAsListener(id, profile);
+          if (!alive) return;
+          if (!listenResult.ok) {
+            setStatus(listenResult.reason);
+            return;
+          }
+          seatRef.current = null;
+          roleRef.current = "listener";
+          setRole("listener");
+        } else {
           setStatus(result.reason);
           return;
         }
-        seatRef.current = result.seat;
         stayRef.current = true;
         setStatus("in");
-        // Roses sent before this moment (server clock) are history: they appear in the chat but do not fly again.
         const joinedAt = service.now() - 2000;
-        // Everyone seen in the room during this session goes on the summary at the end (people who left early stay listed).
-        stop = service.watchRoom(id, (state) => { setRoom(state); setSeen((current) => rememberParticipants(current, state.members)); }, (message) => setMessages((list) => (list.some((item) => item.id === message.id) ? list : [...list, message].slice(-150))), (gift) => {
-          setGifts((list) => (list.some((item) => item.id === gift.id) ? list : [...list, gift].slice(-30)));
-          if (!shouldAnimateRose(gift, joinedAt, service.now()) || blockedRef.current.has(gift.from)) return;
-          setRoses((list) => (list.some((item) => item.id === gift.id) ? list : [...list, { id: gift.id, from: gift.from, to: gift.to }].slice(-12)));
-        });
+        stop = service.watchRoom(
+          id,
+          (state) => {
+            setRoom(state);
+            setSeen((current) => rememberParticipants(current, state.members));
+          },
+          (message) => setMessages((list) => (list.some((item) => item.id === message.id) ? list : [...list, message].slice(-150))),
+          (gift) => {
+            setGifts((list) => (list.some((item) => item.id === gift.id) ? list : [...list, gift].slice(-30)));
+            if (!shouldAnimateRose(gift, joinedAt, service.now()) || blockedRef.current.has(gift.from)) return;
+            const kind: GiftKind = gift.type === "bomb" || gift.type === "egg" ? gift.type : "rose";
+            setRoses((list) => (list.some((item) => item.id === gift.id) ? list : [...list, { id: gift.id, from: gift.from, to: gift.to, type: kind }].slice(-12)));
+          },
+        );
         const voiceMesh = new VoiceMesh(service, id, setVoice);
         for (const uid of blocks) voiceMesh.setPeerMuted(uid, true);
         voiceMesh.start();
@@ -137,7 +197,14 @@ function LiveRoomInner({ id }: { id: string }) {
     blockedRef.current = blocked;
   }, [blocked]);
 
-  const memberIds = useMemo(() => Object.keys(room.members), [room.members]);
+  const speakerIds = useMemo(() => Object.keys(room.members), [room.members]);
+  const listenerIds = useMemo(() => Object.keys(room.listeners).filter((uid) => !room.members[uid]), [room.listeners, room.members]);
+  const voiceIds = useMemo(() => {
+    // Speakers connect with speakers + listeners (so listeners hear speakers); listeners connect with speakers.
+    if (role === "listener") return speakerIds;
+    return [...new Set([...speakerIds, ...listenerIds])];
+  }, [role, speakerIds, listenerIds]);
+
   const seated = seatedCount(room.seats);
   const meta = room.meta;
   const left = meta ? remainingMs(meta, now) : null;
@@ -145,24 +212,21 @@ function LiveRoomInner({ id }: { id: string }) {
   const me = svc?.uid ?? "";
   const iAmOwner = Boolean(meta && meta.kind === "owner" && meta.owner === me);
 
-  // Voice connections follow the member list.
+  // Voice connections follow speaker/listener topology.
   useEffect(() => {
-    if (status === "in") mesh.current?.sync(memberIds);
-  }, [memberIds, status]);
+    if (status === "in") mesh.current?.sync(voiceIds);
+  }, [voiceIds, status]);
 
-  /**
-   * Take my seat back if the server dropped it (connection lost while the payment sheet or the background
-   * removed it through onDisconnect). Returns true when I am seated. Never re-joins after leaving/kick/end.
-   */
   function reseat(): Promise<boolean> {
     if (!svc || !stayRef.current || statusRef.current !== "in") return Promise.resolve(false);
     if (room.banned[svc.uid]) return Promise.resolve(false);
+    if (roleRef.current === "listener") {
+      return svc.joinAsListener(id, myRoomProfile(svc.uid)).then((r) => r.ok).catch(() => false);
+    }
     reseatRef.current ??= (async () => {
       try {
-        const face = faceFor(svc.uid);
-        const result = await svc.ensureSeated(id, seatRef.current, { name: progress.name, face, photo: roomAvatar(face) });
+        const result = await svc.ensureSeated(id, seatRef.current, myRoomProfile(svc.uid));
         if (!stayRef.current) {
-          // Left while re-taking the seat: give it back.
           if (result.ok) void svc.leaveRoom(id, result.seat);
           return false;
         }
@@ -183,10 +247,10 @@ function LiveRoomInner({ id }: { id: string }) {
   const reseatFn = useRef(reseat);
   useEffect(() => {
     statusRef.current = status;
+    roleRef.current = role;
     reseatFn.current = reseat;
   });
 
-  // Reconnect or return to the app (after the StoreKit sheet / background): make sure I still have my seat.
   useEffect(() => {
     if (status !== "in" || !svc) return;
     let wasConnected: boolean | null = null;
@@ -209,15 +273,14 @@ function LiveRoomInner({ id }: { id: string }) {
     };
   }, [status, svc, id]);
 
-  // My seat vanished from the room while I am still on the room screen: take it back.
-  const seatLost = status === "in" && Boolean(svc && room.meta) && !Object.values(room.seats).includes(me);
+  // If my speaker seat vanished while I am seated, take it back.
+  const seatLost = status === "in" && role === "speaker" && Boolean(svc && room.meta) && !Object.values(room.seats).includes(me);
   useEffect(() => {
     if (!seatLost) return;
     const timer = window.setTimeout(() => void reseatFn.current(), 400);
     return () => window.clearTimeout(timer);
   }, [seatLost, room.seats]);
 
-  // Kicked by the owner: I am on the room's banned list.
   const kicked = status === "in" && Boolean(me && room.banned[me]);
   useEffect(() => {
     if (kicked) {
@@ -227,7 +290,6 @@ function LiveRoomInner({ id }: { id: string }) {
     }
   }, [kicked]);
 
-  // 00:00: the room closes. Everyone leaves it automatically and sees the session summary.
   useEffect(() => {
     if (status !== "in" || !timeUp) return;
     const timer = window.setTimeout(() => {
@@ -245,10 +307,9 @@ function LiveRoomInner({ id }: { id: string }) {
     return () => window.clearTimeout(timer);
   }, [status, timeUp, id]);
 
-  // Start the 10-minute clock as soon as someone is in the room.
   useEffect(() => {
-    if (status === "in" && svc && meta && meta.status === "waiting") void svc.maybeStart(id, meta, seated);
-  }, [status, svc, meta, seated, id]);
+    if (status === "in" && role === "speaker" && svc && meta && meta.status === "waiting") void svc.maybeStart(id, meta, seated);
+  }, [status, role, svc, meta, seated, id]);
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
@@ -260,8 +321,31 @@ function LiveRoomInner({ id }: { id: string }) {
     return () => window.clearTimeout(timer);
   }, [note]);
 
+  // Load full profile + Khoảnh khắc photos whenever a participant is tapped.
+  useEffect(() => {
+    if (sheet !== "person" || !picked) return;
+    let alive = true;
+    setPickedLoading(true);
+    setPickedProfile(null);
+    setPickedPhotos([]);
+    void socialService().then(async (social) => {
+      const [person, photos] = await Promise.all([
+        social.person(picked).catch(() => null),
+        social.userPhotos(picked, 6).catch(() => []),
+      ]);
+      if (!alive) return;
+      setPickedProfile(person);
+      setPickedPhotos(photos);
+      setPickedLoading(false);
+    }).catch(() => {
+      if (alive) setPickedLoading(false);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [sheet, picked]);
+
   const topic = CHAT_TOPICS.find((item) => item.id === meta?.topic) ?? CHAT_TOPICS[Math.abs(hashCode(id)) % CHAT_TOPICS.length];
-  const hint = topic.hints[hintAt % topic.hints.length];
 
   const shown = kicked ? "kicked" : status;
   if (shown === "summary" && svc) {
@@ -279,25 +363,33 @@ function LiveRoomInner({ id }: { id: string }) {
       kicked: "Chủ phòng đã mời bạn ra khỏi phòng.",
     };
     return (
-      <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-4 bg-[#fff8f3] px-6 text-center">
-        <p className="font-extrabold" role="status">{text(messagesFor[shown])}</p>
-        {shown !== "joining" ? <button type="button" className="h-12 rounded-full bg-cinnabar px-6 font-extrabold text-white" onClick={() => router.push("/tro-chuyen/")}>{text("Về sảnh")}</button> : null}
+      <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-[#fff8f3] px-6 text-center">
+        <p className="text-lg font-extrabold">{text(messagesFor[shown])}</p>
+        {shown !== "joining" ? (
+          <button type="button" className="mt-5 h-12 rounded-full bg-cinnabar px-6 font-extrabold text-white" onClick={() => router.push("/tro-chuyen/chu-de/")}>
+            {text("Quay lại")}
+          </button>
+        ) : null}
       </div>
     );
   }
 
-  const people = Object.entries(room.seats)
-    .sort(([a], [b]) => Number(a.slice(1)) - Number(b.slice(1)))
-    .map(([seatId, uid]) => ({ seatId, uid, member: room.members[uid] }));
-  const pickedPerson = people.find((person) => person.uid === picked);
+  // Everyone else in the room (speakers + listeners) for gifting or viewing.
+  const allOthers: [string, Member | Listener][] = [
+    ...Object.entries(room.members).filter(([uid]) => uid !== me && !blocked.has(uid)),
+    ...Object.entries(room.listeners).filter(([uid]) => uid !== me && !room.members[uid] && !blocked.has(uid)),
+  ];
+
+  const pickedRecord: (Member | Listener) | null = picked ? (room.members[picked] ?? room.listeners[picked] ?? null) : null;
+  const pickedSeat: string | null = picked && room.members[picked] ? room.members[picked].seat : null;
 
   async function send() {
     if (!svc || !draft.trim()) return;
-    const { masked } = cleanText(draft);
-    const value = draft.slice(0, MESSAGE_MAX);
+    const { masked } = cleanText(draft.trim());
+    const sent = draft;
     setDraft("");
     try {
-      await svc.sendMessage(id, progress.name, value);
+      await svc.sendMessage(id, progress.name, sent);
       if (masked) setNote(text("Một số từ đã bị che theo quy định phòng."));
     } catch {
       setNote(text("Chưa gửi được tin nhắn."));
@@ -305,27 +397,82 @@ function LiveRoomInner({ id }: { id: string }) {
   }
 
   async function toggleMic() {
-    if (!mesh.current || !svc) return;
+    if (!mesh.current || !svc || role !== "speaker") return;
     const on = await mesh.current.setMic(!micOn);
     setMicOn(on);
     void svc.setMic(id, on);
     if (!on && !micOn) setNote(text("Chưa mở được micro. Bạn vẫn nhắn tin được."));
   }
 
-  async function practice() {
-    setListening(true);
-    setScore(null);
-    const resume = (await mesh.current?.pauseMic()) ?? false;
+  async function joinSeat() {
+    if (!svc || busy || role === "speaker") return;
+    setBusy(true);
     try {
-      const heard = await listenMandarinV2();
-      if (heard.ok && heard.alternatives.length) setScore(scoreFromMarks(marksFromTranscript(hint.hanzi, heard.alternatives.join(" "))));
-      else setNote(text("Chưa nghe rõ. Bạn nói lại nhé."));
+      const result = await svc.takeSeatFromListener(id, myRoomProfile(svc.uid), blocked);
+      if (result.ok) {
+        seatRef.current = result.seat;
+        roleRef.current = "speaker";
+        setRole("speaker");
+        setNote(text("Bạn đã lên ghế nói. Bấm nút micro để bật tiếng nhé."));
+      } else {
+        setNote(text("Ghế vừa có người ngồi rồi."));
+      }
     } catch {
-      setNote(text("Chưa nghe rõ. Bạn nói lại nhé."));
-    } finally {
-      setListening(false);
-      if (resume && mesh.current) setMicOn(await mesh.current.setMic(true));
+      setNote(text("Chưa lên ghế được. Bạn thử lại nhé."));
     }
+    setBusy(false);
+  }
+
+  async function expandAndJoinSeat() {
+    if (!svc || busy || !canExpandRandomRoom(meta, seated)) return;
+    if (!purchasesAvailable()) {
+      setNote(text("Chỉ mua được trong app trên điện thoại."));
+      return;
+    }
+    setBusy(true);
+    const result = await buy("extend");
+    if (result.ok) {
+      try {
+        const expanded = await svc.expandRandomRoom(id);
+        if (!expanded) {
+          setNote(text("Phòng đã được mở rộng trước đó."));
+        }
+        const seatedRes = await svc.takeSeatFromListener(id, myRoomProfile(svc.uid), blocked);
+        if (seatedRes.ok) {
+          seatRef.current = seatedRes.seat;
+          roleRef.current = "speaker";
+          setRole("speaker");
+          setNote(text("Đã mở rộng thêm ghế! Bạn đã lên ghế nói."));
+        } else {
+          setNote(text("Đã mở rộng ghế nhưng ghế vừa đầy."));
+        }
+      } catch {
+        setNote(text("Chưa mở rộng được ghế. Bạn thử lại nhé."));
+      }
+    } else if (result.reason !== "cancelled") {
+      setNote(text("Chưa mua được. Bạn thử lại sau nhé."));
+    }
+    setBusy(false);
+  }
+
+  async function stepDown() {
+    if (!svc || busy || role !== "speaker") return;
+    setBusy(true);
+    try {
+      if (micOn && mesh.current) {
+        await mesh.current.setMic(false);
+        setMicOn(false);
+      }
+      await svc.stepDownToListener(id, seatRef.current, myRoomProfile(svc.uid));
+      seatRef.current = null;
+      roleRef.current = "listener";
+      setRole("listener");
+      setSheet(null);
+      setNote(text("Bạn đã chuyển sang chế độ người nghe."));
+    } catch {
+      setNote(text("Chưa chuyển được."));
+    }
+    setBusy(false);
   }
 
   async function extend() {
@@ -338,7 +485,6 @@ function LiveRoomInner({ id }: { id: string }) {
     const result = await buy("extend");
     if (result.ok) {
       try {
-        // The payment sheet may have dropped my seat; the +10 rule only lets seated members extend.
         if (!(await reseat())) throw new Error("not-seated");
         try {
           await svc.extendRoom(id);
@@ -346,6 +492,7 @@ function LiveRoomInner({ id }: { id: string }) {
           if (!(await reseat())) throw new Error("not-seated");
           await svc.extendRoom(id);
         }
+        setSheet(null);
         setNote(text("Cả phòng được thêm 10 phút."));
       } catch {
         setNote(text("Đã mua nhưng chưa cộng được giờ. Bạn thử lại nhé."));
@@ -354,27 +501,34 @@ function LiveRoomInner({ id }: { id: string }) {
     setBusy(false);
   }
 
-  async function sendFlower(to: string) {
+  async function sendGiftTo(to: string, kind: GiftKind) {
     if (!svc || busy) return;
     if (!purchasesAvailable()) {
       setNote(text("Chỉ mua được trong app trên điện thoại."));
       return;
     }
+    const spec = giftSpecFor(kind);
     setBusy(true);
-    const result = await buy("flower");
+    const result = await buy(spec.priceKey);
     if (result.ok) {
       try {
-        // Same as +10 phút: take my seat back first if the payment sheet dropped it.
         if (!(await reseat())) throw new Error("not-seated");
+        const toName = room.members[to]?.name ?? room.listeners[to]?.name ?? "";
         try {
-          await svc.sendGift(id, to, progress.name, room.members[to]?.name ?? "");
+          await svc.sendGift(id, to, progress.name, toName, kind);
         } catch {
           if (!(await reseat())) throw new Error("not-seated");
-          await svc.sendGift(id, to, progress.name, room.members[to]?.name ?? "");
+          await svc.sendGift(id, to, progress.name, toName, kind);
         }
-        setNote(text("Đã tặng một bông hoa."));
+        setNote(
+          kind === "rose"
+            ? text("Đã tặng một bông hoa hồng.")
+            : kind === "bomb"
+              ? text("Đã ném quả bom vui!")
+              : text("Đã ném quả trứng gà vui!")
+        );
       } catch {
-        setNote(text("Đã mua nhưng chưa gửi được hoa. Bạn thử lại nhé."));
+        setNote(text("Đã mua nhưng chưa gửi được quà. Bạn thử lại nhé."));
       }
     } else if (result.reason !== "cancelled") setNote(text("Chưa mua được. Bạn thử lại sau nhé."));
     setBusy(false);
@@ -382,11 +536,16 @@ function LiveRoomInner({ id }: { id: string }) {
   }
 
   const visibleMessages = messages.filter((message) => !blocked.has(message.uid));
-  const giftLines = gifts.slice(-3).map((gift) => ({
-    ...gift,
-    fromName: gift.from === me ? text("Bạn") : room.members[gift.from]?.name ?? gift.fromName?.slice(0, 20) ?? "…",
-    toName: gift.to === me ? text("bạn") : room.members[gift.to]?.name ?? gift.toName?.slice(0, 20) ?? "…",
-  }));
+  const giftLines = gifts.slice(-3).map((gift) => {
+    const spec = giftSpecFor(gift.type);
+    return {
+      ...gift,
+      spec,
+      fromName: gift.from === me ? text("Bạn") : room.members[gift.from]?.name ?? room.listeners[gift.from]?.name ?? gift.fromName?.slice(0, 20) ?? "…",
+      toName: gift.to === me ? text("bạn") : room.members[gift.to]?.name ?? room.listeners[gift.to]?.name ?? gift.toName?.slice(0, 20) ?? "…",
+    };
+  });
+
   const rectOf = (uid: string): Box | null => {
     const el = avatarRefs.current.get(uid);
     if (!el || !el.isConnected) return null;
@@ -394,147 +553,456 @@ function LiveRoomInner({ id }: { id: string }) {
     if (r.width === 0 && r.height === 0) return null;
     return { left: r.left, top: r.top, width: r.width, height: r.height };
   };
-  const cols = (meta?.cap ?? 4) > 4 ? "grid-cols-5" : "grid-cols-4";
+
+  const cap = meta?.cap ?? 4;
+  const cols = cap > 4 ? "grid-cols-5" : "grid-cols-4";
+  const hasOpenSeat = seated < cap;
+  const canExpand = canExpandRandomRoom(meta, seated);
+
+  const displayLevel = pickedProfile?.level ?? pickedRecord?.level ?? 1;
+  const displayStudyMin = pickedProfile?.studyMin ?? pickedRecord?.studyMin ?? 0;
+  const displayVip = pickedProfile?.vip ?? pickedRecord?.vip ?? 0;
+  const hideLevel = Boolean((pickedProfile?.hideLevel ?? pickedRecord?.hideLevel) && picked !== me);
+  const hideStudy = Boolean((pickedProfile?.hideStudy ?? pickedRecord?.hideStudy) && picked !== me);
 
   return (
     <div className="flex h-[100dvh] flex-col bg-[#fff8f3] px-4 pt-[max(0.6rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-      <div className="flex items-center justify-between gap-2">
+      {/* Header */}
+      <header className="flex items-center justify-between gap-2">
         <ExitButton icon="close" onClick={() => setSheet("leave")} />
-        <div className="min-w-0 text-center">
+        <div className="min-w-0 flex-1 text-center">
           <p className="truncate text-sm font-extrabold">{meta?.title || text({ vi: topic.vi, th: topic.th })}</p>
-          <p className="text-xs font-bold text-soft">{text("Người thật · {n}/{cap} người", { n: seated, cap: meta?.cap ?? 4 })}</p>
-        </div>
-        <span className={`flex h-9 shrink-0 items-center gap-1 rounded-full px-3 text-sm font-extrabold ${left != null && left < 60_000 ? "bg-cinnabar text-white" : "bg-white shadow-sm"}`} aria-label={text("Thời gian còn lại")}>
-          <Clock className="h-4 w-4" aria-hidden />
-          {formatClock(left ?? ROOM_MS)}
-        </span>
-      </div>
-
-      <ul className={`mt-3 grid ${cols} gap-2`}>
-        {people.map(({ seatId, uid, member }) => {
-          const mine = uid === me;
-           const connected = mine || voice[uid] === "connected";
-          return (
-            <li key={seatId} data-participant-id={uid}>
-              <button type="button" disabled={mine} className="flex w-full flex-col items-center rounded-2xl text-center" onClick={() => { setPicked(uid); setSheet("person"); }}>
-                <span ref={(node) => { if (node) avatarRefs.current.set(uid, node); else avatarRefs.current.delete(uid); }} data-avatar-of={uid} className="inline-grid">
-                  <RoomAvatar uid={uid} face={member?.face} photo={member?.photo} size={(meta?.cap ?? 4) > 4 ? 44 : 56} crown={meta?.owner === uid} label={member?.name} />
-                </span>
-                <span className="mt-1 max-w-full truncate text-[11px] font-extrabold">{mine ? text("Bạn") : blocked.has(uid) ? text("Đã chặn") : member?.name ?? "…"}</span>
-                <span className="text-[10px] font-bold text-soft" aria-hidden>{member?.mic ? (connected ? "🎙️" : "…") : ""}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-
-      <section className="card mt-3 px-3 py-2">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-extrabold text-[#7c5cbf]">{text("Gợi ý câu nói")}</p>
-          <button type="button" className="text-xs font-extrabold text-cinnabar" onClick={() => { setHintAt((value) => value + 1); setScore(null); }}>{text("Câu khác")}</button>
-        </div>
-        <p className="hanzi mt-1 text-lg leading-7">{hint.hanzi}</p>
-        <p className="text-xs font-bold text-jade">{hint.pinyin}</p>
-        <p className="text-xs text-soft">{text({ vi: hint.vi, th: hint.th })}</p>
-        <div className="mt-1 flex items-center gap-3">
-          <button type="button" className="flex items-center gap-1 text-xs font-extrabold" onClick={() => speakClip(hint.hanzi)}><Volume2 className="h-4 w-4" aria-hidden />{text("Nghe câu này")}</button>
-          <button type="button" disabled={listening} className="flex items-center gap-1 text-xs font-extrabold text-cinnabar disabled:opacity-50" onClick={() => void practice()}><Lightbulb className="h-4 w-4" aria-hidden />{listening ? text("Đang nghe...") : text("Chấm phát âm")}</button>
-          {score != null ? <span className="text-xs font-extrabold text-jade">{text("Điểm phát âm: {n}", { n: score })}</span> : null}
-        </div>
-      </section>
-
-      <div ref={listRef} className="mt-3 min-h-0 flex-1 space-y-2 overflow-y-auto rounded-3xl bg-white/70 p-3" aria-live="polite">
-        {visibleMessages.length === 0 ? <p className="text-center text-sm font-bold text-soft">{text("Chào mọi người bằng tiếng Trung nhé! 你好！")}</p> : null}
-        {visibleMessages.map((message) => (
-          <div key={message.id} className={`flex ${message.uid === me ? "justify-end" : "justify-start"}`}>
+          <div className="mt-0.5 flex items-center justify-center gap-1.5 text-[11px] font-extrabold text-soft">
+            <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 shadow-xs">
+              <Clock className="h-3 w-3 text-cinnabar" aria-hidden />
+              {left === null ? formatClock(ROOM_MS) : formatClock(left)}
+            </span>
             <button
               type="button"
-              className={`max-w-[80%] rounded-2xl px-3 py-2 text-left text-sm ${message.uid === me ? "bg-[#3b82f6] text-white" : "bg-[#f1ede7]"}`}
-              onClick={() => { if (message.uid !== me) { setPicked(message.uid); setSheet("person"); } }}
+              data-listeners-pill
+              onClick={() => setSheet("listeners")}
+              className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 shadow-xs"
             >
-              {message.uid !== me ? <span className="block text-[11px] font-extrabold opacity-70">{message.name}</span> : null}
-              <span className="whitespace-pre-wrap break-words">{message.text}</span>
+              <Headphones className="h-3 w-3 text-[#2563eb]" aria-hidden />
+              <span>{text("{n} người nghe", { n: listenerIds.length })}</span>
             </button>
           </div>
-        ))}
-        {giftLines.map((gift) => (
-          <p key={gift.id} className="text-center text-xs font-extrabold text-[#d9468f]">{text("{from} vừa tặng hoa hồng cho {to} 🌹", { from: gift.fromName, to: gift.toName })}</p>
-        ))}
-      </div>
+        </div>
+        <div className="w-10 shrink-0 text-right text-[11px] font-extrabold text-soft">
+          {seated}/{cap}
+        </div>
+      </header>
 
-      <form className="mt-2 flex items-center gap-2" onSubmit={(event) => { event.preventDefault(); void send(); }}>
-        <input value={draft} maxLength={MESSAGE_MAX} disabled={timeUp} onChange={(event) => setDraft(event.target.value)} placeholder={text("Nhắn tin...")} aria-label={text("Nhắn tin")} className="h-12 min-w-0 flex-1 rounded-full border border-line bg-white px-4" />
-        <button type="submit" disabled={!draft.trim() || timeUp} className="grid h-12 w-12 place-items-center rounded-full bg-[#3b82f6] text-white disabled:opacity-40" aria-label={text("Gửi")}><Send className="h-5 w-5" /></button>
-      </form>
+      {/* Larger top-row speaker avatars with compact Rank & VIP pills */}
+      <section className={`mt-3 grid gap-2 ${cols}`} aria-label={text("Ghế nói")}>
+        {Array.from({ length: cap }, (_, i) => {
+          const seatKey = `s${i}`;
+          const uid = room.seats[seatKey];
+          const member = uid ? room.members[uid] : null;
+          const isMe = uid === me;
+          const speaking = Boolean(member?.mic);
+          const connected = uid && !isMe && voice[uid] === "connected";
+          const showLevel = member && !(member.hideLevel && !isMe);
+          return (
+            <div key={seatKey} className="flex flex-col items-center text-center">
+              {uid && member ? (
+                <button
+                  type="button"
+                  data-speaker-seat={seatKey}
+                  ref={(node) => {
+                    if (node) avatarRefs.current.set(uid, node);
+                    else avatarRefs.current.delete(uid);
+                  }}
+                  onClick={() => {
+                    setPicked(uid);
+                    setSheet("person");
+                  }}
+                  className="group flex flex-col items-center"
+                >
+                  <span className={`relative rounded-full p-0.5 transition-transform active:scale-95 ${speaking ? "ring-3 ring-[#22c55e]" : "ring-2 ring-white shadow-sm"}`}>
+                    <RoomAvatar uid={uid} face={member.face} photo={member.photo} size={cap > 4 ? 56 : 68} label={member.name} />
+                    {speaking ? (
+                      <span className="absolute -right-0.5 -bottom-0.5 grid h-5 w-5 place-items-center rounded-full bg-[#22c55e] text-white shadow">
+                        <Volume2 className="h-3 w-3" aria-hidden />
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="mt-1 max-w-[76px] truncate text-xs font-extrabold">
+                    {isMe ? text("Bạn") : member.name}
+                  </span>
+                  <div className="mt-0.5 flex flex-wrap items-center justify-center gap-0.5">
+                    {showLevel ? <StudyRankPill level={member.level ?? 1} compact /> : null}
+                    <VipPill vip={member.vip} compact />
+                  </div>
+                  {connected ? <span className="mt-0.5 text-[9px] font-bold text-[#16a34a]">{text("Đã nối mic")}</span> : null}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={role === "speaker" || busy}
+                  onClick={() => { if (role === "listener") void joinSeat(); }}
+                  className="flex flex-col items-center opacity-70 disabled:opacity-50"
+                >
+                  <span className={`grid place-items-center rounded-full border-2 border-dashed border-[#e5d5c5] bg-white/70 text-soft ${cap > 4 ? "h-14 w-14" : "h-[68px] w-[68px]"}`}>
+                    {role === "listener" ? <UserPlus className="h-5 w-5 text-cinnabar" aria-hidden /> : <span className="text-xs font-bold">+</span>}
+                  </span>
+                  <span className="mt-1 text-[11px] font-bold text-soft">{role === "listener" ? text("Tham gia") : text("Ghế trống")}</span>
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </section>
 
-      <div className="mt-2 flex items-center justify-between gap-2">
-        <Round label={text("Tặng hoa")} onClick={() => { setPicked(null); setSheet("gift"); }}><Gift className="h-5 w-5" /></Round>
-        {VoiceMesh.supported() ? (
-          <button type="button" disabled={timeUp} className={`flex h-14 flex-1 items-center justify-center gap-2 rounded-full font-extrabold shadow-md disabled:opacity-50 ${micOn ? "bg-cinnabar text-white" : "bg-white"}`} onClick={() => void toggleMic()}>
-            {micOn ? <Mic className="h-6 w-6" /> : <MicOff className="h-6 w-6" />}
-            {micOn ? text("Đang mở mic") : text("Bật mic để nói")}
-          </button>
-        ) : <p className="flex-1 text-center text-xs font-bold text-soft">{text("Máy này chưa hỗ trợ nói bằng giọng. Bạn nhắn tin nhé.")}</p>}
-        <button type="button" disabled={busy} className="h-12 rounded-full bg-white px-3 text-xs font-extrabold shadow-sm disabled:opacity-50" onClick={() => void extend()}>{text("+10 phút · {price}", { price: price("extend") })}</button>
-      </div>
-      {note ? <p className="fixed inset-x-4 bottom-28 z-30 mx-auto max-w-sm rounded-2xl bg-ink px-4 py-3 text-center text-sm font-bold text-white" role="status">{note}</p> : null}
-
-      <RoseFlights trips={roses} rectOf={rectOf} onDone={(rid) => setRoses((list) => list.filter((item) => item.id !== rid))} />
-
-      {sheet === "leave" ? (
-        <Sheet title={text("Xác nhận thoát ra?")} onClose={() => setSheet(null)}>
-          <button type="button" className="h-12 w-full rounded-full bg-[#3b82f6] font-extrabold text-white" onClick={() => setSheet(null)}>{text("Tiếp tục trò chuyện")}</button>
-          <button type="button" className="mt-2 h-12 w-full rounded-full font-extrabold text-soft" onClick={() => router.push("/tro-chuyen/")}>{text("Thoát")}</button>
-        </Sheet>
+      {/* Gift ticker */}
+      {giftLines.length > 0 ? (
+        <div className="mt-2 space-y-1">
+          {giftLines.map((g) => (
+            <p key={g.id} className="rounded-full bg-[#fff1e4] px-3 py-1 text-center text-xs font-extrabold text-[#9a4612]">
+              {g.spec.emoji} {g.fromName} {g.spec.kind === "rose" ? text("tặng hoa hồng cho") : g.spec.kind === "bomb" ? text("ném quả bom sang") : text("ném trứng gà sang")} {g.toName}
+            </p>
+          ))}
+        </div>
       ) : null}
 
-      {sheet === "gift" ? (
-        <Sheet title={text("Tặng hoa · {price}", { price: price("flower") })} onClose={() => setSheet(null)}>
-          <p className="text-sm text-soft">{text("Người nhận được {n} xu để mở phòng chủ đề.", { n: FLOWER_XU })}</p>
-          <div className="mt-3 grid gap-2">
-            {people.filter((person) => person.uid !== me && !blocked.has(person.uid)).map((person) => (
-              <button key={person.uid} type="button" disabled={busy} className="h-12 rounded-full bg-[#ffe4f1] font-extrabold disabled:opacity-50" onClick={() => void sendFlower(person.uid)}>🌹 {person.member?.name ?? "…"}</button>
-            ))}
-            {people.length < 2 ? <p className="text-sm font-bold text-soft">{text("Chưa có ai khác trong phòng.")}</p> : null}
+      {/* Toast */}
+      {note ? (
+        <p className="mt-2 rounded-2xl bg-ink px-3 py-2 text-center text-xs font-extrabold text-white" role="status">{note}</p>
+      ) : null}
+
+      {/* Spacious room chat messages (no Gợi ý câu nói box!) */}
+      <div ref={listRef} className="mt-2 min-h-0 flex-1 space-y-2 overflow-y-auto rounded-3xl bg-white/75 p-3">
+        {visibleMessages.length === 0 ? (
+          <p className="py-6 text-center text-xs font-bold text-soft">
+            {role === "listener"
+              ? text("Bạn đang nghe trực tiếp. Nhắn tin cả phòng đều thấy, bấm Tham gia khi muốn lên ghế bật mic nói.")
+              : text("Phòng nói trực tiếp đã mở. Bật mic để nói chuyện hoặc nhắn tin ở bên dưới.")}
+          </p>
+        ) : (
+          visibleMessages.map((message) => {
+            const mine = message.uid === me;
+            const isListenerSender = Boolean(room.listeners[message.uid] && !room.members[message.uid]);
+            return (
+              <div key={message.id} className={`flex flex-col ${mine ? "items-end" : "items-start"}`}>
+                <span className="mb-0.5 text-[11px] font-bold text-soft">
+                  {mine ? text("Bạn") : message.name}
+                  {isListenerSender ? ` · ${text("Người nghe")}` : ""}
+                </span>
+                <p className={`max-w-[82%] break-words rounded-2xl px-3.5 py-2 text-sm leading-5 ${mine ? "bg-cinnabar text-white" : "bg-[#f4f1ea] text-ink"}`}>
+                  {message.text}
+                </p>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Listener join / expand seat banner */}
+      {role === "listener" ? (
+        <div className="mt-2 flex items-center justify-between gap-2 rounded-2xl bg-[#fff1e4] px-3 py-2">
+          <div className="min-w-0">
+            <p className="text-xs font-extrabold text-[#9a4612]">{text("Bạn đang là người nghe")}</p>
+            <p className="text-[11px] font-bold text-soft">{text("Nghe trực tiếp & nhắn tin cả phòng đều thấy")}</p>
+          </div>
+          {hasOpenSeat ? (
+            <button
+              type="button"
+              data-join-seat
+              disabled={busy}
+              onClick={() => void joinSeat()}
+              className="shrink-0 rounded-full bg-cinnabar px-4 py-2 text-xs font-extrabold text-white shadow-sm disabled:opacity-50"
+            >
+              {text("Tham gia")}
+            </button>
+          ) : canExpand ? (
+            <button
+              type="button"
+              data-expand-seat
+              disabled={busy}
+              onClick={() => void expandAndJoinSeat()}
+              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#b45309] px-3.5 py-2 text-xs font-extrabold text-white shadow-sm disabled:opacity-50"
+            >
+              <PlusCircle className="h-3.5 w-3.5" aria-hidden />
+              <span>{text("Mở rộng ghế")} · {price("extend")}</span>
+            </button>
+          ) : (
+            <span className="shrink-0 rounded-full bg-white px-2.5 py-1 text-[11px] font-extrabold text-soft">{text("Đủ ghế")}</span>
+          )}
+        </div>
+      ) : null}
+
+      {/* Bottom bar: Mic (speakers only), Chat input, Quà (includes +10 phút inside!) */}
+      <form
+        className="mt-2 flex items-center gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void send();
+        }}
+      >
+        {role === "speaker" ? (
+          <Round label={micOn ? text("Tắt mic") : text("Bật mic")} onClick={() => void toggleMic()}>
+            {micOn ? <Mic className="h-5 w-5 text-[#16a34a]" /> : <MicOff className="h-5 w-5 text-soft" />}
+          </Round>
+        ) : null}
+        <input
+          value={draft}
+          maxLength={MESSAGE_MAX}
+          onChange={(event) => setDraft(event.target.value)}
+          placeholder={text("Nhắn tin cho cả phòng...")}
+          className="h-12 min-w-0 flex-1 rounded-full border border-line bg-white px-4 text-sm"
+        />
+        <Round label={text("Gửi")} onClick={() => void send()}>
+          <Send className="h-5 w-5 text-cinnabar" />
+        </Round>
+        <button
+          type="button"
+          data-open-gift
+          aria-label={text("Quà")}
+          onClick={() => setSheet("gift")}
+          className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#ffe8d6] text-[#c83e2b] shadow-sm"
+        >
+          <Gift className="h-5 w-5" />
+        </button>
+      </form>
+
+      {/* Flying gifts overlay */}
+      <RoseFlights
+        trips={roses}
+        rectOf={rectOf}
+        onDone={(doneId) => setRoses((list) => list.filter((item) => item.id !== doneId))}
+      />
+
+      {/* Leave sheet */}
+      {sheet === "leave" ? (
+        <Sheet title={text("Rời phòng?")} onClose={() => setSheet(null)}>
+          <div className="space-y-2">
+            {role === "speaker" ? (
+              <SheetButton onClick={() => void stepDown()}>
+                <Headphones className="h-5 w-5" />
+                {text("Xuống làm người nghe")}
+              </SheetButton>
+            ) : null}
+            <button
+              type="button"
+              className="h-12 w-full rounded-full bg-cinnabar font-extrabold text-white"
+              onClick={() => {
+                stayRef.current = false;
+                setSheet(null);
+                router.push("/tro-chuyen/chu-de/");
+              }}
+            >
+              {text("Rời phòng")}
+            </button>
           </div>
         </Sheet>
       ) : null}
 
-      {sheet === "person" && pickedPerson ? (
-        <Sheet title={pickedPerson.member?.name ?? "…"} onClose={() => setSheet(null)}>
-          <div className="grid gap-2">
-            <SheetButton onClick={() => void sendFlower(pickedPerson.uid)}><Gift className="h-5 w-5" />{text("Tặng hoa · {price}", { price: price("flower") })}</SheetButton>
-            {blocked.has(pickedPerson.uid) ? null : <FriendButton uid={pickedPerson.uid} name={pickedPerson.member?.name ?? "…"} onNote={setNote} />}
-            <SheetButton onClick={() => setSheet("report")}><Flag className="h-5 w-5" />{text("Báo cáo")}</SheetButton>
-            <SheetButton onClick={async () => {
-              if (!svc) return;
-              const next = new Set(blocked);
-              next.add(pickedPerson.uid);
-              setBlocked(next);
-              mesh.current?.setPeerMuted(pickedPerson.uid, true);
-              await svc.block(pickedPerson.uid, id, pickedPerson.member?.name ?? "").catch(() => undefined);
-              setSheet(null);
-              setNote(text("Đã chặn. Bạn sẽ không thấy tin nhắn và không nghe giọng người này nữa."));
-            }}><Ban className="h-5 w-5" />{blocked.has(pickedPerson.uid) ? text("Đã chặn") : text("Chặn người này")}</SheetButton>
-            {iAmOwner ? (
-              <SheetButton onClick={async () => {
-                if (!svc) return;
-                await svc.kick(id, pickedPerson.uid, pickedPerson.seatId).catch(() => setNote(text("Chưa mời ra được.")));
-                setSheet(null);
-              }}><UserX className="h-5 w-5" />{text("Mời ra khỏi phòng")}</SheetButton>
+      {/* Listeners list sheet */}
+      {sheet === "listeners" ? (
+        <Sheet title={text("Người nghe ({n})", { n: listenerIds.length })} onClose={() => setSheet(null)}>
+          {listenerIds.length === 0 ? (
+            <p className="py-3 text-sm text-soft">{text("Chưa có người nghe bên ngoài.")}</p>
+          ) : (
+            <div className="max-h-64 space-y-2 overflow-y-auto text-left">
+              {listenerIds.map((uid) => {
+                const l = room.listeners[uid];
+                if (!l) return null;
+                return (
+                  <button
+                    key={uid}
+                    type="button"
+                    onClick={() => {
+                      setPicked(uid);
+                      setSheet("person");
+                    }}
+                    className="flex w-full items-center gap-3 rounded-2xl bg-[#fff8f3] px-3 py-2"
+                  >
+                    <RoomAvatar uid={uid} face={l.face} photo={l.photo} size={40} label={l.name} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-extrabold">{uid === me ? text("Bạn") : l.name}</p>
+                      <div className="mt-0.5 flex flex-wrap gap-1">
+                        {!(l.hideLevel && uid !== me) ? <StudyRankPill level={l.level ?? 1} compact /> : null}
+                        <VipPill vip={l.vip} compact />
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </Sheet>
+      ) : null}
+
+      {/* Quà sheet: 3 throwable gifts + +10 phút inside (usable even when alone!) */}
+      {sheet === "gift" ? (
+        <Sheet title={text("Quà & Gia hạn")} onClose={() => setSheet(null)}>
+          <div className="space-y-3 text-left">
+            {/* 3 gifts */}
+            <div className="grid grid-cols-3 gap-2">
+              {GIFT_CATALOG.map((item) => {
+                const active = selectedGift === item.kind;
+                return (
+                  <button
+                    key={item.kind}
+                    type="button"
+                    data-gift-kind={item.kind}
+                    onClick={() => setSelectedGift(item.kind)}
+                    className={`flex flex-col items-center rounded-2xl border-2 px-2 py-2.5 text-center transition ${active ? "border-cinnabar bg-[#fff3e8]" : "border-transparent bg-[#f4f1ea]"}`}
+                  >
+                    <span className="text-2xl leading-none">{item.emoji}</span>
+                    <span className="mt-1 text-xs font-extrabold">{text(item.label)}</span>
+                    <span className="mt-0.5 text-[11px] font-extrabold text-cinnabar">{price(item.priceKey)}</span>
+                    <span className="mt-0.5 text-[10px] font-bold text-soft">{text(item.note)}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Recipient picker */}
+            <div>
+              <p className="mb-1.5 text-xs font-extrabold text-soft">{text("Chọn người nhận")}</p>
+              {allOthers.length === 0 ? (
+                <p className="rounded-2xl bg-[#f8f5ef] px-3 py-2.5 text-center text-xs font-bold text-soft">
+                  {text("Chưa có người khác trong phòng để tặng quà. Bạn vẫn bấm +10 phút bên dưới được.")}
+                </p>
+              ) : (
+                <div className="grid grid-cols-2 gap-2">
+                  {allOthers.map(([uid, person]) => (
+                    <button
+                      key={uid}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void sendGiftTo(uid, selectedGift)}
+                      className="flex items-center gap-2 rounded-2xl bg-[#fff8f3] px-2.5 py-2 text-left ring-1 ring-line disabled:opacity-50"
+                    >
+                      <RoomAvatar uid={uid} face={person.face} photo={person.photo} size={34} label={person.name} />
+                      <span className="min-w-0 flex-1 truncate text-xs font-extrabold">{person.name}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* +10 phút moved inside Quà */}
+            <div className="border-t border-line pt-3">
+              <button
+                type="button"
+                data-extend-in-gift
+                disabled={busy}
+                onClick={() => void extend()}
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-cinnabar font-extrabold text-white shadow-sm disabled:opacity-50"
+              >
+                <Clock className="h-4 w-4" aria-hidden />
+                <span>{text("+10 phút")} · {price("extend")}</span>
+              </button>
+            </div>
+          </div>
+        </Sheet>
+      ) : null}
+
+      {/* Rich participant profile sheet */}
+      {sheet === "person" && picked && pickedRecord ? (
+        <Sheet title={picked === me ? text("Hồ sơ của bạn") : pickedRecord.name} onClose={() => setSheet(null)}>
+          <div className="space-y-3">
+            <div className="flex flex-col items-center">
+              <RoomAvatar uid={picked} face={pickedRecord.face} photo={pickedProfile?.photo ?? pickedRecord.photo} size={76} label={pickedRecord.name} />
+              <p className="mt-2 text-base font-extrabold">{picked === me ? text("Bạn") : pickedRecord.name}</p>
+              <div className="mt-1 flex flex-wrap items-center justify-center gap-1.5">
+                {!hideLevel ? <StudyRankPill level={displayLevel} /> : null}
+                <VipPill vip={displayVip} />
+              </div>
+            </div>
+
+            {/* Level & Study Time stats (honoring privacy settings) */}
+            <div className="grid grid-cols-2 gap-2 text-center">
+              <div className="rounded-2xl bg-[#fff8f3] px-3 py-2">
+                <p className="text-[11px] font-bold text-soft">{text("Cấp độ")}</p>
+                <p className="mt-0.5 text-sm font-extrabold">
+                  {hideLevel ? text("Đã ẩn") : text("Cấp {n}", { n: displayLevel })}
+                </p>
+              </div>
+              <div className="rounded-2xl bg-[#fff8f3] px-3 py-2">
+                <p className="text-[11px] font-bold text-soft">{text("Thời gian học")}</p>
+                <p className="mt-0.5 text-sm font-extrabold">
+                  {hideStudy ? text("Đã ẩn") : formatStudyTime(displayStudyMin)}
+                </p>
+              </div>
+            </div>
+
+            {/* Posted Khoảnh khắc photos */}
+            <div className="text-left">
+              <p className="text-xs font-extrabold text-soft">{text("Hình ảnh đã đăng")}</p>
+              {pickedLoading ? (
+                <p className="mt-1.5 text-xs text-soft">{text("Đang tải...")}</p>
+              ) : pickedPhotos.length > 0 ? (
+                <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+                  {pickedPhotos.map((src, idx) => (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img key={idx} src={src} alt="" className="h-20 w-full rounded-xl object-cover" />
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-1 text-xs text-soft">{text("Chưa đăng hình ảnh công khai.")}</p>
+              )}
+            </div>
+
+            {/* Actions */}
+            {picked !== me ? (
+              <div className="space-y-2 pt-1">
+                <div className="grid grid-cols-2 gap-2">
+                  <FriendButton uid={picked} name={pickedRecord.name} onNote={setNote} />
+                  <button
+                    type="button"
+                    onClick={() => setSheet("gift")}
+                    className="flex h-11 items-center justify-center gap-1.5 rounded-full bg-[#ffe8d6] px-3 text-sm font-extrabold text-[#c83e2b]"
+                  >
+                    <Gift className="h-4 w-4" aria-hidden />
+                    {text("Tặng quà")}
+                  </button>
+                </div>
+                {iAmOwner && pickedSeat ? (
+                  <SheetButton onClick={async () => {
+                    if (!svc) return;
+                    await svc.kick(id, picked, pickedSeat).catch(() => undefined);
+                    setSheet(null);
+                    setNote(text("Đã mời ra khỏi phòng."));
+                  }}>
+                    <UserX className="h-4 w-4" />
+                    {text("Mời ra khỏi phòng")}
+                  </SheetButton>
+                ) : null}
+                <div className="grid grid-cols-2 gap-2">
+                  <SheetButton onClick={() => setSheet("report")}>
+                    <Flag className="h-4 w-4" />
+                    {text("Báo cáo")}
+                  </SheetButton>
+                  <SheetButton onClick={async () => {
+                    if (!svc) return;
+                    await svc.block(picked, id, pickedRecord.name).catch(() => undefined);
+                    setBlocked((set) => new Set([...set, picked]));
+                    mesh.current?.setPeerMuted(picked, true);
+                    setSheet(null);
+                    setNote(text("Đã chặn người này."));
+                  }}>
+                    <Ban className="h-4 w-4" />
+                    {text("Chặn")}
+                  </SheetButton>
+                </div>
+              </div>
             ) : null}
           </div>
         </Sheet>
       ) : null}
 
-      {sheet === "report" && pickedPerson ? (
-        <Sheet title={text("Báo cáo {name}", { name: pickedPerson.member?.name ?? "…" })} onClose={() => setSheet(null)}>
-          <div className="grid gap-2">
+      {/* Report sheet */}
+      {sheet === "report" && picked && pickedRecord ? (
+        <Sheet title={text("Báo cáo")} onClose={() => setSheet(null)}>
+          <div className="space-y-2">
             {REPORT_REASONS.map((reason) => (
               <SheetButton key={reason} onClick={async () => {
                 if (!svc) return;
-                const recent = messages.filter((message) => message.uid === pickedPerson.uid).slice(-5).map((message) => message.text).join(" | ");
-                await svc.report(id, pickedPerson.uid, reason, pickedPerson.member?.name ?? "", recent).catch(() => undefined);
+                const recent = messages.filter((message) => message.uid === picked).slice(-5).map((message) => message.text).join(" | ");
+                await svc.report(id, picked, reason, pickedRecord.name ?? "", recent).catch(() => undefined);
                 setSheet(null);
                 setNote(text("Cảm ơn bạn. Chúng tôi sẽ xem báo cáo trong vòng 24 giờ."));
               }}>{text(reason)}</SheetButton>
@@ -562,7 +1030,7 @@ function Round({ label, onClick, children }: { label: string; onClick: () => voi
 
 function SheetButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#f4f1ea] font-extrabold" onClick={onClick}>
+    <button type="button" className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#f4f1ea] text-sm font-extrabold" onClick={onClick}>
       {children}
     </button>
   );
@@ -572,7 +1040,7 @@ function Sheet({ title, onClose, children }: { title: string; onClose?: () => vo
   const text = useText();
   return (
     <div className="fixed inset-0 z-40 grid place-items-end bg-ink/40 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="mx-auto w-full max-w-sm rounded-3xl bg-white p-5 text-center">
+      <div className="mx-auto max-h-[85dvh] w-full max-w-sm overflow-y-auto rounded-3xl bg-white p-5 text-center">
         <h2 className="text-lg font-extrabold">{title}</h2>
         <div className="mt-3">{children}</div>
         {onClose ? <button type="button" className="mt-2 h-11 w-full font-extrabold text-soft" onClick={onClose}>{text("Đóng")}</button> : null}

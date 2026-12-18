@@ -9,10 +9,13 @@
  *    An active learning package also gives the room-owner perks (free 10-person rooms, own topic, remove members).
  */
 import { PACKAGES } from "@/lib/economy";
-import { localPrice, type Currency } from "@/lib/store-prices";
+import { PRICE_TABLE, localPrice, type Currency } from "@/lib/store-prices";
+import { addDiamondSpend } from "@/lib/diamonds";
 
 export const IAP = {
   flower: { id: "com.levantien.chinesesayhi.flower", consumable: true, fallbackPrice: "5.000đ" },
+  bomb: { id: "com.levantien.chinesesayhi.bomb", consumable: true, fallbackPrice: "3.000đ" },
+  egg: { id: "com.levantien.chinesesayhi.egg", consumable: true, fallbackPrice: "3.000đ" },
   extend: { id: "com.levantien.chinesesayhi.extend10", consumable: true, fallbackPrice: "10.000đ" },
   thang: { id: PACKAGES[0].storeId, consumable: false, fallbackPrice: PACKAGES[0].priceLabel },
   nam: { id: PACKAGES[1].storeId, consumable: false, fallbackPrice: PACKAGES[1].priceLabel },
@@ -20,7 +23,7 @@ export const IAP = {
 } as const;
 export type IapKey = keyof typeof IAP;
 /** Consumables bought directly from the room screens. */
-export type RoomIapKey = "flower" | "extend";
+export type RoomIapKey = "flower" | "bomb" | "egg" | "extend";
 export type BuyResult = { ok: true; transactionId: string } | { ok: false; reason: "cancelled" | "unavailable" | "failed" };
 
 /** Web builds have no real store. NEXT_PUBLIC_ROOM_IAP_MOCK=true makes purchases succeed for local testing only. */
@@ -80,12 +83,14 @@ export async function buy(key: RoomIapKey): Promise<BuyResult> {
   const item = IAP[key];
   if (!isNativeApp()) {
     if (!WEB_MOCK) return { ok: false, reason: "unavailable" };
+    addDiamondSpend(PRICE_TABLE[key].VND);
     return { ok: true, transactionId: `mock-${Date.now()}` };
   }
   const mod = await plugin();
   if (!mod) return { ok: false, reason: "unavailable" };
   try {
     const tx = await mod.NativePurchases.purchaseProduct({ productIdentifier: item.id, productType: mod.PURCHASE_TYPE.INAPP, quantity: 1, isConsumable: item.consumable });
+    addDiamondSpend(PRICE_TABLE[key].VND);
     return { ok: true, transactionId: String(tx.transactionId ?? Date.now()) };
   } catch (error) {
     const message = String((error as { message?: string })?.message ?? error);

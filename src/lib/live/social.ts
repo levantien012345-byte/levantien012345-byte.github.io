@@ -28,6 +28,7 @@ import {
   convId,
   isNotificationType,
   isVisibility,
+  parseReaction,
   momentPath,
   type AppNotification,
   type Conversation,
@@ -37,10 +38,11 @@ import {
   type Moment,
   type MomentComment,
   type Person,
+  type ReactionId,
   type Visibility,
 } from "./social-logic";
 
-export type MyProfile = { name: string; face: string; photo?: string | null };
+export type MyProfile = { name: string; face: string; photo?: string | null; level?: number; studyMin?: number; vip?: number; hideLevel?: boolean; hideStudy?: boolean };
 export type Unsubscribe = () => void;
 
 const val = <T>(snap: DataSnapshot): T | null => (snap.exists() ? (snap.val() as T) : null);
@@ -56,17 +58,63 @@ export class SocialService {
 
   /* Profiles */
   async saveProfile(profile: MyProfile) {
-    await set(ref(this.db, `people/${this.uid}`), this.clean(profile));
+    const base = this.clean(profile);
+    const level = typeof profile.level === "number" && profile.level >= 1 && profile.level <= 7 ? Math.floor(profile.level) : undefined;
+    const studyMin = typeof profile.studyMin === "number" && profile.studyMin >= 0 ? Math.min(1_000_000, Math.floor(profile.studyMin)) : undefined;
+    const vip = typeof profile.vip === "number" && profile.vip >= 0 && profile.vip <= 7 ? Math.floor(profile.vip) : undefined;
+    await set(ref(this.db, `people/${this.uid}`), {
+      ...base,
+      ...(level !== undefined ? { level } : {}),
+      ...(studyMin !== undefined ? { studyMin } : {}),
+      ...(vip !== undefined ? { vip } : {}),
+      ...(typeof profile.hideLevel === "boolean" ? { hideLevel: profile.hideLevel } : {}),
+      ...(typeof profile.hideStudy === "boolean" ? { hideStudy: profile.hideStudy } : {}),
+    });
   }
 
   async person(uid: string): Promise<Person> {
     try {
       const value = val<Omit<Person, "uid">>(await get(ref(this.db, `people/${uid}`)));
-      if (value) return { uid, name: cleanName(value.name) ?? "…", face: value.face, ...(isAvatarPhoto(value.photo) ? { photo: value.photo } : {}) };
+      if (value) {
+        return {
+          uid,
+          name: cleanName(value.name) ?? "…",
+          face: value.face,
+          ...(isAvatarPhoto(value.photo) ? { photo: value.photo } : {}),
+          ...(typeof value.level === "number" ? { level: value.level } : {}),
+          ...(typeof value.studyMin === "number" ? { studyMin: value.studyMin } : {}),
+          ...(typeof value.vip === "number" ? { vip: value.vip } : {}),
+          ...(typeof value.hideLevel === "boolean" ? { hideLevel: value.hideLevel } : {}),
+          ...(typeof value.hideStudy === "boolean" ? { hideStudy: value.hideStudy } : {}),
+        };
+      }
     } catch {
       // fall through
     }
     return { uid, name: "…", face: "panda" };
+  }
+
+  /** Visible Khoảnh khắc photos posted by a user (public + friends if accessible). */
+  async userPhotos(targetUid: string, limit = 6): Promise<string[]> {
+    const out: { img: string; at: number }[] = [];
+    const seen = new Set<string>();
+    const collect = (snap: DataSnapshot | null) => {
+      if (!snap || !snap.exists()) return;
+      snap.forEach((item) => {
+        const v = item.val() as Partial<Moment> | null;
+        if (v && v.uid === targetUid && typeof v.img === "string" && v.img && !seen.has(item.key as string)) {
+          seen.add(item.key as string);
+          out.push({ img: v.img, at: Number(v.at) || 0 });
+        }
+      });
+    };
+    const [allSnap, friendSnap] = await Promise.all([
+      get(query(ref(this.db, "moments/all"), orderByKey(), limitToLast(60))).catch(() => null),
+      get(query(ref(this.db, `moments/friends/${targetUid}`), orderByKey(), limitToLast(20))).catch(() => null),
+    ]);
+    collect(allSnap);
+    collect(friendSnap);
+    return out.sort((a, b) => b.at - a.at).slice(0, limit).map((item) => item.img);
   }
 
   /* Friend requests: friendReqs/$to/$from */
@@ -264,19 +312,28 @@ export class SocialService {
     return () => stops.forEach((stop) => stop());
   }
 
-  watchMomentExtras(post: Pick<Moment, "uid" | "pid">, onExtras: (likes: Set<string>, comments: MomentComment[]) => void): Unsubscribe {
+  watchMomentExtras(post: Pick<Moment, "uid" | "pid">, onExtras: (reactions: Record<string, ReactionId>, comments: MomentComment[]) => void): Unsubscribe {
     return onValue(ref(this.db, `mx/${post.uid}/${post.pid}`), (snap) => {
-      const value = val<{ likes?: Record<string, true>; comments?: Record<string, Omit<MomentComment, "id">> }>(snap) ?? {};
+      const value = val<{ likes?: Record<string, unknown>; comments?: Record<string, Omit<MomentComment, "id">> }>(snap) ?? {};
+      const reactions: Record<string, ReactionId> = {};
+      for (const [uid, raw] of Object.entries(value.likes ?? {})) {
+        const parsed = parseReaction(raw);
+        if (parsed) reactions[uid] = parsed;
+      }
       const comments = Object.entries(value.comments ?? {})
         .map(([id, item]) => ({ id, uid: item.uid, name: cleanName(item.name) ?? "…", face: item.face, text: cleanText(String(item.text ?? "")).text, at: Number(item.at) || 0 }))
         .sort((a, b) => a.at - b.at);
-      onExtras(new Set(Object.keys(value.likes ?? {})), comments);
-    }, () => onExtras(new Set(), []));
+      onExtras(reactions, comments);
+    }, () => onExtras({}, []));
+  }
+
+  async setMomentReaction(post: Pick<Moment, "uid" | "pid">, reaction: ReactionId | null) {
+    await set(ref(this.db, `mx/${post.uid}/${post.pid}/likes/${this.uid}`), reaction ?? null);
+    if (reaction && post.uid !== this.uid) await this.notify(post.uid, "like", await this.myProfile(), { pid: post.pid });
   }
 
   async setMomentLike(post: Pick<Moment, "uid" | "pid">, on: boolean) {
-    await set(ref(this.db, `mx/${post.uid}/${post.pid}/likes/${this.uid}`), on ? true : null);
-    if (on && post.uid !== this.uid) await this.notify(post.uid, "like", await this.myProfile(), { pid: post.pid });
+    await this.setMomentReaction(post, on ? "like" : null);
   }
 
   async addComment(post: Pick<Moment, "uid" | "pid">, raw: string, me: MyProfile) {

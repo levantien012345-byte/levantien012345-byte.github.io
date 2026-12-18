@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { Ban, Eye, Flag, Globe, Heart, ImagePlus, Lock, MessageCircle, MoreHorizontal, Trash2, Users, X } from "lucide-react";
 import { useText } from "@/i18n/locale";
 import { photoErrorMessage } from "@/lib/avatar-photo";
 import { momentPhotoFromFile } from "@/lib/live/moment-photo";
 import type { SocialService } from "@/lib/live/social";
-import { COMMENT_MAX, POST_TEXT_MAX, VISIBILITIES, VISIBILITY_LABEL, VISIBILITY_NOTE, ago, buildFeed, type Moment, type MomentComment, type Visibility } from "@/lib/live/social-logic";
+import { COMMENT_MAX, POST_TEXT_MAX, REACTIONS, VISIBILITIES, VISIBILITY_LABEL, VISIBILITY_NOTE, ago, buildFeed, reactionDef, summarizeReactions, type Moment, type MomentComment, type ReactionId, type Visibility } from "@/lib/live/social-logic";
 import { ScreenHeader } from "./providers";
 import { useQueryParam } from "@/lib/query";
 import { RoomAvatar } from "./live/room-avatar";
@@ -148,17 +148,27 @@ function Composer({ svc, social, onNote }: { svc: SocialService; social: SocialS
 function PostCard({ post, svc, social, onNote, highlight = false }: { post: Moment; svc: SocialService; social: SocialState; onNote: (note: string) => void; highlight?: boolean }) {
   const text = useText();
   const mine = post.uid === svc.uid;
-  const [likes, setLikes] = useState<Set<string>>(new Set());
+  const [reactions, setReactions] = useState<Record<string, ReactionId>>({});
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [hoveredReaction, setHoveredReaction] = useState<ReactionId | null>(null);
+  const holdTimerRef = useRef<number | null>(null);
+  const longPressedRef = useRef(false);
   const [comments, setComments] = useState<MomentComment[]>([]);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [now, setNow] = useState(() => Date.now());
   const [sheet, setSheet] = useState<null | "menu" | "vis" | "report" | { comment: MomentComment } | { reportComment: MomentComment }>(null);
 
-  useEffect(() => svc.watchMomentExtras(post, (nextLikes, nextComments) => {
-    setLikes(nextLikes);
+  useEffect(() => svc.watchMomentExtras(post, (nextReactions, nextComments) => {
+    setReactions(nextReactions);
     setComments(nextComments);
   }), [svc, post.uid, post.pid, post.vis]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    return () => {
+      if (holdTimerRef.current !== null) window.clearTimeout(holdTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 60_000);
@@ -166,7 +176,60 @@ function PostCard({ post, svc, social, onNote, highlight = false }: { post: Mome
   }, []);
 
   const visibleComments = comments.filter((comment) => comment.uid === svc.uid || !social.hidden.has(comment.uid));
-  const liked = likes.has(svc.uid);
+  const myReaction = reactions[svc.uid] ?? null;
+  const myDef = reactionDef(myReaction);
+  const summary = summarizeReactions(reactions);
+
+  function chooseReaction(id: ReactionId | null) {
+    setPickerOpen(false);
+    setHoveredReaction(null);
+    void svc.setMomentReaction(post, id).catch(() => onNote(text("Chưa lưu được. Kiểm tra mạng rồi thử lại nhé.")));
+  }
+
+  function hitReactionAt(clientX: number, clientY: number): ReactionId | null {
+    const el = document.elementFromPoint(clientX, clientY);
+    const hit = el?.closest<HTMLElement>("[data-reaction-id]");
+    const id = hit?.dataset.reactionId as ReactionId | undefined;
+    return id ?? null;
+  }
+
+  function onLikePointerDown(event: PointerEvent<HTMLButtonElement>) {
+    if (event.button && event.button !== 0) return;
+    longPressedRef.current = false;
+    if (holdTimerRef.current !== null) window.clearTimeout(holdTimerRef.current);
+    holdTimerRef.current = window.setTimeout(() => {
+      longPressedRef.current = true;
+      setPickerOpen(true);
+      setHoveredReaction("like");
+    }, 350);
+  }
+
+  function onLikePointerMove(event: PointerEvent<HTMLButtonElement>) {
+    if (!pickerOpen) return;
+    const hit = hitReactionAt(event.clientX, event.clientY);
+    if (hit) setHoveredReaction(hit);
+  }
+
+  function onLikePointerUp(event: PointerEvent<HTMLButtonElement>) {
+    if (holdTimerRef.current !== null) {
+      window.clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    if (longPressedRef.current) {
+      const hit = hitReactionAt(event.clientX, event.clientY) ?? hoveredReaction;
+      if (hit) chooseReaction(hit);
+      longPressedRef.current = false;
+      return;
+    }
+  }
+
+  function onLikePointerCancel() {
+    if (holdTimerRef.current !== null) {
+      window.clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    longPressedRef.current = false;
+  }
   const when = ago(post.at, now);
   const VisIcon = VIS_ICON[post.vis];
 
@@ -196,9 +259,79 @@ function PostCard({ post, svc, social, onNote, highlight = false }: { post: Mome
       </div>
       {post.text ? <p className="mt-2 whitespace-pre-wrap break-words text-base leading-7">{post.text}</p> : null}
       {post.img ? <img src={post.img} alt="" loading="lazy" className="mt-2 max-h-96 w-full rounded-2xl object-cover" /> : null}
-      <div className="mt-3 flex items-center gap-4">
-        <button type="button" data-like aria-pressed={liked} className={`flex items-center gap-1 text-sm font-extrabold ${liked ? "text-[#d9468f]" : "text-soft"}`} onClick={() => void svc.setMomentLike(post, !liked).catch(() => onNote(text("Chưa lưu được. Kiểm tra mạng rồi thử lại nhé.")))}>
-          <Heart className={`h-5 w-5 ${liked ? "fill-current" : ""}`} aria-hidden />{text("Thích")} · {likes.size}
+      {summary.total > 0 ? (
+        <div className="mt-2.5 flex items-center gap-1.5 text-xs font-bold text-soft" data-reaction-summary>
+          <span className="inline-flex items-center -space-x-1">
+            {summary.top.map((id) => {
+              const def = reactionDef(id);
+              return def ? <span key={id} className="inline-grid h-5 w-5 place-items-center rounded-full bg-[#fff8f3] text-[13px] ring-1 ring-white">{def.emoji}</span> : null;
+            })}
+          </span>
+          <span>{summary.total}</span>
+        </div>
+      ) : null}
+      <div className="relative mt-3 flex items-center gap-4">
+        {pickerOpen ? (
+          <div
+            role="toolbar"
+            aria-label={text("Chọn cảm xúc")}
+            data-reaction-picker
+            className="absolute bottom-full left-0 z-30 mb-2 flex flex-col items-start gap-1"
+            style={{ WebkitUserSelect: "none", userSelect: "none", WebkitTouchCallout: "none" }}
+          >
+            <div className="flex items-center gap-1 rounded-full bg-white px-2.5 py-1.5 shadow-xl ring-1 ring-black/10">
+              {REACTIONS.map((item) => {
+                const active = hoveredReaction === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    data-reaction-id={item.id}
+                    aria-label={text(item.label)}
+                    title={text(item.label)}
+                    onClick={() => chooseReaction(item.id)}
+                    className={`grid h-10 w-10 select-none place-items-center rounded-full text-2xl transition-transform ${active ? "-translate-y-1.5 scale-125 bg-[#fff3e8]" : "hover:-translate-y-1 hover:scale-115"}`}
+                    style={{ WebkitUserSelect: "none", userSelect: "none", WebkitTouchCallout: "none" }}
+                  >
+                    {item.emoji}
+                  </button>
+                );
+              })}
+            </div>
+            <span className="rounded-full bg-ink/80 px-2.5 py-0.5 text-[11px] font-bold text-white shadow">
+              {hoveredReaction ? text(reactionDef(hoveredReaction)?.label ?? "Thích") : text("Trượt ngón tay để chọn")}
+            </span>
+          </div>
+        ) : null}
+        <button
+          type="button"
+          data-like
+          aria-pressed={Boolean(myReaction)}
+          className="flex select-none items-center gap-1.5 rounded-full px-1 py-0.5 text-sm font-extrabold"
+          style={{
+            color: myDef ? myDef.color : undefined,
+            WebkitUserSelect: "none",
+            userSelect: "none",
+            WebkitTouchCallout: "none",
+            touchAction: "manipulation",
+          }}
+          onContextMenu={(event) => event.preventDefault()}
+          onPointerDown={onLikePointerDown}
+          onPointerMove={onLikePointerMove}
+          onPointerUp={onLikePointerUp}
+          onPointerCancel={onLikePointerCancel}
+          onClick={() => {
+            if (pickerOpen) return;
+            chooseReaction(myReaction ? null : "like");
+          }}
+        >
+          {myDef ? (
+            <span className="text-base leading-none" aria-hidden>{myDef.emoji}</span>
+          ) : (
+            <Heart className="h-5 w-5 text-soft" aria-hidden />
+          )}
+          <span className={myDef ? "" : "text-soft"}>{myDef ? text(myDef.label) : text("Thích")}</span>
+          {summary.total > 0 ? <span className="text-soft">· {summary.total}</span> : null}
         </button>
         <button type="button" data-comments className="flex items-center gap-1 text-sm font-extrabold text-soft" onClick={() => setOpen(!open)}>
           <MessageCircle className="h-5 w-5" aria-hidden />{text("Bình luận")} · {visibleComments.length}
