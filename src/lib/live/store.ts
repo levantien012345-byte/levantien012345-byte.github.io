@@ -44,6 +44,22 @@ export function purchasesAvailable() {
   return isNativeApp() || WEB_MOCK;
 }
 
+/**
+ * Web preview (not the installed app, no native store): room purchases open a simulated payment sheet
+ * ("Thanh toán giả lập") instead of the "only in the phone app" block. The installed app keeps real Apple IAP.
+ */
+export function simulatedCheckoutAvailable() {
+  return typeof window !== "undefined" && !isNativeApp();
+}
+
+/** Confirm button of the simulated payment sheet: succeeds without charging anything (preview only). */
+export async function confirmSimulatedPurchase(key: RoomIapKey): Promise<BuyResult> {
+  if (!simulatedCheckoutAvailable()) return { ok: false, reason: "unavailable" };
+  await new Promise((resolve) => setTimeout(resolve, 450));
+  void key;
+  return { ok: true, transactionId: `sim-${Date.now()}` };
+}
+
 function plugin() {
   native ??= isNativeApp() ? import("@capgo/native-purchases").catch(() => null) : Promise.resolve(null);
   return native;

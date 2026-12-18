@@ -436,3 +436,50 @@ select {
     transition: none;
   }
 }
+
+/* v23: live-room gift bursts (rose / bomb / egg), shown ~2.8 s then removed */
+.gift-burst { position: absolute; left: 50%; width: 0; height: 0; }
+.gift-burst-main { position: absolute; left: -44px; top: -44px; width: 88px; height: 88px; display: grid; place-items: center; font-size: 72px; line-height: 1; filter: drop-shadow(0 8px 14px rgba(0,0,0,0.25)); animation: gift-burst-main 2.8s ease-out both; }
+.gift-burst-ring { position: absolute; left: -70px; top: -70px; width: 140px; height: 140px; border-radius: 9999px; animation: gift-burst-ring 1.4s ease-out 0.9s both; opacity: 0; }
+.gift-burst-rose .gift-burst-ring { background: radial-gradient(circle, rgba(255,120,160,0.75) 0%, rgba(230,40,80,0.25) 55%, rgba(230,40,80,0) 75%); }
+.gift-burst-bomb .gift-burst-ring { background: radial-gradient(circle, rgba(255,230,120,0.95) 0%, rgba(255,120,30,0.7) 40%, rgba(90,80,75,0.35) 65%, rgba(80,80,80,0) 80%); }
+.gift-burst-egg .gift-burst-ring { background: radial-gradient(circle, rgba(255,225,80,0.9) 0%, rgba(255,245,200,0.6) 50%, rgba(255,212,59,0) 76%); }
+.gift-burst-flash { position: fixed; inset: 0; background: rgba(255,200,90,0.55); animation: gift-burst-flash 0.7s ease-out 0.9s both; opacity: 0; }
+.gift-burst-piece { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; display: grid; place-items: center; font-size: 24px; line-height: 1; opacity: 0; animation: gift-burst-piece 1.6s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+.gift-burst-label { position: absolute; left: -110px; top: 52px; width: 220px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 6px; padding: 6px 12px; border-radius: 9999px; background: rgba(255,255,255,0.94); box-shadow: 0 6px 18px rgba(0,0,0,0.18); font-size: 18px; font-weight: 800; color: #2b2118; animation: gift-burst-label 2.8s ease-out both; }
+.gift-burst-label span { color: #c83e2b; }
+.gift-burst-label small { width: 100%; text-align: center; font-size: 12px; color: #7a6a5c; }
+.gift-burst-bomb .gift-burst-label b { color: #b91c1c; }
+@keyframes gift-burst-main {
+  0% { opacity: 0; transform: scale(0.2) rotate(-12deg); }
+  12% { opacity: 1; transform: scale(1.15) rotate(6deg); }
+  22% { transform: scale(1) rotate(0deg); }
+  32% { transform: translateY(-6px) scale(1.04); }
+  60% { opacity: 1; transform: scale(1); }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: scale(0.8) translateY(-18px); }
+}
+.gift-burst-bomb .gift-burst-main { animation-name: gift-burst-bomb; }
+.gift-burst-egg .gift-burst-main { animation-name: gift-burst-egg; }
+@keyframes gift-burst-bomb {
+  0% { opacity: 0; transform: scale(0.2); }
+  10% { opacity: 1; transform: scale(1.1); }
+  16% { transform: translateX(-8px) rotate(-14deg) scale(1.05); }
+  22% { transform: translateX(8px) rotate(14deg) scale(1.1); }
+  28% { transform: translateX(-6px) rotate(-10deg) scale(1.15); }
+  33% { opacity: 1; transform: scale(1.6); }
+  40% { opacity: 0; transform: scale(2.2); }
+  100% { opacity: 0; transform: scale(2.2); }
+}
+@keyframes gift-burst-egg {
+  0% { opacity: 0; transform: translateY(-120px) scale(0.6) rotate(-20deg); }
+  14% { opacity: 1; transform: translateY(0) scale(1.1) rotate(0deg); }
+  24% { transform: translateY(0) scale(1.35, 0.6); }
+  34% { transform: translateY(0) scale(1.5, 0.45); opacity: 1; }
+  70% { transform: translateY(4px) scale(1.5, 0.45); opacity: 1; }
+  100% { transform: translateY(10px) scale(1.5, 0.45); opacity: 0; }
+}
+@keyframes gift-burst-ring { 0% { opacity: 0; transform: scale(0.2); } 25% { opacity: 1; transform: scale(1.05); } 100% { opacity: 0; transform: scale(1.9); } }
+@keyframes gift-burst-flash { 0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes gift-burst-piece { 0% { opacity: 0; transform: translate(0, 0) scale(0.3) rotate(0deg); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1) rotate(var(--rot)); } }
+@keyframes gift-burst-label { 0%, 30% { opacity: 0; transform: translateY(10px) scale(0.8); } 42% { opacity: 1; transform: translateY(0) scale(1.05); } 50% { transform: scale(1); } 85% { opacity: 1; } 100% { opacity: 0; } }

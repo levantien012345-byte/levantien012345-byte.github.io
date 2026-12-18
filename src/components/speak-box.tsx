@@ -4,6 +4,7 @@ import { Mic, Square, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { SELF_SCORES, scoreUtterance } from "@/lib/learn";
 import { recognitionSupported, startRecording } from "@/lib/speech";
+import { getCleanMicStream } from "@/lib/mic-constraints";
 import { listenMandarinV2 } from "@/lib/mic-v2";
 import { speakClip } from "@/lib/vocab-clip";
 import { useText } from "@/i18n/locale";
@@ -85,7 +86,7 @@ export function SpeakBox({
       setPhase("listening");
       setNote("");
       // Same recognizer as the in-lesson speaking practice: the mic is opened with getUserMedia in parallel (iPhone).
-      const mic = navigator.mediaDevices?.getUserMedia ? navigator.mediaDevices.getUserMedia({ audio: true }).catch(() => null) : null;
+      const mic = typeof navigator.mediaDevices?.getUserMedia === "function" ? getCleanMicStream(navigator.mediaDevices).catch(() => null) : null;
       const heard = await listenMandarinV2();
       if (mic) void mic.then((stream) => stream?.getTracks().forEach((track) => track.stop()));
       if (!heard.ok) {

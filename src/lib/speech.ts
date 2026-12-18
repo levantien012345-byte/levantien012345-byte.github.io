@@ -1,3 +1,4 @@
+import { getCleanMicStream } from "./mic-constraints";
 type RecognitionEvent = {
   results: ArrayLike<ArrayLike<{ transcript: string }>>;
   error?: string;
@@ -557,7 +558,7 @@ export function listenOnce(timeoutMs = 8000) {
 }
 
 export async function startRecording(onLevel?: (level: number) => void) {
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  const stream = await getCleanMicStream();
   const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
     ? "audio/webm;codecs=opus"
     : MediaRecorder.isTypeSupported("audio/mp4")

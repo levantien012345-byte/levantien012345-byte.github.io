@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Ban, Check, Clock, Flag, Gift, Headphones, Mic, MicOff, PlusCircle, Send, ShieldCheck, UserPlus, UserX, Volume2, X } from "lucide-react";
 import { useText } from "@/i18n/locale";
 import { CHAT_TOPICS } from "@/lib/chat-script";
@@ -27,12 +27,13 @@ import {
 } from "@/lib/live/logic";
 import type { Gift as RoomGift, Profile, RoomService, RoomState } from "@/lib/live/service";
 import type { Person } from "@/lib/live/social-logic";
-import { buy, loadPrices, purchasesAvailable } from "@/lib/live/store";
+import { buy, confirmSimulatedPurchase, loadPrices, purchasesAvailable, simulatedCheckoutAvailable } from "@/lib/live/store";
+import type { BuyResult, RoomIapKey } from "@/lib/live/store";
 import { useStorePrices } from "@/lib/use-store-prices";
-import { VoiceMesh } from "@/lib/live/voice";
+import { VoiceMesh, type VoiceHealth } from "@/lib/live/voice";
 import { stopSpeaking } from "@/lib/speech";
 import { RoomAvatar } from "./room-avatar";
-import { shouldAnimateRose, type Box } from "@/lib/live/rose";
+import { shouldAnimateGift, type Box } from "@/lib/live/rose";
 import { RoseFlights, type RoseTrip } from "./rose-flights";
 import { roomAvatar } from "@/lib/avatar-photo";
 import { ExitButton } from "../exit-button";
@@ -86,6 +87,10 @@ function LiveRoomInner({ id }: { id: string }) {
   const [note, setNote] = useState("");
   const [micOn, setMicOn] = useState(false);
   const [voice, setVoice] = useState<Record<string, string>>({});
+  const [voiceHealth, setVoiceHealth] = useState<VoiceHealth>({ playbackBlocked: false, networkBlocked: false });
+  const [checkout, setCheckout] = useState<PendingCheckout | null>(null);
+  const [paying, setPaying] = useState(false);
+  const [bursts, setBursts] = useState<GiftBurst[]>([]);
   const [busy, setBusy] = useState(false);
   const [roses, setRoses] = useState<RoseTrip[]>([]);
   const [seen, setSeen] = useState<Record<string, Participant>>({});
@@ -172,12 +177,14 @@ function LiveRoomInner({ id }: { id: string }) {
         (message) => setMessages((list) => (list.some((item) => item.id === message.id) ? list : [...list, message].slice(-150))),
         (gift) => {
           setGifts((list) => (list.some((item) => item.id === gift.id) ? list : [...list, gift].slice(-30)));
-          if (!shouldAnimateRose(gift, joinedAt, service.now()) || blockedRef.current.has(gift.from)) return;
+          if (!shouldAnimateGift(gift, joinedAt, service.now()) || blockedRef.current.has(gift.from)) return;
           const kind: GiftKind = gift.type === "bomb" || gift.type === "egg" ? gift.type : "rose";
           setRoses((list) => (list.some((item) => item.id === gift.id) ? list : [...list, { id: gift.id, from: gift.from, to: gift.to, type: kind }].slice(-12)));
+          const toLabel = gift.to === service.uid ? "" : (gift.toName ?? "").slice(0, 20);
+          setBursts((list) => (list.some((item) => item.id === gift.id) ? list : [...list, { id: gift.id, kind, toName: toLabel, toMe: gift.to === service.uid }].slice(-4)));
         },
       );
-      const voiceMesh = new VoiceMesh(service, id, setVoice);
+      const voiceMesh = new VoiceMesh(service, id, setVoice, setVoiceHealth);
       for (const uid of blocks) voiceMesh.setPeerMuted(uid, true);
       voiceMesh.start();
       mesh.current = voiceMesh;
@@ -444,6 +451,7 @@ function LiveRoomInner({ id }: { id: string }) {
 
   async function toggleMic() {
     if (!mesh.current || !svc || role !== "speaker") return;
+    void mesh.current.unlockPlayback();
     const on = await mesh.current.setMic(!micOn);
     setMicOn(on);
     void svc.setMic(id, on);
@@ -469,14 +477,28 @@ function LiveRoomInner({ id }: { id: string }) {
     setBusy(false);
   }
 
-  async function expandAndJoinSeat() {
-    if (!svc || busy || !canExpandRandomRoom(meta, seated)) return;
+  /** Web preview: ask in the simulated payment sheet first; native app: real store purchase. */
+  async function purchase(key: RoomIapKey, pending: PendingCheckout, simulated: boolean): Promise<BuyResult | null> {
+    if (simulated) return confirmSimulatedPurchase(key);
     if (!purchasesAvailable()) {
+      if (simulatedCheckoutAvailable()) {
+        setCheckout(pending);
+        return null;
+      }
       setNote(text("Chỉ mua được trong app trên điện thoại."));
+      return null;
+    }
+    return buy(key);
+  }
+
+  async function expandAndJoinSeat(simulated = false) {
+    if (!svc || busy || !canExpandRandomRoom(meta, seated)) return;
+    setBusy(true);
+    const result = await purchase("extend", { action: "expand" }, simulated);
+    if (!result) {
+      setBusy(false);
       return;
     }
-    setBusy(true);
-    const result = await buy("extend");
     if (result.ok) {
       try {
         const expanded = await svc.expandRandomRoom(id);
@@ -521,14 +543,14 @@ function LiveRoomInner({ id }: { id: string }) {
     setBusy(false);
   }
 
-  async function extend() {
+  async function extend(simulated = false) {
     if (!svc || busy) return;
-    if (!purchasesAvailable()) {
-      setNote(text("Chỉ mua được trong app trên điện thoại."));
+    setBusy(true);
+    const result = await purchase("extend", { action: "extend" }, simulated);
+    if (!result) {
+      setBusy(false);
       return;
     }
-    setBusy(true);
-    const result = await buy("extend");
     if (result.ok) {
       try {
         if (!(await reseat())) throw new Error("not-seated");
@@ -547,15 +569,16 @@ function LiveRoomInner({ id }: { id: string }) {
     setBusy(false);
   }
 
-  async function sendGiftTo(to: string, kind: GiftKind) {
+  async function sendGiftTo(to: string, kind: GiftKind, simulated = false) {
     if (!svc || busy) return;
-    if (!purchasesAvailable()) {
-      setNote(text("Chỉ mua được trong app trên điện thoại."));
-      return;
-    }
     const spec = giftSpecFor(kind);
     setBusy(true);
-    const result = await buy(spec.priceKey);
+    const toLabel = room.members[to]?.name ?? room.listeners[to]?.name ?? "";
+    const result = await purchase(spec.priceKey, { action: "gift", to, kind, toName: toLabel }, simulated);
+    if (!result) {
+      setBusy(false);
+      return;
+    }
     if (result.ok) {
       try {
         if (!(await reseat())) throw new Error("not-seated");
@@ -579,6 +602,20 @@ function LiveRoomInner({ id }: { id: string }) {
     } else if (result.reason !== "cancelled") setNote(text("Chưa mua được. Bạn thử lại sau nhé."));
     setBusy(false);
     setSheet(null);
+  }
+
+  async function confirmCheckout() {
+    const pending = checkout;
+    if (!pending || paying) return;
+    setPaying(true);
+    try {
+      if (pending.action === "gift") await sendGiftTo(pending.to, pending.kind, true);
+      else if (pending.action === "extend") await extend(true);
+      else await expandAndJoinSeat(true);
+    } finally {
+      setPaying(false);
+      setCheckout(null);
+    }
   }
 
   const visibleMessages = messages.filter((message) => !blocked.has(message.uid));
@@ -612,7 +649,12 @@ function LiveRoomInner({ id }: { id: string }) {
   const hideStudy = Boolean((pickedProfile?.hideStudy ?? pickedRecord?.hideStudy) && picked !== me);
 
   return (
-    <div className="flex h-[100dvh] flex-col bg-[#fff8f3] px-4 pt-[max(0.6rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+    <div
+      className="flex h-[100dvh] flex-col bg-[#fff8f3] px-4 pt-[max(0.6rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+      onPointerDownCapture={() => {
+        if (voiceHealth.playbackBlocked) void mesh.current?.unlockPlayback();
+      }}
+    >
       {/* Header */}
       <header className="flex items-center justify-between gap-2">
         <ExitButton icon="close" onClick={() => setSheet("leave")} />
@@ -760,6 +802,22 @@ function LiveRoomInner({ id }: { id: string }) {
         </div>
       ) : null}
 
+      {/* Voice status: Safari autoplay blocked, or the two phones cannot connect directly (no relay server) */}
+      {voiceHealth.playbackBlocked ? (
+        <button
+          type="button"
+          data-voice-unlock
+          onClick={() => void mesh.current?.unlockPlayback()}
+          className="mt-2 w-full rounded-full bg-[#1f7a4d] px-3 py-2 text-center text-xs font-extrabold text-white shadow-sm"
+        >
+          🔊 {text("Chạm để bật tiếng phòng")}
+        </button>
+      ) : voiceHealth.networkBlocked ? (
+        <p data-voice-network className="mt-2 rounded-full bg-[#fff4d8] px-3 py-1.5 text-center text-[11px] font-bold text-[#8a5a00]" role="status">
+          {text("Kết nối giọng nói bị chặn bởi mạng (thử cùng Wi-Fi)")}
+        </p>
+      ) : null}
+
       {/* Toast */}
       {note ? (
         <p className="mt-2 rounded-2xl bg-ink px-3 py-2 text-center text-xs font-extrabold text-white" role="status">{note}</p>
@@ -866,6 +924,18 @@ function LiveRoomInner({ id }: { id: string }) {
         rectOf={rectOf}
         onDone={(doneId) => setRoses((list) => list.filter((item) => item.id !== doneId))}
       />
+      <GiftBurstOverlay bursts={bursts} onDone={(doneId) => setBursts((list) => list.filter((item) => item.id !== doneId))} />
+
+      {/* Simulated payment sheet (web preview only) */}
+      {checkout ? (
+        <MockPaymentSheet
+          checkout={checkout}
+          priceLabel={price(checkout.action === "gift" ? giftSpecFor(checkout.kind).priceKey : "extend")}
+          paying={paying}
+          onConfirm={() => void confirmCheckout()}
+          onCancel={() => { if (!paying) setCheckout(null); }}
+        />
+      ) : null}
 
       {/* Leave sheet */}
       {sheet === "leave" ? (
@@ -1109,6 +1179,110 @@ function LiveRoomInner({ id }: { id: string }) {
           </div>
         </Sheet>
       ) : null}
+    </div>
+  );
+}
+
+type PendingCheckout =
+  | { action: "gift"; to: string; kind: GiftKind; toName: string }
+  | { action: "extend" }
+  | { action: "expand" };
+
+type GiftBurst = { id: string; kind: GiftKind; toName: string; toMe: boolean };
+
+const BURST_MS = 2800;
+
+/** Big, unmistakable gift effect in the middle of the room (rose petals + "+4 xu", bomb blast, egg splat). Clears itself after ~2.8 s. */
+function GiftBurstOverlay({ bursts, onDone }: { bursts: GiftBurst[]; onDone: (id: string) => void }) {
+  if (bursts.length === 0) return null;
+  return (
+    <div className="pointer-events-none fixed inset-0 z-[70] overflow-hidden" aria-hidden>
+      {bursts.map((burst, index) => <GiftBurstView key={burst.id} burst={burst} index={index} onDone={onDone} />)}
+    </div>
+  );
+}
+
+function GiftBurstView({ burst, index, onDone }: { burst: GiftBurst; index: number; onDone: (id: string) => void }) {
+  const doneRef = useRef(onDone);
+  doneRef.current = onDone;
+  useEffect(() => {
+    const timer = window.setTimeout(() => doneRef.current(burst.id), BURST_MS);
+    return () => window.clearTimeout(timer);
+  }, [burst.id]);
+  const { kind } = burst;
+  const pieces = kind === "rose" ? ["🌹", "🌸", "❤️", "🌺", "💗", "🌹", "✨", "🌸", "💖", "🌹", "❤️", "🌺"]
+    : kind === "bomb" ? ["💥", "🔥", "💨", "⭐", "✨", "💥", "🔥", "💫", "⭐", "💨", "✨", "🔥"]
+      : ["🥚", "🍳", "💧", "💦", "🥚", "🍳", "💧", "🥚", "💦", "🍳", "💧", "🥚"];
+  const title = kind === "rose" ? "Hoa hồng" : kind === "bomb" ? "BÙM!" : "Bẹp!";
+  const sub = kind === "rose" ? "+4 xu" : kind === "bomb" ? "💣 Quả bom" : "🥚 Trứng gà";
+  const who = burst.toMe ? "cho bạn" : burst.toName ? `cho ${burst.toName}` : "";
+  return (
+    <div className={`gift-burst gift-burst-${kind}`} data-gift-burst={kind} style={{ top: `${44 + index * 4}%` }}>
+      {kind === "bomb" ? <span className="gift-burst-flash" /> : null}
+      <span className="gift-burst-ring" />
+      {pieces.map((piece, i) => {
+        const angle = (Math.PI * 2 * i) / pieces.length - Math.PI / 2;
+        const dist = 92 + (i % 3) * 26;
+        return (
+          <span
+            key={i}
+            className="gift-burst-piece"
+            style={{ "--dx": `${Math.round(Math.cos(angle) * dist)}px`, "--dy": `${Math.round(Math.sin(angle) * dist + (kind === "egg" ? 40 : 0))}px`, "--rot": `${(i % 2 ? 1 : -1) * (120 + i * 25)}deg`, animationDelay: `${900 + (i % 4) * 40}ms`  } as unknown as CSSProperties}
+          >
+            {piece}
+          </span>
+        );
+      })}
+      <span className="gift-burst-main">{kind === "rose" ? "🌹" : kind === "bomb" ? "💣" : "🥚"}</span>
+      <span className="gift-burst-label">
+        <b>{title}</b> <span>{sub}</span>
+        {who ? <small>{who}</small> : null}
+      </span>
+    </div>
+  );
+}
+
+function MockPaymentSheet({ checkout, priceLabel, paying, onConfirm, onCancel }: { checkout: PendingCheckout; priceLabel: string; paying: boolean; onConfirm: () => void; onCancel: () => void }) {
+  const text = useText();
+  const gift = checkout.action === "gift" ? giftSpecFor(checkout.kind) : null;
+  const emoji = gift ? gift.emoji : checkout.action === "extend" ? "⏱️" : "🪑";
+  const name = gift ? text(gift.label) : checkout.action === "extend" ? text("+10 phút") : text("Mở rộng ghế");
+  return (
+    <div className="fixed inset-0 z-[80] grid place-items-end bg-ink/45 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" role="dialog" aria-modal="true" aria-label={text("Thanh toán giả lập")} data-mock-checkout onClick={onCancel}>
+      <div className="mx-auto w-full max-w-sm rounded-[28px] bg-[#f7f7fa] p-5 text-ink shadow-2xl" onClick={(event) => event.stopPropagation()}>
+        <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-[#d1d1d6]" />
+        <div className="flex items-center justify-between gap-2">
+          <p className="shrink-0 text-base font-extrabold">{text("Thanh toán")}</p>
+          <span className="rounded-2xl bg-[#fff1c2] px-2.5 py-1 text-right text-[11px] leading-tight font-extrabold text-[#8a5a00]">{text("Bản xem thử · Thanh toán giả lập (0đ)")}</span>
+        </div>
+        <div className="mt-4 flex items-center gap-3 rounded-2xl bg-white p-3 shadow-sm">
+          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[#fff3e8] text-3xl">{emoji}</span>
+          <div className="min-w-0 flex-1 text-left">
+            <p className="truncate text-base font-extrabold">{name}</p>
+            {checkout.action === "gift" && checkout.toName ? <p className="truncate text-xs font-bold text-soft">{text("Tặng cho")} {checkout.toName}</p> : null}
+            {checkout.action === "extend" ? <p className="text-xs font-bold text-soft">{text("Cả phòng được thêm 10 phút.")}</p> : null}
+            <p className="text-xs font-bold text-soft">Chinese SayHi</p>
+          </div>
+          <p className="shrink-0 text-base font-extrabold" data-mock-price>{priceLabel}</p>
+        </div>
+        <div className="mt-3 flex items-center justify-between rounded-2xl bg-white px-3 py-2.5 text-sm shadow-sm">
+          <span className="font-bold text-soft">{text("Tổng thanh toán")}</span>
+          <span className="font-extrabold">{priceLabel}</span>
+        </div>
+        <p className="mt-2 text-center text-[11px] font-bold text-soft">{text("Bản xem thử: bấm xác nhận không bị trừ tiền.")}</p>
+        <button
+          type="button"
+          data-mock-confirm
+          disabled={paying}
+          onClick={onConfirm}
+          className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#0a84ff] text-base font-extrabold text-white shadow-sm disabled:opacity-60"
+        >
+          {paying ? text("Đang xử lý…") : text("Xác nhận thanh toán (Thử)")}
+        </button>
+        <button type="button" data-mock-cancel disabled={paying} onClick={onCancel} className="mt-1 h-11 w-full font-extrabold text-[#0a84ff] disabled:opacity-60">
+          {text("Hủy")}
+        </button>
+      </div>
     </div>
   );
 }

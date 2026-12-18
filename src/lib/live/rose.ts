@@ -21,6 +21,11 @@ export function isRoseGift(gift: Pick<RoseEvent, "type">) {
   return gift.type === undefined || gift.type === ROSE_TYPE;
 }
 
+/** Rose, bomb or egg (gifts without a type are older flower gifts, shown as roses). */
+export function isAnimatedGift(gift: Pick<RoseEvent, "type">) {
+  return isRoseGift(gift) || gift.type === "bomb" || gift.type === "egg";
+}
+
 /** Animate only roses sent after I joined (server clock) and not more than 10 seconds ago. */
 export function shouldAnimateRose(gift: Pick<RoseEvent, "type" | "at">, joinedAt: number, now: number) {
   if (!isRoseGift(gift) || typeof gift.at !== "number" || !Number.isFinite(gift.at)) return false;
@@ -86,3 +91,10 @@ export function roseFrames(flight: RoseFlight, steps = 24): RoseFrame[] {
 
 /** Text of the chat line for the Vietnamese key (the other languages come from the i18n tables). */
 export const ROSE_LINE_KEY = "{from} vừa tặng hoa hồng cho {to} 🌹";
+
+/** v23: animate every room gift (rose, bomb, egg) sent after I joined and not more than 10 seconds ago. */
+export function shouldAnimateGift(gift: Pick<RoseEvent, "type" | "at">, joinedAt: number, now: number) {
+  if (!isAnimatedGift(gift) || typeof gift.at !== "number" || !Number.isFinite(gift.at)) return false;
+  if (gift.at < joinedAt) return false;
+  return now - gift.at <= ROSE_MAX_AGE_MS;
+}
