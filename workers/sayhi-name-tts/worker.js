@@ -3,7 +3,7 @@
 const LANGS = {
   vi: "vi", en: "en", zh: "zh-CN", "zh-cn": "zh-CN", "zh-hans": "zh-CN", th: "th", ja: "ja", ko: "ko",
   id: "id", ms: "ms", tl: "tl", fil: "tl", km: "km", lo: "lo", es: "es", fr: "fr", de: "de",
-  pt: "pt", it: "it", ru: "ru", ar: "ar",
+  pt: "pt", it: "it", ru: "ru", ar: "ar", tr: "tr", pl: "pl", hi: "hi",
 };
 const CORS = {
   "Access-Control-Allow-Origin": "*",

@@ -255,6 +255,9 @@ export const NAME_SPEECH_LANG: Record<string, string> = {
   it: "it-IT",
   ru: "ru-RU",
   ar: "ar-SA",
+  tr: "tr-TR",
+  pl: "pl-PL",
+  hi: "hi-IN",
 };
 
 export function hasChinese(text: string) {

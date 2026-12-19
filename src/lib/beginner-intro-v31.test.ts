@@ -9,7 +9,7 @@ import { BEGINNER_INTRO_TEXT } from "./beginner-intro-text";
 // karaoke highlighting on every step.
 
 const DIR = "public/audio/intro";
-const LANGS = ["en", "th", "ja", "ko", "id", "ms", "fil", "km", "lo", "es", "fr", "de", "pt", "it", "ru", "ar"];
+const LANGS = ["en", "th", "ja", "ko", "id", "ms", "fil", "km", "lo", "es", "fr", "de", "pt", "it", "ru", "ar", "tr", "pl", "hi"];
 
 /** MP3 duration from frame headers (ffprobe is not needed). */
 function mp3Info(buf: Buffer) {
@@ -102,7 +102,7 @@ test("v31: intro plays on one shared audio element, unlocked from the entry taps
   assert.ok(!intro.includes("playWordAudio"), "intro no longer depends on the word player");
 });
 
-test("v31: replay/stop labels are translated in all 17 languages with no Vietnamese leakage", () => {
+test("v31: replay/stop labels are translated in all 20 languages with no Vietnamese leakage", () => {
   const VI = /[ăđơưĂĐƠƯảạẳẵặẩẫậẻẽẹểễệỉĩịỏọổỗộởỡợủũụửữựỷỹỵẢẠẲẴẶẨẪẬẺẼẸỂỄỆỈĨỊỎỌỔỖỘỞỠỢỦŨỤỬỮỰỶỸỴ]/;
   for (const key of ["Nghe lại", "Dừng đọc"]) {
     for (const locale of LANGS) {
@@ -125,6 +125,11 @@ test("v31 follow-up: the learner's name is read in a matching language, never fo
   const voices = [{ lang: "zh-CN" }, { lang: "en-US" }, { lang: "vi-VN" }, { lang: "fr-FR" }];
   assert.equal(NAME_SPEECH_LANG.vi, "vi-VN");
   assert.equal(NAME_SPEECH_LANG.en, "en-US");
+  assert.equal(NAME_SPEECH_LANG.tr, "tr-TR");
+  assert.equal(NAME_SPEECH_LANG.pl, "pl-PL");
+  assert.equal(NAME_SPEECH_LANG.hi, "hi-IN");
+  const workerSrc = readFileSync("workers/sayhi-name-tts/worker.js", "utf8");
+  for (const l of ["tr", "pl", "hi"]) assert.ok(workerSrc.includes(l + ': "' + l + '"'), "worker LANGS missing " + l);
   const vi = pickNameSpeech("Aaa", "vi", voices);
   assert.equal(vi.lang, "vi-VN");
   assert.equal(vi.voiceIndex, 2);

@@ -4,10 +4,10 @@ import { join } from "node:path";
 import test from "node:test";
 import { BEGINNER_INTRO_KEYS, BEGINNER_INTRO_TEXT } from "./beginner-intro-text";
 
-// v30: the 3-step Beginner Foundation Intro is translated in all 17 UI languages with no Vietnamese leakage,
+// v30: the 3-step Beginner Foundation Intro is translated in all 20 UI languages with no Vietnamese leakage,
 // and every hanzi / pinyin / user-name span in it is protected from the DOM translation fallback.
 
-const LANGS = ["en", "th", "ja", "ko", "id", "ms", "fil", "km", "lo", "es", "fr", "de", "pt", "it", "ru", "ar"];
+const LANGS = ["en", "th", "ja", "ko", "id", "ms", "fil", "km", "lo", "es", "fr", "de", "pt", "it", "ru", "ar", "tr", "pl", "hi"];
 const TABLE_LANGS = LANGS.filter((l) => l !== "en");
 
 function table(locale: string) {
@@ -38,7 +38,7 @@ function introStrings() {
   return [...keys].filter((k) => /\p{Script=Latin}/u.test(k) && !/[\u3400-\u9fff]/.test(k) && !/^(bg-|border-|gold$|outline$|cheer$|happy$|scale-|rounded-|opacity-|[01]?$)/.test(k) && !k.includes("bg-[") && !k.includes("px-") && !k.includes(", "));
 }
 
-test("v30: every intro string is in the intro table and translated in all 16 non-Vietnamese languages", () => {
+test("v30: every intro string is in the intro table and translated in all 19 non-Vietnamese languages", () => {
   const used = introStrings();
   assert.ok(used.length >= 30, `only ${used.length} intro strings found`);
   for (const key of used) assert.ok(BEGINNER_INTRO_KEYS.includes(key), `intro table missing "${key}"`);

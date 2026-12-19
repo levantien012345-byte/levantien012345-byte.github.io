@@ -23,7 +23,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "Noções básicas para iniciantes",
     "it": "Basi per principianti",
     "ru": "Основы для начинающих",
-    "ar": "أساسيات للمبتدئين"
+    "ar": "أساسيات للمبتدئين",
+    tr: "Temel rehber",
+    pl: "Podstawowy przewodnik",
+    hi: "बुनियादी गाइड",
   },
   "Bước {n}/3": {
     "en": "Step {n}/3",
@@ -41,7 +44,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "Passo {n}/3",
     "it": "Passo {n}/3",
     "ru": "Шаг {n}/3",
-    "ar": "الخطوة {n}/3"
+    "ar": "الخطوة {n}/3",
+    tr: "Adım {n}/3",
+    pl: "Krok {n}/3",
+    hi: "चरण {n}/3",
   },
   "Chữ cái & cách đọc": {
     "en": "Letters & pronunciation",
@@ -59,7 +65,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "Letras e pronúncia",
     "it": "Lettere e pronuncia",
     "ru": "Буквы и произношение",
-    "ar": "الحروف وطريقة النطق"
+    "ar": "الحروف وطريقة النطق",
+    tr: "Harfler ve okunuş",
+    pl: "Litery i wymowa",
+    hi: "अक्षर और उच्चारण",
   },
   "Giống như học bảng chữ cái A, B, C để đánh vần, tiếng Trung đọc chữ Hán bằng Pinyin.": {
     "en": "Just like learning the alphabet A, B, C to spell words, Chinese characters are read using Pinyin.",
@@ -77,7 +86,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "Assim como aprender o alfabeto A, B, C para soletrar palavras, os caracteres chineses são lidos com Pinyin.",
     "it": "Come si impara l’alfabeto A, B, C per compitare le parole, i caratteri cinesi si leggono con il Pinyin.",
     "ru": "Как учат алфавит A, B, C, чтобы читать слова по буквам, так и китайские иероглифы читают с помощью пиньиня.",
-    "ar": "كما نتعلم الحروف الأبجدية A وB وC لتهجئة الكلمات، تُقرأ الحروف الصينية باستخدام البينيين (Pinyin)."
+    "ar": "كما نتعلم الحروف الأبجدية A وB وC لتهجئة الكلمات، تُقرأ الحروف الصينية باستخدام البينيين (Pinyin).",
+    tr: "Tıpkı A, B, C alfabesini öğrenir gibi, Çince karakterler de Pinyin ile okunur.",
+    pl: "Tak jak uczysz się alfabetu A, B, C, tak chińskie znaki czyta się za pomocą Pinyin.",
+    hi: "जैसे A, B, C वर्णमाला सीखकर पढ़ना आता है, वैसे ही चीनी अक्षर पिनयिन से पढ़े जाते हैं।",
   },
   "Pinyin = phụ âm đầu + vần + thanh điệu": {
     "en": "Pinyin = initial + final + tone",
@@ -95,7 +107,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "Pinyin = inicial + final + tom",
     "it": "Pinyin = iniziale + finale + tono",
     "ru": "Пиньинь = инициаль + финаль + тон",
-    "ar": "البينيين = الحرف الأول + الحرف الأخير + النغمة"
+    "ar": "البينيين = الحرف الأول + الحرف الأخير + النغمة",
+    tr: "Pinyin = başlangıç sesi + bitiş sesi + ton",
+    pl: "Pinyin = nagłos + wygłos + ton",
+    hi: "पिनयिन = आरंभिक ध्वनि + अंतिम ध्वनि + स्वर-तान",
   },
   "Chạm vào thẻ để nghe cách đọc.": {
     "en": "Tap a card to hear how it sounds.",
@@ -113,7 +128,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "Toque em um cartão para ouvir a pronúncia.",
     "it": "Tocca una scheda per ascoltare la pronuncia.",
     "ru": "Нажмите на карточку, чтобы услышать произношение.",
-    "ar": "اضغط على بطاقة لتسمع طريقة النطق."
+    "ar": "اضغط على بطاقة لتسمع طريقة النطق.",
+    tr: "Okunuşu dinlemek için bir karta dokunun.",
+    pl: "Dotknij karty, aby posłuchać wymowy.",
+    hi: "उच्चारण सुनने के लिए किसी कार्ड पर टैप करें।",
   },
   "23 phụ âm đầu": {
     "en": "23 initials",
@@ -131,7 +149,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "23 iniciais",
     "it": "23 iniziali",
     "ru": "23 инициали",
-    "ar": "23 حرفًا أول"
+    "ar": "23 حرفًا أول",
+    tr: "23 başlangıç sesi",
+    pl: "23 nagłosy",
+    hi: "23 आरंभिक ध्वनियाँ",
   },
   "Vần cơ bản": {
     "en": "Basic finals",
@@ -149,7 +170,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "Finais básicas",
     "it": "Finali di base",
     "ru": "Основные финали",
-    "ar": "الحروف الأخيرة الأساسية"
+    "ar": "الحروف الأخيرة الأساسية",
+    tr: "Temel bitiş sesleri",
+    pl: "Podstawowe wygłosy",
+    hi: "बुनियादी अंतिम ध्वनियाँ",
   },
   "4 thanh điệu": {
     "en": "The 4 tones",
@@ -167,7 +191,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "Os 4 tons",
     "it": "I 4 toni",
     "ru": "4 тона",
-    "ar": "النغمات الأربع"
+    "ar": "النغمات الأربع",
+    tr: "4 ton",
+    pl: "4 tony",
+    hi: "4 स्वर-तान (टोन)",
   },
   "Giống dấu sắc, huyền, hỏi, ngã trong tiếng Việt, đổi thanh điệu là đổi hẳn nghĩa.": {
     "en": "Just like accent marks or the pitch of your voice, changing the tone completely changes the meaning.",
@@ -185,7 +212,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "Como a entonação da voz ao falar, mudar o tom muda completamente o significado.",
     "it": "Come l’intonazione della voce quando parli, cambiare tono cambia completamente il significato.",
     "ru": "Как интонация голоса в речи: меняется тон — полностью меняется значение.",
-    "ar": "مثل نبرة الصوت عند الكلام، تغيير النغمة يغيّر المعنى تمامًا."
+    "ar": "مثل نبرة الصوت عند الكلام، تغيير النغمة يغيّر المعنى تمامًا.",
+    tr: "Aynı hecede tonu değiştirmek kelimenin anlamını tamamen değiştirir.",
+    pl: "Zmiana tonu tej samej sylaby całkowicie zmienia znaczenie słowa.",
+    hi: "एक ही शब्दांश का स्वर-तान बदलने से शब्द का अर्थ पूरी तरह बदल जाता है।",
   },
   "Thanh 1 · ngang": {
     "en": "Tone 1 · flat",
@@ -203,7 +233,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "Tom 1 · plano",
     "it": "Tono 1 · piatto",
     "ru": "1-й тон · ровный",
-    "ar": "النغمة 1 · مستوية"
+    "ar": "النغمة 1 · مستوية",
+    tr: "1. ton · düz ve yüksek",
+    pl: "Ton 1 · wysoki, równy",
+    hi: "टोन 1 · ऊँचा और समतल",
   },
   "Thanh 2 · đi lên": {
     "en": "Tone 2 · rising",
@@ -221,7 +254,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "Tom 2 · ascendente",
     "it": "Tono 2 · ascendente",
     "ru": "2-й тон · восходящий",
-    "ar": "النغمة 2 · صاعدة"
+    "ar": "النغمة 2 · صاعدة",
+    tr: "2. ton · yükselen",
+    pl: "Ton 2 · wznoszący",
+    hi: "टोन 2 · ऊपर चढ़ता हुआ",
   },
   "Thanh 3 · xuống rồi lên": {
     "en": "Tone 3 · falling then rising",
@@ -239,7 +275,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "Tom 3 · desce e depois sobe",
     "it": "Tono 3 · scende e poi sale",
     "ru": "3-й тон · нисходяще-восходящий",
-    "ar": "النغمة 3 · هابطة ثم صاعدة"
+    "ar": "النغمة 3 · هابطة ثم صاعدة",
+    tr: "3. ton · alçalıp yükselen",
+    pl: "Ton 3 · opadająco-wznoszący",
+    hi: "टोन 3 · नीचे जाकर ऊपर उठता हुआ",
   },
   "Thanh 4 · đi xuống": {
     "en": "Tone 4 · falling",
@@ -257,7 +296,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "Tom 4 · descendente",
     "it": "Tono 4 · discendente",
     "ru": "4-й тон · нисходящий",
-    "ar": "النغمة 4 · هابطة"
+    "ar": "النغمة 4 · هابطة",
+    tr: "4. ton · keskin düşen",
+    pl: "Ton 4 · gwałtownie opadający",
+    hi: "टोन 4 · तेज़ी से नीचे गिरता हुआ",
   },
   "tốt, khỏe": {
     "en": "good, fine",
@@ -275,7 +317,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "bom, bem",
     "it": "buono, bene",
     "ru": "хороший, хорошо",
-    "ar": "جيد، بخير"
+    "ar": "جيد، بخير",
+    tr: "iyi, sağlıklı",
+    pl: "dobry, zdrowy",
+    hi: "अच्छा, स्वस्थ",
   },
   "cây gai": {
     "en": "hemp",
@@ -293,7 +338,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "cânhamo",
     "it": "canapa",
     "ru": "конопля",
-    "ar": "القنب"
+    "ar": "القنب",
+    tr: "kenevir",
+    pl: "konopie",
+    hi: "सन (भांग का पौधा)",
   },
   "Ghép câu đầu tiên: “Tôi tên là …”": {
     "en": "Your first sentence: “My name is …”",
@@ -311,7 +359,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "Monte sua primeira frase: “Meu nome é …”",
     "it": "Componi la tua prima frase: «Mi chiamo …»",
     "ru": "Составьте первое предложение: «Меня зовут …»",
-    "ar": "كوِّن جملتك الأولى: «اسمي …»"
+    "ar": "كوِّن جملتك الأولى: «اسمي …»",
+    tr: "İlk cümleni kur: “Benim adım …”",
+    pl: "Ułóż pierwsze zdanie: „Mam na imię …”",
+    hi: "अपना पहला वाक्य बनाएँ: “मेरा नाम … है”",
   },
   "Dùng chính tên của bạn để ghép câu tiếng Trung đầu tiên.": {
     "en": "Use your own name to build your first Chinese sentence.",
@@ -329,7 +380,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "Use seu próprio nome para montar sua primeira frase em chinês.",
     "it": "Usa il tuo nome per comporre la tua prima frase in cinese.",
     "ru": "Используйте своё имя, чтобы составить первое предложение на китайском.",
-    "ar": "استخدم اسمك لتكوين جملتك الصينية الأولى."
+    "ar": "استخدم اسمك لتكوين جملتك الصينية الأولى.",
+    tr: "İlk Çince cümleni kendi adınla kur.",
+    pl: "Użyj własnego imienia, aby ułożyć pierwsze zdanie po chińsku.",
+    hi: "अपने नाम से अपना पहला चीनी वाक्य बनाएँ।",
   },
   "Tôi": {
     "en": "I, me",
@@ -347,7 +401,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "eu",
     "it": "io",
     "ru": "я",
-    "ar": "أنا"
+    "ar": "أنا",
+    tr: "Ben",
+    pl: "Ja",
+    hi: "मैं",
   },
   "Tôi tên là": {
     "en": "My name is",
@@ -365,7 +422,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "Meu nome é",
     "it": "Mi chiamo",
     "ru": "Меня зовут",
-    "ar": "اسمي"
+    "ar": "اسمي",
+    tr: "Benim adım",
+    pl: "Mam na imię",
+    hi: "मेरा नाम है",
   },
   "Ghép câu": {
     "en": "Build sentence",
@@ -383,7 +443,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "Montar frase",
     "it": "Componi frase",
     "ru": "Составить предложение",
-    "ar": "كوِّن الجملة"
+    "ar": "كوِّن الجملة",
+    tr: "Cümleyi kur",
+    pl: "Ułóż zdanie",
+    hi: "वाक्य बनाएँ",
   },
   "Thêm lời chào": {
     "en": "Add greeting",
@@ -401,7 +464,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "Adicionar saudação",
     "it": "Aggiungi saluto",
     "ru": "Добавить приветствие",
-    "ar": "أضف تحية"
+    "ar": "أضف تحية",
+    tr: "Selamlama ekle",
+    pl: "Dodaj powitanie",
+    hi: "अभिवादन जोड़ें",
   },
   "Bỏ lời chào": {
     "en": "Remove greeting",
@@ -419,7 +485,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "Remover saudação",
     "it": "Togli saluto",
     "ru": "Убрать приветствие",
-    "ar": "أزل التحية"
+    "ar": "أزل التحية",
+    tr: "Selamlamayı kaldır",
+    pl: "Usuń powitanie",
+    hi: "अभिवादन हटाएँ",
   },
   "Chạm vào từng ô hoặc bấm “Ghép câu”.": {
     "en": "Tap each tile or press “Build sentence”.",
@@ -437,7 +506,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "Toque em cada peça ou pressione “Montar frase”.",
     "it": "Tocca ogni tessera o premi «Componi frase».",
     "ru": "Нажимайте на каждую плитку или на кнопку «Составить предложение».",
-    "ar": "اضغط على كل مربع أو اضغط «كوِّن الجملة»."
+    "ar": "اضغط على كل مربع أو اضغط «كوِّن الجملة».",
+    tr: "Her bir kutuya dokunun veya “Cümleyi kur” düğmesine basın.",
+    pl: "Dotknij kolejnych kafelków lub naciśnij „Ułóż zdanie”.",
+    hi: "हर कार्ड पर टैप करें या “वाक्य बनाएँ” दबाएँ।",
   },
   "Nghe câu": {
     "en": "Listen to the sentence",
@@ -455,7 +527,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "Ouvir a frase",
     "it": "Ascolta la frase",
     "ru": "Прослушать предложение",
-    "ar": "استمع إلى الجملة"
+    "ar": "استمع إلى الجملة",
+    tr: "Cümleyi dinle",
+    pl: "Posłuchaj zdania",
+    hi: "वाक्य सुनें",
   },
   "Bắt đầu học ngay": {
     "en": "Start learning now",
@@ -473,7 +548,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "Começar a aprender agora",
     "it": "Inizia a imparare ora",
     "ru": "Начать учиться",
-    "ar": "ابدأ التعلم الآن"
+    "ar": "ابدأ التعلم الآن",
+    tr: "Hemen öğrenmeye başla",
+    pl: "Zacznij naukę teraz",
+    hi: "अभी सीखना शुरू करें",
   },
   "Xem lại hướng dẫn nền tảng": {
     "en": "Review the beginner basics",
@@ -491,7 +569,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "Rever as noções básicas para iniciantes",
     "it": "Rivedi le basi per principianti",
     "ru": "Посмотреть основы для начинающих ещё раз",
-    "ar": "راجع أساسيات المبتدئين"
+    "ar": "راجع أساسيات المبتدئين",
+    tr: "Temel rehberi tekrar izle",
+    pl: "Obejrzyj ponownie podstawowy przewodnik",
+    hi: "बुनियादी गाइड फिर से देखें",
   },
   "Bỏ qua": {
     "en": "Skip",
@@ -509,7 +590,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "Pular",
     "it": "Salta",
     "ru": "Пропустить",
-    "ar": "تخطٍّ"
+    "ar": "تخطٍّ",
+    tr: "Geç",
+    pl: "Pomiń",
+    hi: "छोड़ें",
   },
   "Quay lại": {
     "en": "Back",
@@ -527,7 +611,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "Voltar",
     "it": "Indietro",
     "ru": "Назад",
-    "ar": "رجوع"
+    "ar": "رجوع",
+    tr: "Geri",
+    pl: "Wstecz",
+    hi: "पीछे",
   },
   "Tiếp theo": {
     "en": "Next",
@@ -545,7 +632,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "Próximo",
     "it": "Avanti",
     "ru": "Далее",
-    "ar": "التالي"
+    "ar": "التالي",
+    tr: "İleri",
+    pl: "Dalej",
+    hi: "आगे",
   },
   "bạn": {
     "en": "you",
@@ -563,7 +653,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "você",
     "it": "tu",
     "ru": "ты",
-    "ar": "أنت"
+    "ar": "أنت",
+    tr: "sen",
+    pl: "ty",
+    hi: "तुम / आप",
   },
   "mẹ": {
     "en": "mother",
@@ -581,7 +674,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "mãe",
     "it": "mamma",
     "ru": "мама",
-    "ar": "أم"
+    "ar": "أم",
+    tr: "anne",
+    pl: "mama",
+    hi: "माँ",
   },
   "ngựa": {
     "en": "horse",
@@ -599,7 +695,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "cavalo",
     "it": "cavallo",
     "ru": "лошадь",
-    "ar": "حصان"
+    "ar": "حصان",
+    tr: "at",
+    pl: "koń",
+    hi: "घोड़ा",
   },
   "mắng": {
     "en": "to scold",
@@ -617,7 +716,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "repreender",
     "it": "sgridare",
     "ru": "ругать",
-    "ar": "يوبّخ"
+    "ar": "يوبّخ",
+    tr: "azarlamak",
+    pl: "besztać",
+    hi: "डाँटना",
   },
   "tên là": {
     "en": "to be called",
@@ -635,7 +737,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "chamar-se",
     "it": "chiamarsi",
     "ru": "зовут",
-    "ar": "يُدعى"
+    "ar": "يُدعى",
+    tr: "adı",
+    pl: "nazywać się",
+    hi: "नाम है",
   },
   "Xin chào": {
     "en": "Hello",
@@ -653,7 +758,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "Olá",
     "it": "Ciao",
     "ru": "Привет",
-    "ar": "مرحبًا"
+    "ar": "مرحبًا",
+    tr: "Merhaba",
+    pl: "Cześć",
+    hi: "नमस्ते",
   },
   "Tên của bạn": {
     "en": "Your name",
@@ -671,7 +779,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "Seu nome",
     "it": "Il tuo nome",
     "ru": "Ваше имя",
-    "ar": "اسمك"
+    "ar": "اسمك",
+    tr: "Adınız",
+    pl: "Twoje imię",
+    hi: "आपका नाम",
   },
   "Chạm để nghe": {
     "en": "Tap to listen",
@@ -689,7 +800,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "Toque para ouvir",
     "it": "Tocca per ascoltare",
     "ru": "Нажмите, чтобы послушать",
-    "ar": "اضغط للاستماع"
+    "ar": "اضغط للاستماع",
+    tr: "Dinlemek için dokun",
+    pl: "Dotknij, aby posłuchać",
+    hi: "सुनने के लिए टैप करें",
   },
   "Nghe lại": {
     "en": "Listen again",
@@ -707,7 +821,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "Ouvir de novo",
     "it": "Ascolta di nuovo",
     "ru": "Послушать ещё раз",
-    "ar": "استمع مرة أخرى"
+    "ar": "استمع مرة أخرى",
+    tr: "Tekrar dinle",
+    pl: "Posłuchaj ponownie",
+    hi: "फिर से सुनें",
   },
   "Dừng đọc": {
     "en": "Stop reading",
@@ -725,7 +842,10 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "pt": "Parar a leitura",
     "it": "Ferma la lettura",
     "ru": "Остановить чтение",
-    "ar": "إيقاف القراءة"
+    "ar": "إيقاف القراءة",
+    tr: "Okumayı durdur",
+    pl: "Zatrzymaj czytanie",
+    hi: "पढ़ना रोकें",
   },
 };
 

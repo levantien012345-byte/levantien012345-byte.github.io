@@ -15,16 +15,19 @@ function table(locale: string) {
   return out;
 }
 
-test("17 interface languages, each with its own name in the picker", () => {
-  assert.equal(LOCALES.length, 17);
-  assert.equal(new Set(LOCALES).size, 17);
+test("20 interface languages, each with its own name in the picker", () => {
+  assert.equal(LOCALES.length, 20);
+  assert.equal(new Set(LOCALES).size, 20);
   for (const code of LOCALES) assert.ok(LOCALE_NAMES[code]?.trim(), code);
   assert.equal(LOCALE_NAMES.ja, "日本語");
   assert.equal(LOCALE_NAMES.ar, "العربية");
-  assert.equal(TABLE_LOCALES.length, 15); // the 14 machine-translated languages plus Thai (v28)
+  assert.equal(LOCALE_NAMES.tr, "Türkçe");
+  assert.equal(LOCALE_NAMES.pl, "Polski");
+  assert.equal(LOCALE_NAMES.hi, "हिन्दी");
+  assert.equal(TABLE_LOCALES.length, 18); // the 17 machine-translated languages plus Thai
 });
 
-test("every lesson with content: each Vietnamese line, word meaning, example and explanation has all 17 languages", () => {
+test("every lesson with content: each Vietnamese line, word meaning, example and explanation has all 20 languages", () => {
   const strings = lessonStrings();
   assert.ok(strings.length > 800, "lesson strings found: " + strings.length);
   const missing: string[] = [];
@@ -83,14 +86,19 @@ test("device language and translate button for the new languages", () => {
   assert.equal(translatePairLabel("fr"), "ZH/FR");
 });
 
-test("Hindi, Turkish and Dutch are no longer offered; a device or saved choice in them falls back to English", async () => {
+test("v32: Turkish, Polish, and Hindi are supported; unsupported languages like Dutch fall back to English", async () => {
   const { isLocale } = await import("../i18n");
-  for (const code of ["hi", "tr", "nl"]) {
-    assert.ok(!(LOCALES as readonly string[]).includes(code), code);
-    assert.equal(isLocale(code), false, code);
-    assert.equal(detectLocale([code + "-" + code.toUpperCase()]), "en", code);
-    assert.equal(MT_PARTS[code], undefined, code);
+  for (const [code, tag] of [["tr", "tr-TR"], ["pl", "pl-PL"], ["hi", "hi-IN"]] as const) {
+    assert.ok((LOCALES as readonly string[]).includes(code), code);
+    assert.equal(isLocale(code), true, code);
+    assert.equal(detectLocale([tag]), code, code);
+    assert.ok((MT_PARTS[code] ?? 0) >= 1, code);
   }
-  assert.equal(detectLocale(["hi-IN", "ru-RU"]), "en");
+  assert.equal(translatePairLabel("tr"), "ZH/TR");
+  assert.equal(translatePairLabel("pl"), "ZH/PL");
+  assert.equal(translatePairLabel("hi"), "ZH/HI");
+  assert.equal(isLocale("nl"), false);
+  assert.equal(detectLocale(["nl-NL"]), "en");
+  assert.equal(MT_PARTS["nl"], undefined);
   assert.equal(detectLocale(["ar-SA"]), "ar");
 });

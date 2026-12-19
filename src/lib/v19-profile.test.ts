@@ -29,7 +29,7 @@ test("v19: old emoji avatar ids map to the new pictures", () => {
 });
 
 test("v19: the flag follows the interface language for all 20 languages", () => {
-  const expected: Record<string, string> = { vi: "VN", en: "US", es: "ES", pt: "BR", ar: "SA", fr: "FR", de: "DE", it: "IT", ru: "RU", ja: "JP", ko: "KR", th: "TH", id: "ID", ms: "MY", fil: "PH", km: "KH", lo: "LA", hi: "IN", tr: "TR", nl: "NL" };
+  const expected: Record<string, string> = { vi: "VN", en: "US", es: "ES", pt: "BR", ar: "SA", fr: "FR", de: "DE", it: "IT", ru: "RU", ja: "JP", ko: "KR", th: "TH", id: "ID", ms: "MY", fil: "PH", km: "KH", lo: "LA", hi: "IN", tr: "TR", pl: "PL", nl: "NL" };
   for (const locale of LOCALES) {
     assert.equal(countryForLanguage(locale), expected[locale], locale);
     assert.ok(COUNTRY_BY_LANGUAGE[locale]);

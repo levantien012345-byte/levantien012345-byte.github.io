@@ -6,11 +6,11 @@ import { MT_PARTS } from "../i18n/mt-parts";
 import { TABLE_LOCALES } from "../i18n";
 
 // v28: every table language (the 14 machine-translated ones plus Thai) covers every English key,
-// the word-popup sentence template keeps its placeholders in all 16 non-Vietnamese languages,
+// the word-popup sentence template keeps its placeholders in all 19 non-Vietnamese languages,
 // and the Thai lesson strings Tiên reported are real Thai.
 
 const EN = JSON.parse(readFileSync("src/i18n/en.json", "utf8")) as Record<string, string>;
-const LANGS = ["th", "ar", "de", "es", "fil", "fr", "id", "it", "ja", "km", "ko", "lo", "ms", "pt", "ru"];
+const LANGS = ["th", "ar", "de", "es", "fil", "fr", "hi", "id", "it", "ja", "km", "ko", "lo", "ms", "pl", "pt", "ru", "tr"];
 const TEMPLATE = "Trong câu “{sentence}”, “{word}” mang nghĩa “{meaning}”.";
 
 function parts(locale: string) {
@@ -22,7 +22,7 @@ function table(locale: string) {
   return merged;
 }
 
-test("v28: MT_PARTS matches the /i18n/<lang>-<n>.json files on disk for all 15 table languages", () => {
+test("v28: MT_PARTS matches the /i18n/<lang>-<n>.json files on disk for all 18 table languages", () => {
   assert.deepEqual([...TABLE_LOCALES].sort(), [...LANGS].sort());
   for (const locale of LANGS) {
     const ns = parts(locale);
@@ -33,7 +33,7 @@ test("v28: MT_PARTS matches the /i18n/<lang>-<n>.json files on disk for all 15 t
   for (const f of files) assert.ok(LANGS.includes(f.replace(/-\d+\.json$/, "")), `unexpected table file ${f}`);
 });
 
-test("v28: all 15 table languages have every key of src/i18n/en.json", () => {
+test("v28: all 18 table languages have every key of src/i18n/en.json", () => {
   const keys = Object.keys(EN);
   assert.ok(keys.length >= 23532, `en.json keys: ${keys.length}`);
   for (const locale of LANGS) {
