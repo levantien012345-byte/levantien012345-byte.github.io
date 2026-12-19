@@ -23529,5 +23529,6 @@
   "{name} đã gửi tin nhắn cho bạn": "{name} sent you a message",
   "Đổi ảnh": "Change photo",
   "Xóa chủ đề": "Clear topic",
-  "Phòng luyện nói tiếng Trung": "Chinese speaking practice room"
+  "Phòng luyện nói tiếng Trung": "Chinese speaking practice room",
+  "Trong câu “{sentence}”, “{word}” mang nghĩa “{meaning}”.": "In the sentence “{sentence}”, “{word}” means “{meaning}”."
 }

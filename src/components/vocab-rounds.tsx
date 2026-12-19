@@ -1249,7 +1249,7 @@ function WordPop({ pop, words, explain, allowExplain = true, level1 = false, lev
             <p lang="zh-Hans" translate="no" data-no-translate className="hanzi mt-1 text-4xl">{pop.hanzi}</p>
             <p translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin font-bold text-jade">{pinyin}</p>
             <p className="mt-1">{text({ vi, th })}</p>
-            <p data-explain-copy className="mt-3 text-sm leading-6">Trong câu “{pop.sentence}”, “{pop.hanzi}” mang nghĩa “{text({ vi, th })}”.</p>
+            <p data-explain-copy className="mt-3 text-sm leading-6">{text("Trong câu “{sentence}”, “{word}” mang nghĩa “{meaning}”.", { sentence: pop.sentence, word: pop.hanzi, meaning: text({ vi, th }) })}</p>
             {note ? <p data-explain-copy className="mt-2 text-sm leading-6">{text({ vi: note.usage, th: note.usageTh })}</p> : gloss?.usage ? <p data-explain-copy className="mt-2 text-sm leading-6">{gloss.usage}</p> : null}
             <div className="mt-3 space-y-2">
               {examples.slice(0, 2).map((item) => (

@@ -10,8 +10,8 @@ import { MT_PARTS } from "./mt-parts";
 export const LOCALES = ["vi", "th", "en", "ja", "ko", "id", "ms", "fil", "km", "lo", "es", "fr", "de", "pt", "it", "ru", "ar"] as const;
 export type Locale = (typeof LOCALES)[number];
 /** Languages whose table (keyed by the Vietnamese text, like English) is fetched from /i18n/<code>-<n>.json. */
-export type TableLocale = Exclude<Locale, "vi" | "th" | "en">;
-export const TABLE_LOCALES = LOCALES.filter((code): code is TableLocale => code !== "vi" && code !== "th" && code !== "en");
+export type TableLocale = Exclude<Locale, "vi" | "en">;
+export const TABLE_LOCALES = LOCALES.filter((code): code is TableLocale => code !== "vi" && code !== "en");
 /** Right-to-left UI languages. */
 export const RTL_LOCALES = new Set<Locale>(["ar"]);
 /** Each language's own name, so anyone can find theirs. */
@@ -48,7 +48,7 @@ export function isLocale(value: unknown): value is Locale {
 }
 
 export function isTableLocale(locale: Locale): locale is TableLocale {
-  return locale !== "vi" && locale !== "th" && locale !== "en";
+  return locale !== "vi" && locale !== "en";
 }
 export const DEFAULT_LOCALE: Locale = "vi";
 
@@ -954,6 +954,7 @@ const th: Record<string, string> = {
   "{n} điểm = 1 xu": "{n} คะแนน = 1 เหรียญ",
   "Chuỗi tốt nhất {n}": "สถิติต่อเนื่อง {n}",
   "Kỷ lục {n}": "สถิติ {n}",
+  "Trong câu “{sentence}”, “{word}” mang nghĩa “{meaning}”.": "ในประโยค “{sentence}” คำว่า “{word}” หมายถึง “{meaning}”",
 };
 
 const UI: Record<"th", Record<string, string>> = { th };
@@ -984,7 +985,7 @@ const TABLES: Partial<Record<TableLocale, Record<string, string>>> = {};
 const tableLoads: Partial<Record<TableLocale, Promise<void>>> = {};
 
 export function tableReady(locale: Locale) {
-  if (locale === "vi" || locale === "th") return true;
+  if (locale === "vi") return true;
   if (locale === "en") return EN !== null;
   return EN !== null && TABLES[locale] !== undefined;
 }
@@ -1013,13 +1014,21 @@ export function setTable(locale: TableLocale, table: Record<string, string>) {
 
 function tableLookup(locale: TableLocale, value: string, exact = false): string | undefined {
   const table = TABLES[locale];
-  if (!table) return undefined;
-  const hit = table[value] ?? table[value.trim()];
-  if (hit !== undefined || exact) return hit;
-  const key = value.trim();
-  const first = key.charAt(0);
-  const flipped = first === first.toUpperCase() ? first.toLowerCase() + key.slice(1) : first.toUpperCase() + key.slice(1);
-  return table[flipped];
+  if (table) {
+    const hit = table[value] ?? table[value.trim()];
+    if (hit !== undefined) return hit;
+    if (!exact) {
+      const key = value.trim();
+      const first = key.charAt(0);
+      const flipped = first === first.toUpperCase() ? first.toLowerCase() + key.slice(1) : first.toUpperCase() + key.slice(1);
+      if (table[flipped] !== undefined) return table[flipped];
+    }
+  }
+  if (locale === "th") {
+    const uiHit = UI.th[value] ?? UI.th[value.trim()] ?? CONTENT_TH[value] ?? CONTENT_TH[value.trim()];
+    if (uiHit !== undefined) return uiHit;
+  }
+  return undefined;
 }
 
 /** Any language's line for a Vietnamese string (its table, then English), or undefined. */
@@ -1064,15 +1073,18 @@ export function translate(locale: Locale, value: string | Gloss | null | undefin
   if (value == null || value === "") return "";
   if (locale === "en") return format(english(typeof value === "string" ? value : value.vi), vars);
   if (isTableLocale(locale)) {
+    if (locale === "th" && typeof value !== "string" && value.th && value.th !== value.vi) {
+      return format(value.th, vars);
+    }
     const source = typeof value === "string" ? value : value.vi;
     return format(localeLookup(locale, source) ?? source, vars);
   }
-  if (typeof value !== "string") return format(value[locale] || value.vi, vars);
-  const template = locale === "vi" ? value : (UI[locale][value] ?? CONTENT_TH[value] ?? value);
-  return format(template, vars);
+  if (typeof value !== "string") return format(value.vi, vars);
+  return format(value, vars);
 }
 
 export function uiCoverage(locale: Exclude<Locale, "vi">) {
-  if (isTableLocale(locale)) return Object.keys(TABLES[locale] ?? {}).length;
-  return locale === "en" ? Object.keys(EN ?? {}).length : Object.keys(UI[locale]).length;
+  if (locale === "en") return Object.keys(EN ?? {}).length;
+  const loaded = Object.keys(TABLES[locale] ?? {}).length;
+  return locale === "th" ? Math.max(loaded, Object.keys(UI.th).length) : loaded;
 }

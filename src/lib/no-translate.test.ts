@@ -86,7 +86,7 @@ const evaluateBody = `async ({ locale, en, other }) => {
         };
 }`;
 
-for (const locale of ["en", "es", "ja"]) {
+for (const locale of ["en", "es", "ja", "th"]) {
   test(`DOM fallback (${locale}) never rewrites protected pinyin/hanzi but still translates UI labels`, async () => {
     browser ??= await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
     const page = await browser.newPage();

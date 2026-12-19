@@ -21,7 +21,7 @@ test("17 interface languages, each with its own name in the picker", () => {
   for (const code of LOCALES) assert.ok(LOCALE_NAMES[code]?.trim(), code);
   assert.equal(LOCALE_NAMES.ja, "日本語");
   assert.equal(LOCALE_NAMES.ar, "العربية");
-  assert.equal(TABLE_LOCALES.length, 14);
+  assert.equal(TABLE_LOCALES.length, 15); // the 14 machine-translated languages plus Thai (v28)
 });
 
 test("every lesson with content: each Vietnamese line, word meaning, example and explanation has all 17 languages", () => {

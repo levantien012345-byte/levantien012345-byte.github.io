@@ -405,7 +405,7 @@ export function Providers({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
-    if (!chosen || chosen === "vi" || chosen === "th" || !localeReady) return;
+    if (!chosen || chosen === "vi" || !localeReady) return;
     return startEnglishDomFallback(document.body, chosen);
   }, [chosen, localeReady]);
 
