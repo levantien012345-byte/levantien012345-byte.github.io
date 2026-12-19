@@ -21,10 +21,10 @@ test("v22: name is edited inline from the header and saved through setName", () 
 });
 
 test("v22: order is avatar picker, account, Gói học, stats, rank card, sound", () => {
-  const order = ["<AvatarPicker", "<AccountBackupCard />", "data-package-card", "Từ thuộc", "7 ngày gần đây", "data-rank-card", "Tắt âm thanh", "/privacy/"];
+  const order = ["<AvatarPicker", "<AccountBackupCard />", "<ProfilePackageCard />", "Từ thuộc", "7 ngày gần đây", "data-rank-card", "Tắt âm thanh", "/privacy/"];
   let last = -1;
   for (const marker of order) {
-    const at = profile.indexOf(marker, marker === "data-package-card" ? 0 : last + 1);
+    const at = profile.indexOf(marker, marker === "<ProfilePackageCard />" ? 0 : last + 1);
     assert.ok(at > last, marker);
     last = at;
   }

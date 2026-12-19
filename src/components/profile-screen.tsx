@@ -4,7 +4,6 @@ import { AvatarImage, AvatarPicker } from "./avatar-picker";
 import { useCustomAvatar } from "@/lib/avatar-photo";
 import { systemAvatar } from "@/lib/system-avatars";
 
-import { XU_UNLOCK } from "@/lib/unlock";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Check, Pencil, Volume2, VolumeX } from "lucide-react";
@@ -15,6 +14,7 @@ import { useLearning } from "./providers";
 import { useLocale, useText } from "@/i18n/locale";
 import { LanguagePicker } from "./language-picker";
 import { AccountBackupCard } from "./account-backup-card";
+import { ProfilePackageCard } from "./profile-package-card";
 import { ReminderCorner } from "./reminder-corner";
 import { countryForLanguage, flagEmoji } from "@/lib/countries";
 import { Button } from "./ui/button";
@@ -35,7 +35,7 @@ import { roomAvatar } from "@/lib/avatar-photo";
 export function ProfileScreen() {
   const text = useText();
   const locale = useLocale();
-  const { progress, level, premium, today, setName, setMuted, setAvatar, resetProgress, revokeMock, entitlement } = useLearning();
+  const { progress, level, today, setName, setMuted, setAvatar, resetProgress } = useLearning();
   const [confirm, setConfirm] = useState(false);
   const days = recentDays(today, progress.activeDates, 7, locale);
 
@@ -160,35 +160,7 @@ export function ProfileScreen() {
 
       <AccountBackupCard />
 
-      {XU_UNLOCK ? (
-        <section className="mt-4 rounded-3xl bg-white p-4 shadow-sm" data-package-card>
-          <h2 className="text-lg font-extrabold">{text("Gói học")}</h2>
-          <p className="mt-1 text-sm leading-6 text-soft">{text("Bạn có {n} xu. Học miễn phí và đổi xu đến hết L1-7 (Sinh nhật). Từ L1-8 trở đi cần gói học còn hạn và vẫn mở từng bài bằng xu theo đúng bậc (không nhảy cóc). Khi hết hạn gói, bài từ L1-8 sẽ khóa lại và giữ nguyên tiến độ.", { n: Math.floor(progress.xu) })}</p>
-          <p className="mt-2 text-sm leading-6 text-soft">{premium ? (entitlement.expiresAt ? text("Gói học còn hạn đến {date}.", { date: new Date(entitlement.expiresAt).toLocaleDateString() }) : text("Gói học trọn đời, không hết hạn.")) : text("Đổi xu miễn phí đến hết L1-7. Từ L1-8 đến Cấp 7 cần gói học còn hạn và mở từng bài bằng xu theo bậc.")}</p>
-          <div className="mt-3 flex justify-center">
-            <Link href="/mua-goi/" className="inline-flex h-12 min-w-[60%] items-center justify-center rounded-full bg-cinnabar px-8 text-base font-extrabold text-white shadow-sm">
-              {premium ? text("Xem gói") : text("Mua gói học")}
-            </Link>
-          </div>
-        </section>
-      ) : (
-      <section className="mt-4 rounded-3xl bg-white p-4 shadow-sm" data-package-card>
-        <h2 className="text-lg font-extrabold">{premium ? text("Gói học đầy đủ") : text("Gói học")}</h2>
-        <p className="mt-1 text-sm leading-6 text-soft">
-          {premium ? text("Đã mở khóa. Bản này lưu trên máy, nguồn {source}.", { source: entitlement.source === "mock" ? text("giả lập") : entitlement.source }) : text("Bạn đang học các bài miễn phí.")}
-        </p>
-        <div className="mt-3 flex justify-center">
-          <Link href="/mua-goi/" className="inline-flex h-12 min-w-[60%] items-center justify-center rounded-full bg-cinnabar px-8 text-base font-extrabold text-white shadow-sm">
-            {premium ? text("Xem gói") : text("Mua gói học")}
-          </Link>
-        </div>
-        {premium && entitlement.source === "mock" ? (
-          <button type="button" className="mt-3 block w-full text-center text-sm font-bold text-soft" onClick={() => void revokeMock()}>
-            {text("Đóng gói thử trên máy này")}
-          </button>
-        ) : null}
-      </section>
-      )}
+      <ProfilePackageCard />
 
       <div className="mt-4 grid grid-cols-3 gap-2">
         <Stat label={text("Từ thuộc")} value={String(known)} />

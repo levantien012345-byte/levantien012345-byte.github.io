@@ -13,7 +13,7 @@ import { SKIP_ONBOARDING } from "@/lib/flags";
 import { startPromoIfNeeded } from "@/lib/promo";
 import { usePlayerProfile } from "@/lib/player-profile";
 import { ProfileSetup } from "./onboarding";
-import { PromoBanner } from "./promo-banner";
+import { PackageSheet, PromoStrip } from "./package-sheet";
 import { ReminderClock } from "./reminder-clock";
 import { UNLOCK_ALL, XU_UNLOCK } from "@/lib/unlock";
 import { speakingLocked } from "@/lib/speaking-lock";
@@ -429,8 +429,9 @@ export function Providers({ children }: { children: ReactNode }) {
           {stage === "profile" && !privacy ? <ProfileSetup onSaveName={(name) => value.setName(name)} /> : null}
           {stage === "app" || privacy ? (
             <div className={showTabs(pathname) ? "pb-[calc(5.7rem+env(safe-area-inset-bottom))] min-[900px]:pb-8" : "pb-[calc(1.25rem+env(safe-area-inset-bottom))]"}>
-              {privacy || XU_UNLOCK ? null : <PromoBanner premium={entitlement.premium} />}
+              {privacy || (pathname !== "/" && pathname !== "") ? null : <PromoStrip />}
               {privacy ? null : <ReminderClock />}
+              {privacy ? null : <PackageSheet />}
               {children}
             </div>
           ) : null}

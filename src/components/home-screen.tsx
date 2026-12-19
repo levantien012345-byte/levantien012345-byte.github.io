@@ -172,7 +172,7 @@ function MapNodeView({
   const { node } = spot;
   const title = text(node.topic.titles ?? node.topic.title);
   const xuHref = XU_UNLOCK && !levelOpen(progress, node.level) ? `/mo-cap/?cap=${node.level}` : `/mo-cap/?bai=${node.topic.slug}`;
-  const href = state === "premium" ? "/mua-goi/" : state === "xu" ? (XU_UNLOCK ? xuHref : "/mo-cap/") : `/bai/?id=${node.topic.slug}`;
+  const href = state === "premium" ? "/mua-goi/?gate=1" : state === "xu" ? (XU_UNLOCK ? xuHref : "/mo-cap/") : `/bai/?id=${node.topic.slug}`;
   // Xu price shown only on the single next thing to open (iPhone build): the next topic, or the first node of the next level.
   // Everything further ahead shows a plain lock with no number.
   const price = !XU_UNLOCK || (state !== "xu" && state !== "locked")

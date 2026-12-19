@@ -35,6 +35,7 @@ import { stopSpeaking } from "@/lib/speech";
 import { RoomAvatar } from "./room-avatar";
 import { shouldAnimateGift, type Box } from "@/lib/live/rose";
 import { RoseFlights, type RoseTrip } from "./rose-flights";
+import { AvatarGiftFx } from "./avatar-gift-fx";
 import { roomAvatar } from "@/lib/avatar-photo";
 import { ExitButton } from "../exit-button";
 import { useLearning } from "../providers";
@@ -91,6 +92,13 @@ function LiveRoomInner({ id }: { id: string }) {
   const [checkout, setCheckout] = useState<PendingCheckout | null>(null);
   const [paying, setPaying] = useState(false);
   const [bursts, setBursts] = useState<GiftBurst[]>([]);
+  // v24: on-avatar bomb / egg effects clear themselves after ~3 s (the centre overlay clears its own).
+  useEffect(() => {
+    const pending = bursts.filter((item) => item.onAvatar);
+    if (pending.length === 0) return;
+    const timers = pending.map((item) => window.setTimeout(() => setBursts((list) => list.filter((b) => b.id !== item.id)), item.kind === "egg" ? 3100 : 3000));
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, [bursts]);
   const [busy, setBusy] = useState(false);
   const [roses, setRoses] = useState<RoseTrip[]>([]);
   const [seen, setSeen] = useState<Record<string, Participant>>({});
@@ -179,9 +187,11 @@ function LiveRoomInner({ id }: { id: string }) {
           setGifts((list) => (list.some((item) => item.id === gift.id) ? list : [...list, gift].slice(-30)));
           if (!shouldAnimateGift(gift, joinedAt, service.now()) || blockedRef.current.has(gift.from)) return;
           const kind: GiftKind = gift.type === "bomb" || gift.type === "egg" ? gift.type : "rose";
+          // v24: bomb / egg explode right on the recipient's seat avatar when they are seated.
+          const onAvatar = kind !== "rose" && avatarRefs.current.has(gift.to);
           setRoses((list) => (list.some((item) => item.id === gift.id) ? list : [...list, { id: gift.id, from: gift.from, to: gift.to, type: kind }].slice(-12)));
           const toLabel = gift.to === service.uid ? "" : (gift.toName ?? "").slice(0, 20);
-          setBursts((list) => (list.some((item) => item.id === gift.id) ? list : [...list, { id: gift.id, kind, toName: toLabel, toMe: gift.to === service.uid }].slice(-4)));
+          setBursts((list) => (list.some((item) => item.id === gift.id) ? list : [...list, { id: gift.id, kind, toName: toLabel, toMe: gift.to === service.uid, to: gift.to, onAvatar }].slice(-4)));
         },
       );
       const voiceMesh = new VoiceMesh(service, id, setVoice, setVoiceHealth);
@@ -756,8 +766,9 @@ function LiveRoomInner({ id }: { id: string }) {
                   }}
                   className="group flex flex-col items-center"
                 >
-                  <span className={`relative rounded-full p-0.5 transition-transform active:scale-95 ${speaking ? "ring-3 ring-[#22c55e]" : "ring-2 ring-white shadow-sm"}`}>
+                  <span data-seat-avatar={uid} className={`relative inline-block overflow-visible rounded-full p-0.5 transition-transform active:scale-95 ${speaking ? "ring-3 ring-[#22c55e]" : "ring-2 ring-white shadow-sm"}`}>
                     <RoomAvatar uid={uid} face={member.face} photo={member.photo} size={cap > 4 ? 56 : 68} label={member.name} />
+                    <AvatarGiftFx uid={uid} bursts={bursts} />
                     {speaking ? (
                       <span className="absolute -right-0.5 -bottom-0.5 grid h-5 w-5 place-items-center rounded-full bg-[#22c55e] text-white shadow">
                         <Volume2 className="h-3 w-3" aria-hidden />
@@ -924,7 +935,7 @@ function LiveRoomInner({ id }: { id: string }) {
         rectOf={rectOf}
         onDone={(doneId) => setRoses((list) => list.filter((item) => item.id !== doneId))}
       />
-      <GiftBurstOverlay bursts={bursts} onDone={(doneId) => setBursts((list) => list.filter((item) => item.id !== doneId))} />
+      <GiftBurstOverlay bursts={bursts.filter((item) => !item.onAvatar)} onDone={(doneId) => setBursts((list) => list.filter((item) => item.id !== doneId))} />
 
       {/* Simulated payment sheet (web preview only) */}
       {checkout ? (
@@ -1188,7 +1199,8 @@ type PendingCheckout =
   | { action: "extend" }
   | { action: "expand" };
 
-type GiftBurst = { id: string; kind: GiftKind; toName: string; toMe: boolean };
+type GiftBurst = { id: string; kind: GiftKind; toName: string; toMe: boolean; to?: string; onAvatar?: boolean };
+export type { GiftBurst };
 
 const BURST_MS = 2800;
 

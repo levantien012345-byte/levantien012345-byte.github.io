@@ -1,44 +1,50 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { Crown } from "lucide-react";
-import { PACKAGES } from "@/lib/economy";
+import { useEffect, useState } from "react";
+import { DEFAULT_PACKAGE, openPackageSheet, reachPaywallV24 } from "@/lib/promo";
+import type { PackageId } from "@/lib/economy";
 import { REAL_STORE } from "@/lib/purchase";
-import { OWNER_ROOM_SIZE } from "@/lib/live/config";
-import { useStorePrices } from "@/lib/use-store-prices";
-import type { PriceKey } from "@/lib/store-prices";
-import { XU_UNLOCK } from "@/lib/unlock";
+import { useQueryParam } from "@/lib/query";
+import { usePromoV24 } from "@/lib/use-promo-v24";
 import { useText } from "@/i18n/locale";
-import { usePromoClock } from "./promo-banner";
-import { Mascot } from "./mascot";
 import { useLearning } from "./providers";
-import { autoSyncCloud } from "@/lib/account-backup";
 import { PostPurchaseBackupPrompt } from "./account-backup-card";
-import { Button } from "./ui/button";
+import { PackageRows, isPurchaseOk, useBuyPackage } from "./package-sheet";
+import { autoSyncCloud } from "@/lib/account-backup";
 
 /**
- * The three learning packages: 1 tháng, 1 năm (non-renewing, bought again to extend) and Trọn đời.
- * Any active package opens every topic after the first 19 and gives the room-owner perks.
+ * v24: the three learning packages as one extra-compact card (Trọn đời + "Phổ biến" selected by default).
+ * Shown on /mua-goi/, on a locked lesson past L1-7 and inside the room-owner sheet.
+ * Reaching it from a locked lesson (topicTitle) or a package-locked map node (/mua-goi/?gate=1) is the
+ * paywall gate: the first time, it starts the 24-hour -5% promo and opens the compact 3-package sheet.
  */
-export function PassOffer({ topicTitle, blurb, compact = false }: { topicTitle?: string; blurb?: string; compact?: boolean }) {
+export function PassOffer({ topicTitle, compact = false }: { topicTitle?: string; blurb?: string; compact?: boolean }) {
   const text = useText();
-  const price = useStorePrices();
-  const promo = usePromoClock();
-  const { premium, entitlement, buy, restore } = useLearning();
-  const sale = !REAL_STORE && !XU_UNLOCK && promo.active && !premium;
+  const gateParam = useQueryParam("gate");
+  const { premium, entitlement, restore } = useLearning();
+  const promo = usePromoV24(premium);
+  const buyPackage = useBuyPackage();
+  const [selected, setSelected] = useState<PackageId>(DEFAULT_PACKAGE);
   const [pending, setPending] = useState<"buy" | "restore" | null>(null);
   const [message, setMessage] = useState("");
   const [showBackupPrompt, setShowBackupPrompt] = useState(false);
 
-  async function onBuy(productId: string) {
+  const gate = !compact && (Boolean(topicTitle) || gateParam === "1");
+  useEffect(() => {
+    if (!gate || premium) return;
+    const first = reachPaywallV24(premium);
+    // On /mua-goi/ the compact card is already on screen; elsewhere (locked lesson) open the sheet.
+    if (first && !window.location.pathname.startsWith("/mua-goi")) openPackageSheet(DEFAULT_PACKAGE, true);
+  }, [gate, premium]);
+
+  async function onBuy() {
     setPending("buy");
     setMessage("");
-    if (!REAL_STORE) await new Promise((resolve) => setTimeout(resolve, 700));
-    const msg = await buy(productId);
+    const msg = await buyPackage(selected);
     setMessage(msg);
     setPending(null);
-    if (msg && !msg.toLowerCase().includes("chưa") && !msg.toLowerCase().includes("hủy") && !msg.toLowerCase().includes("lỗi")) {
+    if (isPurchaseOk(msg)) {
       autoSyncCloud();
       setShowBackupPrompt(true);
     }
@@ -50,61 +56,49 @@ export function PassOffer({ topicTitle, blurb, compact = false }: { topicTitle?:
     setPending(null);
   }
 
+  const sale = promo.active && !premium;
   const until = entitlement.expiresAt ? new Date(entitlement.expiresAt).toLocaleDateString() : null;
-  const intro = topicTitle
-    ? text("«{title}» nằm từ L1-8 trở đi. Cần có gói học còn hạn để mở tiếp bằng xu theo đúng bậc.", { title: topicTitle })
-    : text("Đổi xu miễn phí đến hết L1-7 (Sinh nhật). Từ L1-8 đến Cấp 7 cần gói học còn hạn và mở từng bài bằng xu theo bậc (không nhảy cóc).");
 
   return (
     <div className={compact ? "" : "px-4 pt-2"}>
-      <div className="card overflow-hidden">
-        <div className="bg-[#2a1b14] px-5 py-6 text-white">
-          {compact ? null : <Mascot mood={premium ? "cheer" : "think"} className="h-20 w-20" />}
-          <p className="mt-2 text-xs font-extrabold tracking-wide text-gold uppercase">{text("Gói học")}</p>
-          <h2 className="text-2xl font-extrabold">{premium ? text("Bạn đã có gói học") : text("Gói học & Quyền chủ phòng")}</h2>
-          <p className="mt-1 text-sm leading-6 text-white/80">{premium ? (until ? text("Gói học còn hạn đến {date}.", { date: until }) : text("Gói học trọn đời, không hết hạn.")) : intro}</p>
-          {blurb && !premium && !XU_UNLOCK ? <p className="mt-1 text-sm leading-6 text-white/80">{text(blurb)}</p> : null}
-          {sale ? <p className="mt-2 text-sm font-extrabold text-gold">{text("Giảm 10% cho người mới")} · {text("Còn {time}", { time: promo.left })}</p> : null}
+      <section className="rounded-3xl bg-white p-4 shadow-sm" data-package-offer>
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="text-lg font-extrabold">{premium ? text("Bạn đã có gói học") : text("Mở khóa toàn bộ bài học")}</h2>
+            <p className="mt-0.5 text-[13px] leading-5 text-soft">
+              {premium
+                ? (until ? text("Gói học còn hạn đến {date}.", { date: until }) : text("Gói học trọn đời, không hết hạn."))
+                : sale ? text("Ưu đãi giảm 5% trong 24 giờ cho cả 3 gói.") : text("Cần gói học để tiếp tục các bài tiếp theo")}
+            </p>
+          </div>
+          {sale ? <span className="shrink-0 rounded-full bg-cinnabar px-2.5 py-1 text-[11px] font-extrabold text-white tabular-nums" data-promo-pill>🔥 -5% · {promo.left}</span> : null}
         </div>
-        <div className="p-5">
-          <ul className="space-y-1 text-sm leading-6">
-            <li>✅ {text("Mở quyền học tiếp từ L1-8 đến Cấp 7 theo bậc (vẫn đổi xu mở từng bài, không nhảy cóc; hết hạn gói sẽ khóa lại và giữ nguyên tiến độ)")}</li>
-            <li className="flex items-start gap-1"><Crown className="mt-1 h-4 w-4 shrink-0 text-[#f0b429]" aria-hidden />{text("Quyền chủ phòng theo thời hạn gói: tạo phòng tối đa {n} người, tự đặt chủ đề, duyệt người vào và kích người khỏi phòng", { n: OWNER_ROOM_SIZE })}</li>
-          </ul>
-          <ul className="mt-4 space-y-2">
-            {PACKAGES.map((pack) => (
-              <li key={pack.id}>
-                <button type="button" disabled={(premium && pack.id === "doi" && entitlement.productId === "doi") || pending !== null} onClick={() => void onBuy(pack.id)} className="flex w-full items-center justify-between rounded-2xl border border-line bg-white px-3 py-3 text-left disabled:opacity-60">
-                  <span>
-                    <span className="block font-extrabold">{text(pack.title)}</span>
-                    <span className="text-xs text-soft">{text(pack.blurb)}</span>
-                  </span>
-                  <span className="text-right font-extrabold text-cinnabar">
-                    {sale ? <span className="mr-2 text-xs font-bold text-soft line-through">{price(pack.id)}</span> : null}
-                    {sale ? price((pack.id + "-sale") as PriceKey) : price(pack.id)}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          {REAL_STORE ? (
-            <p className="mt-4 text-xs leading-5 text-soft">
-              {text("Thanh toán một lần qua App Store. Gói 1 tháng và 1 năm không tự gia hạn: hết hạn thì bạn mua lại nếu muốn học tiếp. Gói dùng được trên mọi iPhone đăng nhập cùng Apple ID, bấm Khôi phục giao dịch để mở lại.")}{" "}
-              <Link href="/privacy/" className="font-extrabold text-cinnabar underline">{text("Chính sách quyền riêng tư")}</Link>
-            </p>
-          ) : (
-            <p className="mt-4 rounded-2xl bg-[#fff4d8] px-3 py-3 text-sm leading-6 text-ink">
-              {text("Thanh toán giả lập: bấm mua sẽ mở khóa trên máy này, không trừ tiền. Khi gắn App Store hoặc cổng thanh toán, nút này sẽ chuyển sang thanh toán thật.")}
-            </p>
-          )}
-          {premium && !compact ? <Button asChild className="mt-4 w-full" variant="jade"><Link href="/">{text("Vào bản đồ")}</Link></Button> : null}
-          <button type="button" className="mt-3 w-full text-sm font-extrabold text-soft" onClick={() => void onRestore()} disabled={pending !== null}>
-            {pending === "restore" ? text("Đang khôi phục...") : text("Khôi phục giao dịch")}
+        {topicTitle && !premium ? <p className="mt-1 text-xs font-bold text-[#c98412]">{text("«{title}» nằm từ L1-8 trở đi. Cần có gói học còn hạn để mở tiếp bằng xu theo đúng bậc.", { title: topicTitle })}</p> : null}
+        {!premium ? (
+          <div className="mt-3">
+            <PackageRows selected={selected} onSelect={setSelected} sale={sale} namePrefix />
+          </div>
+        ) : null}
+        {!premium ? (
+          <button type="button" data-package-buy disabled={pending !== null} onClick={() => void onBuy()} className="mt-3 h-12 w-full rounded-full bg-cinnabar text-base font-extrabold text-white shadow-sm disabled:opacity-60">
+            {pending === "buy" ? text("Đang xử lý...") : sale ? text("Mua gói ưu đãi -5%") : text("Mua gói học")}
           </button>
-          {pending === "buy" ? <p className="mt-3 text-center text-sm font-bold text-soft">{text("Đang xử lý...")}</p> : null}
-          {message ? <p className="mt-3 text-center text-sm font-bold text-jade" role="status">{text(message)}</p> : null}
-        </div>
-      </div>
+        ) : (
+          <Link href="/" className="mt-3 flex h-12 w-full items-center justify-center rounded-full bg-jade text-base font-extrabold text-white">{text("Vào bản đồ")}</Link>
+        )}
+        {REAL_STORE ? (
+          <p className="mt-2 text-[11px] leading-4 text-soft">
+            {text("Thanh toán một lần qua App Store. Gói 1 tháng và 1 năm không tự gia hạn: hết hạn thì bạn mua lại nếu muốn học tiếp. Gói dùng được trên mọi iPhone đăng nhập cùng Apple ID, bấm Khôi phục giao dịch để mở lại.")}{" "}
+            <Link href="/privacy/" className="font-extrabold text-cinnabar underline">{text("Chính sách quyền riêng tư")}</Link>
+          </p>
+        ) : (
+          <p className="mt-2 text-center text-[11px] text-soft">{text("Thanh toán giả lập: bấm mua sẽ mở khóa trên máy này, không trừ tiền.")}</p>
+        )}
+        <button type="button" className="mt-1 w-full text-xs font-extrabold text-soft" onClick={() => void onRestore()} disabled={pending !== null}>
+          {pending === "restore" ? text("Đang khôi phục...") : text("Khôi phục giao dịch")}
+        </button>
+        {message ? <p className="mt-1 text-center text-sm font-bold text-jade" role="status">{text(message)}</p> : null}
+      </section>
       <PostPurchaseBackupPrompt open={showBackupPrompt} onClose={() => setShowBackupPrompt(false)} />
     </div>
   );
