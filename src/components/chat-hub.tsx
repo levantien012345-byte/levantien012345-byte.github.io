@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
+import type { FaceId } from "@/lib/chat-script";
+import { selectOrbitLearners, splitOrbitRings, type OrbitAvatar } from "@/lib/live/orbit-learners";
 import { ClipboardList, Gift, MessageCircle, MessagesSquare, Mic, Sparkles, Users } from "lucide-react";
 import { useNameText, useText } from "@/i18n/locale";
 import { FLOWER_XU } from "@/lib/live/config";
@@ -32,14 +34,63 @@ export function readHistory(): HistoryItem[] {
   }
 }
 
-/** Five international chibi learner portraits orbiting the globe (Mẫu 2). */
-const ORBIT_LEARNERS = [
-  "/images/chat-orbit/learner-1.webp",
-  "/images/chat-orbit/learner-2.webp",
-  "/images/chat-orbit/learner-3.webp",
-  "/images/chat-orbit/learner-4.webp",
-  "/images/chat-orbit/learner-5.webp",
-];
+/** v25: 10–12 avatars (real learners in rooms → recently active learners → default cartoons) in 2 rings. */
+function useOrbitAvatars() {
+  const [avatars, setAvatars] = useState<OrbitAvatar[]>(() => selectOrbitLearners([], []));
+  useEffect(() => {
+    let stop: (() => void) | null = null;
+    let alive = true;
+    void import("@/lib/live/orbit-presence").then(({ watchOrbitLearners }) => {
+      if (!alive) return;
+      stop = watchOrbitLearners(({ rooms, active, exclude }) => setAvatars(selectOrbitLearners(rooms, active, { excludeUids: exclude })));
+    }).catch(() => undefined);
+    return () => {
+      alive = false;
+      stop?.();
+    };
+  }, []);
+  return avatars;
+}
+
+const FACE_LIST = ["dragon", "fox", "panda", "rabbit", "cat", "owl", "bear"];
+
+function OrbitAvatarView({ avatar, size }: { avatar: OrbitAvatar; size: number }) {
+  const ring = "rounded-full border-[2.5px] border-white bg-[#fffdf8] object-cover shadow-[0_4px_12px_rgba(92,58,36,0.18)]";
+  if (avatar.kind === "face" || avatar.kind === "animal") {
+    const face = (FACE_LIST.includes(avatar.face) ? avatar.face : "panda") as FaceId;
+    return (
+      <span className={`grid place-items-center overflow-hidden ${ring}`} style={{ width: size, height: size }}>
+        <ChatFace face={face} size={size - 4} />
+      </span>
+    );
+  }
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={avatar.src} alt="" width={size} height={size} className={ring} style={{ width: size, height: size }} />;
+}
+
+function OrbitRing({ items, radius, size, duration, reverse }: { items: OrbitAvatar[]; radius: number; size: number; duration: string; reverse?: boolean }) {
+  const spin = { animationDuration: duration, ...(reverse ? { animationDirection: "reverse" as const } : {}) };
+  const counter = { animationDuration: duration, animationDirection: reverse ? ("normal" as const) : ("reverse" as const) };
+  return (
+    <div className="chat-spin absolute" style={{ width: radius * 2, height: radius * 2, ...spin }} data-orbit-ring={reverse ? "inner" : "outer"}>
+      {items.map((avatar, index) => {
+        const angle = (index / items.length) * Math.PI * 2 - Math.PI / 2 + (reverse ? Math.PI / items.length : 0);
+        return (
+          <span
+            key={avatar.key}
+            data-orbit-avatar={avatar.source}
+            className="absolute"
+            style={{ width: size, height: size, left: `${50 + Math.cos(angle) * 50}%`, top: `${50 + Math.sin(angle) * 50}%`, transform: "translate(-50%, -50%)" }}
+          >
+            <span className="chat-spin block" style={{ width: size, height: size, ...counter }}>
+              <OrbitAvatarView avatar={avatar} size={size} />
+            </span>
+          </span>
+        );
+      })}
+    </div>
+  );
+}
 
 const CARDS = [
   { href: "/tro-chuyen/ghep/", title: "Ghép nhóm", body: "Ghép ngẫu nhiên 4 người thật, nói và nhắn tin", wash: "from-[#3ecf8e] to-[#3ec6e0]", Icon: Mic },
@@ -47,6 +98,36 @@ const CARDS = [
   { href: "/tro-chuyen/khoanh-khac/", title: "Khoảnh khắc", body: "Đăng bài cho mình, bạn bè hoặc mọi người", wash: "from-[#b07cff] to-[#f472b6]", Icon: Sparkles },
   { href: "/tro-chuyen/chu-de/", title: "Chủ đề", body: "Vào phòng chủ đề đang mở hoặc tự mở phòng", wash: "from-[#ff6b4a] to-[#ff9f45]", Icon: MessagesSquare },
 ];
+
+function OrbitGlobe() {
+  const text = useText();
+  const avatars = useOrbitAvatars();
+  const { inner, outer } = splitOrbitRings(avatars);
+  return (
+    <div className="relative mx-auto mt-2 h-80 w-full max-w-sm" data-orbit data-orbit-count={avatars.length}>
+      <div className="pointer-events-none absolute inset-0 flex items-center justify-center pb-5" aria-hidden>
+        <span className="absolute h-[256px] w-[256px] rounded-full border-[1.5px] border-[#f2a082]/75" />
+        <span className="absolute h-[176px] w-[176px] rounded-full border border-[#f6b99c]/65" />
+        <span className="absolute h-32 w-32 rounded-full bg-[#fde8be]/65 blur-xl" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/images/chat-orbit/globe.webp"
+          alt=""
+          width={118}
+          height={130}
+          className="relative z-10 h-[118px] w-auto object-contain drop-shadow-[0_6px_14px_rgba(217,120,76,0.22)]"
+        />
+      </div>
+      <div className="pointer-events-none absolute inset-0 flex items-center justify-center pb-5" aria-hidden>
+        <div className="relative flex h-[256px] w-[256px] items-center justify-center">
+          <OrbitRing items={outer} radius={128} size={42} duration="34s" />
+          <OrbitRing items={inner} radius={80} size={38} duration="24s" reverse />
+        </div>
+      </div>
+      <p className="absolute inset-x-0 bottom-0 text-center text-sm font-extrabold">{text("Nói chuyện với người học thật")}</p>
+    </div>
+  );
+}
 
 export function ChatHub() {
   const text = useText();
@@ -89,48 +170,7 @@ export function ChatHub() {
           {text("Trong phòng, bấm vào một người để tặng hoa ({price}). Người nhận được {n} xu.", { price: price("flower"), n: FLOWER_XU })}
         </p>
       ) : null}
-      <div className="relative mx-auto mt-2 h-72 w-full max-w-sm">
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center pb-5" aria-hidden>
-          <span className="absolute h-56 w-56 rounded-full border-[1.5px] border-[#f2a082]/75" />
-          <span className="absolute h-48 w-48 rounded-full border border-[#f6b99c]/65" />
-          <span className="absolute h-32 w-32 rounded-full bg-[#fde8be]/65 blur-xl" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/images/chat-orbit/globe.webp"
-            alt=""
-            width={118}
-            height={130}
-            className="relative z-10 h-[126px] w-auto object-contain drop-shadow-[0_6px_14px_rgba(217,120,76,0.22)]"
-          />
-        </div>
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center pb-5" aria-hidden>
-          <div className="chat-spin relative h-56 w-56" style={{ animationDuration: "26s" }}>
-            {ORBIT_LEARNERS.map((srcImg, index) => {
-              const angle = (index / ORBIT_LEARNERS.length) * Math.PI * 2 - Math.PI / 2;
-              const radius = 49;
-              return (
-                <span
-                  key={srcImg}
-                  className="absolute h-[52px] w-[52px]"
-                  style={{ left: `${50 + Math.cos(angle) * radius}%`, top: `${50 + Math.sin(angle) * radius}%`, transform: "translate(-50%, -50%)" }}
-                >
-                  <span className="chat-spin block h-[52px] w-[52px]" style={{ animationDirection: "reverse", animationDuration: "26s" }}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={srcImg}
-                      alt=""
-                      width={52}
-                      height={52}
-                      className="h-[52px] w-[52px] rounded-full border-[2.5px] border-white bg-[#fffdf8] object-cover shadow-[0_4px_12px_rgba(92,58,36,0.18)]"
-                    />
-                  </span>
-                </span>
-              );
-            })}
-          </div>
-        </div>
-        <p className="absolute inset-x-0 bottom-0 text-center text-sm font-extrabold">{text("Nói chuyện với người học thật")}</p>
-      </div>
+      <OrbitGlobe />
       <div className="mt-2 grid grid-cols-2 gap-3">
         {CARDS.map((card) => (
           <Link key={card.href} href={card.href} className={`block min-h-28 rounded-3xl bg-gradient-to-br ${card.wash} p-3 text-white shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cinnabar`}>

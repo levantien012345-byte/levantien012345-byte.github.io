@@ -11,6 +11,7 @@ import { startEnglishDomFallback } from "@/i18n/dom-fallback";
 import { applyDocumentLocale, detectLocale, readLocaleChoice, setLocale, useLocaleChoice, useLocaleReady, useText } from "@/i18n/locale";
 import { SKIP_ONBOARDING } from "@/lib/flags";
 import { startPromoIfNeeded } from "@/lib/promo";
+import { PresencePing } from "@/lib/live/orbit-presence";
 import { usePlayerProfile } from "@/lib/player-profile";
 import { ProfileSetup } from "./onboarding";
 import { PackageSheet, PromoStrip } from "./package-sheet";
@@ -432,6 +433,7 @@ export function Providers({ children }: { children: ReactNode }) {
               {privacy || (pathname !== "/" && pathname !== "") ? null : <PromoStrip />}
               {privacy ? null : <ReminderClock />}
               {privacy ? null : <PackageSheet />}
+              <PresencePing active={Boolean(progress.welcomed)} />
               {children}
             </div>
           ) : null}

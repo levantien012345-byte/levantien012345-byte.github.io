@@ -56,6 +56,10 @@ export type Gloss = { vi: string; th: string };
 export type Vars = Record<string, string | number>;
 
 const th: Record<string, string> = {
+  // v25
+  "Đổi ảnh": "เปลี่ยนรูป",
+  "Xóa chủ đề": "ล้างหัวข้อ",
+  "Phòng luyện nói tiếng Trung": "ห้องฝึกพูดภาษาจีน",
   // v18: temple bell notifications
   "Thông báo, {n} chưa đọc": "การแจ้งเตือน ยังไม่อ่าน {n}",
   "Đánh dấu đã đọc": "ทำเครื่องหมายว่าอ่านแล้ว",

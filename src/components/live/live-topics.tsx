@@ -4,9 +4,9 @@ import { roomAvatar } from "@/lib/avatar-photo";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Clock, Crown, Plus, ShieldCheck, Shuffle, Users, X } from "lucide-react";
-import { useText } from "@/i18n/locale";
+import { useLocale, useText } from "@/i18n/locale";
 import { CHAT_TOPICS } from "@/lib/chat-script";
 import { OWNER_ROOM_SIZE } from "@/lib/live/config";
 import { roomService } from "@/lib/live/client";
@@ -32,14 +32,19 @@ export function LiveTopics() {
 
 const TOPIC_MAX = 60;
 
+/** v25: default room topic, translated into every interface language. */
+export const DEFAULT_ROOM_TOPIC = "Phòng luyện nói tiếng Trung";
+
 function LiveTopicsInner() {
   const text = useText();
+  const locale = useLocale();
   const router = useRouter();
   const { progress, entitlement } = useLearning();
   const owner = hasRoomOwnerPerks(entitlement);
   const [rooms, setRooms] = useState<[string, LobbyEntry][] | null>(null);
   const [sheet, setSheet] = useState<"create" | "packages" | null>(null);
   const [draft, setDraft] = useState("");
+  const draftEdited = useRef(false);
   const [requireApproval, setRequireApproval] = useState(true);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -79,6 +84,15 @@ function LiveTopicsInner() {
       setSheet("create");
     }
   }, [owner, sheet]);
+
+  useEffect(() => {
+    if (sheet !== "create") {
+      draftEdited.current = false;
+      return;
+    }
+    if (!draftEdited.current) setDraft(text(DEFAULT_ROOM_TOPIC));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sheet, locale]);
 
   async function createOwnerRoom() {
     if (busy || !owner) return;
@@ -198,14 +212,27 @@ function LiveTopicsInner() {
             >
               <div>
                 <label className="block text-sm font-extrabold" htmlFor="topic-draft">{text("Chủ đề phòng của bạn")}</label>
-                <input
-                  id="topic-draft"
-                  value={draft}
-                  maxLength={TOPIC_MAX}
-                  onChange={(event) => setDraft(event.target.value)}
-                  placeholder={text("Ví dụ: Luyện giao tiếp đi du lịch...")}
-                  className="mt-1.5 h-12 w-full rounded-2xl border border-line bg-[#fffbf5] px-3 text-sm"
-                />
+                <div className="relative mt-1.5">
+                  <input
+                    id="topic-draft"
+                    value={draft}
+                    maxLength={TOPIC_MAX}
+                    onChange={(event) => { draftEdited.current = true; setDraft(event.target.value); }}
+                    placeholder={text("Ví dụ: Luyện giao tiếp đi du lịch...")}
+                    className="h-12 w-full rounded-2xl border border-line bg-[#fffbf5] pr-12 pl-3 text-sm"
+                  />
+                  {draft ? (
+                    <button
+                      type="button"
+                      data-clear-topic
+                      aria-label={text("Xóa chủ đề")}
+                      onClick={() => { draftEdited.current = true; setDraft(""); document.getElementById("topic-draft")?.focus(); }}
+                      className="absolute top-1/2 right-2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-[#efe4d6] text-soft"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  ) : null}
+                </div>
               </div>
               <label className="flex items-center justify-between gap-3 rounded-2xl bg-[#fff8f3] px-3.5 py-3">
                 <span className="flex items-center gap-2 text-sm font-extrabold">

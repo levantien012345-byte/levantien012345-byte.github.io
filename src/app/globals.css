@@ -489,6 +489,8 @@ select {
 .avatar-fx-svg { position: absolute; left: 50%; top: 50%; width: 210%; height: 210%; transform: translate(-50%, -50%); overflow: visible; }
 .avatar-fx-svg g { transform-box: fill-box; transform-origin: center; }
 .avatar-fx-badge { position: absolute; left: 50%; top: -6px; white-space: nowrap; padding: 2px 9px; border-radius: 9999px; font-weight: 900; font-size: 15px; line-height: 1.25; letter-spacing: 0.02em; background: #fff; box-shadow: 0 3px 10px rgba(0,0,0,0.22); opacity: 0; }
+/* v25: badge sits on the top half of the burst so it is not clipped on top-row seats */
+.avatar-fx-badge.avatar-fx-badge-bomb { top: 24%; }
 .avatar-fx-badge-bomb { color: #e8590c; border: 2px solid #ff922b; -webkit-text-stroke: 0.4px #b91c1c; }
 .avatar-fx-badge-egg { color: #e64980; border: 2px solid #f783ac; font-size: 16px; left: 92%; top: 6%; }
 

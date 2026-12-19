@@ -129,7 +129,9 @@ function Composer({ svc, social, onNote }: { svc: SocialService; social: SocialS
       <textarea value={draft} maxLength={POST_TEXT_MAX} onChange={(event) => setDraft(event.target.value)} rows={3} placeholder={text("Bạn đang nghĩ gì? Viết bằng tiếng Trung càng tốt!")} className="w-full resize-none rounded-2xl border border-line bg-white p-3 text-sm leading-6" />
       {img ? (
         <div className="relative mt-2">
-          <img src={img} alt="" className="max-h-64 w-full rounded-2xl object-cover" />
+          {/* v25: show the whole photo (portrait iPhone shots are no longer cropped) */}
+          <img src={img} alt="" data-composer-preview className="max-h-80 w-full rounded-2xl border border-line/60 bg-[#f4f1ea] object-contain" />
+          <button type="button" data-change-photo className="absolute bottom-2 left-2 flex h-9 items-center gap-1 rounded-full bg-ink/70 px-3 text-xs font-extrabold text-white" onClick={() => file.current?.click()} disabled={busy}><ImagePlus className="h-4 w-4" aria-hidden />{text("Đổi ảnh")}</button>
           <button type="button" className="absolute top-2 right-2 grid h-9 w-9 place-items-center rounded-full bg-ink/70 text-white" aria-label={text("Bỏ ảnh")} onClick={() => setImg(null)}><X className="h-4 w-4" /></button>
         </div>
       ) : null}
@@ -258,7 +260,7 @@ function PostCard({ post, svc, social, onNote, highlight = false }: { post: Mome
         <button type="button" className="grid h-10 w-10 place-items-center rounded-full bg-[#f4f1ea]" aria-label={text("Thêm")} onClick={() => setSheet("menu")}><MoreHorizontal className="h-5 w-5" /></button>
       </div>
       {post.text ? <p className="mt-2 whitespace-pre-wrap break-words text-base leading-7">{post.text}</p> : null}
-      {post.img ? <img src={post.img} alt="" loading="lazy" className="mt-2 max-h-96 w-full rounded-2xl object-cover" /> : null}
+      {post.img ? <img src={post.img} alt="" loading="lazy" className="mt-2 max-h-96 w-full rounded-2xl bg-[#f4f1ea] object-contain" /> : null}
       {summary.total > 0 ? (
         <div className="mt-2.5 flex items-center gap-1.5 text-xs font-bold text-soft" data-reaction-summary>
           <span className="inline-flex items-center -space-x-1">

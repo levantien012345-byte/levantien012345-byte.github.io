@@ -10,6 +10,7 @@ import { useLearning } from "../providers";
 import { ExitButton } from "../exit-button";
 
 const TERMS_KEY = "tieulong.room-terms.v1";
+const FALLBACK_ROOM_NAME = "Học viên";
 const TERMS_EVENT = "tieulong-room-terms";
 
 /** Sentences of the room rules (EULA). Also shown on /tro-chuyen/dieu-khoan/. */
@@ -63,8 +64,6 @@ export function RoomGate({ children }: { children: ReactNode }) {
   const { progress, setName } = useLearning();
   const accepted = useRoomTermsAccepted();
   const [agree, setAgree] = useState(false);
-  const [name, setDraft] = useState(progress.name);
-  const [error, setError] = useState("");
   const [rulesOpen, setRulesOpen] = useState(false);
 
   if (!LIVE_ROOMS_READY) {
@@ -105,9 +104,6 @@ export function RoomGate({ children }: { children: ReactNode }) {
           </div>
         ) : null}
       </div>
-      <label className="mt-4 block text-sm font-extrabold" htmlFor="room-name">{text("Tên hiển thị trong phòng")}</label>
-      <input id="room-name" value={name} maxLength={NAME_MAX} onChange={(event) => { setDraft(event.target.value); setError(""); }} className="mt-2 h-12 w-full rounded-2xl border border-line bg-white px-3" />
-      {error ? <p className="mt-1 text-sm font-bold text-cinnabar">{error}</p> : null}
       <label className="mt-4 flex items-start gap-3 text-sm font-bold">
         <input type="checkbox" className="mt-1 h-5 w-5" checked={agree} onChange={(event) => setAgree(event.target.checked)} />
         <span>{text("Tôi đồng ý với quy định và Điều khoản sử dụng. Tôi hiểu nội dung phản cảm và hành vi quấy rối không được chấp nhận.")}</span>
@@ -118,12 +114,8 @@ export function RoomGate({ children }: { children: ReactNode }) {
         disabled={!agree}
         className="mt-4 h-12 w-full rounded-full bg-cinnabar font-extrabold text-white disabled:opacity-40"
         onClick={() => {
-          const clean = cleanName(name, NAME_MAX);
-          if (!clean) {
-            setError(text("Tên này không dùng được. Bạn chọn tên khác nhé."));
-            return;
-          }
-          if (clean !== progress.name) setName(clean);
+          // v25: no name field here — reuse the name chosen when first entering the app.
+          if (!cleanName(progress.name, NAME_MAX)) setName(FALLBACK_ROOM_NAME);
           accept();
         }}
       >

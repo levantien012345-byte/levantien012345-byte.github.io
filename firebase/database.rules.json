@@ -973,6 +973,31 @@
           }
         }
       }
+    },
+    "presence": {
+      ".read": "auth != null",
+      ".indexOn": [
+        "at"
+      ],
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid && !root.child('bans').child(auth.uid).exists()",
+        ".validate": "newData.hasChildren(['face', 'at'])",
+        "face": {
+          ".validate": "newData.isString() && newData.val().length <= 12"
+        },
+        "photo": {
+          ".validate": "newData.isString() && newData.val().length <= 32000 && newData.val().matches(/^data:image\\/jpeg;base64,[A-Za-z0-9+\\/]+={0,2}$/)"
+        },
+        "at": {
+          ".validate": "newData.isNumber() && newData.val() <= now + 60000"
+        },
+        "hidden": {
+          ".validate": "newData.isBoolean()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
     }
   }
 }
