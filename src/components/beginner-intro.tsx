@@ -107,7 +107,7 @@ export function BeginnerIntro({ userName, onClose }: { userName: string; onClose
   function sequenceFor(which: number, greeting = greetingRef.current): KaraokeItem[] {
     if (which === 0) return STEP1_SEQUENCE;
     if (which === 1) return STEP2_SEQUENCE;
-    return step3Sequence(greeting, name);
+    return step3Sequence(greeting, name, locale);
   }
 
   function playSequence(items: KaraokeItem[]) {
@@ -236,36 +236,7 @@ export function BeginnerIntro({ userName, onClose }: { userName: string; onClose
               <p className="text-xs font-bold text-soft">{text("Chạm vào thẻ để nghe cách đọc.")}</p>
               {replayButton}
             </div>
-            <div className="mt-2 grid gap-2">
-              {FORMULAS.map((item, index) => (
-                <button
-                  key={item.pinyin}
-                  type="button"
-                  aria-label={item.pinyin + " · " + listen}
-                  onClick={() => playOne({ key: "formula-" + index, clip: item.clip })}
-                  className={"flex items-center gap-2 rounded-3xl border-2 px-3 py-2.5 text-left shadow-sm transition " + (lit("formula-" + index) ? "scale-[1.02] border-cinnabar bg-[#fff4ea] ring-4 ring-cinnabar/20" : "border-transparent bg-white")}
-                  data-formula-card
-                  data-lit={lit("formula-" + index) ? "1" : undefined}
-                >
-                  <span className="flex items-center gap-1.5 text-lg font-extrabold">
-                    <Zh className="rounded-xl bg-[#e6f6f7] px-2.5 py-1">{item.initial}</Zh>
-                    <span aria-hidden className="text-soft">+</span>
-                    <Zh className="rounded-xl bg-[#fff1e4] px-2.5 py-1">{item.final}</Zh>
-                    <span aria-hidden className="text-soft">→</span>
-                  </span>
-                  <span className="ml-auto flex items-center gap-2">
-                    <span className="text-right leading-tight">
-                      <Zh className="block text-xl font-extrabold text-cinnabar">{item.pinyin}</Zh>
-                      <span className="block text-xs font-bold text-soft">
-                        <Zh className="text-base text-ink">{item.hanzi}</Zh> · {text(item.meaning)}
-                      </span>
-                    </span>
-                    <Speaker />
-                  </span>
-                </button>
-              ))}
-            </div>
-            <div className="mt-3 rounded-3xl bg-white/80 p-3 shadow-sm">
+            <div className="mt-2 rounded-3xl bg-white/80 p-3 shadow-sm" data-letters-card>
               <p className="text-xs font-extrabold">{text("23 phụ âm đầu")}</p>
               <div className="mt-1 flex flex-wrap gap-1">
                 {INITIALS.map((item) => (
@@ -298,6 +269,35 @@ export function BeginnerIntro({ userName, onClose }: { userName: string; onClose
                   </button>
                 ))}
               </div>
+            </div>
+            <div className="mt-3 grid gap-2">
+              {FORMULAS.map((item, index) => (
+                <button
+                  key={item.pinyin}
+                  type="button"
+                  aria-label={item.pinyin + " · " + listen}
+                  onClick={() => playOne({ key: "formula-" + index, clip: item.clip })}
+                  className={"flex items-center gap-2 rounded-3xl border-2 px-3 py-2.5 text-left shadow-sm transition " + (lit("formula-" + index) ? "scale-[1.02] border-cinnabar bg-[#fff4ea] ring-4 ring-cinnabar/20" : "border-transparent bg-white")}
+                  data-formula-card
+                  data-lit={lit("formula-" + index) ? "1" : undefined}
+                >
+                  <span className="flex items-center gap-1.5 text-lg font-extrabold">
+                    <Zh className="rounded-xl bg-[#e6f6f7] px-2.5 py-1">{item.initial}</Zh>
+                    <span aria-hidden className="text-soft">+</span>
+                    <Zh className="rounded-xl bg-[#fff1e4] px-2.5 py-1">{item.final}</Zh>
+                    <span aria-hidden className="text-soft">→</span>
+                  </span>
+                  <span className="ml-auto flex items-center gap-2">
+                    <span className="text-right leading-tight">
+                      <Zh className="block text-xl font-extrabold text-cinnabar">{item.pinyin}</Zh>
+                      <span className="block text-xs font-bold text-soft">
+                        <Zh className="text-base text-ink">{item.hanzi}</Zh> · {text(item.meaning)}
+                      </span>
+                    </span>
+                    <Speaker />
+                  </span>
+                </button>
+              ))}
             </div>
           </section>
         ) : null}
@@ -379,8 +379,9 @@ export function BeginnerIntro({ userName, onClose }: { userName: string; onClose
                     key={index}
                     type="button"
                     onClick={() => {
+                      unlockIntroAudio();
                       place(index);
-                      playOne(index < 2 ? { key, clip: key } : { key, speak: name });
+                      playOne(index < 2 ? { key, clip: key } : { key, speak: name, locale });
                     }}
                     aria-pressed={placed[index]}
                     className={"min-w-0 rounded-3xl border-2 px-2 py-2.5 text-center shadow-sm transition " + (lit(key) ? "scale-105 border-cinnabar bg-[#fff4ea] ring-4 ring-cinnabar/20" : placed[index] ? "border-jade bg-[#eefaf6]" : "border-transparent bg-white")}
@@ -414,7 +415,7 @@ export function BeginnerIntro({ userName, onClose }: { userName: string; onClose
                   const next = !withGreeting;
                   setWithGreeting(next);
                   setPlaced([true, true, true]);
-                  playSequence(step3Sequence(next, name));
+                  playSequence(step3Sequence(next, name, locale));
                 }}
                 data-greeting-toggle
               >
@@ -461,7 +462,7 @@ export function BeginnerIntro({ userName, onClose }: { userName: string; onClose
                 onClick={() => {
                   unlockIntroAudio();
                   setPlaced([true, true, true]);
-                  playSequence(step3Sequence(withGreeting, name));
+                  playSequence(step3Sequence(withGreeting, name, locale));
                 }}
                 data-listen-sentence
               >

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
-import { INTRO_CLIPS, INTRO_FINALS, INTRO_INITIALS, STEP1_SEQUENCE, STEP2_SEQUENCE, finalClipName, step3Sequence } from "./intro-audio";
+import { NAME_SPEECH_LANG, pickNameSpeech, INTRO_CLIPS, INTRO_FINALS, INTRO_INITIALS, STEP1_SEQUENCE, STEP2_SEQUENCE, finalClipName, step3Sequence } from "./intro-audio";
 import { BEGINNER_INTRO_TEXT } from "./beginner-intro-text";
 
 // v31: the 3-step Beginner Foundation Intro auto-reads with pre-recorded native Mandarin MP3s and
@@ -65,14 +65,16 @@ test("v31: every intro clip exists in public/audio/intro, is a valid non-empty M
   }
 });
 
-test("v31: karaoke sequences cover step 1 (nǐ, hǎo, mā then 23 initials then 15 finals), step 2 (4 tones) and step 3 (sentence chunks)", () => {
+test("v31: karaoke sequences cover step 1 (23 initials then 15 finals then nǐ, hǎo, mā), step 2 (4 tones) and step 3 (sentence chunks)", () => {
   assert.equal(INTRO_INITIALS.length, 23);
   assert.equal(INTRO_FINALS.length, 15);
-  assert.deepEqual(STEP1_SEQUENCE.slice(0, 3).map((i) => i.clip), ["ni", "hao", "ma1"]);
-  assert.deepEqual(STEP1_SEQUENCE.slice(3, 26).map((i) => i.clip), INTRO_INITIALS.map((i) => "init-" + i));
-  assert.deepEqual(STEP1_SEQUENCE.slice(26).map((i) => i.clip), INTRO_FINALS.map((f) => finalClipName(f)));
-  assert.deepEqual(STEP1_SEQUENCE.slice(26).map((i) => i.key), INTRO_FINALS.map((f) => finalClipName(f)), "final keys match the pill highlight keys");
-  assert.equal(STEP1_SEQUENCE.length, 41, "step 1 karaoke: 3 formulas + 23 initials + 15 finals");
+  // Top-to-bottom: 23 initials -> 15 finals -> 3 formula cards.
+  assert.deepEqual(STEP1_SEQUENCE.slice(0, 23).map((i) => i.clip), INTRO_INITIALS.map((i) => "init-" + i));
+  assert.deepEqual(STEP1_SEQUENCE.slice(23, 38).map((i) => i.clip), INTRO_FINALS.map((f) => finalClipName(f)));
+  assert.deepEqual(STEP1_SEQUENCE.slice(23, 38).map((i) => i.key), INTRO_FINALS.map((f) => finalClipName(f)), "final keys match the pill highlight keys");
+  assert.deepEqual(STEP1_SEQUENCE.slice(38).map((i) => i.clip), ["ni", "hao", "ma1"]);
+  assert.deepEqual(STEP1_SEQUENCE.slice(38).map((i) => i.key), ["formula-0", "formula-1", "formula-2"]);
+  assert.equal(STEP1_SEQUENCE.length, 41, "step 1 karaoke: 23 initials + 15 finals + 3 formulas");
   assert.deepEqual(STEP2_SEQUENCE.map((i) => i.clip), ["ma1", "ma2", "ma3", "ma4"]);
   assert.deepEqual(step3Sequence(false, "An").map((i) => i.clip ?? "name"), ["wo", "jiao", "name"]);
   assert.deepEqual(step3Sequence(true, "An").map((i) => i.clip ?? "name"), ["nihao", "wo", "jiao", "name"]);
@@ -110,4 +112,46 @@ test("v31: replay/stop labels are translated in all 17 languages with no Vietnam
       assert.notEqual(value, key);
     }
   }
+});
+
+test("v31 follow-up: Step 1 shows the initials/finals card above the 3 formula cards", () => {
+  const intro = readFileSync("src/components/beginner-intro.tsx", "utf8");
+  const letters = intro.indexOf("data-letters-card");
+  const formulas = intro.indexOf("{FORMULAS.map");
+  assert.ok(letters > 0 && formulas > 0 && letters < formulas, "letters card must come before the formula cards");
+});
+
+test("v31 follow-up: the learner's name is read in a matching language, never forced zh-CN for Latin names", () => {
+  const voices = [{ lang: "zh-CN" }, { lang: "en-US" }, { lang: "vi-VN" }, { lang: "fr-FR" }];
+  assert.equal(NAME_SPEECH_LANG.vi, "vi-VN");
+  assert.equal(NAME_SPEECH_LANG.en, "en-US");
+  const vi = pickNameSpeech("Aaa", "vi", voices);
+  assert.equal(vi.lang, "vi-VN");
+  assert.equal(vi.voiceIndex, 2);
+  const tien = pickNameSpeech("Tiên", "vi", voices);
+  assert.ok(!/^zh/i.test(tien.lang));
+  assert.equal(pickNameSpeech("John", "en", voices).lang, "en-US");
+  assert.equal(pickNameSpeech("Marie", "fr", voices).lang, "fr-FR");
+  // No matching voice installed: still a non-Chinese language tag.
+  const none = pickNameSpeech("Aaa", "km", [{ lang: "zh-CN" }]);
+  assert.equal(none.lang, "km-KH");
+  assert.equal(none.voiceIndex, -1);
+  // Browser language fallback when locale is unknown, never zh.
+  assert.equal(pickNameSpeech("Aaa", undefined, [], "zh-CN").lang, "en-US");
+  // Chinese names keep zh-CN.
+  const zh = pickNameSpeech("小明", "vi", voices);
+  assert.equal(zh.lang, "zh-CN");
+  assert.equal(zh.voiceIndex, 0);
+  assert.equal(step3Sequence(false, "Aaa", "vi")[2].locale, "vi");
+});
+
+test("v31 follow-up: speechSynthesis is primed inside the tap, resumed before speaking, and the name tile is tappable", () => {
+  const lib = readFileSync("src/lib/intro-audio.ts", "utf8");
+  const intro = readFileSync("src/components/beginner-intro.tsx", "utf8");
+  assert.ok(lib.includes("unlockIntroSpeech();"), "unlockIntroAudio primes speech");
+  assert.ok(lib.includes("silent.volume = 0"), "silent priming utterance");
+  assert.ok(lib.includes("let speechUnlocked = false"), "prime only once");
+  assert.ok(lib.includes("synth.resume()"), "resume before speak");
+  assert.ok(intro.includes("unlockIntroAudio();\n                      place(index);".replace("\\n", "\n")) || /unlockIntroAudio\(\);\s*place\(index\);/.test(intro), "name tile tap unlocks audio/speech");
+  assert.ok(intro.includes("{ key, speak: name, locale }"), "name tile speaks with the app locale");
 });

@@ -44,25 +44,25 @@ export function introClipUrl(name: string) {
 }
 
 /** One karaoke item: a recorded clip, or the learner's own name (device speech, with a safety timeout). */
-export type KaraokeItem = { key: string; clip?: string; speak?: string };
+export type KaraokeItem = { key: string; clip?: string; speak?: string; locale?: string };
 
+// Top-to-bottom order of Step 1: the letters card (23 initials, then 15 finals) sits above the 3 formula cards.
 export const STEP1_SEQUENCE: KaraokeItem[] = [
+  ...INTRO_INITIALS.map((initial) => ({ key: "init-" + initial, clip: "init-" + initial })),
+  ...INTRO_FINALS.map((final) => ({ key: finalClipName(final), clip: finalClipName(final) })),
   { key: "formula-0", clip: "ni" },
   { key: "formula-1", clip: "hao" },
   { key: "formula-2", clip: "ma1" },
-  ...INTRO_INITIALS.map((initial) => ({ key: "init-" + initial, clip: "init-" + initial })),
-  // Follow-up: the 15 basic finals are read right after the 23 initials.
-  ...INTRO_FINALS.map((final) => ({ key: finalClipName(final), clip: finalClipName(final) })),
 ];
 
 export const STEP2_SEQUENCE: KaraokeItem[] = [1, 2, 3, 4].map((tone) => ({ key: "tone-" + (tone - 1), clip: "ma" + tone }));
 
-export function step3Sequence(greeting: boolean, name: string): KaraokeItem[] {
+export function step3Sequence(greeting: boolean, name: string, locale?: string): KaraokeItem[] {
   return [
     ...(greeting ? [{ key: "greet", clip: "nihao" }] : []),
     { key: "wo", clip: "wo" },
     { key: "jiao", clip: "jiao" },
-    { key: "name", speak: name },
+    { key: "name", speak: name, locale },
   ];
 }
 
@@ -117,6 +117,7 @@ export function unlockIntroAudio() {
   const audio = player();
   if (!audio) return;
   preloadIntroAudio();
+  unlockIntroSpeech();
   if (unlocked) return;
   unlocked = true;
   try {
@@ -129,9 +130,27 @@ export function unlockIntroAudio() {
   } catch {
     unlocked = false;
   }
+}
+
+let speechUnlocked = false;
+
+/**
+ * iOS Safari only allows speechSynthesis.speak() later (after the recorded clips finish) if speak() was
+ * first called synchronously inside a user tap. Say one silent blank once, from the tap, to unlock it.
+ */
+function unlockIntroSpeech() {
+  if (speechUnlocked) return;
   try {
-    if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
+    if (!("speechSynthesis" in window)) return;
+    const synth = window.speechSynthesis;
+    synth.getVoices();
+    speechUnlocked = true;
+    const silent = new SpeechSynthesisUtterance(" ");
+    silent.volume = 0;
+    silent.rate = 10;
+    synth.speak(silent);
   } catch {
+    speechUnlocked = false;
     // Speech is only used for the learner's name; the recordings do not need it.
   }
 }
@@ -206,8 +225,61 @@ async function playClip(name: string, gen: number) {
   });
 }
 
+/** BCP-47 language for each app UI locale, used to read a Latin/Vietnamese learner name. */
+export const NAME_SPEECH_LANG: Record<string, string> = {
+  vi: "vi-VN",
+  en: "en-US",
+  th: "th-TH",
+  ja: "ja-JP",
+  ko: "ko-KR",
+  id: "id-ID",
+  ms: "ms-MY",
+  fil: "fil-PH",
+  km: "km-KH",
+  lo: "lo-LA",
+  es: "es-ES",
+  fr: "fr-FR",
+  de: "de-DE",
+  pt: "pt-BR",
+  it: "it-IT",
+  ru: "ru-RU",
+  ar: "ar-SA",
+};
+
+export function hasChinese(text: string) {
+  return /[\u3400-\u9fff]/.test(text);
+}
+
+/**
+ * Choose the language (and an installed voice, if any) for reading the learner's name.
+ * Chinese names use zh-CN. Any other name (Aaa, Tiên, John) uses the app locale's language,
+ * falling back to the browser language and then en-US. zh-CN is never forced on Latin text.
+ */
+export function pickNameSpeech(name: string, locale?: string, voices: { lang: string; name?: string }[] = [], browserLanguage?: string): { lang: string; voiceIndex: number } {
+  const norm = (l: string) => l.replace("_", "-").toLowerCase();
+  const find = (lang: string) => {
+    const want = norm(lang);
+    const exact = voices.findIndex((v) => norm(v.lang) === want);
+    if (exact >= 0) return exact;
+    const prefix = want.split("-")[0];
+    return voices.findIndex((v) => norm(v.lang).split("-")[0] === prefix);
+  };
+  if (hasChinese(name)) {
+    const zh = voices.findIndex((v) => /^zh(-|_)?(cn|hans)?$/i.test(v.lang));
+    return { lang: zh >= 0 ? voices[zh].lang : "zh-CN", voiceIndex: zh };
+  }
+  const candidates = [locale ? NAME_SPEECH_LANG[locale] ?? locale : undefined, browserLanguage, "en-US"].filter((l): l is string => Boolean(l));
+  for (const lang of candidates) {
+    if (/^zh/i.test(lang)) continue; // never force zh-CN on non-Chinese names
+    const i = find(lang);
+    if (i >= 0) return { lang: voices[i].lang, voiceIndex: i };
+  }
+  const fallback = candidates.find((l) => !/^zh/i.test(l)) ?? "en-US";
+  return { lang: fallback, voiceIndex: -1 };
+}
+
 /** Say the learner's own name with device speech; always resolves within a short safety timeout. */
-async function speakName(name: string) {
+async function speakName(name: string, locale?: string) {
   const limit = Math.min(4000, 1200 + name.length * 350);
   const startedAt = performance.now();
   await new Promise<void>((resolve) => {
@@ -239,14 +311,18 @@ async function speakName(name: string) {
       }
       const synth = window.speechSynthesis;
       synth.cancel();
+      const voices = synth.getVoices();
+      const choice = pickNameSpeech(name, locale, voices, typeof navigator !== "undefined" ? navigator.language : undefined);
       const utterance = new SpeechSynthesisUtterance(name);
-      const voice = synth.getVoices().find((v) => /^zh([-_]CN)?/i.test(v.lang));
-      if (voice) utterance.voice = voice;
-      utterance.lang = voice?.lang ?? "zh-CN";
-      utterance.rate = 0.85;
+      if (choice.voiceIndex >= 0) utterance.voice = voices[choice.voiceIndex];
+      utterance.lang = choice.lang;
+      utterance.rate = 0.9;
       utterance.onend = finish;
       utterance.onerror = finish;
+      // iOS Safari can leave the queue paused after cancel().
+      if (synth.paused) synth.resume();
       synth.speak(utterance);
+      if (synth.paused) synth.resume();
     } catch {
       // The safety timeout still resolves.
     }
@@ -272,7 +348,7 @@ export function playIntroSequence(items: KaraokeItem[], handlers: KaraokeHandler
       handlers.onItem(item.key);
       if (muted) await wait(650, gen);
       else if (item.clip) await playClip(item.clip, gen);
-      else await speakName(item.speak ?? "");
+      else await speakName(item.speak ?? "", item.locale);
       if (gen !== generation) return;
       if (i < items.length - 1) await wait(GAP_MS, gen);
     }
