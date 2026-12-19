@@ -161,11 +161,11 @@ export function ReadAlong() {
             <div className="text-5xl">{lesson.icon}</div>
           )}
           {item.pos ? <p className="mt-3 text-xs font-extrabold text-[#c98412]">{text(item.pos)}</p> : null}
-          <p className="hanzi mt-2 text-4xl leading-snug">
+          <p lang="zh-Hans" translate="no" data-no-translate className="hanzi mt-2 text-4xl leading-snug">
             {colorText(item.hanzi, marks, (char) => speakClip(char, progress.muted), (char) => text("Nghe chữ {char}", { char }))}
             {heardLine ? <HeardLine transcript={heardLine.transcript} marks={heardLine.marks} /> : null}
           </p>
-          <p className="mt-2 font-bold text-jade">{item.pinyin}</p>
+          <p translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin mt-2 font-bold text-jade">{item.pinyin}</p>
           <p className="mt-1 text-soft">{text(item.meaning)}</p>
           <button type="button" className="mt-3 text-sm font-bold text-soft" onClick={() => speakClip(item.hanzi, progress.muted)}>{text("Nghe cả thẻ")}</button>
           {score !== null ? <p className="mt-3 text-2xl font-extrabold text-cinnabar">{score}%</p> : null}
@@ -445,7 +445,7 @@ function IntroSentenceDeck({ sentences, lessonId }: { sentences: CourseLine[]; l
           {read && read.score != null && read.score >= 90 ? <DeckConfetti burst={burst} /> : null}
           <GlossLine hanzi={line.hanzi} marks={read?.marks ?? null} />
           {deckHeard ? <HeardLine transcript={deckHeard.transcript} marks={deckHeard.marks} /> : null}
-          <p className="mt-2 text-sm font-bold text-jade">{line.pinyin}</p>
+          <p translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin mt-2 text-sm font-bold text-jade">{line.pinyin}</p>
           <p className="mt-1 text-soft">{text(line.meaning)}</p>
           {listening ? <p className="mt-3 text-base font-extrabold text-cinnabar">{text("Đang nghe...")}</p> : null}
           {blocked ? <p className="mt-3 text-sm font-bold text-cinnabar">{text(blocked)}</p> : null}
@@ -500,7 +500,7 @@ function DeckFinish({ ok, missed, earned, total, balance, backHref, onRestart }:
 function GlossLine({ hanzi, marks }: { hanzi: string; marks: CharMark[] | null }) {
   let han = 0;
   return (
-    <p className="hanzi text-3xl leading-snug">
+    <p lang="zh-Hans" translate="no" data-no-translate className="hanzi text-3xl leading-snug">
       {segmentIntro(hanzi).map((part, index) => {
         const body = [...part.text].map((char, charIndex) => {
           if (!/[\u3400-\u9fff]/.test(char)) return <span key={charIndex}>{char}</span>;

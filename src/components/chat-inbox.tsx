@@ -83,7 +83,7 @@ function Inbox() {
             <li key={person.uid} className="w-16 shrink-0 text-center">
               <Link href={`/tro-chuyen/tin/?who=${person.uid}`} className="block">
                 <RoomAvatar uid={person.uid} face={person.face} photo={person.photo} size={52} label={person.name} />
-                <span className="mt-1 block truncate text-[11px] font-extrabold">{person.name}</span>
+                <span className="mt-1 block truncate text-[11px] font-extrabold" translate="no" data-no-translate>{person.name}</span>
               </Link>
             </li>
           ))}
@@ -98,7 +98,7 @@ function Inbox() {
               <Link href={`/tro-chuyen/tin/?who=${person.uid}`} className="flex items-center gap-3 rounded-2xl px-2 py-2 hover:bg-white" data-inbox-new={person.uid}>
                 <RoomAvatar uid={person.uid} face={person.face} photo={person.photo} size={52} label={person.name} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-extrabold">{person.name}</p>
+                  <p className="truncate font-extrabold" translate="no" data-no-translate>{person.name}</p>
                   <p className="truncate text-sm text-soft">{text("Bắt đầu trò chuyện")}</p>
                 </div>
               </Link>
@@ -119,7 +119,7 @@ function Inbox() {
           {myFriends.map((person) => (
             <Link key={person.uid} href={`/tro-chuyen/tin/?who=${person.uid}`} className="flex h-14 items-center gap-3 rounded-full bg-[#f4f1ea] px-3 text-left font-extrabold">
               <RoomAvatar uid={person.uid} face={person.face} photo={person.photo} size={40} label={person.name} />
-              <span className="truncate">{person.name}</span>
+              <span className="truncate" translate="no" data-no-translate>{person.name}</span>
             </Link>
           ))}
         </SocialSheet>
@@ -143,9 +143,9 @@ function InboxRow({ svc, chat, person }: { svc: SocialService; chat: Conversatio
       <Link href={`/tro-chuyen/tin/?who=${chat.other}`} className="flex items-center gap-3 rounded-2xl px-2 py-2 hover:bg-white" data-inbox-row={chat.other} data-unread={unread ? "1" : "0"}>
         <RoomAvatar uid={person.uid} face={person.face} photo={person.photo} size={52} label={person.name} />
         <div className="min-w-0 flex-1">
-          <p className={`truncate ${unread ? "font-extrabold" : "font-bold"}`}>{person.name}</p>
+          <p className={`truncate ${unread ? "font-extrabold" : "font-bold"}`} translate="no" data-no-translate>{person.name}</p>
           <p className={`flex gap-1 text-sm ${unread ? "font-extrabold text-ink" : "text-soft"}`}>
-            <span className="min-w-0 truncate">{chat.from === svc.uid ? `${text("Bạn")}: ` : ""}{chat.last}</span>
+            <span className="min-w-0 truncate">{chat.from === svc.uid ? `${text("Bạn")}: ` : ""}<span translate="no" data-no-translate>{chat.last}</span></span>
             <span className="shrink-0">· {shortTime(chat.at, now)}</span>
           </p>
         </div>

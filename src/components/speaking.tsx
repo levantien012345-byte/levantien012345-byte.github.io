@@ -179,8 +179,8 @@ export function SpeakDrill({ slug, back = "/noi/" }: { slug: string; back?: stri
       <div className="px-4">
         <p className="text-sm font-bold text-soft">{index + 1}/{topic.words.length}</p>
         <div className="card mt-3 px-4 py-6 text-center">
-          <p className="hanzi text-5xl">{word.hanzi}</p>
-          <p className="mt-2 text-lg font-extrabold text-jade">{word.pinyin}</p>
+          <p lang="zh-Hans" translate="no" data-no-translate className="hanzi text-5xl">{word.hanzi}</p>
+          <p translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin mt-2 text-lg font-extrabold text-jade">{word.pinyin}</p>
           <p className="text-soft">{text(word.meaning)}</p>
         </div>
         <div className="mt-3">
@@ -270,7 +270,7 @@ function Bubble({ line }: { line: DialogueLine }) {
   return (
     <li className={`max-w-[85%] rounded-3xl px-4 py-3 ${mine ? "ml-auto bg-cinnabar text-white" : "bg-white"}`}>
       <p className="text-xs font-bold opacity-70">{mine ? "Bạn" : "Tiểu Long"}</p>
-      <p className="hanzi text-lg">{line.hanzi}</p>
+      <p lang="zh-Hans" translate="no" data-no-translate className="hanzi text-lg">{line.hanzi}</p>
     </li>
   );
 }
@@ -282,8 +282,8 @@ function LineTurn({ line, onAdvance }: { line: DialogueLine; onAdvance: (scored:
     <div className="mt-3">
       <div className={`card p-4 ${mine ? "" : "bg-[#fff8ee]"}`}>
         <p className="text-xs font-extrabold text-soft">{mine ? "Đến lượt bạn nói" : "Tiểu Long nói"}</p>
-        <p className="hanzi mt-1 text-3xl">{line.hanzi}</p>
-        <p className="font-bold text-jade">{line.pinyin}</p>
+        <p lang="zh-Hans" translate="no" data-no-translate className="hanzi mt-1 text-3xl">{line.hanzi}</p>
+        <p translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin font-bold text-jade">{line.pinyin}</p>
         <p className="text-sm text-soft">{text(line.meaning)}</p>
       </div>
       {mine ? (

@@ -51,8 +51,8 @@ export function WritingHub({ topicSlug }: { topicSlug?: string }) {
                   return (
                     <li key={item.code}>
                       <Link href={unlocked ? `/viet/luyen/?c=${item.code}` : XU_UNLOCK ? `/mo-cap/?bai=${item.topicSlug}` : "/mua-goi/"} className="card flex flex-col items-center px-2 py-3">
-                        <span className="hanzi text-4xl">{item.char}</span>
-                        <span className="mt-1 text-xs font-bold text-jade">{item.pinyin}</span>
+                        <span lang="zh-Hans" translate="no" data-no-translate className="hanzi text-4xl">{item.char}</span>
+                        <span translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin mt-1 text-xs font-bold text-jade">{item.pinyin}</span>
                         <span className="text-[11px] font-semibold text-soft">{unlocked ? (clears ? text("Đã viết {n}", { n: clears }) : text("Chưa viết")) : text("Khóa")}</span>
                       </Link>
                     </li>
@@ -278,8 +278,8 @@ function HanziPad({ item, thin = false, onClear, onStrokeMiss, hideNav = false, 
       <ScreenHeader title={item.topicTitle} back={backHref ?? (thin ? introLessonHref() : `/viet/?bai=${item.topicSlug}`)} historyBack={thin && !backHref} />
       <div className="px-4 text-center">
         <div className="text-sm font-bold text-soft">Trong từ {thin ? <DictSentence text={item.sample} className="inline hanzi" /> : item.sample} · {item.meaning}</div>
-        {thin ? <DictSentence text={item.char} className="hanzi mt-1 text-5xl" /> : <p className="hanzi mt-1 text-5xl">{item.char}</p>}
-        <p className="font-extrabold text-jade">{item.pinyin}</p>
+        {thin ? <DictSentence text={item.char} className="hanzi mt-1 text-5xl" /> : <p lang="zh-Hans" translate="no" data-no-translate className="hanzi mt-1 text-5xl">{item.char}</p>}
+        <p translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin font-extrabold text-jade">{item.pinyin}</p>
         <div ref={host} className={`hanzi-pad card mx-auto mt-3 aspect-square w-full max-w-[320px] cursor-crosshair overflow-hidden ${thin ? "thin" : ""}`} />
         <p className="mt-2 text-sm font-semibold text-soft">{error || status}{misses ? ` ${text("· sai {n} nét", { n: misses })}` : ""}</p>
         <div className="mt-3 grid grid-cols-2 gap-2">

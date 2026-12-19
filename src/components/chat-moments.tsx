@@ -252,14 +252,14 @@ function PostCard({ post, svc, social, onNote, highlight = false }: { post: Mome
       <div className="flex items-center gap-2">
         <RoomAvatar uid={post.uid} face={post.face} photo={post.photo} size={40} label={post.name} />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-extrabold">{mine ? text("Bạn") : post.name}</p>
+          <p className="truncate font-extrabold" translate={mine ? undefined : "no"} data-no-translate={mine ? undefined : ""}>{mine ? text("Bạn") : post.name}</p>
           <p className="flex items-center gap-1 text-xs font-bold text-soft">
             <VisIcon className="h-3.5 w-3.5" aria-hidden />{text(VISIBILITY_LABEL[post.vis])} · {when.unit === "vừa xong" ? text("vừa xong") : `${when.n} ${text(when.unit)}`}
           </p>
         </div>
         <button type="button" className="grid h-10 w-10 place-items-center rounded-full bg-[#f4f1ea]" aria-label={text("Thêm")} onClick={() => setSheet("menu")}><MoreHorizontal className="h-5 w-5" /></button>
       </div>
-      {post.text ? <p className="mt-2 whitespace-pre-wrap break-words text-base leading-7">{post.text}</p> : null}
+      {post.text ? <p className="mt-2 whitespace-pre-wrap break-words text-base leading-7" translate="no" data-no-translate>{post.text}</p> : null}
       {post.img ? <img src={post.img} alt="" loading="lazy" className="mt-2 max-h-96 w-full rounded-2xl bg-[#f4f1ea] object-contain" /> : null}
       {summary.total > 0 ? (
         <div className="mt-2.5 flex items-center gap-1.5 text-xs font-bold text-soft" data-reaction-summary>
@@ -343,8 +343,8 @@ function PostCard({ post, svc, social, onNote, highlight = false }: { post: Mome
         <div className="mt-3 space-y-2">
           {visibleComments.map((item) => (
             <button key={item.id} type="button" className="block w-full rounded-2xl bg-[#f8f5ef] px-3 py-2 text-left text-sm" onClick={() => setSheet({ comment: item })}>
-              <span className="font-extrabold">{item.uid === svc.uid ? text("Bạn") : item.name}: </span>
-              <span className="break-words">{item.text}</span>
+              <span className="font-extrabold" translate={item.uid === svc.uid ? undefined : "no"} data-no-translate={item.uid === svc.uid ? undefined : ""}>{item.uid === svc.uid ? text("Bạn") : item.name}: </span>
+              <span className="break-words" translate="no" data-no-translate>{item.text}</span>
             </button>
           ))}
           <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); void comment(); }}>
@@ -355,7 +355,7 @@ function PostCard({ post, svc, social, onNote, highlight = false }: { post: Mome
       ) : null}
 
       {sheet === "menu" ? (
-        <SocialSheet title={mine ? text("Bài của bạn") : post.name} onClose={() => setSheet(null)}>
+        <SocialSheet title={mine ? text("Bài của bạn") : post.name} noTranslateTitle={!mine} onClose={() => setSheet(null)}>
           {mine ? (
             <>
               <SheetAction onClick={() => setSheet("vis")}><Eye className="h-5 w-5" />{text("Đổi người xem")}</SheetAction>

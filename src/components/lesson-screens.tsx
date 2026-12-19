@@ -104,7 +104,7 @@ export function LessonIntro() {
           </span>
         </div>
         <h2 className="mt-5 text-sm font-extrabold text-[#c98412]">{text("Từ vựng quan trọng")}</h2>
-        <p className="hanzi mt-2 text-lg leading-8">{words}</p>
+        <p lang="zh-Hans" translate="no" data-no-translate className="hanzi mt-2 text-lg leading-8">{words}</p>
       </div>
       <div className="frame-bottom flex items-center gap-3 px-4">
         <Link href="/" className="grid w-16 justify-items-center text-xs font-extrabold text-soft">
@@ -186,7 +186,7 @@ export function LessonDetail() {
           {rows.map((row) => {
             const inner = (
               <>
-                <span className={`hanzi grid h-11 w-11 shrink-0 place-items-center rounded-xl text-lg ${row.tone}`}>{row.icon}</span>
+                <span lang="zh-Hans" translate="no" data-no-translate className={`hanzi grid h-11 w-11 shrink-0 place-items-center rounded-xl text-lg ${row.tone}`}>{row.icon}</span>
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-1 font-extrabold">
                     {row.title}
@@ -240,13 +240,13 @@ export function GrammarScreen() {
       <div className="px-4">
         <p className="text-sm font-bold text-[#c98412]">L{lesson.level}-{lesson.index}{trial ? ` · ${text("Học thử")}` : ""}</p>
         <h2 className="mt-1 text-2xl font-extrabold">{text(extra.grammar.title)}</h2>
-        <p className="hanzi mt-3 rounded-2xl bg-white px-4 py-3 text-xl">{extra.grammar.pattern}</p>
+        <p lang="zh-Hans" translate="no" data-no-translate className="hanzi mt-3 rounded-2xl bg-white px-4 py-3 text-xl">{extra.grammar.pattern}</p>
         <p className="mt-3 text-sm leading-6">{text(extra.grammar.explain)}</p>
         <ul className="mt-4 space-y-2">
           {extra.grammar.examples.map((example) => (
             <li key={example.hanzi} className="card p-3">
-              <p className="hanzi text-lg">{example.hanzi}</p>
-              <p className="text-sm font-bold text-jade">{example.pinyin}</p>
+              <p lang="zh-Hans" translate="no" data-no-translate className="hanzi text-lg">{example.hanzi}</p>
+              <p translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin text-sm font-bold text-jade">{example.pinyin}</p>
               <p className="text-sm text-soft">{text(example.meaning)}</p>
             </li>
           ))}
@@ -285,8 +285,8 @@ export function ReadingScreen() {
       <ScreenHeader title={text("Video bài học")} back={`/bai/hoc/?id=${slug}`} />
       <div className="px-4">
         <h2 className="text-xl font-extrabold">{text(extra.reading.title)}</h2>
-        <p className="hanzi mt-3 text-lg leading-8">{extra.reading.hanzi}</p>
-        <p className="mt-2 text-sm font-bold leading-6 text-jade">{extra.reading.pinyin}</p>
+        <p lang="zh-Hans" translate="no" data-no-translate className="hanzi mt-3 text-lg leading-8">{extra.reading.hanzi}</p>
+        <p translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin mt-2 text-sm font-bold leading-6 text-jade">{extra.reading.pinyin}</p>
         <p className="mt-2 text-sm leading-6 text-soft">{text(extra.reading.meaning)}</p>
         <Button asChild className="mt-4 w-full" variant="outline"><Link href={`/noi/hoi-thoai/?bai=${slug}&tu=bai`}>{speakLocked ? <Lock className="h-4 w-4" aria-hidden /> : null}{text("Đóng vai hội thoại")}</Link></Button>
         <Button className="mt-2 w-full" variant="jade" disabled={done} onClick={() => finishQuiz(`reading:${slug}`, 100)}>

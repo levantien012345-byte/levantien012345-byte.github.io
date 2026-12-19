@@ -83,7 +83,7 @@ function Thread({ who }: { who: string }) {
   return (
     <div className="flex min-h-[100dvh] flex-col">
       <div className="flex items-center gap-2 pr-3">
-        <div className="min-w-0 flex-1"><ScreenHeader title={person.name} back="/tro-chuyen/tin-nhan/" /></div>
+        <div className="min-w-0 flex-1"><ScreenHeader title={person.name} back="/tro-chuyen/tin-nhan/" noTranslateTitle /></div>
         <button type="button" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white shadow-sm" aria-label={text("Thêm")} onClick={() => setSheet("menu")}><MoreHorizontal className="h-5 w-5" /></button>
       </div>
       {svc && !isFriend && !isHidden ? (
@@ -104,8 +104,8 @@ function Thread({ who }: { who: string }) {
               {showTime ? <p className="mb-2 text-center text-[11px] font-bold text-soft">{shortTime(message.at, now)}</p> : null}
               <div className={`flex items-end gap-2 ${mine ? "justify-end" : "justify-start"}`}>
                 {mine ? null : <RoomAvatar uid={person.uid} face={person.face} photo={person.photo} size={30} label={person.name} />}
-                <button type="button" className={`max-w-[75%] rounded-3xl px-4 py-2 text-left text-[15px] leading-6 ${mine ? "rounded-br-md bg-cinnabar text-white" : "rounded-bl-md bg-white shadow-sm"}`} onClick={() => setSheet({ message })} aria-label={message.text}>
-                  <span className="whitespace-pre-wrap break-words">{message.text}</span>
+                <button type="button" className={`max-w-[75%] rounded-3xl px-4 py-2 text-left text-[15px] leading-6 ${mine ? "rounded-br-md bg-cinnabar text-white" : "rounded-bl-md bg-white shadow-sm"}`} onClick={() => setSheet({ message })} aria-label={message.text} translate="no" data-no-translate>
+                  <span className="whitespace-pre-wrap break-words" translate="no" data-no-translate>{message.text}</span>
                   <span className={`mt-0.5 block text-right text-[10px] ${mine ? "text-white/75" : "text-soft"}`}>{shortTime(message.at, now)}</span>
                 </button>
               </div>
@@ -121,7 +121,7 @@ function Thread({ who }: { who: string }) {
       </form>
 
       {sheet === "menu" && svc ? (
-        <SocialSheet title={person.name} onClose={() => setSheet(null)}>
+        <SocialSheet title={person.name} noTranslateTitle onClose={() => setSheet(null)}>
           <SheetAction onClick={() => setSheet("report")}><Flag className="h-5 w-5" />{text("Báo cáo")}</SheetAction>
           <SheetAction danger onClick={() => { setSheet(null); void svc.block(who, person.name).then(() => setNote(text("Đã chặn. Hai bạn sẽ không thấy bài, bình luận và tin nhắn của nhau nữa."))).catch(() => undefined); }}><Ban className="h-5 w-5" />{text("Chặn người này")}</SheetAction>
         </SocialSheet>

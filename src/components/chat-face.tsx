@@ -34,7 +34,7 @@ export function ChatFace({
 }) {
   const tone = SKIN[face];
   return (
-    <span className="relative inline-grid place-items-center" style={{ width: size, height: size }} role="img" aria-label={label}>
+    <span className="relative inline-grid place-items-center" style={{ width: size, height: size }} role="img" aria-label={label} translate="no" data-no-translate>
       {speaking ? <span className="chat-pulse absolute inset-0 rounded-full border-4 border-[#7c5cbf]" /> : null}
       <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden>
         <circle cx="32" cy="34" r="22" fill={tone.bg} />

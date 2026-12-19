@@ -151,9 +151,9 @@ function LiveTopicsInner() {
               <div className="flex items-center gap-2">
                 {entry.kind === "owner" ? <Crown className="h-4 w-4 shrink-0 text-[#f0b429]" aria-label={text("Phòng của chủ phòng")} /> : null}
                 {entry.kind === "match" ? <Shuffle className="h-4 w-4 shrink-0 text-[#3b82f6]" aria-label={text("Ghép nhóm")} /> : null}
-                <p className="min-w-0 flex-1 truncate font-extrabold">{title}</p>
+                <p className="min-w-0 flex-1 truncate font-extrabold" translate={entry.title ? "no" : undefined} data-no-translate={entry.title ? "" : undefined}>{title}</p>
               </div>
-              {base && !entry.title ? <p className="hanzi mt-1 truncate text-lg">{base.hanzi}</p> : null}
+              {base && !entry.title ? <p lang="zh-Hans" translate="no" data-no-translate className="hanzi mt-1 truncate text-lg">{base.hanzi}</p> : null}
               <div className="mt-2 flex items-center gap-3 text-xs font-extrabold text-soft">
                 <span className="flex items-center gap-1"><Users className="h-4 w-4" aria-hidden />{entry.n}/{entry.cap}</span>
                 <span className={`flex items-center gap-1 ${left < 60_000 ? "text-cinnabar" : ""}`} aria-label={text("Thời gian còn lại")}><Clock className="h-4 w-4" aria-hidden />{formatClock(left)}</span>

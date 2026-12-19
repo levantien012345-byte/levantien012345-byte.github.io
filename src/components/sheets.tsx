@@ -120,7 +120,7 @@ function SentenceBody({ sheet }: { sheet: SentenceSheet }) {
     <div className="mt-2 space-y-3">
       <div className="card px-4 py-4">
         <DictSentence text={sheet.hanzi} className="hanzi text-2xl leading-snug" />
-        <p className="mt-1 text-sm font-bold text-jade">{sheet.pinyin}</p>
+        <p translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin mt-1 text-sm font-bold text-jade">{sheet.pinyin}</p>
         <p className="mt-1 text-base">{text({ vi: sheet.vi, th: sheet.th })}</p>
       </div>
       <ul className="space-y-2">
@@ -128,9 +128,9 @@ function SentenceBody({ sheet }: { sheet: SentenceSheet }) {
           const gloss = part.gloss ?? lookupGloss(part.text);
           return (
             <li key={`${part.text}-${index}`} className="card flex items-center gap-3 px-3 py-2">
-              <span className="hanzi min-w-12 text-2xl">{part.text}</span>
+              <span lang="zh-Hans" translate="no" data-no-translate className="hanzi min-w-12 text-2xl">{part.text}</span>
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-bold text-jade">{gloss?.pinyin}</span>
+                <span translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin block text-sm font-bold text-jade">{gloss?.pinyin}</span>
                 <span className="block text-sm">{gloss ? text({ vi: gloss.vi, th: gloss.th }) : ""}</span>
                 {gloss?.pos && gloss.pos !== "từ" ? <span className="block text-xs font-bold text-soft">{text(gloss.pos)}</span> : null}
               </span>
@@ -158,7 +158,7 @@ export function WordBreakdown({ hanzi, gloss: given }: { hanzi: string; gloss?: 
     <article className="mt-2 space-y-3 pb-4">
       <div className="card px-4 py-5 text-center">
         <DictSentence text={gloss.hanzi} className="hanzi text-6xl" />
-        <p className="mt-2 text-xl font-extrabold text-jade">{gloss.pinyin}</p>
+        <p translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin mt-2 text-xl font-extrabold text-jade">{gloss.pinyin}</p>
         <p className="mt-1 text-lg">{meaning}</p>
         <button type="button" className="mx-auto mt-3 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 font-extrabold" onClick={() => playWordAudio(gloss.hanzi)}><Volume2 className="h-5 w-5" />{text("Nghe")}</button>
       </div>
@@ -183,7 +183,7 @@ export function WordBreakdown({ hanzi, gloss: given }: { hanzi: string; gloss?: 
             {gloss.examples.map((line) => (
               <li key={line.hanzi}>
                 <DictSentence text={line.hanzi} className="hanzi text-2xl" />
-                <p className="font-bold text-jade">{line.pinyin}</p>
+                <p translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin font-bold text-jade">{line.pinyin}</p>
                 <p>{text(line.th ? { vi: line.vi, th: line.th } : line.vi)}</p>
               </li>
             ))}

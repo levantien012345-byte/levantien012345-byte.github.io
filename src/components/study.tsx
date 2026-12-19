@@ -102,8 +102,8 @@ function TopicBody({ topic }: { topic: Topic }) {
           {topic.words.map((word) => (
             <li key={word.id} className="card flex items-center gap-3 p-3">
               <div className="min-w-0 flex-1">
-                <p className="hanzi text-3xl">{word.hanzi}</p>
-                <p className="font-bold text-jade">{word.pinyin}</p>
+                <p lang="zh-Hans" translate="no" data-no-translate className="hanzi text-3xl">{word.hanzi}</p>
+                <p translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin font-bold text-jade">{word.pinyin}</p>
                 <p className="text-sm text-soft">{text(word.meaning)}</p>
               </div>
               <SpeakButton text={word.hanzi} label="Đọc" />
@@ -186,14 +186,14 @@ function CardFace({ word, side }: { word: Word; side: "front" | "back" }) {
       {back ? (
         <>
           <span className="text-2xl font-extrabold">{text(word.meaning)}</span>
-          <span className="hanzi mt-4 text-xl">{word.example.hanzi}</span>
-          <span className="mt-1 text-sm font-bold text-jade">{word.example.pinyin}</span>
+          <span lang="zh-Hans" translate="no" data-no-translate className="hanzi mt-4 text-xl">{word.example.hanzi}</span>
+          <span translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin mt-1 text-sm font-bold text-jade">{word.example.pinyin}</span>
           <span className="mt-1 text-sm text-soft">{text(word.example.meaning)}</span>
         </>
       ) : (
         <>
-          <span className="hanzi text-6xl">{word.hanzi}</span>
-          <span className="mt-3 text-xl font-extrabold text-jade">{word.pinyin}</span>
+          <span lang="zh-Hans" translate="no" data-no-translate className="hanzi text-6xl">{word.hanzi}</span>
+          <span translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin mt-3 text-xl font-extrabold text-jade">{word.pinyin}</span>
         </>
       )}
     </span>
@@ -317,9 +317,9 @@ function QuestionCard({
       ) : (
         <div className="mt-2 text-center">
           {gloss && prompt ? (
-            <button type="button" data-dict-word={prompt.hanzi} className="hanzi text-5xl" onClick={() => openWordPopup(prompt)}>{question.word.hanzi}</button>
-          ) : <p className="hanzi text-5xl">{question.word.hanzi}</p>}
-          {gloss ? null : <p className="mt-1 text-lg font-extrabold text-jade">{question.word.pinyin}</p>}
+            <button type="button" data-dict-word={prompt.hanzi} lang="zh-Hans" translate="no" data-no-translate className="hanzi text-5xl" onClick={() => openWordPopup(prompt)}>{question.word.hanzi}</button>
+          ) : <p lang="zh-Hans" translate="no" data-no-translate className="hanzi text-5xl">{question.word.hanzi}</p>}
+          {gloss ? null : <p translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin mt-1 text-lg font-extrabold text-jade">{question.word.pinyin}</p>}
         </div>
       )}
       <div className="mt-4 grid gap-2">
@@ -496,7 +496,7 @@ export function DailyLesson() {
           <ul className="mt-3 space-y-2">
             {lesson.words.map((word) => (
               <li key={word.id} className="card flex items-center justify-between px-3 py-2">
-                <span className="hanzi text-2xl">{word.hanzi}</span>
+                <span lang="zh-Hans" translate="no" data-no-translate className="hanzi text-2xl">{word.hanzi}</span>
                 <span className="text-sm font-bold text-soft">{text(word.meaning)}</span>
               </li>
             ))}

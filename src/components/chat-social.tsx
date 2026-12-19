@@ -158,12 +158,12 @@ export function FriendButton({ uid, name, compact = false, onNote }: { uid: stri
   );
 }
 
-export function SocialSheet({ title, onClose, children }: { title: string; onClose?: () => void; children: ReactNode }) {
+export function SocialSheet({ title, onClose, children, noTranslateTitle = false }: { title: string; onClose?: () => void; children: ReactNode; noTranslateTitle?: boolean }) {
   const text = useText();
   return (
-    <div className="fixed inset-0 z-40 grid place-items-end bg-ink/40 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]" role="dialog" aria-modal="true" aria-label={title}>
+    <div className="fixed inset-0 z-40 grid place-items-end bg-ink/40 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]" role="dialog" aria-modal="true" aria-label={title} translate={noTranslateTitle ? "no" : undefined} data-no-translate={noTranslateTitle ? "" : undefined}>
       <div className="mx-auto max-h-[85dvh] w-full max-w-sm overflow-y-auto rounded-3xl bg-white p-5 text-center">
-        <h2 className="text-lg font-extrabold">{title}</h2>
+        <h2 className="text-lg font-extrabold" translate={noTranslateTitle ? "no" : undefined} data-no-translate={noTranslateTitle ? "" : undefined}>{title}</h2>
         <div className="mt-3 grid gap-2">{children}</div>
         {onClose ? <button type="button" className="mt-2 h-11 w-full font-extrabold text-soft" onClick={onClose}>{text("Đóng")}</button> : null}
       </div>

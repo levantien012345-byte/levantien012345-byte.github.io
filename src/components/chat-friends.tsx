@@ -79,7 +79,7 @@ function Friends() {
           {friendList.map((person) => (
             <li key={person.uid} className="card flex items-center gap-3 p-3" data-friend={person.uid}>
               <RoomAvatar uid={person.uid} face={person.face} photo={person.photo} size={44} label={person.name} />
-              <p className="min-w-0 flex-1 truncate font-extrabold">{person.name}</p>
+              <p className="min-w-0 flex-1 truncate font-extrabold" translate="no" data-no-translate>{person.name}</p>
               <Link href={`/tro-chuyen/tin/?who=${person.uid}`} className="flex h-10 items-center gap-1 rounded-full bg-[#3b82f6] px-3 text-xs font-extrabold text-white"><MessageCircle className="h-4 w-4" aria-hidden />{text("Nhắn tin")}</Link>
               <button type="button" className="grid h-10 w-10 place-items-center rounded-full bg-[#f4f1ea]" aria-label={text("Thêm")} onClick={() => setMenu(person)}><MoreHorizontal className="h-5 w-5" /></button>
             </li>
@@ -94,7 +94,7 @@ function Friends() {
             <li key={request.from} className="card flex items-center gap-3 p-3" data-request={request.from}>
               <RoomAvatar uid={request.from} face={request.face} size={44} label={request.name} />
               <div className="min-w-0 flex-1">
-                <p className="truncate font-extrabold">{request.name}</p>
+                <p className="truncate font-extrabold" translate="no" data-no-translate>{request.name}</p>
                 <p className="text-xs font-bold text-soft">{text("muốn kết bạn với bạn")}</p>
               </div>
               <button type="button" className="flex h-10 items-center gap-1 rounded-full bg-jade px-3 text-xs font-extrabold text-white" onClick={() => void svc.acceptRequest(request.from).then(() => setNote(text("Bạn và {name} đã là bạn bè.", { name: request.name }))).catch(() => setNote(text("Chưa gửi được. Kiểm tra mạng rồi thử lại nhé.")))}>
@@ -114,7 +114,7 @@ function Friends() {
           <ul className="mt-2 space-y-2">
             {[...blocked].map((uid) => (
               <li key={uid} className="flex items-center justify-between rounded-2xl bg-white px-3 py-2 text-sm shadow-sm">
-                <span className="truncate font-bold">{people[uid]?.name ?? "…"}</span>
+                <span className="truncate font-bold" translate="no" data-no-translate>{people[uid]?.name ?? "…"}</span>
                 <button type="button" className="font-extrabold text-cinnabar" onClick={() => void svc.unblock(uid).catch(() => undefined)}>{text("Bỏ chặn")}</button>
               </li>
             ))}
@@ -123,7 +123,7 @@ function Friends() {
       ) : null}
 
       {menu && svc ? (
-        <SocialSheet title={menu.name} onClose={() => setMenu(null)}>
+        <SocialSheet title={menu.name} noTranslateTitle onClose={() => setMenu(null)}>
           <SheetAction onClick={() => { const person = menu; setMenu(null); void svc.unfriend(person.uid).then(() => setNote(text("Đã hủy kết bạn với {name}.", { name: person.name }))).catch(() => undefined); }}><UserMinus className="h-5 w-5" />{text("Hủy kết bạn")}</SheetAction>
           <SheetAction onClick={() => { setReporting(menu); setMenu(null); }}><Flag className="h-5 w-5" />{text("Báo cáo")}</SheetAction>
           <SheetAction danger onClick={() => { const person = menu; setMenu(null); void svc.block(person.uid, person.name).then(() => setNote(text("Đã chặn. Hai bạn sẽ không thấy bài, bình luận và tin nhắn của nhau nữa."))).catch(() => undefined); }}><Ban className="h-5 w-5" />{text("Chặn người này")}</SheetAction>

@@ -161,7 +161,7 @@ export function ChatHub() {
             {panel === "history" ? (
         <ul className="mt-3 space-y-2 rounded-2xl bg-white p-3 text-sm shadow-sm">
           {history.length ? history.map((item) => (
-            <li key={item.id}><Link className="font-extrabold text-cinnabar" href={`/tro-chuyen/phong/?id=${item.id}`}>{item.title || text("Phòng trò chuyện")}</Link></li>
+            <li key={item.id}><Link className="font-extrabold text-cinnabar" href={`/tro-chuyen/phong/?id=${item.id}`} translate={item.title ? "no" : undefined} data-no-translate={item.title ? "" : undefined}>{item.title || text("Phòng trò chuyện")}</Link></li>
           )) : <li className="font-bold text-soft">{text("Chưa vào phòng nào.")}</li>}
         </ul>
       ) : null}

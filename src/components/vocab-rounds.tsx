@@ -480,7 +480,7 @@ export function VocabRounds() {
             <button type="button" className="grid h-12 w-12 place-items-center rounded-full bg-white/20" data-sound-control aria-label={text("Nghe")} onClick={() => play(sheet.replay)}><Volume2 className="h-6 w-6" /></button>
             <div>
               {guided ? <HanziSentence sentence={/[\u3400-\u9fff]/.test(sheet.title) ? sheet.title : sheet.replay} lexicon={words.map((item) => item.hanzi)} focus={sheet.hanzi} className="text-lg font-extrabold text-white" light onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} /> : <p className="text-lg font-extrabold">{paint(sheet.title, sheet.hanzi, "underline")}</p>}
-              <p className="text-sm font-bold text-white/80">{sheet.pinyin}</p>
+              <p translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin text-sm font-bold text-white/80">{sheet.pinyin}</p>
               {guided && sheet.vi && !sheet.title.includes(sheet.vi) ? <p className="text-sm text-white/90">{text({ vi: sheet.vi, th: sheet.th ?? sheet.vi })}</p> : null}
             </div>
           </div>
@@ -551,14 +551,14 @@ function LearnCard({ word, bare, hideSentence, showMic, readingMic = false, prom
   return (
     <div className="card px-4 py-6 text-center">
       {image ? <Twemoji code={image} className="mx-auto h-28 w-28" /> : null}
-      {bare ? <button type="button" data-word-hit={word.hanzi} className="hanzi text-7xl" onClick={(event) => { onPlay(); onWord(word.hanzi, word.hanzi, event.currentTarget); }}>{wordFace}</button> : hideSentence ? <button type="button" data-word-hit={word.hanzi} className={image ? "hanzi mt-3 text-4xl" : "hanzi text-7xl"} onClick={(event) => { onPlay(); onWord(word.hanzi, word.hanzi, event.currentTarget); }}>{wordFace}</button> : !image ? <p className="hanzi text-7xl">{wordFace}</p> : <p className="hanzi mt-3 text-4xl">{wordFace}</p>}
-      <p className="mt-1 font-bold text-jade"><span className={wordLit ? "karaoke-on" : ""}>{word.pinyin}</span></p>
+      {bare ? <button type="button" data-word-hit={word.hanzi} lang="zh-Hans" translate="no" data-no-translate className="hanzi text-7xl" onClick={(event) => { onPlay(); onWord(word.hanzi, word.hanzi, event.currentTarget); }}>{wordFace}</button> : hideSentence ? <button type="button" data-word-hit={word.hanzi} lang="zh-Hans" translate="no" data-no-translate className={image ? "hanzi mt-3 text-4xl" : "hanzi text-7xl"} onClick={(event) => { onPlay(); onWord(word.hanzi, word.hanzi, event.currentTarget); }}>{wordFace}</button> : !image ? <p lang="zh-Hans" translate="no" data-no-translate className="hanzi text-7xl">{wordFace}</p> : <p lang="zh-Hans" translate="no" data-no-translate className="hanzi mt-3 text-4xl">{wordFace}</p>}
+      <p translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin mt-1 font-bold text-jade"><span className={wordLit ? "karaoke-on" : ""}>{word.pinyin}</span></p>
       {localHeard || heard ? <HeardLine transcript={(localHeard ?? heard)!.transcript} marks={(localHeard ?? heard)!.marks} /> : null}
       <p className="mt-1 text-sm font-extrabold text-[#f08a24]">{text(word.pos)}</p>
       <p className="mt-1 text-soft">{text(word.meaning)}</p>
       {line ? (
         <div className="mt-4">
-          <p className="hanzi text-lg leading-8">{karaoke && lineRange !== undefined ? karaokeChars(line.hanzi, lineRange).map((item) => <span key={item.index} className={item.on ? "karaoke-on" : ""}>{item.char}</span>) : paint(line.hanzi, word.hanzi, "text-[#f08a24]")}</p>
+          <p lang="zh-Hans" translate="no" data-no-translate className="hanzi text-lg leading-8">{karaoke && lineRange !== undefined ? karaokeChars(line.hanzi, lineRange).map((item) => <span key={item.index} className={item.on ? "karaoke-on" : ""}>{item.char}</span>) : paint(line.hanzi, word.hanzi, "text-[#f08a24]")}</p>
           <p className="mt-1 text-sm text-soft">{text(line.meaning)}</p>
           <button type="button" className="mx-auto mt-2 grid h-11 w-11 place-items-center rounded-full bg-[#f5a623] text-white" data-sound-control aria-label={text("Nghe chậm")} onClick={() => onSlowLine(line.hanzi)}><Turtle className="h-5 w-5" /></button>
         </div>
@@ -582,7 +582,7 @@ function LearnCard({ word, bare, hideSentence, showMic, readingMic = false, prom
 function UsagePinyin({ sentence, focus }: { sentence: string; focus: string }) {
   const pieces = usagePinyinPieces(sentence, focus);
   return (
-    <p data-usage-pinyin={sentence} className="mt-1 max-w-full text-[13px] font-medium leading-5 break-words text-balance text-soft">
+    <p translate="no" data-no-translate lang="zh-Latn-pinyin" data-usage-pinyin={sentence} className="mt-1 max-w-full text-[13px] font-medium leading-5 break-words text-balance text-soft">
       {pieces.map((piece, index) => (
         <span key={`${piece.text}-${index}`}>
           {index > 0 && !piece.tight ? " " : ""}
@@ -673,7 +673,7 @@ function UsageCard({ word, lines, lexicon, muted, levelMic = false, lessonId, it
   return (
     <div className="card px-4 py-6 text-center" data-usage-screen="true">
       <p className="text-sm font-extrabold text-soft">{text("Câu vận dụng")}</p>
-      <p className="hanzi mt-2 text-3xl">{word.hanzi}</p>
+      <p lang="zh-Hans" translate="no" data-no-translate className="hanzi mt-2 text-3xl">{word.hanzi}</p>
       <p className="mt-1 text-sm font-extrabold text-[#f08a24]">{text(word.pos)}</p>
       {lines.map((item, index) => {
         const current = index === lineIndex;
@@ -814,7 +814,7 @@ function QuizBody({ step, words, detail, scoreV2 = false, play, playSlow, onWord
     return (
       <section>
         <h2 className="text-center text-sm font-bold text-soft">{text("Chọn đáp án đúng")}</h2>
-        {detail ? <HanziSentence sentence={target.hanzi} lexicon={lexicon} onWord={onWord} className="mt-6 text-6xl" /> : <p className="hanzi mt-6 text-center text-6xl">{target.hanzi}</p>}
+        {detail ? <HanziSentence sentence={target.hanzi} lexicon={lexicon} onWord={onWord} className="mt-6 text-6xl" /> : <p lang="zh-Hans" translate="no" data-no-translate className="hanzi mt-6 text-center text-6xl">{target.hanzi}</p>}
         <div className="mt-4 space-y-2">
           {step.options.map((option) => (
             <button key={option} type="button" disabled={blocked.includes(option)} className={`h-14 w-full rounded-2xl bg-white text-base font-extrabold shadow-sm ${blocked.includes(option) ? "opacity-40" : ""}`} onClick={() => settle(option === target.meaning.vi, option, (award) => onGrade(option === target.meaning.vi, target, target.hanzi, text(target.meaning), "meaning", target.pinyin, target.meaning, award))}>{option}</button>
@@ -842,7 +842,7 @@ function QuizBody({ step, words, detail, scoreV2 = false, play, playSlow, onWord
             if (!detail) {
               return (
                 <button key={id} type="button" className="min-h-24 rounded-2xl bg-white p-3 text-center shadow-sm" onClick={() => onGrade(id === target.id, target, target.hanzi, `${target.hanzi} · ${text(target.meaning)}`, "listen", target.pinyin, target.meaning)}>
-                  {step.pictures && image ? <Twemoji code={image} className="mx-auto h-14 w-14" /> : <p className="hanzi text-3xl">{option.hanzi}</p>}
+                  {step.pictures && image ? <Twemoji code={image} className="mx-auto h-14 w-14" /> : <p lang="zh-Hans" translate="no" data-no-translate className="hanzi text-3xl">{option.hanzi}</p>}
                 </button>
               );
             }
@@ -860,8 +860,8 @@ function QuizBody({ step, words, detail, scoreV2 = false, play, playSlow, onWord
             return (
               <div key={id} className={`rounded-2xl px-1 py-1 text-center shadow-sm ${right ? "bg-[#0f8f72] text-white" : missed ? "bg-[#ffd5d0]" : "bg-white"}`} onClick={(event) => { if (event.target instanceof Element && event.target.closest("[data-card-control]")) return; choose(); }}>
                 {image ? <Twemoji code={image} className="mx-auto h-6 w-6" /> : null}
-                <span data-choice-copy className="hanzi block text-lg leading-none font-extrabold" onClick={(event) => { if (choiceControl("hanzi", phase) !== "submit") event.stopPropagation(); }}>{option.hanzi}</span>
-                {listenPinyinVisible(Boolean(solved)) ? <p data-choice-copy className={`text-[10px] font-bold leading-none ${right ? "text-white" : "text-jade"}`}>{option.pinyin}</p> : null}
+                <span data-choice-copy lang="zh-Hans" translate="no" data-no-translate className="hanzi block text-lg leading-none font-extrabold" onClick={(event) => { if (choiceControl("hanzi", phase) !== "submit") event.stopPropagation(); }}>{option.hanzi}</span>
+                {listenPinyinVisible(Boolean(solved)) ? <p translate="no" data-no-translate lang="zh-Latn-pinyin" data-choice-copy className={`pinyin text-[10px] font-bold leading-none ${right ? "text-white" : "text-jade"}`}>{option.pinyin}</p> : null}
                 {showMeaning ? <p data-choice-copy className={`line-clamp-2 text-[10px] leading-tight ${right ? "text-white" : "text-soft"}`}>{text(option.meaning)}</p> : null}
                 <div className="mt-0.5 flex items-center justify-center gap-1">
                   <button type="button" data-card-control className={`pointer-events-auto relative z-40 grid h-8 w-8 place-items-center rounded-full ${right ? "bg-white/25 text-white" : "bg-[#fff1e4]"}`} data-sound-control aria-label={text("Nghe")} onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); if (choiceControl("speaker", phase) === "speak") play(option.hanzi); }}><Volume2 className="h-3.5 w-3.5" /></button>
@@ -882,7 +882,7 @@ function QuizBody({ step, words, detail, scoreV2 = false, play, playSlow, onWord
     return (
       <section>
         <h2 className="text-center text-lg font-extrabold">{text("Chọn từ điền vào chỗ trống")}</h2>
-        {detail ? <HanziSentence sentence={step.hanzi} lexicon={lexicon} focus={target.hanzi} blank={blank} tone={tone} onWord={onWord} className="mt-4 text-2xl leading-9" /> : <p className="hanzi mt-4 text-center text-2xl leading-9">{parts.before}<span className={`font-extrabold ${tone}`}>{parts.token}</span>{parts.after}</p>}
+        {detail ? <HanziSentence sentence={step.hanzi} lexicon={lexicon} focus={target.hanzi} blank={blank} tone={tone} onWord={onWord} className="mt-4 text-2xl leading-9" /> : <p lang="zh-Hans" translate="no" data-no-translate className="hanzi mt-4 text-center text-2xl leading-9">{parts.before}<span className={`font-extrabold ${tone}`}>{parts.token}</span>{parts.after}</p>}
         <div className="mt-3 flex justify-center gap-3">
           {detail ? <button type="button" className="grid h-11 w-11 place-items-center rounded-full bg-white shadow-sm" data-sound-control aria-label={text("Nghe")} onClick={() => play(step.hanzi)}><Volume2 className="h-5 w-5" /></button> : null}
           <button type="button" className="grid h-11 w-11 place-items-center rounded-full bg-[#f5a623] text-white" data-sound-control aria-label={text("Nghe chậm")} onClick={() => playSlow(step.hanzi)}><Turtle className="h-5 w-5" /></button>
@@ -893,8 +893,8 @@ function QuizBody({ step, words, detail, scoreV2 = false, play, playSlow, onWord
             const face = revealedChoiceFaces(source ? [source] : [], detail && blankMark !== null)[0];
             return (
               <button key={chip} type="button" disabled={blankMark !== null || blocked.includes(chip)} className={`flex flex-col items-center justify-center rounded-2xl px-2 py-1 shadow-sm ${face ? "" : "h-14"} ${blank === chip ? "bg-[#ffe1c2]" : "bg-white"} ${blocked.includes(chip) ? "opacity-40" : ""}`} onClick={() => setBlank(chip)}>
-                <span className={`hanzi block leading-none ${face ? "text-lg" : "text-xl"}`}>{chip}</span>
-                {face ? <span className="mt-0.5 block text-[10px] font-bold leading-none text-jade">{face.pinyin}</span> : null}
+                <span lang="zh-Hans" translate="no" data-no-translate className={`hanzi block leading-none ${face ? "text-lg" : "text-xl"}`}>{chip}</span>
+                {face ? <span translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin mt-0.5 block text-[10px] font-bold leading-none text-jade">{face.pinyin}</span> : null}
                 {face ? <span className="line-clamp-2 mt-0.5 block text-[10px] font-bold leading-tight text-soft">{text({ vi: face.vi, th: face.th })}</span> : null}
               </button>
             );
@@ -957,7 +957,7 @@ function QuizBody({ step, words, detail, scoreV2 = false, play, playSlow, onWord
           <button type="button" className="grid h-16 w-16 place-items-center rounded-full bg-white shadow-sm" data-sound-control aria-label={text("Nghe")} onClick={() => play(step.audio)}><Volume2 className="h-8 w-8" /></button>
           <button type="button" className="grid h-12 w-12 place-items-center self-center rounded-full bg-[#f5a623] text-white" data-sound-control aria-label={text("Nghe chậm")} onClick={() => playSlow(step.audio)}><Turtle className="h-6 w-6" /></button>
         </div>
-        {step.image ? <Twemoji code={step.image} className="mx-auto mt-4 h-28 w-28" /> : detail ? <HanziSentence sentence={step.shown} lexicon={lexicon} onWord={onWord} className="mt-4 text-2xl leading-9" /> : <p className="hanzi mt-4 text-2xl leading-9">{step.shown}</p>}
+        {step.image ? <Twemoji code={step.image} className="mx-auto mt-4 h-28 w-28" /> : detail ? <HanziSentence sentence={step.shown} lexicon={lexicon} onWord={onWord} className="mt-4 text-2xl leading-9" /> : <p lang="zh-Hans" translate="no" data-no-translate className="hanzi mt-4 text-2xl leading-9">{step.shown}</p>}
         <div className="mt-6 grid grid-cols-2 gap-3">
           <button type="button" disabled={blocked.includes("no")} className={`h-16 rounded-2xl bg-white text-3xl font-extrabold text-[#e23d2b] shadow-sm ${blocked.includes("no") ? "opacity-40" : ""}`} aria-label={text("Không khớp")} onClick={() => settle(!step.match, "no", (award) => onGrade(!step.match, target, step.audio, verdict, "judge", step.audioPinyin, target.meaning, award))}>✕</button>
           <button type="button" disabled={blocked.includes("yes")} className={`h-16 rounded-2xl bg-white text-3xl font-extrabold text-[#0f8f72] shadow-sm ${blocked.includes("yes") ? "opacity-40" : ""}`} aria-label={text("Khớp")} onClick={() => settle(step.match, "yes", (award) => onGrade(step.match, target, step.audio, verdict, "judge", step.audioPinyin, target.meaning, award))}>✓</button>
@@ -977,7 +977,7 @@ function QuizBody({ step, words, detail, scoreV2 = false, play, playSlow, onWord
         <ul className="mt-4 space-y-2">
           {step.wordIds.map((id) => {
             const item = word(id);
-            return <li key={id} className="flex items-center justify-between gap-3 rounded-2xl bg-[#e5f6ef] px-4 py-3"><span>{detail ? <button type="button" className="text-left" onClick={(event) => onWord(item.hanzi, item.hanzi, event.currentTarget)}><span className="hanzi block text-xl">{item.hanzi}</span><span className="text-xs font-bold text-jade">{item.pinyin}</span></button> : <span className="hanzi block text-xl">{item.hanzi}</span>}</span><span className="font-bold">{text(item.meaning)}</span></li>;
+            return <li key={id} className="flex items-center justify-between gap-3 rounded-2xl bg-[#e5f6ef] px-4 py-3"><span>{detail ? <button type="button" className="text-left" onClick={(event) => onWord(item.hanzi, item.hanzi, event.currentTarget)}><span lang="zh-Hans" translate="no" data-no-translate className="hanzi block text-xl">{item.hanzi}</span><span translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin text-xs font-bold text-jade">{item.pinyin}</span></button> : <span lang="zh-Hans" translate="no" data-no-translate className="hanzi block text-xl">{item.hanzi}</span>}</span><span className="font-bold">{text(item.meaning)}</span></li>;
           })}
           {detail && soft ? <RetryHint /> : null}
           <button type="button" className="mt-3 h-14 w-full rounded-full bg-[#f08a24] text-lg font-extrabold text-white" onClick={() => onContinue(!Object.values(pairMiss).some((count) => count >= 2))}>{text("Tiếp tục")}</button>
@@ -994,8 +994,8 @@ function QuizBody({ step, words, detail, scoreV2 = false, play, playSlow, onWord
                 <div className={`flex h-24 flex-col items-center justify-center rounded-2xl px-2 shadow-sm ${heardOn ? "bg-[#0f8f72] text-white" : leftId === id ? "bg-[#ffe1c2]" : "bg-white"} ${shake && leftId === id ? "bg-[#e23d2b] text-white" : ""}`} onClick={() => { if (!detail || heardOn) return; const next = columnPick(leftId, id, locked); setLeftId(next); if (next) play(heard.hanzi); if (next && rightId) attemptPair(next, rightId, step.wordIds.length); }}>
                   {detail ? (
                     <button type="button" data-word-hit={heard.hanzi} className="text-center" data-sound-control aria-label={text("Nghe")} onClick={(event) => { event.stopPropagation(); onWord(heard.hanzi, heard.hanzi, event.currentTarget); }}>
-                      <span className="hanzi block text-2xl">{heard.hanzi}</span>
-                      <span className={`block text-xs font-bold ${heardOn || (shake && leftId === id) ? "text-white" : "text-jade"}`}>{heard.pinyin}</span>
+                      <span lang="zh-Hans" translate="no" data-no-translate className="hanzi block text-2xl">{heard.hanzi}</span>
+                      <span translate="no" data-no-translate lang="zh-Latn-pinyin" className={`pinyin block text-xs font-bold ${heardOn || (shake && leftId === id) ? "text-white" : "text-jade"}`}>{heard.pinyin}</span>
                     </button>
                   ) : (
                     <button type="button" className="grid h-12 w-12 place-items-center" data-sound-control aria-label={text("Nghe")} onClick={() => { play(heard.hanzi); setLeftId(id); }}><Volume2 className="h-7 w-7" /></button>
@@ -1073,7 +1073,7 @@ function PairGrid({ pairs, play, playSlow, manual = false, scoreV2 = false, onCo
       <section>
         <h2 className="text-center text-sm font-bold text-soft">{text("Chọn cặp tương ứng")}</h2>
         <ul className="mt-4 space-y-2">
-          {summary.map((item) => <li key={item.id} className="rounded-2xl bg-[#e5f6ef] px-4 py-3"><p className="hanzi text-lg">{item.left}</p><p className="font-bold">{item.right}</p></li>)}
+          {summary.map((item) => <li key={item.id} className="rounded-2xl bg-[#e5f6ef] px-4 py-3"><p lang="zh-Hans" translate="no" data-no-translate className="hanzi text-lg">{item.left}</p><p className="font-bold">{item.right}</p></li>)}
         </ul>
         <button type="button" className="mt-3 h-14 w-full rounded-full bg-[#f08a24] text-lg font-extrabold text-white" onClick={onContinue}>{text("Tiếp tục")}</button>
       </section>
@@ -1185,7 +1185,7 @@ function HanziSentence({ sentence, lexicon, focus, marks, blank, tone, onWord, c
   const range = useClipKaraoke(sentence, karaoke && blank === undefined);
   const starts = parts.reduce<number[]>((list, part, index) => [...list, index ? list[index - 1] + [...parts[index - 1].text].length : 0], []);
   return (
-    <p className={`hanzi ${className ?? ""}`}>
+    <p lang="zh-Hans" translate="no" data-no-translate className={`hanzi ${className ?? ""}`}>
       {parts.map((part, index) => {
         if (focus && part.text === focus && blank !== undefined) {
           return <span key={index} className={`font-extrabold ${tone ?? ""}`}>{blank ?? "____"}</span>;
@@ -1231,8 +1231,8 @@ function WordPop({ pop, words, explain, allowExplain = true, level1 = false, lev
     <>
       {bubbleVisible(explain) ? <div data-word-pop data-popover-top={pop.top} className={`fixed z-[80] w-[248px] max-w-[calc(100vw-1rem)] rounded-2xl bg-[#2b2118] p-3 text-left break-words text-white shadow-lg ${level1 ? "flex flex-col" : "max-h-[70dvh] overflow-y-auto"}`} style={{ top: pop.top, left: pop.left, maxHeight: level1 ? pop.maxHeight : undefined }}>
         <div className={level1 ? "min-h-0 flex-1 overflow-y-auto" : undefined}>
-          <p data-popover-copy className="text-sm leading-5 font-bold break-all text-[#f5d7a1]">{pinyin}</p>
-          <p data-popover-copy className="hanzi text-4xl leading-tight break-all">{pop.hanzi}</p>
+          <p translate="no" data-no-translate lang="zh-Latn-pinyin" data-popover-copy className="pinyin text-sm leading-5 font-bold break-all text-[#f5d7a1]">{pinyin}</p>
+          <p data-popover-copy lang="zh-Hans" translate="no" data-no-translate className="hanzi text-4xl leading-tight break-all">{pop.hanzi}</p>
           {pos ? <p data-popover-copy className="text-xs leading-4 font-bold break-all text-white/70">{text(pos)}</p> : null}
           <p data-popover-copy className="text-sm leading-5 break-all">{text({ vi, th })}</p>
           <div className="mt-2 flex gap-2">
@@ -1246,8 +1246,8 @@ function WordPop({ pop, words, explain, allowExplain = true, level1 = false, lev
         <div data-word-pop className="fixed inset-0 z-[70] flex items-end justify-center bg-ink/45 px-0" onClick={onClose}>
           <div className="max-h-[80dvh] w-full max-w-[480px] overflow-y-auto rounded-t-3xl bg-white px-5 pt-5 pb-[max(1.2rem,env(safe-area-inset-bottom))] text-left text-ink" onClick={(event) => event.stopPropagation()}>
             <p className="text-sm font-extrabold text-[#f08a24]">{text(pos || "từ")}</p>
-            <p className="hanzi mt-1 text-4xl">{pop.hanzi}</p>
-            <p className="font-bold text-jade">{pinyin}</p>
+            <p lang="zh-Hans" translate="no" data-no-translate className="hanzi mt-1 text-4xl">{pop.hanzi}</p>
+            <p translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin font-bold text-jade">{pinyin}</p>
             <p className="mt-1">{text({ vi, th })}</p>
             <p data-explain-copy className="mt-3 text-sm leading-6">Trong câu “{pop.sentence}”, “{pop.hanzi}” mang nghĩa “{text({ vi, th })}”.</p>
             {note ? <p data-explain-copy className="mt-2 text-sm leading-6">{text({ vi: note.usage, th: note.usageTh })}</p> : gloss?.usage ? <p data-explain-copy className="mt-2 text-sm leading-6">{gloss.usage}</p> : null}
@@ -1255,7 +1255,7 @@ function WordPop({ pop, words, explain, allowExplain = true, level1 = false, lev
               {examples.slice(0, 2).map((item) => (
                 <div key={item.hanzi} className="rounded-2xl bg-[#fff6ea] px-3 py-2">
                   <HanziSentence sentence={item.hanzi} lexicon={words.map((word) => word.hanzi)} onWord={(hanzi, sentence, el) => onWord(hanzi, sentence, el, true)} className="text-lg" />
-                  <p className="text-sm font-bold text-jade">{item.pinyin}</p>
+                  <p translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin text-sm font-bold text-jade">{item.pinyin}</p>
                   <p className="text-sm">{text({ vi: item.vi, th: item.th })}</p>
                   <button type="button" className="mt-2 grid h-10 w-10 place-items-center rounded-full bg-white shadow-sm" data-sound-control aria-label={text("Nghe")} onClick={() => onPlay(item.hanzi)}><Volume2 className="h-5 w-5" /></button>
                 </div>

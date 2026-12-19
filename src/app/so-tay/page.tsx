@@ -14,9 +14,9 @@ export default function Page() {
         <ul className="space-y-2 px-4">
           {stars.map((card) => (
             <li key={card.id} className="card flex items-center gap-3 px-3 py-3">
-              <span className="hanzi text-2xl">{card.hanzi}</span>
+              <span lang="zh-Hans" translate="no" data-no-translate className="hanzi text-2xl">{card.hanzi}</span>
               <span>
-                <span className="block text-sm font-bold text-jade">{card.pinyin}</span>
+                <span translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin block text-sm font-bold text-jade">{card.pinyin}</span>
                 <span className="text-sm text-soft">{text({ vi: card.vi, th: card.th })}</span>
               </span>
             </li>

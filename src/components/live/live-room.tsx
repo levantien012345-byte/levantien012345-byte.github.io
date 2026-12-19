@@ -657,7 +657,7 @@ function LiveRoomInner({ id }: { id: string }) {
       <header className="flex items-center justify-between gap-2">
         <ExitButton icon="close" onClick={() => setSheet("leave")} />
         <div className="min-w-0 flex-1 text-center">
-          <p className="truncate text-sm font-extrabold">{meta?.title || text({ vi: topic.vi, th: topic.th })}</p>
+          <p className="truncate text-sm font-extrabold" translate={meta?.title ? "no" : undefined} data-no-translate={meta?.title ? "" : undefined}>{meta?.title || text({ vi: topic.vi, th: topic.th })}</p>
           <div className="mt-0.5 flex items-center justify-center gap-1.5 text-[11px] font-extrabold text-soft">
             <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 shadow-xs">
               <Clock className="h-3 w-3 text-cinnabar" aria-hidden />
@@ -706,7 +706,7 @@ function LiveRoomInner({ id }: { id: string }) {
           {Object.entries(room.joinRequests).map(([reqUid, req]) => (
             <div key={reqUid} className="flex items-center gap-2 rounded-xl bg-white px-2.5 py-1.5 shadow-2xs">
               <RoomAvatar uid={reqUid} face={req.face} photo={req.photo} size={32} label={req.name} />
-              <span className="min-w-0 flex-1 truncate text-xs font-extrabold">{req.name}</span>
+              <span className="min-w-0 flex-1 truncate text-xs font-extrabold" translate="no" data-no-translate>{req.name}</span>
               <button
                 type="button"
                 onClick={() => void svc?.approveJoin(id, reqUid).then(() => setNote(text("Đã cho {name} vào phòng.", { name: req.name }))).catch(() => undefined)}
@@ -764,7 +764,7 @@ function LiveRoomInner({ id }: { id: string }) {
                     ) : null}
                   </span>
                   <span className="mt-1 max-w-[76px] truncate text-xs font-extrabold">
-                    {isMe ? text("Bạn") : member.name}
+                    {isMe ? text("Bạn") : <span translate="no" data-no-translate>{member.name}</span>}
                   </span>
                   <div className="mt-0.5 flex flex-wrap items-center justify-center gap-0.5">
                     {showLevel ? <StudyRankPill level={member.level ?? 1} compact /> : null}
@@ -826,10 +826,10 @@ function LiveRoomInner({ id }: { id: string }) {
             return (
               <div key={message.id} className={`flex flex-col ${mine ? "items-end" : "items-start"}`}>
                 <span className="mb-0.5 text-[11px] font-bold text-soft">
-                  {mine ? text("Bạn") : message.name}
+                  {mine ? text("Bạn") : <span translate="no" data-no-translate>{message.name}</span>}
                   {isListenerSender ? ` · ${text("Người nghe")}` : ""}
                 </span>
-                <p className={`max-w-[82%] break-words rounded-2xl px-3.5 py-2 text-sm leading-5 ${mine ? "bg-cinnabar text-white" : "bg-[#f4f1ea] text-ink"}`}>
+                <p className={`max-w-[82%] break-words rounded-2xl px-3.5 py-2 text-sm leading-5 ${mine ? "bg-cinnabar text-white" : "bg-[#f4f1ea] text-ink"}`} translate="no" data-no-translate>
                   {message.text}
                 </p>
               </div>
@@ -972,7 +972,7 @@ function LiveRoomInner({ id }: { id: string }) {
                   >
                     <RoomAvatar uid={uid} face={l.face} photo={l.photo} size={40} label={l.name} />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-extrabold">{uid === me ? text("Bạn") : l.name}</p>
+                      <p className="truncate text-sm font-extrabold">{uid === me ? text("Bạn") : <span translate="no" data-no-translate>{l.name}</span>}</p>
                       <div className="mt-0.5 flex flex-wrap gap-1">
                         {!(l.hideLevel && uid !== me) ? <StudyRankPill level={l.level ?? 1} compact /> : null}
                         <VipPill vip={l.vip} compact />
@@ -1029,7 +1029,7 @@ function LiveRoomInner({ id }: { id: string }) {
                       className="flex items-center gap-2 rounded-2xl bg-[#fff8f3] px-2.5 py-2 text-left ring-1 ring-line disabled:opacity-50"
                     >
                       <RoomAvatar uid={uid} face={person.face} photo={person.photo} size={34} label={person.name} />
-                      <span className="min-w-0 flex-1 truncate text-xs font-extrabold">{person.name}</span>
+                      <span className="min-w-0 flex-1 truncate text-xs font-extrabold" translate="no" data-no-translate>{person.name}</span>
                     </button>
                   ))}
                 </div>
@@ -1055,11 +1055,11 @@ function LiveRoomInner({ id }: { id: string }) {
 
       {/* Rich participant profile sheet */}
       {sheet === "person" && picked && pickedRecord ? (
-        <Sheet title={picked === me ? text("Hồ sơ của bạn") : pickedRecord.name} onClose={() => setSheet(null)}>
+        <Sheet title={picked === me ? text("Hồ sơ của bạn") : pickedRecord.name} noTranslateTitle={picked !== me} onClose={() => setSheet(null)}>
           <div className="space-y-3">
             <div className="flex flex-col items-center">
               <RoomAvatar uid={picked} face={pickedRecord.face} photo={pickedProfile?.photo ?? pickedRecord.photo} size={76} label={pickedRecord.name} />
-              <p className="mt-2 text-base font-extrabold">{picked === me ? text("Bạn") : pickedRecord.name}</p>
+              <p className="mt-2 text-base font-extrabold">{picked === me ? text("Bạn") : <span translate="no" data-no-translate>{pickedRecord.name}</span>}</p>
               <div className="mt-1 flex flex-wrap items-center justify-center gap-1.5">
                 {!hideLevel ? <StudyRankPill level={displayLevel} /> : null}
                 <VipPill vip={displayVip} />
@@ -1298,12 +1298,12 @@ function SheetButton({ onClick, children }: { onClick: () => void; children: Rea
   );
 }
 
-function Sheet({ title, onClose, children }: { title: string; onClose?: () => void; children: ReactNode }) {
+function Sheet({ title, onClose, children, noTranslateTitle = false }: { title: string; onClose?: () => void; children: ReactNode; noTranslateTitle?: boolean }) {
   const text = useText();
   return (
-    <div className="fixed inset-0 z-40 grid place-items-end bg-ink/40 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]" role="dialog" aria-modal="true" aria-label={title}>
+    <div className="fixed inset-0 z-40 grid place-items-end bg-ink/40 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]" role="dialog" aria-modal="true" aria-label={title} translate={noTranslateTitle ? "no" : undefined} data-no-translate={noTranslateTitle ? "" : undefined}>
       <div className="mx-auto max-h-[85dvh] w-full max-w-sm overflow-y-auto rounded-3xl bg-white p-5 text-center">
-        <h2 className="text-lg font-extrabold">{title}</h2>
+        <h2 className="text-lg font-extrabold" translate={noTranslateTitle ? "no" : undefined} data-no-translate={noTranslateTitle ? "" : undefined}>{title}</h2>
         <div className="mt-3">{children}</div>
         {onClose ? <button type="button" className="mt-2 h-11 w-full font-extrabold text-soft" onClick={onClose}>{text("Đóng")}</button> : null}
       </div>

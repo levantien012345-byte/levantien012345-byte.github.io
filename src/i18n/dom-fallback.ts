@@ -3,7 +3,9 @@ import { localeLookup, type Locale } from "./index";
 // Letters only Vietnamese uses; a text node without one has nothing to translate.
 const VIETNAMESE = /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹàáèéìíòóùúýãõĩũ]/i;
 const ATTRIBUTES = ["aria-label", "placeholder", "title", "alt"];
-const SKIP = "input,textarea,script,style,[contenteditable],[data-no-translate]";
+// Target-language content (hanzi, pinyin) and anything a screen marks as not translatable is never
+// touched, whatever interface language is chosen: pinyin such as "mang" is also a Vietnamese word.
+const SKIP = 'input,textarea,script,style,[contenteditable],[data-no-translate],[translate="no"],.notranslate,[lang|="zh"],.hanzi,.pinyin,[data-pinyin],[data-usage-pinyin]';
 
 let active: Locale = "en";
 

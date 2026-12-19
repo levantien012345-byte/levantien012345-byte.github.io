@@ -51,7 +51,7 @@ export function SessionSummary({ svc, title, people, onDone }: { svc: RoomServic
       <div className="card p-5 text-center">
         <p className="text-4xl" aria-hidden>⏰</p>
         <h1 className="mt-2 text-2xl font-extrabold">{text("Hết giờ! Phòng đã đóng")}</h1>
-        <p className="mt-1 truncate text-sm font-bold text-soft">{title}</p>
+        <p className="mt-1 truncate text-sm font-bold text-soft" translate="no" data-no-translate>{title}</p>
         <p className="mt-2 text-sm text-soft">{text("Cảm ơn bạn đã luyện nói. Bấm Thích, Theo dõi hoặc Kết bạn với những bạn vừa nói chuyện cùng nhé!")}</p>
       </div>
 
@@ -65,7 +65,7 @@ export function SessionSummary({ svc, title, people, onDone }: { svc: RoomServic
               <div className="flex items-center gap-3">
               <RoomAvatar uid={person.uid} face={person.face} photo={person.photo} size={48} label={person.name} />
               <div className="min-w-0 flex-1">
-                <p className="truncate font-extrabold">{person.name}</p>
+                <p className="truncate font-extrabold" translate="no" data-no-translate>{person.name}</p>
                 <p className="text-xs font-bold text-soft">{text("{likes} lượt thích · {followers} người theo dõi", { likes: stat.likes, followers: stat.followers })}</p>
               </div>
               <button type="button" disabled={busy !== null} aria-pressed={stat.liked} className={`flex h-10 items-center gap-1 rounded-full px-3 text-xs font-extrabold disabled:opacity-60 ${stat.liked ? "bg-[#ffe4f1] text-[#d9468f]" : "bg-[#f4f1ea]"}`} onClick={() => void toggle(person.uid, "like")}>

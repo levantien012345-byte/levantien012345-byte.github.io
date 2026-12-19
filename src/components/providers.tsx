@@ -532,7 +532,7 @@ function PwaRegister() {
   return null;
 }
 
-export function ScreenHeader({ title, back, historyBack = false, sticky = true }: { title: string; back: string; historyBack?: boolean; sticky?: boolean }) {
+export function ScreenHeader({ title, back, historyBack = false, sticky = true, noTranslateTitle = false }: { title: string; back: string; historyBack?: boolean; sticky?: boolean; noTranslateTitle?: boolean }) {
   const text = useText();
   const router = useRouter();
   const className = EXIT_CLASS;
@@ -550,7 +550,7 @@ export function ScreenHeader({ title, back, historyBack = false, sticky = true }
           <ChevronLeft className="h-7 w-7" strokeWidth={2.6} />
         </Link>
       )}
-      <h1 className="min-w-0 flex-1 truncate text-lg font-extrabold">{text(title)}</h1>
+      <h1 className="min-w-0 flex-1 truncate text-lg font-extrabold" translate={noTranslateTitle ? "no" : undefined} data-no-translate={noTranslateTitle ? "" : undefined}>{noTranslateTitle ? title : text(title)}</h1>
     </header>
   );
 }

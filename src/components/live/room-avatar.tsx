@@ -11,7 +11,7 @@ const FACE_IDS: FaceId[] = ["dragon", "fox", "panda", "rabbit", "cat", "owl", "b
 export function RoomAvatar({ uid, face, photo, size, crown = false, label }: { uid: string; face?: string; photo?: string; size: number; crown?: boolean; label?: string }) {
   if (isAvatarPhoto(photo)) {
     return (
-      <span className="relative inline-grid place-items-center" style={{ width: size, height: size }}>
+      <span className="relative inline-grid place-items-center" style={{ width: size, height: size }} translate="no" data-no-translate>
         <img src={photo} alt={label ?? ""} className="h-full w-full rounded-full object-cover" />
         {crown ? <span className="absolute -top-2 -right-1 text-sm" aria-hidden>👑</span> : null}
       </span>

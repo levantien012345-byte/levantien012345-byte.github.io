@@ -565,7 +565,7 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
           roleRef.current = next;
           setRole(next);
           if (!pausedRef.current) playAt(index, true);
-        }}>{role == null ? text("Đóng vai") : speakerLabel(role)}</button>
+        }}>{role == null ? text("Đóng vai") : <span lang="zh-Hans" translate="no" data-no-translate>{speakerLabel(role)}</span>}</button>
         <SoundToggle />
       </div>
       {v2 ? (
@@ -586,7 +586,7 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
           return (
             <article id={`dialogue-${itemIndex}`} key={item.hanzi} className={`rounded-2xl px-3 py-2 ${current ? "bg-white shadow-sm ring-2 ring-[#f5a623]" : ""}`}>
               <div className="flex items-center justify-between">
-                <p className="text-xs font-extrabold text-[#c98412]">{speakerLabel(item.speaker)}</p>
+                <p lang="zh-Hans" translate="no" data-no-translate className="text-xs font-extrabold text-[#c98412]">{speakerLabel(item.speaker)}</p>
                 <span className="flex items-center gap-1.5">
                 <button type="button" aria-label={text("Phân tích câu")} data-analyze-line={itemIndex} className="grid h-7 w-7 place-items-center rounded-full bg-[#fff1e4]" onClick={() => openSentenceSheet({ hanzi: item.hanzi, pinyin: item.pinyin, vi: item.vi, th: item.th })}>
                   <ScanText className="h-3.5 w-3.5" />
@@ -598,7 +598,7 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
               </div>
               <LineHanzi text={item.hanzi} active={itemIndex === index ? highlight : 0} range={karaoke && itemIndex === index ? karaokeRange : undefined} onWord={recordedReading(lessonId) ? playTappedWord : undefined} />
               {current && heardLine ? <HeardLine transcript={heardLine.transcript} marks={heardLine.marks} /> : null}
-              {showPinyin ? <p className="text-sm font-bold text-jade">{karaoke ? <KaraokePinyin hanzi={item.hanzi} pinyin={item.pinyin} range={itemIndex === index ? karaokeRange : undefined} /> : item.pinyin}</p> : null}
+              {showPinyin ? <p translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin text-sm font-bold text-jade">{karaoke ? <KaraokePinyin hanzi={item.hanzi} pinyin={item.pinyin} range={itemIndex === index ? karaokeRange : undefined} /> : item.pinyin}</p> : null}
               {showVi ? <p className="text-sm text-soft">{text({ vi: item.vi, th: item.th })}</p> : null}
               {current && mine ? (
                 <div className="mt-2 text-center">
@@ -636,7 +636,7 @@ function LineHanzi({ text: value, active, range, onWord }: { text: string; activ
   let seen = 0;
   let point = 0;
   return (
-    <p className="hanzi text-2xl leading-snug">
+    <p lang="zh-Hans" translate="no" data-no-translate className="hanzi text-2xl leading-snug">
       {segmentIntro(value).map((part, index) => {
         const body = [...part.text].map((char) => {
           const han = /[\u3400-\u9fff]/.test(char);
@@ -962,8 +962,8 @@ function ColoredSentence({ hanzi }: { hanzi: string }) {
         const color = TONE_COLOR[cell.tone] ?? "#2b2118";
         const body = (
           <>
-            <span className="hanzi text-3xl leading-none" style={{ color }}>{cell.char}</span>
-            <span className="mt-1 text-[11px] font-bold leading-none" style={{ color }}>{cell.py}</span>
+            <span lang="zh-Hans" translate="no" data-no-translate className="hanzi text-3xl leading-none" style={{ color }}>{cell.char}</span>
+            <span translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin mt-1 text-[11px] font-bold leading-none" style={{ color }}>{cell.py}</span>
           </>
         );
         const entry = cell.glossHan ? lookupGloss(cell.glossHan) : null;
@@ -1117,7 +1117,7 @@ export function IntroQuiz({ words, onFinish, lessonId = "l1-00" }: { words: Cour
             <ul className="mt-2 space-y-2 text-left">
               {wrong.map((item) => (
                 <li key={item.id} className="card px-3 py-3">
-                  <p className="hanzi text-xl">{item.hanzi}</p>
+                  <p lang="zh-Hans" translate="no" data-no-translate className="hanzi text-xl">{item.hanzi}</p>
                   <p className="text-sm text-soft">{text({ vi: item.vi, th: item.th })}</p>
                 </li>
               ))}
@@ -1199,7 +1199,7 @@ function PairQuestion({ item, locked, onMismatch, onDone }: { item: Extract<Quiz
         <div className="grid gap-3">
           {item.pairs.map((pair) => (
             <button key={pair.id} type="button" className={`relative min-h-16 rounded-3xl px-3 py-3 font-extrabold ${tone("l", pair.id)}`} onClick={() => choose("l", pair.id)}>
-              {item.mode === "audio" ? <Volume2 className="mx-auto h-7 w-7" /> : <span className="hanzi text-2xl">{pair.hanzi}</span>}
+              {item.mode === "audio" ? <Volume2 className="mx-auto h-7 w-7" /> : <span lang="zh-Hans" translate="no" data-no-translate className="hanzi text-2xl">{pair.hanzi}</span>}
               {done ? <OptionGloss hanzi={pair.hanzi} light={matched.includes(pair.id)} /> : null}
               {matched.includes(pair.id) ? <span className="absolute top-1 right-2 text-sm">✓</span> : null}
             </button>
@@ -1251,7 +1251,7 @@ function ChooseQuestion({ item, locked, onMiss, onCorrect }: { item: Extract<Qui
           const className = won === option ? "bg-jade text-white" : shake === option ? "pair-shake bg-[#ffd5d0] text-cinnabar" : faded ? "bg-white opacity-30" : "bg-white";
           return (
             <button key={option} type="button" disabled={locked || faded || won != null} className={`rounded-2xl px-2 py-3 font-extrabold ${className}`} onClick={() => pick(option)}>
-              <span className="hanzi block text-3xl">{option}</span>
+              <span lang="zh-Hans" translate="no" data-no-translate className="hanzi block text-3xl">{option}</span>
               {won ? <OptionGloss hanzi={option} light={won === option} /> : null}
             </button>
           );
@@ -1291,7 +1291,7 @@ function BlankQuestion({ item, locked, onMiss, onCorrect }: { item: Extract<Quiz
       <p className="text-sm font-extrabold text-[#c98412]">{text(item.title)}</p>
       {item.image ? <Twemoji code={item.image} className="mx-auto mt-3 h-16 w-16" /> : null}
       <div className="mt-3 flex items-center justify-center gap-2">
-        <p className="hanzi text-2xl leading-snug">
+        <p lang="zh-Hans" translate="no" data-no-translate className="hanzi text-2xl leading-snug">
           <DictInline text={item.before} />
           {item.blanks.map((answer, index) => <span key={answer} className={`mx-1 inline-block min-w-10 rounded-lg px-2 ${filled[index] ? "fly-in bg-[#e7f6f1]" : "bg-white"}`}>{filled[index] ? <DictInline text={filled[index]} /> : "____"}</span>)}
           <DictInline text={item.after} />
@@ -1305,7 +1305,7 @@ function BlankQuestion({ item, locked, onMiss, onCorrect }: { item: Extract<Quiz
           const className = shake === word ? "pair-shake bg-[#ffd5d0] text-cinnabar" : used && !done ? "bg-white opacity-30" : "bg-white";
           return (
             <button key={word} type="button" disabled={locked || (used && !done)} className={`rounded-full px-4 py-2 font-extrabold ${className}`} onClick={() => place(word)}>
-              <span className="hanzi text-2xl">{word}</span>
+              <span lang="zh-Hans" translate="no" data-no-translate className="hanzi text-2xl">{word}</span>
               {done ? <OptionGloss hanzi={word} /> : null}
             </button>
           );
@@ -1338,7 +1338,7 @@ function OptionGloss({ hanzi, light = false }: { hanzi: string; light?: boolean 
   if (!py || !vi) return null;
   return (
     <span className={`mt-1 block text-xs font-bold leading-tight ${light ? "text-white" : "text-jade"}`}>
-      {py}
+      <span translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin">{py}</span>
       <span className={`block font-semibold ${light ? "text-white" : "text-ink"}`}>{text({ vi, th: th || vi })}</span>
     </span>
   );
@@ -1352,7 +1352,7 @@ function CorrectBar({ mistakes, replay, line, onNext }: { mistakes: number; repl
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-lg font-extrabold">{text("Chính xác! 🎉")}</p>
-          {line ? <p className="hanzi mt-1 text-2xl leading-snug">{line.hanzi}</p> : null}
+          {line ? <p lang="zh-Hans" translate="no" data-no-translate className="hanzi mt-1 text-2xl leading-snug">{line.hanzi}</p> : null}
           {line ? <p className="mt-1 text-sm leading-snug">{text({ vi: line.vi, th: line.th })}</p> : null}
           {mistakes > 0 ? <p className="mt-1 font-bold">{text("Sai {n} lần", { n: mistakes })}</p> : null}
         </div>

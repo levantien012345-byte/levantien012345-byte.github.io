@@ -685,9 +685,9 @@ export function LessonFlow() {
         {practicing && practiceItem ? (
           <div className="card relative px-4 py-6 text-center">
             {practiceScore != null && practiceScore >= 90 ? <Confetti burst={practiceTries} /> : null}
-            <p className="hanzi text-5xl">{practiceScore != null ? paint(practiceItem.hanzi, marks) : <DictInline text={practiceItem.hanzi} />}</p>
+            <p lang="zh-Hans" translate="no" data-no-translate className="hanzi text-5xl">{practiceScore != null ? paint(practiceItem.hanzi, marks) : <DictInline text={practiceItem.hanzi} />}</p>
             {heardLine ? <HeardLine transcript={heardLine.transcript} marks={heardLine.marks} /> : null}
-            <p className="mt-2 font-bold text-jade">{practiceItem.pinyin}</p>
+            <p translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin mt-2 font-bold text-jade">{practiceItem.pinyin}</p>
             <p className="mt-1 text-soft">{practiceItem.vi}</p>
             <ModelButtons line={practiceItem.hanzi} listening={listening} onMic={() => void gradeSpeak()} />
             {listening ? <p className="mt-3 text-base font-extrabold text-cinnabar">{text("Đang nghe...")}</p> : null}
@@ -712,8 +712,8 @@ export function LessonFlow() {
                   {practice.map((item) => (
                     <li key={item.id} className="flex items-center gap-2 rounded-2xl bg-white px-3 py-2">
                       <div className="min-w-0 flex-1">
-                        <p className="hanzi text-2xl leading-snug"><DictInline text={item.hanzi} /></p>
-                        <p className="text-sm font-bold text-jade">{item.pinyin}</p>
+                        <p lang="zh-Hans" translate="no" data-no-translate className="hanzi text-2xl leading-snug"><DictInline text={item.hanzi} /></p>
+                        <p translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin text-sm font-bold text-jade">{item.pinyin}</p>
                         <p className="text-sm text-soft">{item.vi}</p>
                       </div>
                       <button type="button" aria-label={text("Nghe")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#fff1e4]" onClick={() => speakClip(item.hanzi, progress.muted)}><Volume2 className="h-4 w-4" /></button>
@@ -932,9 +932,9 @@ function WordCard({ word, showPinyin, showMeaning, marks, note, heard = null, th
       {feedback && feedback.score >= 90 ? <Confetti burst={feedback.burst} /> : null}
       {word.image ? <Twemoji code={word.image} className="mx-auto h-24 w-24" /> : null}
       <p className="mt-2 text-xs font-extrabold text-[#c98412]">{text(word.pos)}</p>
-      {hideSlow ? <button type="button" className="hanzi mt-1 text-5xl" {...(lookupGloss(word.hanzi) ? dictPress(lookupGloss(word.hanzi)!) : {})}>{paint(word.hanzi, marks)}</button> : <p className="hanzi mt-1 text-5xl">{paint(word.hanzi, marks)}</p>}
+      {hideSlow ? <button type="button" lang="zh-Hans" translate="no" data-no-translate className="hanzi mt-1 text-5xl" {...(lookupGloss(word.hanzi) ? dictPress(lookupGloss(word.hanzi)!) : {})}>{paint(word.hanzi, marks)}</button> : <p lang="zh-Hans" translate="no" data-no-translate className="hanzi mt-1 text-5xl">{paint(word.hanzi, marks)}</p>}
       {heard ? <HeardLine transcript={heard.transcript} marks={heard.marks} /> : null}
-      {showPinyin ? <p className="mt-2 font-bold text-jade">{word.pinyin}</p> : null}
+      {showPinyin ? <p translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin mt-2 font-bold text-jade">{word.pinyin}</p> : null}
       {showMeaning ? <p className="mt-1 text-soft">{text(word.meaning)}</p> : null}
       {hideSlow ? (
         <ModelButtons line={word.hanzi} hold={holdAudio} clips={clips} listening={listening} onMic={onMic} extra={<Link href={writeHref} aria-label={text("Viết")} className="grid h-14 w-14 place-items-center rounded-full bg-white shadow-sm" onClick={() => { if (thinWrite) flushIntroScroll(); }}><PenLine className="h-7 w-7" /></Link>} />
@@ -997,7 +997,7 @@ function ExampleCard({ word, line, lessonId, showPinyin, showMeaning, hint, onHi
       {picture ? <Twemoji code={picture} className="mx-auto h-16 w-16" /> : null}
       <SentenceLine word={word} line={line} marks={scoreMode ? shownMarks : null} onHint={onHint} tapWords={scoreMode} />
       {localHeard || heard ? <HeardLine transcript={(localHeard ?? heard)!.transcript} marks={(localHeard ?? heard)!.marks} /> : null}
-      {showPinyin ? <p className="mt-2 text-sm font-bold text-jade">{line.pinyin}</p> : null}
+      {showPinyin ? <p translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin mt-2 text-sm font-bold text-jade">{line.pinyin}</p> : null}
       {showMeaning ? <p className="mt-1 text-soft">{text(line.meaning)}</p> : null}
       {hint ? <p className="mt-2 text-xs font-bold text-[#c98412]">{hint}</p> : null}
       {listening ? <p className="mt-3 text-base font-extrabold text-cinnabar">{text("Đang nghe...")}</p> : null}
@@ -1031,7 +1031,7 @@ function SentenceLine({ word, line, marks, onHint, tapWords }: { word: CourseWor
     let hanIndex = 0;
     return (
       <>
-        <p className="hanzi mt-3 text-2xl leading-9">
+        <p lang="zh-Hans" translate="no" data-no-translate className="hanzi mt-3 text-2xl leading-9">
           {segmentIntro(line.hanzi).map((part, index) => {
             const chars = [...part.text].map((char) => {
               if (!/[\u3400-\u9fff]/.test(char)) return <span key={char}>{char}</span>;
@@ -1048,11 +1048,11 @@ function SentenceLine({ word, line, marks, onHint, tapWords }: { word: CourseWor
     );
   }
   if (!tapWords) {
-    return <p className="hanzi mt-3 text-2xl leading-9">{highlight(line.hanzi, word.hanzi, line.recycle ?? [], (code) => onHint(text("Từ đã học · bài {code}", { code })))}</p>;
+    return <p lang="zh-Hans" translate="no" data-no-translate className="hanzi mt-3 text-2xl leading-9">{highlight(line.hanzi, word.hanzi, line.recycle ?? [], (code) => onHint(text("Từ đã học · bài {code}", { code })))}</p>;
   }
   return (
     <>
-      <p className="hanzi mt-3 text-2xl leading-9">
+      <p lang="zh-Hans" translate="no" data-no-translate className="hanzi mt-3 text-2xl leading-9">
         {segmentIntro(line.hanzi).map((part, index) => part.gloss ? (
           <button key={`${part.text}-${index}`} type="button" className={`${dictTone(part.text, word.hanzi)} ${picked?.hanzi === part.text ? "bg-[#ffd7a8]" : ""}`} {...dictPress(part.gloss)}>{part.text}</button>
         ) : <span key={`${part.text}-${index}`}>{part.text}</span>)}
@@ -1220,8 +1220,8 @@ function WordPopup({ gloss, onClose }: { gloss: IntroGloss & { anchorTop?: numbe
     <div ref={panel} role="dialog" aria-label={gloss.hanzi} data-popover-top={placed?.top} className={`dict-popup rounded-3xl bg-ink px-4 py-4 text-left text-white shadow-xl ${placed ? "dict-popup-anchored" : ""}`} style={placed ? { top: placed.top + (view?.offsetTop ?? 0), left: placed.left, maxHeight: placed.maxHeight } : undefined}>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-sm font-bold text-jade">{gloss.pinyin}</p>
-          <p className="hanzi mt-1 text-3xl">{gloss.hanzi}</p>
+          <p translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin text-sm font-bold text-jade">{gloss.pinyin}</p>
+          <p lang="zh-Hans" translate="no" data-no-translate className="hanzi mt-1 text-3xl">{gloss.hanzi}</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <button type="button" aria-label={text("Nghe")} className="grid h-12 w-12 place-items-center rounded-full bg-white text-ink" onClick={() => playWordAudio(gloss.hanzi)}>
@@ -1259,7 +1259,7 @@ export function DictInline({ text, focus }: { text: string; focus?: string }) {
 
 export function DictSentence({ text, className }: { text: string; className?: string }) {
   return (
-    <p className={className}>
+    <p lang="zh-Hans" translate="no" data-no-translate className={className}>
       <DictInline text={text} />
     </p>
   );
@@ -1298,8 +1298,8 @@ function IconButton({ label, onClick, disabled, tone = "bg-white", children }: {
 
 function HanziButton({ hanzi, className }: { hanzi: string; className: string }) {
   const entry = lookupGloss(hanzi);
-  if (!entry) return <p className={className}>{hanzi}</p>;
-  return <button type="button" className={className} {...dictPress(entry)}>{hanzi}</button>;
+  if (!entry) return <p lang="zh-Hans" translate="no" data-no-translate className={className}>{hanzi}</p>;
+  return <button type="button" lang="zh-Hans" translate="no" data-no-translate className={className} {...dictPress(entry)}>{hanzi}</button>;
 }
 
 function PressWord({ hanzi, className, disabled, onTap, children }: { hanzi: string; className?: string; disabled?: boolean; onTap: () => void; children: ReactNode }) {
@@ -1356,10 +1356,10 @@ function PressWord({ hanzi, className, disabled, onTap, children }: { hanzi: str
     <>
       <div className={`relative ${pill ? "inline-block" : "w-full"} ${className ?? ""}`}>
         <button type="button" data-chip-gloss={glossKey} className="block w-full pr-7 text-inherit" {...press}>
-          <span className="hanzi block text-center">{children}</span>
+          <span lang="zh-Hans" translate="no" data-no-translate className="hanzi block text-center">{children}</span>
           {shown ? (
             <span className="mt-1 block text-center">
-              <span className={`block text-sm font-bold leading-tight ${onJade ? "text-white" : "text-jade"}`}>{entry.pinyin}</span>
+              <span translate="no" data-no-translate lang="zh-Latn-pinyin" className={`pinyin block text-sm font-bold leading-tight ${onJade ? "text-white" : "text-jade"}`}>{entry.pinyin}</span>
               <span className={`block text-sm font-semibold leading-tight ${onJade ? "text-white" : ""}`}>{text({ vi: entry.vi, th: entry.th })}</span>
             </span>
           ) : null}
@@ -1483,8 +1483,8 @@ function ExerciseCard(props: {
     return (
       <div className="card px-4 py-6 text-center">
         <p className="text-xs font-extrabold text-[#c98412]">{text("Chọn nghĩa")}</p>
-        <p className="hanzi mt-2 text-5xl">{exercise.word.hanzi}</p>
-        {props.showPinyin ? <p className="mt-1 font-bold text-jade">{exercise.word.pinyin}</p> : null}
+        <p lang="zh-Hans" translate="no" data-no-translate className="hanzi mt-2 text-5xl">{exercise.word.hanzi}</p>
+        {props.showPinyin ? <p translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin mt-1 font-bold text-jade">{exercise.word.pinyin}</p> : null}
         <div className="mt-4 grid gap-2">
           {exercise.options.map((option) => <button key={option.vi} type="button" className="rounded-2xl bg-white py-3 font-extrabold" disabled={props.locked} onClick={() => props.onAnswer(option.vi === exercise.word.meaning.vi, text(exercise.word.meaning))}>{text(option)}</button>)}
         </div>
@@ -1508,7 +1508,7 @@ function ExerciseCard(props: {
     return (
       <div className="card px-4 py-6 text-center">
         <p className="text-xs font-extrabold text-[#c98412]">{text("Chọn tranh")}</p>
-        {exercise.kind === "picture" ? (props.intro ? <HanziButton hanzi={exercise.word.hanzi} className="hanzi mt-2 text-4xl" /> : <p className="hanzi mt-2 text-4xl">{exercise.word.hanzi}</p>) : null}
+        {exercise.kind === "picture" ? (props.intro ? <HanziButton hanzi={exercise.word.hanzi} className="hanzi mt-2 text-4xl" /> : <p lang="zh-Hans" translate="no" data-no-translate className="hanzi mt-2 text-4xl">{exercise.word.hanzi}</p>) : null}
         {exercise.kind === "listen-picture" || exercise.withSpeaker ? (
           <button type="button" className="mx-auto mt-3 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 font-extrabold" onClick={props.onSpeak}><Volume2 className="h-5 w-5" />{text("Nghe")}</button>
         ) : null}
@@ -1534,7 +1534,7 @@ function ExerciseCard(props: {
         <p className="text-center text-xs font-extrabold text-[#c98412]">{text("Ghép từ với hình")}</p>
         <div className="mt-2 grid grid-cols-2 gap-1.5">
           <div className="grid gap-1.5">
-            {exercise.pairs.map((word) => <button key={word.id} type="button" className={`rounded-2xl bg-white py-1.5 text-xl font-extrabold ${props.leftPick === word.id ? "ring-2 ring-cinnabar" : ""} ${props.matched.includes(word.id) ? "opacity-40" : ""}`} onClick={() => props.onLeft(word.id)}>{word.hanzi}</button>)}
+            {exercise.pairs.map((word) => <button key={word.id} type="button" className={`rounded-2xl bg-white py-1.5 text-xl font-extrabold ${props.leftPick === word.id ? "ring-2 ring-cinnabar" : ""} ${props.matched.includes(word.id) ? "opacity-40" : ""}`} onClick={() => props.onLeft(word.id)}><span lang="zh-Hans" translate="no" data-no-translate >{word.hanzi}</span></button>)}
           </div>
           <div className="grid gap-1.5">
             {right.map((word) => (
@@ -1546,7 +1546,7 @@ function ExerciseCard(props: {
                 } else props.onAnswer(false, word.hanzi);
                 props.onLeft(null);
                 if (props.leftPick === word.id && props.matched.length + 1 === exercise.pairs.length) props.onAnswer(true, "");
-              }}>{word.image ? <Twemoji code={word.image} className="mx-auto h-8 w-8" /> : word.hanzi}</button>
+              }}>{word.image ? <Twemoji code={word.image} className="mx-auto h-8 w-8" /> : <span lang="zh-Hans" translate="no" data-no-translate >{word.hanzi}</span>}</button>
             ))}
           </div>
         </div>
@@ -1561,12 +1561,12 @@ function ExerciseCard(props: {
       <div className="card px-4 py-6 text-center">
         <p className="text-xs font-extrabold text-[#c98412]">{text("Điền từ")}</p>
         {exercise.image ? <Twemoji code={exercise.image} className="mx-auto mt-2 h-16 w-16" /> : null}
-        {props.intro ? <DictSentence text={exercise.sentence} className="hanzi mt-3 text-2xl" /> : <p className="hanzi mt-3 text-2xl">{exercise.sentence}</p>}
+        {props.intro ? <DictSentence text={exercise.sentence} className="hanzi mt-3 text-2xl" /> : <p lang="zh-Hans" translate="no" data-no-translate className="hanzi mt-3 text-2xl">{exercise.sentence}</p>}
         <div className="mt-4 grid grid-cols-2 gap-2">
           {exercise.chips.map((chip) => props.intro ? (
             <PressWord key={chip} hanzi={chip} className="rounded-2xl bg-white py-3 font-extrabold" disabled={props.locked} onTap={() => props.onAnswer(chip === exercise.answer, exercise.answer)}>{chip}</PressWord>
           ) : (
-            <button key={chip} type="button" className="rounded-2xl bg-white py-3 font-extrabold" disabled={props.locked} onClick={() => props.onAnswer(chip === exercise.answer, exercise.answer)}>{chip}</button>
+            <button key={chip} type="button" className="rounded-2xl bg-white py-3 font-extrabold" disabled={props.locked} onClick={() => props.onAnswer(chip === exercise.answer, exercise.answer)}><span lang="zh-Hans" translate="no" data-no-translate >{chip}</span></button>
           ))}
         </div>
       </div>
@@ -1592,7 +1592,7 @@ function ExerciseCard(props: {
     <div className="card px-4 py-6 text-center">
       <p className="text-xs font-extrabold text-[#c98412]">{text("Chọn câu trả lời")}</p>
       <button type="button" className="mt-2 text-sm font-extrabold" onClick={props.onSpeak}>{text("Nghe")}</button>
-      <p className="hanzi mt-2 text-xl">{exercise.prompt}</p>
+      <p lang="zh-Hans" translate="no" data-no-translate className="hanzi mt-2 text-xl">{exercise.prompt}</p>
       <div className="mt-4 grid gap-2">
         {exercise.options.map((option) => <button key={option.hanzi} type="button" className="rounded-2xl bg-white px-3 py-3 text-sm font-extrabold" disabled={props.locked} onClick={() => props.onAnswer(option.hanzi === exercise.answer, exercise.answer)}>{option.hanzi}</button>)}
       </div>
@@ -1641,7 +1641,7 @@ function ArrangeExercise({ drillId, tokens, answer, pinyin, vi, onContinue, onSp
         {correct ? (
           <div className="mt-4 rounded-2xl bg-white px-3 py-3">
             <DictSentence text={spoken} className="hanzi text-2xl" />
-            <p className="mt-1 font-bold text-jade">{pinyin}</p>
+            <p translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin mt-1 font-bold text-jade">{pinyin}</p>
             <p className="text-base">{vi}</p>
             <button type="button" className="mx-auto mt-2 inline-flex items-center gap-2 rounded-full bg-[#fff1e4] px-4 py-2 font-extrabold" onClick={onSpeak}><Volume2 className="h-5 w-5" />{text("Nghe")}</button>
           </div>
@@ -1672,7 +1672,7 @@ function ArrangeExercise({ drillId, tokens, answer, pinyin, vi, onContinue, onSp
         <div className="fixed inset-x-0 bottom-0 z-40 bg-cinnabar px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 text-white">
           <p className="text-lg font-extrabold">{text("Đáp án đúng là:")}</p>
           <DictSentence text={spoken} className="hanzi mt-1 text-2xl text-white" />
-          <p className="mt-1 font-bold">{pinyin}</p>
+          <p translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin mt-1 font-bold">{pinyin}</p>
           <p>{vi}</p>
           <button type="button" className="mt-2 inline-flex items-center gap-2 rounded-full bg-white/20 px-4 py-2 font-extrabold" onClick={onSpeak}><Volume2 className="h-5 w-5" />{text("Nghe")}</button>
           <button type="button" className="mt-3 h-12 w-full rounded-full bg-white font-extrabold text-ink" onClick={onContinue}>{text("Tiếp tục")}</button>
@@ -1784,7 +1784,7 @@ function PictureMatch({ pairs, drillId, onContinue }: { pairs: CourseWord[]; dri
         <div className="grid gap-1.5">
           {right.map((word) => (
             <PairCard key={`r-${word.id}`} selected={pick?.side === "r" && pick.id === word.id} locked={locked.includes(word.id)} flash={flash.includes(word.id)} onClick={() => choose("r", word.id)}>
-              {word.image ? <Twemoji code={word.image} className="mx-auto h-8 w-8" /> : word.hanzi}
+              {word.image ? <Twemoji code={word.image} className="mx-auto h-8 w-8" /> : <span lang="zh-Hans" translate="no" data-no-translate >{word.hanzi}</span>}
             </PairCard>
           ))}
         </div>
@@ -1815,7 +1815,7 @@ function IntroChoice({ drillId, title, prompt, options, correctId, question, ans
             const known = option.hanzi ? lookupIntro(option.hanzi) : null;
             const gloss = (correct || reveal) && option.vi ? <span className="mt-1 block text-xs font-semibold leading-snug">{text({ vi: option.vi, th: option.th || option.vi })}</span> : null;
             const body = known ? <PressWord hanzi={option.hanzi!} className={className} disabled={missed || correct || reveal} onTap={() => choose(option.id)}>{option.label}{gloss}</PressWord> : (
-              <button type="button" className={className} disabled={missed || correct || reveal} onClick={() => choose(option.id)}><span className="hanzi block text-lg leading-snug">{option.label}</span>{gloss}</button>
+              <button type="button" className={className} disabled={missed || correct || reveal} onClick={() => choose(option.id)}><span lang="zh-Hans" translate="no" data-no-translate className="hanzi block text-lg leading-snug">{option.label}</span>{gloss}</button>
             );
             return <div key={option.id}>{body}</div>;
           })}
@@ -1852,7 +1852,7 @@ function SheetLine({ line, showGloss }: { line: { hanzi: string; pinyin: string;
   return (
     <div className="mt-2">
       <DictSentence text={line.hanzi} className="hanzi text-2xl text-white" />
-      {showGloss && line.pinyin ? <p className="mt-1 font-bold">{line.pinyin}</p> : null}
+      {showGloss && line.pinyin ? <p translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin mt-1 font-bold">{line.pinyin}</p> : null}
       {showGloss && line.vi ? <p className="text-sm leading-snug">{line.th ? text({ vi: line.vi, th: line.th }) : line.vi}</p> : null}
       <button type="button" aria-label={text("Nghe")} className="mt-2 inline-flex items-center gap-2 rounded-full bg-white/20 px-4 py-2 font-extrabold" onClick={() => speakClip(line.hanzi, progress.muted)}>
         <Volume2 className="h-5 w-5" />{text("Nghe")}
@@ -1941,10 +1941,10 @@ function MatchHanCard({ hanzi, pinyin, meaning, selected, locked, flash, onClick
   const tone = locked ? "bg-jade text-white" : flash ? "bg-[#ffd5d0]" : selected ? "bg-[#ffd7a8]" : "bg-white";
   return (
     <div className={`relative rounded-2xl px-1 pb-7 pt-1 text-center ${tone} ${flash ? "pair-shake" : ""}`}>
-      <button type="button" className="block w-full" onClick={onClick}><span className="hanzi text-2xl font-extrabold leading-tight">{hanzi}</span></button>
+      <button type="button" className="block w-full" onClick={onClick}><span lang="zh-Hans" translate="no" data-no-translate className="hanzi text-2xl font-extrabold leading-tight">{hanzi}</span></button>
       {shown || locked ? (
         <>
-          <p className={`mt-1 text-sm font-bold ${locked ? "text-white" : "text-jade"}`}>{pinyin}</p>
+          <p translate="no" data-no-translate lang="zh-Latn-pinyin" className={`pinyin mt-1 text-sm font-bold ${locked ? "text-white" : "text-jade"}`}>{pinyin}</p>
           <p className={`text-xs font-semibold leading-snug ${locked ? "text-white" : ""}`}>{meaning}</p>
         </>
       ) : null}
@@ -1994,7 +1994,7 @@ export function ReviewDeck({ cards, onDone }: { cards: MemoryCard[]; onDone: (id
       <p className="text-sm font-extrabold text-[#c98412]">{text("Ôn các từ đến hạn")} · {index + 1}/{cards.length}</p>
       <div className="card mt-3 px-4 py-6 text-center">
         {card.image ? <Twemoji code={card.image} className="mx-auto h-16 w-16" /> : null}
-        <p className="hanzi mt-2 text-5xl">{card.hanzi}</p>
+        <p lang="zh-Hans" translate="no" data-no-translate className="hanzi mt-2 text-5xl">{card.hanzi}</p>
         <div className="mt-4 grid gap-2">
           {options.map((option) => (
             <button key={option.id} type="button" className="rounded-2xl bg-white py-3 font-extrabold" onClick={() => { onDone(card.id, option.id === card.id); setIndex((value) => value + 1); }}>{text({ vi: option.vi, th: option.th })}</button>
