@@ -44,7 +44,7 @@ import { RoomGate } from "./room-terms";
 import { SessionSummary } from "./session-summary";
 import { FriendButton } from "../chat-social";
 import { StudyRankPill, VipPill } from "../rank-badges";
-import { formatStudyTime, studyLevelOf } from "@/lib/rank";
+import { studyLevelOf } from "@/lib/rank";
 import { studyMinutesTotal } from "@/lib/learn";
 import { useDiamonds } from "@/lib/diamonds";
 import { useProfilePrivacy } from "@/lib/profile-privacy";
@@ -1077,7 +1077,7 @@ function LiveRoomInner({ id }: { id: string }) {
               <div className="rounded-2xl bg-[#fff8f3] px-3 py-2">
                 <p className="text-[11px] font-bold text-soft">{text("Thời gian học")}</p>
                 <p className="mt-0.5 text-sm font-extrabold">
-                  {hideStudy ? text("Đã ẩn") : formatStudyTime(displayStudyMin)}
+                  {hideStudy ? text("Đã ẩn") : studyTimeLabel(text, displayStudyMin)}
                 </p>
               </div>
             </div>
@@ -1182,6 +1182,15 @@ export type { GiftBurst };
 const BURST_MS = 2800;
 
 /** Big, unmistakable gift effect in the middle of the room (rose petals + "+4 xu", bomb blast, egg splat). Clears itself after ~2.8 s. */
+/** v29: study time on a room profile, in the interface language (was always "12 phút" / "1g 5p" / "2 giờ"). */
+function studyTimeLabel(text: ReturnType<typeof useText>, minutes: number | null | undefined) {
+  const total = Math.max(0, Math.floor(Number(minutes) || 0));
+  if (total < 60) return text("{n} phút học", { n: total });
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  return m > 0 ? text("{h} giờ {m} phút học", { h, m }) : text("{h} giờ học", { h });
+}
+
 function GiftBurstOverlay({ bursts, onDone }: { bursts: GiftBurst[]; onDone: (id: string) => void }) {
   if (bursts.length === 0) return null;
   return (
@@ -1202,9 +1211,10 @@ function GiftBurstView({ burst, index, onDone }: { burst: GiftBurst; index: numb
   const pieces = kind === "rose" ? ["🌹", "🌸", "❤️", "🌺", "💗", "🌹", "✨", "🌸", "💖", "🌹", "❤️", "🌺"]
     : kind === "bomb" ? ["💥", "🔥", "💨", "⭐", "✨", "💥", "🔥", "💫", "⭐", "💨", "✨", "🔥"]
       : ["🥚", "🍳", "💧", "💦", "🥚", "🍳", "💧", "🥚", "💦", "🍳", "💧", "🥚"];
-  const title = kind === "rose" ? "Hoa hồng" : kind === "bomb" ? "BÙM!" : "Bẹp!";
-  const sub = kind === "rose" ? "+4 xu" : kind === "bomb" ? "💣 Quả bom" : "🥚 Trứng gà";
-  const who = burst.toMe ? "cho bạn" : burst.toName ? `cho ${burst.toName}` : "";
+  const text = useText();
+  const title = kind === "rose" ? text("Hoa hồng") : kind === "bomb" ? "BÙM!" : text("Bẹp!");
+  const sub = kind === "rose" ? "+4 xu" : kind === "bomb" ? text("💣 Quả bom") : text("🥚 Trứng gà");
+  const who = burst.toMe ? text("cho bạn") : burst.toName ? text("cho {name}", { name: burst.toName }) : "";
   return (
     <div className={`gift-burst gift-burst-${kind}`} data-gift-burst={kind} style={{ top: `${44 + index * 4}%` }}>
       {kind === "bomb" ? <span className="gift-burst-flash" /> : null}

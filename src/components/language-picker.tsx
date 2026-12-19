@@ -16,8 +16,10 @@ export function languageMatches(code: Locale, query: string) {
   return searchKey(LOCALE_NAMES[code]).includes(key) || searchKey(LOCALE_VI_NAMES[code]).includes(key) || code === key;
 }
 
-/** "日本語 · Tiếng Nhật" (just the name when the two are the same, e.g. "Tiếng Việt"). */
-export function languageLabel(code: Locale) {
+/** "日本語 · Tiếng Nhật" when the interface is Vietnamese (just the name when the two are the same, e.g. "Tiếng Việt").
+ * v29: in any other interface language only the native name is shown ("日本語"), so no Vietnamese leaks into the list. */
+export function languageLabel(code: Locale, uiLocale: Locale = "vi") {
+  if (uiLocale !== "vi") return LOCALE_NAMES[code];
   return LOCALE_NAMES[code] === LOCALE_VI_NAMES[code] ? LOCALE_NAMES[code] : LOCALE_NAMES[code] + " · " + LOCALE_VI_NAMES[code];
 }
 
@@ -39,7 +41,7 @@ export function LanguagePicker() {
         className="flex h-12 w-full items-center justify-between rounded-2xl border border-line bg-white px-3 text-left text-base font-bold"
         onClick={() => { setOpen((value) => !value); setQuery(""); }}
       >
-        <span lang={locale} dir="auto">{languageLabel(locale)}</span>
+        <span lang={locale} dir="auto">{languageLabel(locale, locale)}</span>
         <span aria-hidden className={"text-soft transition-transform " + (open ? "rotate-180" : "")}>▾</span>
       </button>
       {open ? (
@@ -65,7 +67,7 @@ export function LanguagePicker() {
                   aria-pressed={locale === code}
                   onClick={() => { setLocale(code); setOpen(false); setQuery(""); }}
                 >
-                  {languageLabel(code)}
+                  {languageLabel(code, locale)}
                 </button>
               </li>
             ))}

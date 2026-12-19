@@ -1,6 +1,7 @@
 "use client";
 
 import type { GiftKind } from "@/lib/live/logic";
+import { useText } from "@/i18n/locale";
 
 export type AvatarGiftBurst = { id: string; kind: GiftKind; to?: string; onAvatar?: boolean };
 
@@ -58,6 +59,7 @@ function BombFx({ id }: { id: string }) {
 }
 
 function EggFx({ id }: { id: string }) {
+  const text = useText();
   return (
     <span className="avatar-fx avatar-fx-egg" data-avatar-fx="egg" data-avatar-fx-id={id} aria-hidden>
       <svg viewBox="-60 -60 120 120" className="avatar-fx-svg" overflow="visible">
@@ -95,7 +97,7 @@ function EggFx({ id }: { id: string }) {
           <circle cx="34" cy="-44" r="2" />
         </g>
       </svg>
-      <span className="avatar-fx-badge avatar-fx-badge-egg">Bẹp!</span>
+      <span className="avatar-fx-badge avatar-fx-badge-egg">{text("Bẹp!")}</span>
     </span>
   );
 }
