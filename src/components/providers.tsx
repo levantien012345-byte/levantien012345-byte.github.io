@@ -14,6 +14,8 @@ import { startPromoIfNeeded } from "@/lib/promo";
 import { PresencePing } from "@/lib/live/orbit-presence";
 import { usePlayerProfile } from "@/lib/player-profile";
 import { ProfileSetup } from "./onboarding";
+import { BeginnerIntro } from "./beginner-intro";
+import { closeBeginnerIntro, markBeginnerIntroDone, useBeginnerIntroReview, useBeginnerIntroState } from "@/lib/beginner-intro";
 import { PackageSheet, PromoStrip } from "./package-sheet";
 import { ReminderClock } from "./reminder-clock";
 import { UNLOCK_ALL, XU_UNLOCK } from "@/lib/unlock";
@@ -203,6 +205,8 @@ export function Providers({ children }: { children: ReactNode }) {
   const chosen = useLocaleChoice();
   const localeReady = useLocaleReady();
   const profile = usePlayerProfile();
+  const introState = useBeginnerIntroState();
+  const introReview = useBeginnerIntroReview();
   const text = useText();
   const progress = useSyncExternalStore(subscribeProgress, readProgressSnapshot, () => serverProgress);
   const entitlement = useSyncExternalStore(subscribeEntitlement, readEntitlementSnapshot, () => EMPTY_ENTITLEMENT);
@@ -428,6 +432,15 @@ export function Providers({ children }: { children: ReactNode }) {
         <div className="app-frame">
           {stage === "app" && !privacy ? <DesktopNav pathname={pathname} /> : null}
           {stage === "profile" && !privacy ? <ProfileSetup onSaveName={(name) => value.setName(name)} /> : null}
+          {stage === "app" && !privacy && (introState === "pending" || introReview) ? (
+            <BeginnerIntro
+              userName={profile?.name || progress.name}
+              onClose={() => {
+                markBeginnerIntroDone();
+                closeBeginnerIntro();
+              }}
+            />
+          ) : null}
           {stage === "app" || privacy ? (
             <div className={showTabs(pathname) ? "pb-[calc(5.7rem+env(safe-area-inset-bottom))] min-[900px]:pb-8" : "pb-[calc(1.25rem+env(safe-area-inset-bottom))]"}>
               {privacy || (pathname !== "/" && pathname !== "") ? null : <PromoStrip />}

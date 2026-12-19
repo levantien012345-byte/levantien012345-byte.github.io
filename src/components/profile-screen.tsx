@@ -26,6 +26,8 @@ import { LIVE_ROOMS_READY } from "@/lib/live/config";
 import { socialService } from "@/lib/live/client";
 import { faceFor } from "@/lib/live/logic";
 import { roomAvatar } from "@/lib/avatar-photo";
+import { openBeginnerIntro } from "@/lib/beginner-intro";
+import { BEGINNER_INTRO_TEXT } from "@/lib/beginner-intro-text";
 
 /**
  * v22: streamlined Cá nhân. The name is edited inline from the header (tap the name or the pencil),
@@ -248,6 +250,10 @@ export function ProfileScreen() {
         <h2 className="font-extrabold">{text("Ngôn ngữ")}</h2>
         <LanguagePicker />
       </section>
+      <button type="button" className="card mt-4 flex w-full items-center justify-between px-4 py-3 text-left font-extrabold" onClick={openBeginnerIntro} data-open-beginner-intro>
+        <span>{locale === "vi" ? "Xem lại hướng dẫn nền tảng" : (BEGINNER_INTRO_TEXT["Xem lại hướng dẫn nền tảng"][locale] ?? text("Xem lại hướng dẫn nền tảng"))}</span>
+        <span aria-hidden className="text-xl">📘</span>
+      </button>
       <Link href="/so-tay/" className="card mt-4 block px-4 py-3 font-extrabold">{text("Sổ tay")}</Link>
       <Link href="/xep-hang/" className="card mt-2 block px-4 py-3 font-extrabold">{text("Bảng xếp hạng")}</Link>
       <Link href="/nhiem-vu/" className="card mt-2 block px-4 py-3 font-extrabold">{text("Nhiệm vụ và xu")}</Link>
