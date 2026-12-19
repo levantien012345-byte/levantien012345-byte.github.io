@@ -65,11 +65,14 @@ test("v31: every intro clip exists in public/audio/intro, is a valid non-empty M
   }
 });
 
-test("v31: karaoke sequences cover step 1 (nǐ, hǎo, mā then 23 initials), step 2 (4 tones) and step 3 (sentence chunks)", () => {
+test("v31: karaoke sequences cover step 1 (nǐ, hǎo, mā then 23 initials then 15 finals), step 2 (4 tones) and step 3 (sentence chunks)", () => {
   assert.equal(INTRO_INITIALS.length, 23);
   assert.equal(INTRO_FINALS.length, 15);
   assert.deepEqual(STEP1_SEQUENCE.slice(0, 3).map((i) => i.clip), ["ni", "hao", "ma1"]);
-  assert.deepEqual(STEP1_SEQUENCE.slice(3).map((i) => i.clip), INTRO_INITIALS.map((i) => "init-" + i));
+  assert.deepEqual(STEP1_SEQUENCE.slice(3, 26).map((i) => i.clip), INTRO_INITIALS.map((i) => "init-" + i));
+  assert.deepEqual(STEP1_SEQUENCE.slice(26).map((i) => i.clip), INTRO_FINALS.map((f) => finalClipName(f)));
+  assert.deepEqual(STEP1_SEQUENCE.slice(26).map((i) => i.key), INTRO_FINALS.map((f) => finalClipName(f)), "final keys match the pill highlight keys");
+  assert.equal(STEP1_SEQUENCE.length, 41, "step 1 karaoke: 3 formulas + 23 initials + 15 finals");
   assert.deepEqual(STEP2_SEQUENCE.map((i) => i.clip), ["ma1", "ma2", "ma3", "ma4"]);
   assert.deepEqual(step3Sequence(false, "An").map((i) => i.clip ?? "name"), ["wo", "jiao", "name"]);
   assert.deepEqual(step3Sequence(true, "An").map((i) => i.clip ?? "name"), ["nihao", "wo", "jiao", "name"]);

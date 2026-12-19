@@ -51,6 +51,8 @@ export const STEP1_SEQUENCE: KaraokeItem[] = [
   { key: "formula-1", clip: "hao" },
   { key: "formula-2", clip: "ma1" },
   ...INTRO_INITIALS.map((initial) => ({ key: "init-" + initial, clip: "init-" + initial })),
+  // Follow-up: the 15 basic finals are read right after the 23 initials.
+  ...INTRO_FINALS.map((final) => ({ key: finalClipName(final), clip: finalClipName(final) })),
 ];
 
 export const STEP2_SEQUENCE: KaraokeItem[] = [1, 2, 3, 4].map((tone) => ({ key: "tone-" + (tone - 1), clip: "ma" + tone }));
