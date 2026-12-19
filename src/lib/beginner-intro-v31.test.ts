@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
-import { NAME_SPEECH_LANG, pickNameSpeech, INTRO_CLIPS, INTRO_FINALS, INTRO_INITIALS, STEP1_SEQUENCE, STEP2_SEQUENCE, finalClipName, step3Sequence } from "./intro-audio";
+import { NAME_TTS_ENDPOINT, nameAudioUrl, NAME_SPEECH_LANG, pickNameSpeech, INTRO_CLIPS, INTRO_FINALS, INTRO_INITIALS, STEP1_SEQUENCE, STEP2_SEQUENCE, finalClipName, step3Sequence } from "./intro-audio";
 import { BEGINNER_INTRO_TEXT } from "./beginner-intro-text";
 
 // v31: the 3-step Beginner Foundation Intro auto-reads with pre-recorded native Mandarin MP3s and
@@ -154,4 +154,31 @@ test("v31 follow-up: speechSynthesis is primed inside the tap, resumed before sp
   assert.ok(lib.includes("synth.resume()"), "resume before speak");
   assert.ok(intro.includes("unlockIntroAudio();\n                      place(index);".replace("\\n", "\n")) || /unlockIntroAudio\(\);\s*place\(index\);/.test(intro), "name tile tap unlocks audio/speech");
   assert.ok(intro.includes("{ key, speak: name, locale }"), "name tile speaks with the app locale");
+});
+
+test("v31 follow-up: the learner's name plays as a real MP3 from the name TTS worker on the shared intro audio element", () => {
+  const lib = readFileSync("src/lib/intro-audio.ts", "utf8");
+  const intro = readFileSync("src/components/beginner-intro.tsx", "utf8");
+  assert.ok(lib.includes('NAME_TTS_ENDPOINT = process.env.NEXT_PUBLIC_NAME_TTS_URL || "https://sayhi-name-tts.tienlegames.workers.dev"'), "worker endpoint constant");
+  assert.match(lib, /export function nameAudioUrl\(name: string, locale\?: string\)/);
+  assert.ok(lib.includes('"/?text=" + encodeURIComponent(text) + "&lang=" + encodeURIComponent(lang)'), "URL builder encodes text and lang");
+  assert.ok(lib.includes('hasChinese(text) ? "zh-CN"'), "Chinese names use zh-CN");
+  assert.match(lib, /export function preloadNameAudio\(name: string, locale\?: string\)/);
+  assert.ok(lib.includes("const nameBlobs = new Map"), "name MP3 blob cache");
+  assert.ok(intro.includes("void preloadNameAudio(name, locale);"), "intro preloads the name MP3 on mount");
+  // speakName tries the MP3 on the shared element before any speechSynthesis fallback.
+  const speak = lib.slice(lib.indexOf("async function speakName(name: string, locale: string | undefined, gen: number)"));
+  assert.ok(speak.indexOf("playNameMp3(name, locale, gen)") >= 0 && speak.indexOf("playNameMp3(name, locale, gen)") < speak.indexOf("speakNameFallback"), "MP3 first, speech fallback second");
+  assert.ok(lib.includes("await playUrlOnSharedElement(src, gen, 8000)"), "name MP3 plays on the shared element");
+  assert.equal((lib.match(/document\.createElement\("audio"\)/g) ?? []).length, 1, "still one shared audio element");
+  assert.ok(lib.includes("if (synth.speaking || synth.pending) synth.cancel();"), "no cancel() on an idle speech queue");
+  assert.ok(lib.includes("let activeUtterance"), "utterance reference kept");
+  assert.ok(existsSync("workers/sayhi-name-tts/worker.js"), "worker source kept in the repo");
+  assert.equal(NAME_TTS_ENDPOINT, "https://sayhi-name-tts.tienlegames.workers.dev");
+  assert.equal(nameAudioUrl("  Tiên  ", "vi"), NAME_TTS_ENDPOINT + "/?text=Ti%C3%AAn&lang=vi");
+  assert.equal(nameAudioUrl("Aaa", "vi"), NAME_TTS_ENDPOINT + "/?text=Aaa&lang=vi");
+  assert.equal(nameAudioUrl("John", "en"), NAME_TTS_ENDPOINT + "/?text=John&lang=en");
+  assert.equal(nameAudioUrl("小龙", "vi"), NAME_TTS_ENDPOINT + "/?text=%E5%B0%8F%E9%BE%99&lang=zh-CN");
+  assert.equal(nameAudioUrl("A   b", "en"), NAME_TTS_ENDPOINT + "/?text=A%20b&lang=en");
+  assert.ok(nameAudioUrl("x".repeat(50), "en").includes("text=" + "x".repeat(30) + "&"));
 });

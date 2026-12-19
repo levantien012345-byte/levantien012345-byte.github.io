@@ -183,46 +183,57 @@ function wait(ms: number, gen: number) {
   });
 }
 
-/** Play one recorded clip on the shared element; resolves when it ends, fails, or is stopped. */
-async function playClip(name: string, gen: number) {
+/**
+ * Play one URL (blob: or https:) on the shared intro <audio> element.
+ * Resolves "ended" when it finished normally, "failed" if it could not be played, "stopped" if cancelled.
+ */
+async function playUrlOnSharedElement(src: string, gen: number, guardMs = 6000): Promise<"ended" | "failed" | "stopped"> {
   const audio = player();
-  if (!audio) return;
-  const loaded = blobs.get(name);
-  const blob = loaded ? await Promise.race([loaded, new Promise<null>((r) => window.setTimeout(() => r(null), 1500))]) : null;
-  if (gen !== generation) return;
-  await new Promise<void>((resolve) => {
+  if (!audio) return "failed";
+  if (gen !== generation) return "stopped";
+  return new Promise((resolve) => {
     let done = false;
     let guard = 0;
-    const finish = () => {
+    const finish = (why: "ended" | "failed" | "stopped") => {
       if (done) return;
       done = true;
       window.clearTimeout(guard);
-      audio.removeEventListener("ended", finish);
-      audio.removeEventListener("error", finish);
-      resolve();
+      audio.removeEventListener("ended", onEnded);
+      audio.removeEventListener("error", onError);
+      resolve(why);
     };
+    const onEnded = () => finish("ended");
+    const onError = () => finish("failed");
     cancelCurrent = () => {
       try {
         audio.pause();
       } catch {
         // ignore
       }
-      finish();
+      finish("stopped");
     };
-    audio.addEventListener("ended", finish);
-    audio.addEventListener("error", finish);
+    audio.addEventListener("ended", onEnded);
+    audio.addEventListener("error", onError);
     // Safety net: never hang the karaoke if "ended" does not fire.
-    guard = window.setTimeout(finish, 6000);
+    guard = window.setTimeout(() => finish("ended"), guardMs);
     try {
-      audio.src = blob ?? introClipUrl(name);
+      audio.src = src;
       audio.currentTime = 0;
       const pending = audio.play();
-      // Blocked (no gesture yet) or failed: keep the highlight briefly, then move on.
-      if (pending) pending.catch(() => window.setTimeout(finish, 700));
+      // Blocked (no gesture yet) or failed.
+      if (pending) pending.catch(() => window.setTimeout(() => finish("failed"), 700));
     } catch {
-      window.setTimeout(finish, 700);
+      window.setTimeout(() => finish("failed"), 700);
     }
   });
+}
+
+/** Play one recorded clip on the shared element; resolves when it ends, fails, or is stopped. */
+async function playClip(name: string, gen: number) {
+  const loaded = blobs.get(name);
+  const blob = loaded ? await Promise.race([loaded, new Promise<null>((r) => window.setTimeout(() => r(null), 1500))]) : null;
+  if (gen !== generation) return;
+  await playUrlOnSharedElement(blob ?? introClipUrl(name), gen);
 }
 
 /** BCP-47 language for each app UI locale, used to read a Latin/Vietnamese learner name. */
@@ -278,8 +289,63 @@ export function pickNameSpeech(name: string, locale?: string, voices: { lang: st
   return { lang: fallback, voiceIndex: -1 };
 }
 
-/** Say the learner's own name with device speech; always resolves within a short safety timeout. */
-async function speakName(name: string, locale?: string) {
+/**
+ * Cloudflare Worker that returns an MP3 of any learner name (see workers/sayhi-name-tts in the repo).
+ * Playing the name as a real MP3 on the shared <audio> element uses the iPhone media channel, so it is
+ * heard loudly even when the iPhone silent switch is on (speechSynthesis is muted by that switch).
+ */
+export const NAME_TTS_ENDPOINT = process.env.NEXT_PUBLIC_NAME_TTS_URL || "https://sayhi-name-tts.tienlegames.workers.dev";
+
+export function nameAudioUrl(name: string, locale?: string) {
+  const text = name.replace(/\s+/g, " ").trim().slice(0, 30).trim();
+  const lang = hasChinese(text) ? "zh-CN" : locale || "en";
+  return NAME_TTS_ENDPOINT.replace(/\/+$/, "") + "/?text=" + encodeURIComponent(text) + "&lang=" + encodeURIComponent(lang);
+}
+
+const nameBlobs = new Map<string, Promise<string | null>>();
+
+/** Fetch the learner's name MP3 into memory (blob URL) so Step 3 can play it instantly. */
+export function preloadNameAudio(name: string, locale?: string): Promise<string | null> {
+  if (typeof window === "undefined" || !name.trim()) return Promise.resolve(null);
+  const url = nameAudioUrl(name, locale);
+  let job = nameBlobs.get(url);
+  if (!job) {
+    job = fetch(url)
+      .then(async (response) => {
+        if (!response.ok) return null;
+        const blob = await response.blob();
+        if (blob.size < 500) return null;
+        return URL.createObjectURL(blob);
+      })
+      .catch(() => null);
+    // Allow a retry later if the network failed.
+    void job.then((result) => {
+      if (!result) nameBlobs.delete(url);
+    });
+    nameBlobs.set(url, job);
+  }
+  return job;
+}
+
+async function playNameMp3(name: string, locale: string | undefined, gen: number): Promise<boolean> {
+  const job = preloadNameAudio(name, locale);
+  const blob = await Promise.race([job, new Promise<null>((r) => window.setTimeout(() => r(null), 2500))]);
+  if (gen !== generation) return true; // stopped by the learner: do not start a fallback
+  const sources = blob ? [blob, nameAudioUrl(name, locale)] : [nameAudioUrl(name, locale)];
+  for (const src of sources) {
+    const result = await playUrlOnSharedElement(src, gen, 8000);
+    if (result === "ended" || result === "stopped") return true;
+    if (gen !== generation) return true;
+  }
+  return false;
+}
+
+// Keep a reference to the active fallback utterance so iOS Safari does not garbage-collect it mid-speech.
+let activeUtterance: SpeechSynthesisUtterance | null = null;
+void activeUtterance;
+
+/** Say the learner's own name with device speech (offline fallback); always resolves within a short safety timeout. */
+async function speakNameFallback(name: string, locale?: string) {
   const limit = Math.min(4000, 1200 + name.length * 350);
   const startedAt = performance.now();
   await new Promise<void>((resolve) => {
@@ -289,6 +355,7 @@ async function speakName(name: string, locale?: string) {
       if (done) return;
       done = true;
       window.clearTimeout(timer);
+      if (cancelled) activeUtterance = null;
       // Keep the name tile lit for a moment even if device speech ends (or fails) immediately.
       const left = cancelled ? 0 : Math.max(0, 900 - (performance.now() - startedAt));
       window.setTimeout(resolve, left);
@@ -310,7 +377,8 @@ async function speakName(name: string, locale?: string) {
         return;
       }
       const synth = window.speechSynthesis;
-      synth.cancel();
+      // iOS Safari bug: cancel() right before speak() on an idle queue can swallow the new utterance.
+      if (synth.speaking || synth.pending) synth.cancel();
       const voices = synth.getVoices();
       const choice = pickNameSpeech(name, locale, voices, typeof navigator !== "undefined" ? navigator.language : undefined);
       const utterance = new SpeechSynthesisUtterance(name);
@@ -319,6 +387,7 @@ async function speakName(name: string, locale?: string) {
       utterance.rate = 0.9;
       utterance.onend = finish;
       utterance.onerror = finish;
+      activeUtterance = utterance;
       // iOS Safari can leave the queue paused after cancel().
       if (synth.paused) synth.resume();
       synth.speak(utterance);
@@ -327,6 +396,14 @@ async function speakName(name: string, locale?: string) {
       // The safety timeout still resolves.
     }
   });
+}
+
+/** Play the learner's name: real MP3 on the shared unlocked <audio> first, device speech only if that fails. */
+async function speakName(name: string, locale: string | undefined, gen: number) {
+  if (!name.trim()) return;
+  const played = await playNameMp3(name, locale, gen);
+  if (played || gen !== generation) return;
+  await speakNameFallback(name, locale);
 }
 
 export type KaraokeHandlers = {
@@ -348,7 +425,7 @@ export function playIntroSequence(items: KaraokeItem[], handlers: KaraokeHandler
       handlers.onItem(item.key);
       if (muted) await wait(650, gen);
       else if (item.clip) await playClip(item.clip, gen);
-      else await speakName(item.speak ?? "", item.locale);
+      else await speakName(item.speak ?? "", item.locale, gen);
       if (gen !== generation) return;
       if (i < items.length - 1) await wait(GAP_MS, gen);
     }

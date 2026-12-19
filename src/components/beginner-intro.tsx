@@ -13,6 +13,7 @@ import {
   finalClipName,
   playIntroSequence,
   preloadIntroAudio,
+  preloadNameAudio,
   step3Sequence,
   stopIntroAudio,
   unlockIntroAudio,
@@ -147,6 +148,11 @@ export function BeginnerIntro({ userName, onClose }: { userName: string; onClose
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
+
+  // Fetch the learner's name MP3 right away so Step 3 plays it instantly from memory.
+  useEffect(() => {
+    void preloadNameAudio(name, locale);
+  }, [name, locale]);
 
   // Stop sound when the intro unmounts.
   useEffect(() => () => stopIntroAudio(), []);
