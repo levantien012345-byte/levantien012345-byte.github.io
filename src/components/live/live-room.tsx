@@ -25,7 +25,7 @@ import {
   type Member,
   type Participant,
 } from "@/lib/live/logic";
-import type { Gift as RoomGift, Profile, RoomService, RoomState } from "@/lib/live/service";
+import type { Profile, RoomService, RoomState } from "@/lib/live/service";
 import type { Person } from "@/lib/live/social-logic";
 import { buy, confirmSimulatedPurchase, loadPrices, purchasesAvailable, simulatedCheckoutAvailable } from "@/lib/live/store";
 import type { BuyResult, RoomIapKey } from "@/lib/live/store";
@@ -75,7 +75,6 @@ function LiveRoomInner({ id }: { id: string }) {
   const [role, setRole] = useState<"speaker" | "listener">("speaker");
   const [room, setRoom] = useState<RoomState>({ meta: null, seats: {}, members: {}, listeners: {}, banned: {}, kicked: {}, joinRequests: {}, approved: {} });
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [gifts, setGifts] = useState<RoomGift[]>([]);
   const [draft, setDraft] = useState("");
   const [now, setNow] = useState(() => Date.now());
   const [blocked, setBlocked] = useState<Set<string>>(new Set());
@@ -184,7 +183,6 @@ function LiveRoomInner({ id }: { id: string }) {
         },
         (message) => setMessages((list) => (list.some((item) => item.id === message.id) ? list : [...list, message].slice(-150))),
         (gift) => {
-          setGifts((list) => (list.some((item) => item.id === gift.id) ? list : [...list, gift].slice(-30)));
           if (!shouldAnimateGift(gift, joinedAt, service.now()) || blockedRef.current.has(gift.from)) return;
           const kind: GiftKind = gift.type === "bomb" || gift.type === "egg" ? gift.type : "rose";
           // v24: bomb / egg explode right on the recipient's seat avatar when they are seated.
@@ -629,16 +627,6 @@ function LiveRoomInner({ id }: { id: string }) {
   }
 
   const visibleMessages = messages.filter((message) => !blocked.has(message.uid));
-  const giftLines = gifts.slice(-3).map((gift) => {
-    const spec = giftSpecFor(gift.type);
-    return {
-      ...gift,
-      spec,
-      fromName: gift.from === me ? text("Bạn") : room.members[gift.from]?.name ?? room.listeners[gift.from]?.name ?? gift.fromName?.slice(0, 20) ?? "…",
-      toName: gift.to === me ? text("bạn") : room.members[gift.to]?.name ?? room.listeners[gift.to]?.name ?? gift.toName?.slice(0, 20) ?? "…",
-    };
-  });
-
   const rectOf = (uid: string): Box | null => {
     const el = avatarRefs.current.get(uid);
     if (!el || !el.isConnected) return null;
@@ -801,17 +789,6 @@ function LiveRoomInner({ id }: { id: string }) {
           );
         })}
       </section>
-
-      {/* Gift ticker */}
-      {giftLines.length > 0 ? (
-        <div className="mt-2 space-y-1">
-          {giftLines.map((g) => (
-            <p key={g.id} className="rounded-full bg-[#fff1e4] px-3 py-1 text-center text-xs font-extrabold text-[#9a4612]">
-              {g.spec.emoji} {g.fromName} {g.spec.kind === "rose" ? text("tặng hoa hồng cho") : g.spec.kind === "bomb" ? text("ném quả bom sang") : text("ném trứng gà sang")} {g.toName}
-            </p>
-          ))}
-        </div>
-      ) : null}
 
       {/* Voice status: Safari autoplay blocked, or the two phones cannot connect directly (no relay server) */}
       {voiceHealth.playbackBlocked ? (
