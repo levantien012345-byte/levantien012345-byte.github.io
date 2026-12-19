@@ -4,6 +4,7 @@ import { useState } from "react";
 import { countryForLanguage } from "@/lib/countries";
 import { savePlayerProfile } from "@/lib/player-profile";
 import { markBeginnerIntroPending } from "@/lib/beginner-intro";
+import { unlockIntroAudio } from "@/lib/intro-audio";
 import { useLocale, useText } from "@/i18n/locale";
 import { LanguagePicker } from "./language-picker";
 import { Mascot } from "./mascot";
@@ -38,7 +39,7 @@ export function ProfileSetup({ onSaveName }: { onSaveName: (name: string) => voi
           <AvatarPicker avatar={avatar} onPickSystem={setAvatar} preview />
         </div>
       </section>
-      <Button className="mt-4 w-full" disabled={!ready} onClick={() => { const next = name.trim(); markBeginnerIntroPending(); onSaveName(next); savePlayerProfile({ name: next, country: countryForLanguage(locale) }); }}>
+      <Button className="mt-4 w-full" disabled={!ready} onClick={() => { const next = name.trim(); unlockIntroAudio(); markBeginnerIntroPending(); onSaveName(next); savePlayerProfile({ name: next, country: countryForLanguage(locale) }); }}>
         {text("Tiếp tục")}
       </Button>
     </div>

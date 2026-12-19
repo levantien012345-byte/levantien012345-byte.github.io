@@ -27,6 +27,7 @@ import { socialService } from "@/lib/live/client";
 import { faceFor } from "@/lib/live/logic";
 import { roomAvatar } from "@/lib/avatar-photo";
 import { openBeginnerIntro } from "@/lib/beginner-intro";
+import { unlockIntroAudio } from "@/lib/intro-audio";
 import { BEGINNER_INTRO_TEXT } from "@/lib/beginner-intro-text";
 
 /**
@@ -250,7 +251,7 @@ export function ProfileScreen() {
         <h2 className="font-extrabold">{text("Ngôn ngữ")}</h2>
         <LanguagePicker />
       </section>
-      <button type="button" className="card mt-4 flex w-full items-center justify-between px-4 py-3 text-left font-extrabold" onClick={openBeginnerIntro} data-open-beginner-intro>
+      <button type="button" className="card mt-4 flex w-full items-center justify-between px-4 py-3 text-left font-extrabold" onClick={() => { unlockIntroAudio(); openBeginnerIntro(); }} data-open-beginner-intro>
         <span>{locale === "vi" ? "Xem lại hướng dẫn nền tảng" : (BEGINNER_INTRO_TEXT["Xem lại hướng dẫn nền tảng"][locale] ?? text("Xem lại hướng dẫn nền tảng"))}</span>
         <span aria-hidden className="text-xl">📘</span>
       </button>

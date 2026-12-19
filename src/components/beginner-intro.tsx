@@ -1,12 +1,23 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
-import { ChevronLeft, Volume2 } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ChevronLeft, Play, Square, Volume2 } from "lucide-react";
 import { useLocale, useText } from "@/i18n/locale";
 import { format } from "@/i18n";
 import { BEGINNER_INTRO_TEXT } from "@/lib/beginner-intro-text";
-import { playWordAudio } from "@/lib/vocab-clip";
-import { speakChinese } from "@/lib/speech";
+import {
+  INTRO_FINALS,
+  INTRO_INITIALS,
+  STEP1_SEQUENCE,
+  STEP2_SEQUENCE,
+  finalClipName,
+  playIntroSequence,
+  preloadIntroAudio,
+  step3Sequence,
+  stopIntroAudio,
+  unlockIntroAudio,
+  type KaraokeItem,
+} from "@/lib/intro-audio";
 import { useLearning } from "./providers";
 import { Mascot } from "./mascot";
 import { Button } from "./ui/button";
@@ -14,6 +25,8 @@ import { Button } from "./ui/button";
 /**
  * v30: 3-step Beginner Foundation Intro, shown right after ProfileSetup for new learners and
  * reopenable from Profile.
+ * v31: every step auto-reads with pre-recorded native Mandarin MP3s (/audio/intro/) and lights up each
+ * card / pill / tile karaoke-style while it plays. Every pill and tile is also tappable to hear it alone.
  *
  * Template for other language apps: the target-language content lives in the DATA block below
  * (formula cards, tone cards, sentence blocks). The screen only renders that data, so another
@@ -25,19 +38,19 @@ import { Button } from "./ui/button";
 
 // ---------------------------------------------------------------- DATA (Chinese)
 const FORMULAS = [
-  { initial: "n", final: "ǐ", pinyin: "nǐ", hanzi: "你", meaning: "bạn" },
-  { initial: "h", final: "ǎo", pinyin: "hǎo", hanzi: "好", meaning: "tốt, khỏe" },
-  { initial: "m", final: "ā", pinyin: "mā", hanzi: "妈", meaning: "mẹ" },
+  { initial: "n", final: "ǐ", pinyin: "nǐ", hanzi: "你", meaning: "bạn", clip: "ni" },
+  { initial: "h", final: "ǎo", pinyin: "hǎo", hanzi: "好", meaning: "tốt, khỏe", clip: "hao" },
+  { initial: "m", final: "ā", pinyin: "mā", hanzi: "妈", meaning: "mẹ", clip: "ma1" },
 ];
 
-const INITIALS = ["b", "p", "m", "f", "d", "t", "n", "l", "g", "k", "h", "j", "q", "x", "zh", "ch", "sh", "r", "z", "c", "s", "y", "w"];
-const FINALS = ["a", "o", "e", "i", "u", "ü", "ai", "ei", "ao", "ou", "an", "en", "ang", "eng", "ong"];
+const INITIALS = INTRO_INITIALS;
+const FINALS = INTRO_FINALS;
 
 const TONES = [
-  { tone: 1, pinyin: "mā", hanzi: "妈", meaning: "mẹ", label: "Thanh 1 · ngang", mark: "ˉ", path: "M6 12 H58" },
-  { tone: 2, pinyin: "má", hanzi: "麻", meaning: "cây gai", label: "Thanh 2 · đi lên", mark: "ˊ", path: "M6 30 L58 8" },
-  { tone: 3, pinyin: "mǎ", hanzi: "马", meaning: "ngựa", label: "Thanh 3 · xuống rồi lên", mark: "ˇ", path: "M6 10 Q20 40 34 32 Q46 26 58 8" },
-  { tone: 4, pinyin: "mà", hanzi: "骂", meaning: "mắng", label: "Thanh 4 · đi xuống", mark: "ˋ", path: "M6 6 L58 32" },
+  { tone: 1, pinyin: "mā", hanzi: "妈", meaning: "mẹ", label: "Thanh 1 · ngang", mark: "ˉ", path: "M6 12 H58", clip: "ma1" },
+  { tone: 2, pinyin: "má", hanzi: "麻", meaning: "cây gai", label: "Thanh 2 · đi lên", mark: "ˊ", path: "M6 30 L58 8", clip: "ma2" },
+  { tone: 3, pinyin: "mǎ", hanzi: "马", meaning: "ngựa", label: "Thanh 3 · xuống rồi lên", mark: "ˇ", path: "M6 10 Q20 40 34 32 Q46 26 58 8", clip: "ma3" },
+  { tone: 4, pinyin: "mà", hanzi: "骂", meaning: "mắng", label: "Thanh 4 · đi xuống", mark: "ˋ", path: "M6 6 L58 32", clip: "ma4" },
 ];
 
 const BLOCK_WO = { hanzi: "我", pinyin: "wǒ", meaning: "Tôi" };
@@ -57,7 +70,7 @@ function Zh({ children, className }: { children: ReactNode; className?: string }
 
 function Speaker({ className = "" }: { className?: string }) {
   return (
-    <span aria-hidden className={`grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#fff1e4] text-cinnabar ${className}`}>
+    <span aria-hidden className={"grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#fff1e4] text-cinnabar " + className}>
       <Volume2 className="h-4 w-4" />
     </span>
   );
@@ -75,8 +88,6 @@ export function BeginnerIntro({ userName, onClose }: { userName: string; onClose
   const { progress } = useLearning();
   const muted = progress.muted;
   const [step, setStep] = useState(0);
-  const [activeFormula, setActiveFormula] = useState<number | null>(null);
-  const [activeTone, setActiveTone] = useState<number | null>(null);
   const name = userName.trim() || "An";
 
   // Step 3 builder state
@@ -84,22 +95,99 @@ export function BeginnerIntro({ userName, onClose }: { userName: string; onClose
   const [withGreeting, setWithGreeting] = useState(false);
   const allPlaced = placed.every(Boolean);
 
+  // v31 karaoke state: which item is lit right now, and whether a sequence is running.
+  const [active, setActive] = useState<string | null>(null);
+  const [running, setRunning] = useState(false);
+  const greetingRef = useRef(withGreeting);
+
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [step]);
 
-  const playWord = (hanzi: string) => playWordAudio(hanzi, muted);
-  const playSentence = (greeting: boolean) => speakChinese((greeting ? "你好，我叫" : "我叫") + name, muted, 0.8);
+  function sequenceFor(which: number, greeting = greetingRef.current): KaraokeItem[] {
+    if (which === 0) return STEP1_SEQUENCE;
+    if (which === 1) return STEP2_SEQUENCE;
+    return step3Sequence(greeting, name);
+  }
+
+  function playSequence(items: KaraokeItem[]) {
+    // Deferred so the step effect can start the karaoke without a synchronous setState.
+    queueMicrotask(() => setRunning(true));
+    playIntroSequence(
+      items,
+      {
+        onItem: (key) => setActive(key),
+        onDone: () => setRunning(false),
+      },
+      muted,
+    );
+  }
+
+  function stopSequence() {
+    stopIntroAudio();
+    setRunning(false);
+    setActive(null);
+  }
+
+  /** Play one item right away (tap on a card, pill or tile); stops any running sequence. */
+  function playOne(item: KaraokeItem) {
+    playSequence([item]);
+  }
+
+  useEffect(() => {
+    greetingRef.current = withGreeting;
+  }, [withGreeting]);
+
+  // Auto-read the current step karaoke-style whenever the step changes (and on first open).
+  useEffect(() => {
+    preloadIntroAudio();
+    playSequence(sequenceFor(step));
+    return () => {
+      stopIntroAudio();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
+
+  // Stop sound when the intro unmounts.
+  useEffect(() => () => stopIntroAudio(), []);
 
   function place(index: number) {
     setPlaced((current) => current.map((value, i) => (i === index ? true : value)));
   }
 
   function finish() {
+    stopIntroAudio();
     onClose();
   }
 
+  function goTo(next: number) {
+    unlockIntroAudio();
+    stopIntroAudio();
+    setActive(null);
+    setStep(next);
+  }
+
   const listen = text("Chạm để nghe");
+  const lit = (key: string) => active === key;
+
+  const replayButton = (
+    <button
+      type="button"
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-extrabold text-cinnabar shadow-sm"
+      aria-label={text(running ? "Dừng đọc" : "Nghe lại")}
+      aria-pressed={running}
+      onClick={() => {
+        unlockIntroAudio();
+        if (running) stopSequence();
+        else playSequence(sequenceFor(step));
+      }}
+      data-karaoke-toggle
+      data-karaoke-running={running ? "1" : "0"}
+    >
+      {running ? <Square className="h-3.5 w-3.5 fill-current" aria-hidden /> : <Play className="h-3.5 w-3.5 fill-current" aria-hidden />}
+      {text(running ? "Dừng đọc" : "Nghe lại")}
+    </button>
+  );
 
   return (
     <div
@@ -109,13 +197,15 @@ export function BeginnerIntro({ userName, onClose }: { userName: string; onClose
       aria-label={text("Hướng dẫn nền tảng")}
       data-beginner-intro
       data-step={step + 1}
+      data-karaoke-active={active ?? ""}
+      onPointerDownCapture={() => unlockIntroAudio()}
     >
       <div className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))]">
         {/* Top bar: progress + Skip */}
         <div className="flex items-center gap-3">
           <div className="flex flex-1 items-center gap-2" aria-label={text("Bước {n}/3", { n: step + 1 })}>
             {[0, 1, 2].map((i) => (
-              <span key={i} className={`h-2 flex-1 rounded-full transition-colors ${i <= step ? "bg-cinnabar" : "bg-white/80"}`} />
+              <span key={i} className={"h-2 flex-1 rounded-full transition-colors " + (i <= step ? "bg-cinnabar" : "bg-white/80")} />
             ))}
             <span className="ml-1 text-xs font-extrabold text-soft" data-step-label>
               {text("Bước {n}/3", { n: step + 1 })}
@@ -128,7 +218,7 @@ export function BeginnerIntro({ userName, onClose }: { userName: string; onClose
 
         <div className="mt-3 flex items-center gap-3">
           <Mascot className="h-14 w-14 shrink-0" mood={step === 2 ? "cheer" : "happy"} />
-          <div>
+          <div className="min-w-0 flex-1">
             <p className="text-xs font-extrabold uppercase tracking-wide text-cinnabar">{text("Hướng dẫn nền tảng")}</p>
             <h1 className="text-2xl font-extrabold leading-tight">{text(STEP_TITLES[step])}</h1>
           </div>
@@ -142,19 +232,20 @@ export function BeginnerIntro({ userName, onClose }: { userName: string; onClose
             <p className="mt-2 rounded-2xl bg-white/90 px-3 py-2 text-center text-sm font-extrabold shadow-sm">
               {text("Pinyin = phụ âm đầu + vần + thanh điệu")}
             </p>
-            <p className="mt-2 text-xs font-bold text-soft">{text("Chạm vào thẻ để nghe cách đọc.")}</p>
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <p className="text-xs font-bold text-soft">{text("Chạm vào thẻ để nghe cách đọc.")}</p>
+              {replayButton}
+            </div>
             <div className="mt-2 grid gap-2">
               {FORMULAS.map((item, index) => (
                 <button
                   key={item.pinyin}
                   type="button"
-                  aria-label={`${item.pinyin} · ${listen}`}
-                  onClick={() => {
-                    setActiveFormula(index);
-                    playWord(item.hanzi);
-                  }}
-                  className={`flex items-center gap-2 rounded-3xl border-2 bg-white px-3 py-2.5 text-left shadow-sm transition ${activeFormula === index ? "border-cinnabar" : "border-transparent"}`}
+                  aria-label={item.pinyin + " · " + listen}
+                  onClick={() => playOne({ key: "formula-" + index, clip: item.clip })}
+                  className={"flex items-center gap-2 rounded-3xl border-2 px-3 py-2.5 text-left shadow-sm transition " + (lit("formula-" + index) ? "scale-[1.02] border-cinnabar bg-[#fff4ea] ring-4 ring-cinnabar/20" : "border-transparent bg-white")}
                   data-formula-card
+                  data-lit={lit("formula-" + index) ? "1" : undefined}
                 >
                   <span className="flex items-center gap-1.5 text-lg font-extrabold">
                     <Zh className="rounded-xl bg-[#e6f6f7] px-2.5 py-1">{item.initial}</Zh>
@@ -178,13 +269,33 @@ export function BeginnerIntro({ userName, onClose }: { userName: string; onClose
               <p className="text-xs font-extrabold">{text("23 phụ âm đầu")}</p>
               <div className="mt-1 flex flex-wrap gap-1">
                 {INITIALS.map((item) => (
-                  <Zh key={item} className="rounded-full bg-[#e6f6f7] px-2 py-0.5 text-xs font-bold">{item}</Zh>
+                  <button
+                    key={item}
+                    type="button"
+                    aria-label={item + " · " + listen}
+                    onClick={() => playOne({ key: "init-" + item, clip: "init-" + item })}
+                    className={"rounded-full px-2.5 py-1 text-xs font-bold transition " + (lit("init-" + item) ? "scale-125 bg-cinnabar text-white shadow-md" : "bg-[#e6f6f7]")}
+                    data-initial-pill
+                    data-lit={lit("init-" + item) ? "1" : undefined}
+                  >
+                    <Zh>{item}</Zh>
+                  </button>
                 ))}
               </div>
               <p className="mt-2 text-xs font-extrabold">{text("Vần cơ bản")}</p>
               <div className="mt-1 flex flex-wrap gap-1">
                 {FINALS.map((item) => (
-                  <Zh key={item} className="rounded-full bg-[#fff1e4] px-2 py-0.5 text-xs font-bold">{item}</Zh>
+                  <button
+                    key={item}
+                    type="button"
+                    aria-label={item + " · " + listen}
+                    onClick={() => playOne({ key: finalClipName(item), clip: finalClipName(item) })}
+                    className={"rounded-full px-2.5 py-1 text-xs font-bold transition " + (lit(finalClipName(item)) ? "scale-125 bg-cinnabar text-white shadow-md" : "bg-[#fff1e4]")}
+                    data-final-pill
+                    data-lit={lit(finalClipName(item)) ? "1" : undefined}
+                  >
+                    <Zh>{item}</Zh>
+                  </button>
                 ))}
               </div>
             </div>
@@ -196,25 +307,26 @@ export function BeginnerIntro({ userName, onClose }: { userName: string; onClose
             <p className="text-[15px] leading-6">
               {text("Giống dấu sắc, huyền, hỏi, ngã trong tiếng Việt, đổi thanh điệu là đổi hẳn nghĩa.")}
             </p>
-            <p className="mt-1 text-xs font-bold text-soft">{text("Chạm vào thẻ để nghe cách đọc.")}</p>
+            <div className="mt-1 flex items-center justify-between gap-2">
+              <p className="text-xs font-bold text-soft">{text("Chạm vào thẻ để nghe cách đọc.")}</p>
+              {replayButton}
+            </div>
             <div className="mt-3 grid grid-cols-2 gap-2.5">
               {TONES.map((item, index) => (
                 <button
                   key={item.pinyin}
                   type="button"
-                  aria-pressed={activeTone === index}
-                  aria-label={`${item.pinyin} · ${listen}`}
-                  onClick={() => {
-                    setActiveTone(index);
-                    playWord(item.hanzi);
-                  }}
-                  className={`rounded-3xl border-2 bg-white p-3 text-left shadow-sm transition ${activeTone === index ? "border-cinnabar bg-[#fff8f2]" : "border-transparent"}`}
+                  aria-pressed={lit("tone-" + index)}
+                  aria-label={item.pinyin + " · " + listen}
+                  onClick={() => playOne({ key: "tone-" + index, clip: item.clip })}
+                  className={"rounded-3xl border-2 p-3 text-left shadow-sm transition " + (lit("tone-" + index) ? "scale-[1.03] border-cinnabar bg-[#fff4ea] ring-4 ring-cinnabar/20" : "border-transparent bg-white")}
                   data-tone-card
+                  data-lit={lit("tone-" + index) ? "1" : undefined}
                 >
                   <div className="flex items-start justify-between">
                     <svg viewBox="0 0 64 40" className="h-9 w-16" aria-hidden>
                       <path d="M4 36 H60" stroke="#f0d8c4" strokeWidth="1.5" />
-                      <path d={item.path} fill="none" stroke="#e23d2b" strokeWidth="4" strokeLinecap="round" />
+                      <path d={item.path} fill="none" stroke="#e23d2b" strokeWidth={lit("tone-" + index) ? 6 : 4} strokeLinecap="round" />
                     </svg>
                     <Speaker />
                   </div>
@@ -234,36 +346,59 @@ export function BeginnerIntro({ userName, onClose }: { userName: string; onClose
 
         {step === 2 ? (
           <section className="mt-3" data-intro-panel="sentence">
-            <p className="text-[15px] leading-6">{text("Dùng chính tên của bạn để ghép câu tiếng Trung đầu tiên.")}</p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[15px] leading-6">{text("Dùng chính tên của bạn để ghép câu tiếng Trung đầu tiên.")}</p>
+              {replayButton}
+            </div>
+
+            {withGreeting ? (
+              <div className="mt-3 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => playOne({ key: "greet", clip: "nihao" })}
+                  aria-label={GREETING.pinyin + " · " + listen}
+                  className={"rounded-3xl border-2 px-4 py-1.5 text-center shadow-sm transition " + (lit("greet") ? "scale-105 border-cinnabar bg-[#fff4ea] ring-4 ring-cinnabar/20" : "border-jade bg-[#eefaf6]")}
+                  data-greeting-tile
+                  data-lit={lit("greet") ? "1" : undefined}
+                >
+                  <Zh className="block text-2xl font-extrabold leading-tight">{GREETING.hanzi}</Zh>
+                  <Zh className="block text-sm font-bold text-cinnabar">{GREETING.pinyin}</Zh>
+                </button>
+              </div>
+            ) : null}
 
             <div className="mt-3 grid grid-cols-3 gap-2">
               {[
                 { ...BLOCK_WO },
                 { ...BLOCK_JIAO },
                 { hanzi: name, pinyin: "", meaning: "Tên của bạn" },
-              ].map((block, index) => (
-                <button
-                  key={index}
-                  type="button"
-                  onClick={() => {
-                    place(index);
-                    if (index < 2) playWord(block.hanzi);
-                  }}
-                  aria-pressed={placed[index]}
-                  className={`min-w-0 rounded-3xl border-2 px-2 py-2.5 text-center shadow-sm transition ${placed[index] ? "border-jade bg-[#eefaf6]" : "border-transparent bg-white"}`}
-                  data-sentence-tile
-                >
-                  {index < 2 ? (
-                    <Zh className="block text-3xl font-extrabold leading-tight">{block.hanzi}</Zh>
-                  ) : (
-                    <span translate="no" data-no-translate className="block truncate text-xl font-extrabold leading-tight text-cinnabar" data-user-name>
-                      {name}
-                    </span>
-                  )}
-                  {index < 2 ? <Zh className="block text-sm font-bold text-cinnabar"><span data-no-translate>{block.pinyin}</span></Zh> : <span className="block text-sm">&nbsp;</span>}
-                  <span className="block truncate text-xs font-bold text-soft">{text(block.meaning)}</span>
-                </button>
-              ))}
+              ].map((block, index) => {
+                const key = ["wo", "jiao", "name"][index];
+                return (
+                  <button
+                    key={index}
+                    type="button"
+                    onClick={() => {
+                      place(index);
+                      playOne(index < 2 ? { key, clip: key } : { key, speak: name });
+                    }}
+                    aria-pressed={placed[index]}
+                    className={"min-w-0 rounded-3xl border-2 px-2 py-2.5 text-center shadow-sm transition " + (lit(key) ? "scale-105 border-cinnabar bg-[#fff4ea] ring-4 ring-cinnabar/20" : placed[index] ? "border-jade bg-[#eefaf6]" : "border-transparent bg-white")}
+                    data-sentence-tile
+                    data-lit={lit(key) ? "1" : undefined}
+                  >
+                    {index < 2 ? (
+                      <Zh className="block text-3xl font-extrabold leading-tight">{block.hanzi}</Zh>
+                    ) : (
+                      <span translate="no" data-no-translate className="block truncate text-xl font-extrabold leading-tight text-cinnabar" data-user-name>
+                        {name}
+                      </span>
+                    )}
+                    {index < 2 ? <Zh className="block text-sm font-bold text-cinnabar"><span data-no-translate>{block.pinyin}</span></Zh> : <span className="block text-sm">&nbsp;</span>}
+                    <span className="block truncate text-xs font-bold text-soft">{text(block.meaning)}</span>
+                  </button>
+                );
+              })}
             </div>
 
             <div className="mt-2 grid grid-cols-2 gap-2">
@@ -275,8 +410,11 @@ export function BeginnerIntro({ userName, onClose }: { userName: string; onClose
                 size="sm"
                 aria-pressed={withGreeting}
                 onClick={() => {
-                  setWithGreeting((value) => !value);
-                  if (!withGreeting) playWord(GREETING.hanzi);
+                  unlockIntroAudio();
+                  const next = !withGreeting;
+                  setWithGreeting(next);
+                  setPlaced([true, true, true]);
+                  playSequence(step3Sequence(next, name));
                 }}
                 data-greeting-toggle
               >
@@ -284,29 +422,29 @@ export function BeginnerIntro({ userName, onClose }: { userName: string; onClose
               </Button>
             </div>
 
-            <div className={`mt-3 rounded-3xl bg-white p-4 text-center shadow-sm ${allPlaced ? "" : "opacity-90"}`} data-sentence-result aria-live="polite">
+            <div className={"mt-3 rounded-3xl bg-white p-4 text-center shadow-sm " + (allPlaced ? "" : "opacity-90")} data-sentence-result aria-live="polite">
               {allPlaced ? (
                 <>
                   <p className="text-3xl font-extrabold leading-snug" data-sentence-hanzi>
                     {withGreeting ? (
                       <>
-                        <Zh>{GREETING.hanzi}</Zh>
+                        <Zh className={lit("greet") ? "rounded-lg bg-[#ffe1c7] px-1 text-cinnabar" : ""}>{GREETING.hanzi}</Zh>
                         <Zh>，</Zh>
                       </>
                     ) : null}
-                    <Zh>{BLOCK_WO.hanzi}</Zh>
-                    <Zh>{BLOCK_JIAO.hanzi}</Zh>{" "}
-                    <span translate="no" data-no-translate>{name}</span>
+                    <Zh className={lit("wo") ? "rounded-lg bg-[#ffe1c7] px-1 text-cinnabar" : ""}>{BLOCK_WO.hanzi}</Zh>
+                    <Zh className={lit("jiao") ? "rounded-lg bg-[#ffe1c7] px-1 text-cinnabar" : ""}>{BLOCK_JIAO.hanzi}</Zh>{" "}
+                    <span translate="no" data-no-translate className={lit("name") ? "rounded-lg bg-[#ffe1c7] px-1" : ""}>{name}</span>
                   </p>
                   <p className="mt-1 text-base font-bold text-cinnabar" data-sentence-pinyin>
                     <Zh>
-                      {withGreeting ? `${GREETING.pinyin}, ` : ""}
+                      {withGreeting ? GREETING.pinyin + ", " : ""}
                       {BLOCK_WO.pinyin} {BLOCK_JIAO.pinyin}
                     </Zh>{" "}
                     <span translate="no" data-no-translate>{name}</span>
                   </p>
                   <p className="mt-1 text-sm font-bold text-soft" data-sentence-meaning>
-                    {withGreeting ? `${text(GREETING.meaning)}, ` : ""}
+                    {withGreeting ? text(GREETING.meaning) + ", " : ""}
                     {(() => {
                       const mine = text("Tôi tên là");
                       // Mid-sentence after the greeting, lower-case the first letter where the script has case ("Hello, my name is …").
@@ -321,8 +459,9 @@ export function BeginnerIntro({ userName, onClose }: { userName: string; onClose
                 type="button"
                 className="mx-auto mt-3 flex items-center gap-2 rounded-full bg-[#fff1e4] px-4 py-2 text-sm font-extrabold text-cinnabar"
                 onClick={() => {
+                  unlockIntroAudio();
                   setPlaced([true, true, true]);
-                  playSentence(withGreeting);
+                  playSequence(step3Sequence(withGreeting, name));
                 }}
                 data-listen-sentence
               >
@@ -334,13 +473,13 @@ export function BeginnerIntro({ userName, onClose }: { userName: string; onClose
 
         <div className="mt-auto flex items-center gap-2 pt-4">
           {step > 0 ? (
-            <Button variant="outline" className="px-4" onClick={() => setStep(step - 1)} aria-label={text("Quay lại")} data-intro-back>
+            <Button variant="outline" className="px-4" onClick={() => goTo(step - 1)} aria-label={text("Quay lại")} data-intro-back>
               <ChevronLeft className="h-5 w-5" aria-hidden />
               {text("Quay lại")}
             </Button>
           ) : null}
           {step < 2 ? (
-            <Button className="flex-1" onClick={() => setStep(step + 1)} data-intro-next>
+            <Button className="flex-1" onClick={() => goTo(step + 1)} data-intro-next>
               {text("Tiếp theo")}
             </Button>
           ) : (

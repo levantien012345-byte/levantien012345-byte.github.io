@@ -690,7 +690,43 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     "it": "Tocca per ascoltare",
     "ru": "Нажмите, чтобы послушать",
     "ar": "اضغط للاستماع"
-  }
+  },
+  "Nghe lại": {
+    "en": "Listen again",
+    "th": "ฟังอีกครั้ง",
+    "ja": "もう一度聞く",
+    "ko": "다시 듣기",
+    "id": "Dengarkan lagi",
+    "ms": "Dengar lagi",
+    "fil": "Makinig muli",
+    "km": "ស្តាប់ម្ដងទៀត",
+    "lo": "ຟັງອີກຄັ້ງ",
+    "es": "Escuchar de nuevo",
+    "fr": "Réécouter",
+    "de": "Nochmal anhören",
+    "pt": "Ouvir de novo",
+    "it": "Ascolta di nuovo",
+    "ru": "Послушать ещё раз",
+    "ar": "استمع مرة أخرى"
+  },
+  "Dừng đọc": {
+    "en": "Stop reading",
+    "th": "หยุดอ่าน",
+    "ja": "読み上げを止める",
+    "ko": "읽기 멈추기",
+    "id": "Hentikan pembacaan",
+    "ms": "Hentikan bacaan",
+    "fil": "Itigil ang pagbasa",
+    "km": "បញ្ឈប់ការអាន",
+    "lo": "ຢຸດການອ່ານ",
+    "es": "Detener la lectura",
+    "fr": "Arrêter la lecture",
+    "de": "Vorlesen stoppen",
+    "pt": "Parar a leitura",
+    "it": "Ferma la lettura",
+    "ru": "Остановить чтение",
+    "ar": "إيقاف القراءة"
+  },
 };
 
 export const BEGINNER_INTRO_KEYS = Object.keys(BEGINNER_INTRO_TEXT);

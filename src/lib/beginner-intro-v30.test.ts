@@ -35,7 +35,7 @@ function introStrings() {
   }
   for (const m of intro.matchAll(/const STEP_TITLES = \[([^\]]+)\]/g)) for (const q of m[1].matchAll(/"([^"]+)"/g)) keys.add(q[1]);
   keys.add("Xem lại hướng dẫn nền tảng");
-  return [...keys].filter((k) => /\p{Script=Latin}/u.test(k) && !/[\u3400-\u9fff]/.test(k) && !/^(bg-|border-|gold$|outline$|cheer$|happy$)/.test(k) && !k.includes("bg-["));
+  return [...keys].filter((k) => /\p{Script=Latin}/u.test(k) && !/[\u3400-\u9fff]/.test(k) && !/^(bg-|border-|gold$|outline$|cheer$|happy$|scale-|rounded-|opacity-|[01]?$)/.test(k) && !k.includes("bg-[") && !k.includes("px-") && !k.includes(", "));
 }
 
 test("v30: every intro string is in the intro table and translated in all 16 non-Vietnamese languages", () => {
@@ -116,5 +116,5 @@ test("v30: intro flow — new users see it after ProfileSetup, existing users on
   assert.ok(state.includes("tieulong.beginner-intro.v1"));
   assert.ok(intro.includes("data-intro-skip") && intro.includes("data-intro-back") && intro.includes("data-intro-next") && intro.includes("data-intro-start"));
   assert.ok(intro.includes('userName.trim() || "An"'), "falls back to An");
-  assert.ok(intro.includes("playWordAudio") && intro.includes("speakChinese"), "uses the app audio helpers");
+  assert.ok(intro.includes("playIntroSequence"), "uses the intro audio player (v31 recorded clips)");
 });

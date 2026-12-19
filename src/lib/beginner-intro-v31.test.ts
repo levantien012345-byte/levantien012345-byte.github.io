@@ -1,0 +1,110 @@
+import assert from "node:assert/strict";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import test from "node:test";
+import { INTRO_CLIPS, INTRO_FINALS, INTRO_INITIALS, STEP1_SEQUENCE, STEP2_SEQUENCE, finalClipName, step3Sequence } from "./intro-audio";
+import { BEGINNER_INTRO_TEXT } from "./beginner-intro-text";
+
+// v31: the 3-step Beginner Foundation Intro auto-reads with pre-recorded native Mandarin MP3s and
+// karaoke highlighting on every step.
+
+const DIR = "public/audio/intro";
+const LANGS = ["en", "th", "ja", "ko", "id", "ms", "fil", "km", "lo", "es", "fr", "de", "pt", "it", "ru", "ar"];
+
+/** MP3 duration from frame headers (ffprobe is not needed). */
+function mp3Info(buf: Buffer) {
+  let o = 0;
+  if (buf.toString("latin1", 0, 3) === "ID3") o = 10 + ((buf[6] & 0x7f) << 21) + ((buf[7] & 0x7f) << 14) + ((buf[8] & 0x7f) << 7) + (buf[9] & 0x7f);
+  const bitratesV1 = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320];
+  const bitratesV2 = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160];
+  const rates = [44100, 48000, 32000];
+  let frames = 0;
+  let seconds = 0;
+  let kbps = 0;
+  while (o + 4 <= buf.length) {
+    if (buf[o] !== 0xff || (buf[o + 1] & 0xe0) !== 0xe0) {
+      o++;
+      continue;
+    }
+    const version = (buf[o + 1] >> 3) & 3; // 3 = MPEG1, 2 = MPEG2, 0 = MPEG2.5
+    const layer = (buf[o + 1] >> 1) & 3; // 1 = Layer III
+    const brIdx = buf[o + 2] >> 4;
+    const srIdx = (buf[o + 2] >> 2) & 3;
+    const pad = (buf[o + 2] >> 1) & 1;
+    if (layer !== 1 || brIdx === 0 || brIdx === 15 || srIdx === 3) {
+      o++;
+      continue;
+    }
+    const mpeg1 = version === 3;
+    const sampleRate = rates[srIdx] / (mpeg1 ? 1 : version === 2 ? 2 : 4);
+    kbps = (mpeg1 ? bitratesV1 : bitratesV2)[brIdx];
+    const samples = mpeg1 ? 1152 : 576;
+    const len = Math.floor(((mpeg1 ? 144 : 72) * kbps * 1000) / sampleRate) + pad;
+    frames++;
+    seconds += samples / sampleRate;
+    o += len;
+  }
+  return { frames, seconds, kbps };
+}
+
+test("v31: every intro clip exists in public/audio/intro, is a valid non-empty MP3 with sound and a sensible length", () => {
+  const names = Object.keys(INTRO_CLIPS);
+  assert.equal(names.length, 49, "2 formula/step1 + 4 tones (ma1 shared) + 23 initials + 15 finals + 5 sentence chunks");
+  const files = readdirSync(DIR).filter((f) => f.endsWith(".mp3")).sort();
+  assert.deepEqual(files, names.map((n) => n + ".mp3").sort(), "intro folder holds exactly the mapped clips");
+  for (const name of names) {
+    const file = join(DIR, name + ".mp3");
+    assert.ok(existsSync(file), "missing " + file);
+    const buf = readFileSync(file);
+    assert.ok(statSync(file).size > 2000, name + " too small: " + buf.length);
+    const info = mp3Info(buf);
+    assert.ok(info.frames >= 10, name + " has too few MP3 frames");
+    assert.ok(info.kbps >= 64, name + " bitrate too low: " + info.kbps);
+    const max = name === "nihaowojiao" ? 2.2 : 1.0;
+    assert.ok(info.seconds >= 0.35 && info.seconds <= max, name + " duration " + info.seconds.toFixed(3) + "s out of range");
+  }
+});
+
+test("v31: karaoke sequences cover step 1 (nǐ, hǎo, mā then 23 initials), step 2 (4 tones) and step 3 (sentence chunks)", () => {
+  assert.equal(INTRO_INITIALS.length, 23);
+  assert.equal(INTRO_FINALS.length, 15);
+  assert.deepEqual(STEP1_SEQUENCE.slice(0, 3).map((i) => i.clip), ["ni", "hao", "ma1"]);
+  assert.deepEqual(STEP1_SEQUENCE.slice(3).map((i) => i.clip), INTRO_INITIALS.map((i) => "init-" + i));
+  assert.deepEqual(STEP2_SEQUENCE.map((i) => i.clip), ["ma1", "ma2", "ma3", "ma4"]);
+  assert.deepEqual(step3Sequence(false, "An").map((i) => i.clip ?? "name"), ["wo", "jiao", "name"]);
+  assert.deepEqual(step3Sequence(true, "An").map((i) => i.clip ?? "name"), ["nihao", "wo", "jiao", "name"]);
+  assert.equal(step3Sequence(true, "Tiên")[3].speak, "Tiên");
+  for (const f of INTRO_FINALS) assert.ok(INTRO_CLIPS[finalClipName(f)], "final " + f + " has a clip");
+  for (const item of [...STEP1_SEQUENCE, ...STEP2_SEQUENCE, ...step3Sequence(true, "An")]) if (item.clip) assert.ok(INTRO_CLIPS[item.clip], "sequence clip " + item.clip);
+  assert.equal(finalClipName("ü"), "final-v");
+});
+
+test("v31: intro plays on one shared audio element, unlocked from the entry taps, and highlights karaoke-style", () => {
+  const intro = readFileSync("src/components/beginner-intro.tsx", "utf8");
+  const lib = readFileSync("src/lib/intro-audio.ts", "utf8");
+  const onboarding = readFileSync("src/components/onboarding.tsx", "utf8");
+  const profile = readFileSync("src/components/profile-screen.tsx", "utf8");
+  assert.equal((lib.match(/document\.createElement\("audio"\)/g) ?? []).length, 1, "one shared audio element");
+  assert.ok(lib.includes('addEventListener("ended"'), "sequence chains on ended");
+  assert.ok(lib.includes(".catch("), "play() rejections are handled");
+  assert.ok(onboarding.includes("unlockIntroAudio(); markBeginnerIntroPending()"), "ProfileSetup Tiếp tục unlocks audio");
+  assert.ok(profile.includes("unlockIntroAudio(); openBeginnerIntro();"), "Profile reopen unlocks audio");
+  assert.ok(intro.includes("onPointerDownCapture={() => unlockIntroAudio()}"), "taps inside the intro unlock audio");
+  assert.ok(intro.includes("playSequence(sequenceFor(step))"), "each step auto-plays its karaoke sequence");
+  assert.ok(intro.includes("data-initial-pill") && intro.includes("data-final-pill"), "initials and finals are tappable pills");
+  assert.ok(intro.includes("data-karaoke-toggle"), "replay/stop toggle exists");
+  assert.ok(intro.includes("data-greeting-tile"), "greeting chunk can light up in step 3");
+  assert.ok(!intro.includes("playWordAudio"), "intro no longer depends on the word player");
+});
+
+test("v31: replay/stop labels are translated in all 17 languages with no Vietnamese leakage", () => {
+  const VI = /[ăđơưĂĐƠƯảạẳẵặẩẫậẻẽẹểễệỉĩịỏọổỗộởỡợủũụửữựỷỹỵẢẠẲẴẶẨẪẬẺẼẸỂỄỆỈĨỊỎỌỔỖỘỞỠỢỦŨỤỬỮỰỶỸỴ]/;
+  for (const key of ["Nghe lại", "Dừng đọc"]) {
+    for (const locale of LANGS) {
+      const value = BEGINNER_INTRO_TEXT[key]?.[locale as "en"];
+      assert.ok(value && value.trim(), locale + ": missing " + key);
+      assert.ok(!VI.test(value!), locale + ": " + key + " -> " + value);
+      assert.notEqual(value, key);
+    }
+  }
+});
