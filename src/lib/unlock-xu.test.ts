@@ -20,11 +20,11 @@ const fresh = () => learn.emptyProgress();
 const finish = (progress: ReturnType<typeof fresh>, slug: string) => learn.passTopic(progress, "2026-12-11", slug).state;
 const withXu = (progress: ReturnType<typeof fresh>, xu: number) => ({ ...progress, xu });
 
-test("a new learner has exactly the two free level-1 topics open", () => {
+test("a new learner has only Mo dau (l1-00) open", () => {
   const progress = fresh();
-  assert.deepEqual(rules.FREE_TOPIC_IDS, ["l1-00", "l1-01"]);
+  assert.deepEqual(rules.FREE_TOPIC_IDS, ["l1-00"]);
   assert.equal(rules.topicAccess(progress, "l1-00").state, "open");
-  assert.equal(rules.topicAccess(progress, "l1-01").state, "open");
+  assert.equal(rules.topicAccess(progress, "l1-01").state, "need-previous");
   assert.equal(rules.topicAccess(progress, "l1-02").state, "need-previous");
   assert.equal(rules.topicAccess(progress, "l1-12").state, "need-previous");
   assert.equal(rules.topicAccess(progress, "l2-01").state, "need-level");
@@ -105,7 +105,8 @@ test("xu come only from correct sentence reads: 1 per sentence per run", () => {
 test("Build 16: topics 3-9 cost 8 xu, topics 10-19 cost 20 xu; later topics keep the 2-run formula", () => {
   const order = index.levels.flatMap((level) => level.lessons);
   order.forEach((lesson, position) => {
-    if (position < 2) return assert.equal(rules.topicCost(lesson.id), 0, lesson.id);
+    if (position < 1) return assert.equal(rules.topicCost(lesson.id), 0, lesson.id);
+    if (position === 1) return assert.equal(rules.topicCost(lesson.id), 6, lesson.id);
     if (position < 9) return assert.equal(rules.topicCost(lesson.id), 8, lesson.id);
     if (position < 19) return assert.equal(rules.topicCost(lesson.id), 20, lesson.id);
   });
@@ -135,7 +136,7 @@ test("a learner who reads every topic twice can always afford the next topic; le
       if (bought.ok) progress = bought.progress;
     }
     level.lessons.forEach((lesson, position) => {
-      if (!(level.level === 1 && position < 2) && position !== 0) {
+      if (!(level.level === 1 && position < 1) && position !== 0) {
         const bought = rules.spendOnTopic(progress, lesson.id);
         assert.ok(bought.ok, `${lesson.id} should open (xu ${progress.xu})`);
         if (bought.ok) progress = bought.progress;
@@ -191,17 +192,17 @@ test("only the single next topic or level shows a price; everything further ahea
   const priced = (progress: ReturnType<typeof fresh>) => courseIds.filter((id) => rules.isNextTopic(progress, id));
   const pricedLevels = (progress: ReturnType<typeof fresh>) => index.levels.map((level) => level.level).filter((level) => rules.isNextLevel(progress, level));
 
-  // New learner: l1-02 is next (needs l1-01 passed first). Nothing else, no level.
+  // New learner: l1-01 is next (needs l1-00 passed first). Nothing else, no level.
   let progress = fresh();
-  assert.deepEqual(rules.nextUnlock(progress), { kind: "topic", slug: "l1-02" });
-  assert.deepEqual(priced(progress), ["l1-02"]);
+  assert.deepEqual(rules.nextUnlock(progress), { kind: "topic", slug: "l1-01" });
+  assert.deepEqual(priced(progress), ["l1-01"]);
   assert.deepEqual(pricedLevels(progress), []);
   assert.equal(rules.isNextTopic(progress, "l1-03"), false);
   assert.equal(rules.isNextLevel(progress, 2), false);
 
   // Passed l1-01 and opened l1-02 + l1-03: the next one is l1-04, even before l1-03 is passed.
   progress = finish(finish(progress, "l1-00"), "l1-01");
-  progress = { ...progress, topicsUnlocked: { "l1-02": true, "l1-03": true } };
+  progress = { ...progress, topicsUnlocked: { "l1-01": true, "l1-02": true, "l1-03": true } };
   progress = finish(progress, "l1-02");
   assert.deepEqual(priced(progress), ["l1-04"]);
   assert.equal(rules.topicAccess(progress, "l1-04").state, "need-previous");

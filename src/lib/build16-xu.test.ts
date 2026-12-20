@@ -17,7 +17,7 @@ const withXu = (progress: P, xu: number, studyXu = 0): P => ({ ...progress, xu, 
 
 test("Build 16: 2-stage costs and points per xu", () => {
   assert.equal(rules.topicCost("l1-00"), 0);
-  assert.equal(rules.topicCost("l1-01"), 0);
+  assert.equal(rules.topicCost("l1-01"), 6);
   for (const slug of ORDER.slice(2, 9)) assert.equal(rules.topicCost(slug), 8, slug);
   for (const slug of ORDER.slice(9, 19)) assert.equal(rules.topicCost(slug), 20, slug);
   for (const slug of ORDER.slice(0, 9)) assert.equal(rules.vocabPointsPerXu(slug), 5, slug);

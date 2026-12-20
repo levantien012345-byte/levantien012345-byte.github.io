@@ -34,49 +34,52 @@ function studySequential(count: number) {
   return progress;
 }
 
-test("v21: non-subscriber can unlock up to l1-07 with xu, blocked at l1-08", () => {
+test("v37: non-subscriber can unlock l1-01..l1-04 with xu, blocked at l1-05", () => {
   pass = false;
-  assert.equal(rules.FREE_COURSE_TOPICS, 8);
-  assert.deepEqual(rules.FREE_TOPIC_IDS, ["l1-00", "l1-01"]);
+  assert.equal(rules.FREE_COURSE_TOPICS, 5);
+  assert.deepEqual(rules.FREE_TOPIC_IDS, ["l1-00"]);
   assert.equal(rules.topicAccess(fresh(), "l1-00").state, "open");
-  assert.equal(rules.topicAccess(fresh(), "l1-01").state, "open");
-  assert.equal(rules.topicCost("l1-01"), 0);
+  assert.equal(rules.topicAccess(fresh(), "l1-01").state, "need-previous");
+  assert.equal(rules.topicCost("l1-01"), 6);
   assert.ok(rules.topicCost("l1-02") > 0, "topic 3 costs xu");
   assert.equal(rules.courseOrder("l1-00"), 0);
   assert.equal(rules.courseOrder("l1-07"), 7);
   assert.equal(rules.courseOrder("l1-08"), 8);
   assert.equal(ORDER[7], "l1-07");
   assert.equal(ORDER[8], "l1-08");
-  for (const slug of ORDER.slice(0, 8)) assert.equal(rules.isPaidTopic(slug), false, slug);
+  for (const slug of ORDER.slice(0, 5)) assert.equal(rules.isPaidTopic(slug), false, slug);
+  assert.equal(rules.isPaidTopic("l1-05"), true);
   assert.equal(rules.isPaidTopic("l1-08"), true);
   assert.equal(rules.isPaidTopic("l7-24"), true);
 
-  const progress = studySequential(8);
-  for (const slug of ORDER.slice(0, 8)) assert.equal(rules.topicAccess(progress, slug).state, "open", slug);
+  const progress = studySequential(5);
+  for (const slug of ORDER.slice(0, 5)) assert.equal(rules.topicAccess(progress, slug).state, "open", slug);
 
-  // l1-08: finished l1-07 and has plenty of xu, still needs a package. xu can't buy it.
+  // l1-05: finished l1-04 and has plenty of xu, still needs a package. xu can't buy it.
+  assert.equal(rules.topicAccess(progress, "l1-05").state, "need-pass");
+  assert.equal(rules.spendOnTopic(progress, "l1-05").ok, false);
   assert.equal(rules.topicAccess(progress, "l1-08").state, "need-pass");
-  assert.equal(rules.spendOnTopic(progress, "l1-08").ok, false);
   assert.equal(rules.topicAccess(progress, "l2-01").state, "need-pass");
   assert.equal(rules.levelAccess(progress, 2).state, "need-pass");
   assert.equal(rules.spendOnLevel(progress, 2).ok, false);
-  assert.equal(rules.courseTopicOpen(progress, "l1-08"), false);
-  assert.equal(rules.lessonUnlocked(progress, false, 1, "l1-08"), false);
+  assert.equal(rules.courseTopicOpen(progress, "l1-05"), false);
+  assert.equal(rules.lessonUnlocked(progress, false, 1, "l1-05"), false);
 
-  // The map shows l1-08+ as a package lock (links to /mua-goi/).
+  // The map shows l1-05+ as a package lock.
   const nodes = course.courseNodes();
-  const node8 = nodes.find((node) => node.topic.slug === "l1-08")!;
+  const node8 = nodes.find((node) => node.topic.slug === "l1-05")!;
   assert.equal(course.visualState(node8, nodes, progress, false), "premium");
   assert.equal(course.visualState(nodes.find((node) => node.topic.slug === "l3-05")!, nodes, progress, false), "premium");
 
   // Inside the free part, the sequential xu rule applies.
-  assert.equal(rules.topicAccess(fresh(), "l1-02").state, "need-previous");
+  assert.equal(rules.topicAccess(fresh(), "l1-01").state, "need-previous");
 });
 
-test("v21: active package grants eligibility past l1-07 but CANNOT skip; must unlock sequentially with xu", () => {
+test("v37: active package grants eligibility from l1-05 but CANNOT skip; must unlock sequentially with xu", () => {
   pass = true;
   const start = fresh();
-  // Active pass does NOT open l1-08, l1-10, or Level 2 automatically!
+  // Active pass does NOT open l1-01, l1-05, l1-10, or Level 2 automatically!
+  assert.equal(rules.topicAccess(start, "l1-01").state, "need-previous");
   assert.equal(rules.topicAccess(start, "l1-02").state, "need-previous");
   assert.equal(rules.topicAccess(start, "l1-08").state, "need-previous");
   assert.equal(rules.topicAccess(start, "l1-10").state, "need-previous");
@@ -90,22 +93,27 @@ test("v21: active package grants eligibility past l1-07 but CANNOT skip; must un
   assert.equal(course.visualState(nodes.find((node) => node.topic.slug === "l1-10")!, nodes, start, true), "locked");
   assert.equal(course.visualState(nodes.find((node) => node.topic.slug === "l5-03")!, nodes, start, true), "locked");
 
-  // After finishing l1-00..l1-07 with xu, subscriber can open l1-08 with xu, then l1-09, etc.
-  let progress = studySequential(8);
-  assert.equal(rules.topicAccess(progress, "l1-08").state, "need-xu");
-  assert.equal(rules.topicAccess(progress, "l1-09").state, "need-previous");
-  assert.equal(rules.spendOnTopic(progress, "l1-09").ok, false, "cannot skip l1-08");
-  const open8 = rules.spendOnTopic(progress, "l1-08");
+  // After finishing l1-00..l1-04 with xu, subscriber can open l1-05 with xu, then l1-06, etc.
+  let progress = studySequential(5);
+  assert.equal(rules.topicAccess(progress, "l1-05").state, "need-xu");
+  assert.equal(rules.topicAccess(progress, "l1-06").state, "need-previous");
+  assert.equal(rules.spendOnTopic(progress, "l1-06").ok, false, "cannot skip l1-05");
+  assert.equal(rules.spendOnTopic(progress, "l1-09").ok, false, "cannot skip l1-05");
+  const open8 = rules.spendOnTopic(progress, "l1-05");
   assert.ok(open8.ok);
   if (open8.ok) progress = open8.progress;
-  assert.equal(rules.topicAccess(progress, "l1-08").state, "open");
-  assert.equal(rules.topicAccess(progress, "l1-09").state, "need-previous", "must finish l1-08 before opening l1-09");
-  progress = finish(progress, "l1-08");
+  assert.equal(rules.topicAccess(progress, "l1-05").state, "open");
+  assert.equal(rules.topicAccess(progress, "l1-06").state, "need-previous", "must finish l1-05 before opening l1-06");
+  for (const slug of ["l1-05", "l1-06", "l1-07", "l1-08"]) {
+    if (rules.topicAccess(progress, slug).state !== "open") { const r = rules.spendOnTopic(progress, slug); assert.ok(r.ok); if (r.ok) progress = r.progress; }
+    progress = finish(progress, slug);
+  }
+  progress = { ...progress, xu: Math.max(progress.xu, 100) };
   assert.equal(rules.topicAccess(progress, "l1-09").state, "need-xu");
   pass = false;
 });
 
-test("v21: when package expires, l1-08+ lock again immediately; renewing restores previously unlocked topics without re-paying", () => {
+test("v37: when package expires, l1-05+ lock again immediately; renewing restores previously unlocked topics without re-paying", () => {
   pass = true;
   let progress = studySequential(10); // unlocked & passed l1-00..l1-09 while subscribed
   assert.equal(rules.topicAccess(progress, "l1-08").state, "open");
@@ -113,7 +121,9 @@ test("v21: when package expires, l1-08+ lock again immediately; renewing restore
 
   // Package expires!
   pass = false;
-  assert.equal(rules.topicAccess(progress, "l1-07").state, "open", "l1-07 stays open without package");
+  assert.equal(rules.topicAccess(progress, "l1-04").state, "open", "l1-04 stays open without package");
+  assert.equal(rules.topicAccess(progress, "l1-05").state, "need-pass", "l1-05 locks again when package expires");
+  assert.equal(rules.topicAccess(progress, "l1-07").state, "need-pass", "l1-07 locks again when package expires");
   assert.equal(rules.topicAccess(progress, "l1-08").state, "need-pass", "l1-08 locks again when package expires");
   assert.equal(rules.topicAccess(progress, "l1-09").state, "need-pass", "l1-09 locks again when package expires");
   assert.equal(rules.lessonUnlocked(progress, false, 1, "l1-08"), false);

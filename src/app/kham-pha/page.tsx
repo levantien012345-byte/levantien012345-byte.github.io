@@ -2,10 +2,19 @@
 
 import Link from "next/link";
 import { useLearning } from "@/components/providers";
+import { DiscoverGate } from "@/components/speaking-gate";
 import { useText } from "@/i18n/locale";
 import { XU_UNLOCK } from "@/lib/unlock";
 
 export default function Page() {
+  return (
+    <DiscoverGate>
+      <DiscoverScreen />
+    </DiscoverGate>
+  );
+}
+
+function DiscoverScreen() {
   const text = useText();
   const { lesson, progress } = useLearning();
   const done = progress.dailies.includes(lesson.date);

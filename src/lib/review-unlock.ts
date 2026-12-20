@@ -7,7 +7,7 @@ import indexJson from "@/data/course-index.json";
  * Only turn it on in a preview branch. next.config.ts refuses to build main or a store build while it is true
  * (scripts/review-unlock-guard.mjs). To go back to normal, change `true` to `false` on the next line.
  */
-export const REVIEW_UNLOCK_ALL = true;
+export const REVIEW_UNLOCK_ALL = false;
 
 /**
  * Older REVIEW BUILD SWITCH (Build 12, turned off again in Build 15). While this is true, the first REVIEW_UNLOCK_COUNT topics of the course

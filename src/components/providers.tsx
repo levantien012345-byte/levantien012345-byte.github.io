@@ -10,7 +10,7 @@ import { LEVEL1_SENTENCES } from "@/data/course-stats";
 import { startEnglishDomFallback } from "@/i18n/dom-fallback";
 import { applyDocumentLocale, detectLocale, readLocaleChoice, setLocale, useLocaleChoice, useLocaleReady, useText } from "@/i18n/locale";
 import { SKIP_ONBOARDING } from "@/lib/flags";
-import { startPromoIfNeeded } from "@/lib/promo";
+import { DEFAULT_PACKAGE, openPackageSheet, reachPaywallV24, startPromoIfNeeded } from "@/lib/promo";
 import { PresencePing } from "@/lib/live/orbit-presence";
 import { usePlayerProfile } from "@/lib/player-profile";
 import { ProfileSetup } from "./onboarding";
@@ -478,6 +478,19 @@ const TABS = [
   { href: "/toi/", label: "Cá nhân", icon: UserRound },
 ];
 
+/** v37: while Luyện nói / Khám phá are locked, tapping their tab opens the upgrade package sheet instead of navigating. */
+function lockedTabClick(locked: boolean) {
+  return (event: { preventDefault: () => void }) => {
+    if (!locked) return;
+    event.preventDefault();
+    reachPaywallV24(false);
+    openPackageSheet(DEFAULT_PACKAGE, true);
+  };
+}
+function isPackageTab(href: string) {
+  return href === "/noi/" || href === "/kham-pha/";
+}
+
 function DesktopNav({ pathname }: { pathname: string }) {
   const text = useText();
   const { entitlement } = useLearning();
@@ -492,10 +505,10 @@ function DesktopNav({ pathname }: { pathname: string }) {
           const Icon = tab.icon;
           return (
             <li key={tab.href}>
-              <Link href={tab.href} className={`flex items-center gap-2 rounded-2xl px-3 py-2 text-sm font-extrabold hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-cinnabar ${active ? "bg-white text-cinnabar" : "text-ink"}`}>
+              <Link href={tab.href} onClick={lockedTabClick(isPackageTab(tab.href) && speakLock)} data-tab-locked={isPackageTab(tab.href) && speakLock ? "" : undefined} className={`flex items-center gap-2 rounded-2xl px-3 py-2 text-sm font-extrabold hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-cinnabar ${active ? "bg-white text-cinnabar" : "text-ink"}`}>
                 <Icon className="h-5 w-5" />
                 {text(tab.label)}
-                {tab.href === "/noi/" && speakLock ? <Lock className="ml-auto h-4 w-4 text-gold-deep" aria-label={text("Khóa")} /> : null}
+                {isPackageTab(tab.href) && speakLock ? <Lock className="ml-auto h-4 w-4 text-gold-deep" aria-label={text("Khóa")} /> : null}
               </Link>
             </li>
           );
@@ -518,10 +531,10 @@ function TabBar({ pathname }: { pathname: string }) {
           const Icon = tab.icon;
           return (
             <li key={tab.href}>
-              <Link href={tab.href} className={`flex flex-col items-center gap-0.5 rounded-2xl py-1 text-[10px] leading-tight font-bold ${active ? "text-cinnabar" : "text-soft"}`}>
+              <Link href={tab.href} onClick={lockedTabClick(isPackageTab(tab.href) && speakLock)} data-tab-locked={isPackageTab(tab.href) && speakLock ? "" : undefined} className={`flex flex-col items-center gap-0.5 rounded-2xl py-1 text-[10px] leading-tight font-bold ${active ? "text-cinnabar" : "text-soft"}`}>
                 <span className={`relative grid h-8 w-10 place-items-center rounded-full ${active ? "bg-[#ffe1d6]" : ""}`}>
                   <Icon className="h-5 w-5" />
-                  {tab.href === "/noi/" && speakLock ? <span className="absolute -top-0.5 right-0 grid h-4 w-4 place-items-center rounded-full bg-gold text-ink" aria-label={text("Khóa")}><Lock className="h-2.5 w-2.5" aria-hidden /></span> : null}
+                  {isPackageTab(tab.href) && speakLock ? <span className="absolute -top-0.5 right-0 grid h-4 w-4 place-items-center rounded-full bg-gold text-ink" aria-label={text("Khóa")}><Lock className="h-2.5 w-2.5" aria-hidden /></span> : null}
                 </span>
                 {text(tab.label)}
               </Link>

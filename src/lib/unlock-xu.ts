@@ -26,10 +26,12 @@ import { isReviewUnlocked, reviewUnlockAll } from "./review-unlock";
 
 export { XU_UNLOCK };
 
-export const FREE_TOPIC_IDS: readonly string[] = ["l1-00", "l1-01"];
+/** v37: only "Mở đầu" (l1-00) is free. l1-01 onward starts locked and opens with xu. */
+export const FREE_TOPIC_IDS: readonly string[] = ["l1-00"];
 
 /** v21: topics 1-2 (l1-00, l1-01) are free, topics 3-8 (l1-02..l1-07) open with xu without a package, l1-08 onward (order >= 8) needs an active learning package AND still unlocks sequentially with xu. */
-export const FREE_COURSE_TOPICS = 8;
+/** v37: l1-00 is free, l1-01..l1-04 (order 1-4) open with xu without a package, l1-05 onward (order >= 5) needs an active learning package AND still unlocks sequentially with xu. */
+export const FREE_COURSE_TOPICS = 5;
 let paidBoundary = FREE_COURSE_TOPICS;
 /** Tests only: move the paid boundary (Infinity = the old all-xu rules). */
 export function setPaidBoundary(limit: number) {
@@ -154,6 +156,8 @@ export function levelOpen(progress: Progress, level: number) {
 }
 
 /** Build 16: topics 3-9 (course order 2..8) cost STAGE1_TOPIC_COST xu, topics 10-19 (order 9..18) cost STAGE2_TOPIC_COST xu. */
+/** v37: xu to open l1-01 (Giới thiệu bản thân) after finishing "Mở đầu". */
+export const INTRO_NEXT_TOPIC_COST = 6;
 export const STAGE1_TOPIC_COST = 8;
 export const STAGE2_TOPIC_COST = 20;
 /** First course order (0-based) of the harder stage: topic 10 (l1-09). */
@@ -169,6 +173,9 @@ const STAGE2_END_ORDER = 19;
 export function topicCost(slug: string) {
   if (FREE_TOPIC_IDS.includes(slug)) return 0;
   const order = courseOrder(slug);
+  // v37: l1-01 (order 1) opens with xu after "Mở đầu". Its Vocabulary run (8 questions, all correct =
+  // 1+2+3+4+5+5+5+5 = 30 points = 6 study xu) pays exactly this price, so a clean "Mở đầu" is enough.
+  if (order === 1) return INTRO_NEXT_TOPIC_COST;
   if (order >= 2 && order < STAGE2_FROM_ORDER) return STAGE1_TOPIC_COST;
   if (order >= STAGE2_FROM_ORDER && order < STAGE2_END_ORDER) return STAGE2_TOPIC_COST;
   const previous = previousTopicId(slug);

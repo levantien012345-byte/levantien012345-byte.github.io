@@ -10,9 +10,9 @@ import {
   type MapNode,
   type NodeVisual,
 } from "@/lib/course";
-import { useText } from "@/i18n/locale";
+import { useLocale, useText } from "@/i18n/locale";
+import { displayLevelWords } from "@/lib/level-words";
 import { DAILY_GOAL_MINUTES, studyMinutesToday, wordsLearnedInLevel } from "@/lib/learn";
-import { WORD_COUNTS } from "@/data/course-stats";
 import { Mascot } from "./mascot";
 import { lessonBest } from "@/lib/lesson-points";
 import { useLearning } from "./providers";
@@ -26,6 +26,7 @@ const RELEASE_LEVELS = 7;
 
 export function HomeScreen() {
   const text = useText();
+  const locale = useLocale();
   const { progress, premium, today, level, dismissWelcome } = useLearning();
   const [mapLevel, setMapLevel] = useState(1);
   const nodes = useMemo(() => nodesInLevel(mapLevel), [mapLevel]);
@@ -59,7 +60,7 @@ export function HomeScreen() {
             L{mapLevel}
           </button>
           <span className="rounded-full bg-white px-2.5 py-1 text-xs font-extrabold text-ink shadow-md">
-            {text("L{level} · {learned}/{total} từ", { level: mapLevel, learned: wordsLearnedInLevel(progress, mapLevel), total: WORD_COUNTS[mapLevel] ?? 0 })}
+            {text("L{level} · {learned}/{total} từ", { level: mapLevel, learned: wordsLearnedInLevel(progress, mapLevel), total: displayLevelWords(mapLevel, locale) })}
           </span>
         </div>
         <Link href="/toi/" className="pointer-events-auto grid h-11 w-11 place-items-center content-center rounded-full bg-[#f6c453] text-ink shadow-md ring-4 ring-[#ffe7a3]" title={text(level.name)} aria-label={text("Cấp {n} · {name}", { n: level.level, name: text(level.name) })} data-xp-rank>
