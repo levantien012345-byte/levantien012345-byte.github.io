@@ -22,7 +22,7 @@ function DiscoverScreen() {
     <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))]">
       <p className="text-xs font-extrabold tracking-wide text-cinnabar uppercase">{text("Khám phá")}</p>
       <h1 className="text-3xl font-extrabold">{text("Tìm bài để học")}</h1>
-      <Link href="/hom-nay/" className="card mt-4 block bg-cinnabar p-4 text-white">
+      <Link href="/hom-nay/" className="card mt-4 block bg-cinnabar! p-4 text-white">
         <p className="text-xs font-bold text-white/80">{text("Bài học hôm nay")}</p>
         <p className="text-2xl font-extrabold">{text(lesson.topic.title)}</p>
         <p className="mt-1 text-sm">{done ? text("Hôm nay đã xong") : text("6 từ, khoảng 4 phút")}</p>

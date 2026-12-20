@@ -2,7 +2,7 @@ import type { Progress } from "./learn";
 
 /** v38: Home "▶ QC +1 xu" button. One completed rewarded ad pays +1 xu, up to HOME_AD_DAILY_LIMIT ads per day. */
 export const HOME_AD_XU = 1;
-export const HOME_AD_DAILY_LIMIT = 20;
+export const HOME_AD_DAILY_LIMIT = 5;
 export const HOME_AD_KEY = "cs_home_ad_xu_v38";
 
 type AdDay = { day?: string; n?: number };

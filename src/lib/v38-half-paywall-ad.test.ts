@@ -74,7 +74,7 @@ test("v38: Home top center shows the QC +1 xu button instead of the Cấp n badg
   assert.match(read("src/components/profile-screen.tsx") + read("src/components/rank-badges.tsx"), /rank/i);
 });
 
-test("v38: completing an ad pays +1 xu, kept as ad xu, up to 20 per day", () => {
+test("v38: completing an ad pays +1 xu, kept as ad xu, up to 5 per day", () => {
   const store = memoryStorage();
   const progress = { ...learn.emptyProgress(), xu: 4, xuEarned: 4 };
   const first = homeAd.claimHomeAdXu(progress, "2026-12-20", store);
@@ -91,7 +91,7 @@ test("v38: completing an ad pays +1 xu, kept as ad xu, up to 20 per day", () => 
   assert.equal(blocked.progress.xu, current.xu);
   assert.equal(homeAd.homeAdsLeftToday("2026-12-21", store), homeAd.HOME_AD_DAILY_LIMIT);
   assert.equal(homeAd.claimHomeAdXu(current, "2026-12-21", store).xu, 1);
-  assert.equal(homeAd.HOME_AD_DAILY_LIMIT, 20);
+  assert.equal(homeAd.HOME_AD_DAILY_LIMIT, 5);
   const providers = read("src/components/providers.tsx");
   assert.match(providers, /rewardAdXu: \(\) => \{/);
   assert.match(providers, /commitProgress\(capXu\(claim\.progress/);
@@ -120,4 +120,34 @@ test("v38: every new string is translated in all 19 non-Vietnamese languages", (
   for (const [loc, table] of Object.entries(tables)) {
     for (const key of keys) assert.ok(table[key] && table[key] !== key, loc + ": " + key);
   }
+});
+
+test("v38 follow-up: the Home QC +1 xu ad is limited to 5 completed ads per day", () => {
+  const store = memoryStorage();
+  let current = { ...learn.emptyProgress(), xu: 0, xuEarned: 0 };
+  for (let i = 0; i < 5; i += 1) {
+    assert.equal(homeAd.homeAdsLeftToday("2026-12-20", store), 5 - i);
+    const claim = homeAd.claimHomeAdXu(current, "2026-12-20", store);
+    assert.equal(claim.xu, 1);
+    current = claim.progress;
+  }
+  assert.equal(current.xu, 5);
+  assert.equal(homeAd.homeAdsLeftToday("2026-12-20", store), 0);
+  const sixth = homeAd.claimHomeAdXu(current, "2026-12-20", store);
+  assert.equal(sixth.limited, true);
+  assert.equal(sixth.xu, 0);
+  assert.equal(sixth.progress.xu, 5);
+  assert.equal(homeAd.homeAdsLeftToday("2026-12-21", store), 5);
+  // The native AdMob counter uses the same 5/day cap.
+  assert.match(read("src/lib/live/ads.ts"), /export const DAILY_REWARDED_LIMIT = 5;/);
+  // The limit message carries no number, so it stays correct in all languages.
+  assert.doesNotMatch(read("src/components/home-ad.tsx"), /\b(20|5) lượt/);
+});
+
+test("v38 follow-up: Khám phá 'Bài học hôm nay' card keeps its cinnabar background over .card cream", () => {
+  const page = read("src/app/kham-pha/page.tsx");
+  assert.match(page, /className="card mt-4 block bg-cinnabar! p-4 text-white"/);
+  assert.match(page, /text\("Bài học hôm nay"\)/);
+  const css = read("src/app/globals.css");
+  assert.match(css, /\.card \{[^}]*background: var\(--color-cream\)/);
 });
