@@ -14,6 +14,7 @@ import { useLocale, useText } from "@/i18n/locale";
 import { displayLevelWords } from "@/lib/level-words";
 import { DAILY_GOAL_MINUTES, studyMinutesToday, wordsLearnedInLevel } from "@/lib/learn";
 import { Mascot } from "./mascot";
+import { HomeAdButton } from "./home-ad";
 import { lessonBest } from "@/lib/lesson-points";
 import { useLearning } from "./providers";
 import { XU_UNLOCK } from "@/lib/unlock";
@@ -27,7 +28,7 @@ const RELEASE_LEVELS = 7;
 export function HomeScreen() {
   const text = useText();
   const locale = useLocale();
-  const { progress, premium, today, level, dismissWelcome } = useLearning();
+  const { progress, premium, today, dismissWelcome } = useLearning();
   const [mapLevel, setMapLevel] = useState(1);
   const nodes = useMemo(() => nodesInLevel(mapLevel), [mapLevel]);
   const minutes = Math.min(DAILY_GOAL_MINUTES, studyMinutesToday(progress, today));
@@ -63,10 +64,8 @@ export function HomeScreen() {
             {text("L{level} · {learned}/{total} từ", { level: mapLevel, learned: wordsLearnedInLevel(progress, mapLevel), total: displayLevelWords(mapLevel, locale) })}
           </span>
         </div>
-        <Link href="/toi/" className="pointer-events-auto grid h-11 w-11 place-items-center content-center rounded-full bg-[#f6c453] text-ink shadow-md ring-4 ring-[#ffe7a3]" title={text(level.name)} aria-label={text("Cấp {n} · {name}", { n: level.level, name: text(level.name) })} data-xp-rank>
-          <span className="text-[9px] leading-none font-extrabold">{text("Cấp")}</span>
-          <span className="text-sm leading-none font-extrabold">{level.level}</span>
-        </Link>
+        {/* v38: the gold "Cấp n" badge is replaced by the "QC +1 xu" rewarded-ad button (study ranks stay on Cá nhân). */}
+        <HomeAdButton />
         <div className="pointer-events-auto flex flex-col items-end gap-1.5">
           <Link href="/toi/" className="flex items-center gap-1 rounded-full bg-white px-2.5 py-1.5 shadow-md" aria-label={text("Bạn có {n} xu", { n: Math.floor(progress.xu) })} data-xu-pill>
             <span aria-hidden>🪙</span>

@@ -123,11 +123,15 @@ test("v37: Luyện nói and Khám phá share the package lock", () => {
   assert.equal(speaking.speakingLocked({ entitlement: { premium: true, expiresAt: null } }), false);
   const gate = readFileSync("src/components/speaking-gate.tsx", "utf8");
   assert.match(gate, /export function DiscoverGate/);
-  assert.match(gate, /reachPaywallV24\(false\);\s*openPackageSheet\(DEFAULT_PACKAGE, true\)/);
+  // v38: the lock card + auto-opened package sheet became the half-screen Gói học panel (see v38-half-paywall-ad.test.ts).
+  assert.match(gate, /reachPaywallV24\(false\)/);
+  assert.match(gate, /data-half-package-panel/);
   assert.match(readFileSync("src/app/kham-pha/page.tsx", "utf8"), /<DiscoverGate>/);
   assert.match(readFileSync("src/app/noi/layout.tsx", "utf8"), /SpeakingGate/);
   const providers = readFileSync("src/components/providers.tsx", "utf8");
-  assert.equal((providers.match(/lockedTabClick\(isPackageTab\(tab\.href\) && speakLock\)/g) ?? []).length, 2, "mobile + desktop tabs");
+  // v38: locked tabs navigate into /noi/ and /kham-pha/ (no intercept) but keep the yellow lock badge.
+  assert.equal((providers.match(/lockedTabClick\(/g) ?? []).length, 0, "tabs are no longer intercepted");
+  assert.equal((providers.match(/data-tab-locked=\{isPackageTab\(tab\.href\) && speakLock \? "" : undefined\}/g) ?? []).length, 2, "mobile + desktop lock badges");
 });
 
 test("v37: Level 4 shows 1,200 words (cumulative), formatted per language; course data unchanged", () => {

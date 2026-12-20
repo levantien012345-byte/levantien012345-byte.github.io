@@ -535,3 +535,12 @@ select {
   100% { transform: translateY(0); opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .moments-toast-pop { animation: none; } }
+
+/* v38: tapping the locked preview gently pulses the half-screen Gói học panel. */
+@keyframes half-panel-pulse {
+  0% { transform: translate(-50%, 0) scale(1); }
+  35% { transform: translate(-50%, -6px) scale(1.015); }
+  100% { transform: translate(-50%, 0) scale(1); }
+}
+.half-panel-pulse { animation: half-panel-pulse 0.45s ease-out; }
+@media (prefers-reduced-motion: reduce) { .half-panel-pulse { animation: none; } }
