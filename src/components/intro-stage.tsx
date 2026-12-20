@@ -18,7 +18,7 @@ import { clipOrigin } from "@/lib/clip-id";
 import { studioPack } from "@/lib/studio-pack";
 import { playCue, primeAudio, speakLine, stopSpeaking, takeLessonAudio, unlockLessonAudio } from "@/lib/speech";
 import { scoreLevel1Reading } from "@/lib/l1-mic";
-import { bindMicWarmup, scoreV2Enabled } from "@/lib/mic-v2";
+import { bindMicWarmup, finishActiveListen, scoreV2Enabled } from "@/lib/mic-v2";
 import { HeardLine } from "./heard-line";
 import { karaokeLesson, overlaps, pinyinPieces, preloadWordTimings, useClipKaraoke, type CharRange } from "@/lib/word-timing";
 import { pictureReady, pictureSrc, playVocabModel, playWordAudio, preloadPicture, preloadPictures, preloadVocabClips, waitForPreloaded, speakClip } from "@/lib/vocab-clip";
@@ -513,6 +513,8 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
   }
 
   async function gradeRole() {
+    // v33: tapping the mic again while listening scores what was heard right away.
+    if (listening && finishActiveListen()) return;
     if (listening || !mine) return;
     primeAudio();
     stopAudio();
@@ -603,7 +605,7 @@ export function IntroDialogue({ onDone, lessonId = "l1-00" }: { onDone: () => vo
               {current && mine ? (
                 <div className="mt-2 text-center">
                   <p className="text-sm font-extrabold text-cinnabar">{text("Đến lượt bạn")}</p>
-                  <button type="button" aria-label={text("Mic")} disabled={listening} className={`mx-auto mt-2 grid h-14 w-14 place-items-center rounded-full text-white ${listening ? "animate-pulse bg-cinnabar" : "bg-jade"}`} onClick={() => void gradeRole()}>
+                  <button type="button" data-mic-button="true" aria-label={text("Mic")} className={`mx-auto mt-2 grid h-14 w-14 place-items-center rounded-full text-white ${listening ? "animate-pulse bg-cinnabar" : "bg-jade"}`} onClick={() => void gradeRole()}>
                     <Mic className="h-7 w-7" />
                   </button>
                   <button type="button" className="mt-3 h-11 w-full rounded-full bg-white font-extrabold text-ink" onClick={() => {

@@ -169,7 +169,8 @@ export function scoreLevel1Reading(target: string, lessonId?: string): Promise<L
   }
   // Start SpeechRecognition directly without holding a competing getUserMedia stream on iOS Safari
   // (holding both simultaneously causes AVAudioSession crackling and clipped syllables on iPhone).
-  const heardPromise = micV2Enabled(lessonId) ? listenMandarinV2() : listenChinese(4500);
+  // v33: pass the target so a strong match or a final result scores at once instead of waiting for silence.
+  const heardPromise = micV2Enabled(lessonId) ? listenMandarinV2({ target }) : listenChinese(4500);
   return (async () => {
     try {
       const heard = await heardPromise;

@@ -14,7 +14,8 @@ import { playVocabModel, playVocabSlow, preloadVocabClips } from "@/lib/vocab-cl
 import { mockPercentile, type CharMark } from "@/lib/pronunciation";
 import { lookupGloss } from "@/lib/intro-lexicon";
 import { scoreLevel1Reading } from "@/lib/l1-mic";
-import { bindMicWarmup, micV2Enabled, scoreV2Enabled, usageManualNextEnabled } from "@/lib/mic-v2";
+import { bindMicWarmup, finishActiveListen, micV2Enabled, scoreV2Enabled, usageManualNextEnabled } from "@/lib/mic-v2";
+import { useMicOpening } from "./mic-opening";
 import { readingCounts } from "@/lib/score-streak";
 import { usagePinyinEnabled, usagePinyinPieces } from "@/lib/usage-pinyin";
 import { HeardLine } from "./heard-line";
@@ -394,6 +395,8 @@ export function VocabRounds() {
   }
 
   async function practiceLevel1(word: CourseWord) {
+    // v33: tapping the mic again while listening scores what was heard right away.
+    if (listening && finishActiveListen()) return;
     // Stop the sample first so the iPhone speaker does not clip the first syllable.
     audio.current?.();
     stopSpeaking();
@@ -419,6 +422,7 @@ export function VocabRounds() {
   }
 
   async function practice(word: CourseWord) {
+    if (listening && finishActiveListen()) return;
     audio.current?.();
     stopSpeaking();
     primeAudio();
@@ -511,6 +515,7 @@ export function VocabRounds() {
 }
 
 function LearnCard({ word, bare, hideSentence, showMic, readingMic = false, prominentNext = false, note, heard = null, listening, armPulse = false, muted = false, atStart, onPlay, onWord, onSlow, onSlowLine, onMic, onSpeak, onStop, onBack, onLeave, onNext, backHref }: { word: CourseWord; bare: boolean; hideSentence: boolean; showMic: boolean; readingMic?: boolean; prominentNext?: boolean; note: string; heard?: { transcript: string; marks: Array<"good" | "bad"> } | null; listening: boolean; armPulse?: boolean; muted?: boolean; atStart: boolean; onPlay: () => void; onWord: (hanzi: string, sentence: string, el: HTMLElement) => void; onSlow: () => void; onSlowLine: (hanzi: string) => void; onMic: () => void; onSpeak?: (wordId: string, score: number) => void; onStop?: () => void; onBack: () => void; onLeave?: () => void; onNext: () => void; backHref: string }) {
+  const micOpening = useMicOpening();
   const text = useText();
   const points = useLessonScore();
   const image = cardImage(word);
@@ -527,6 +532,8 @@ function LearnCard({ word, bare, hideSentence, showMic, readingMic = false, prom
   const [praise, setPraise] = useState("");
   const [localHeard, setLocalHeard] = useState<{ transcript: string; marks: Array<"good" | "bad"> } | null>(null);
   async function gradeWord() {
+    // v33: tapping the mic again while listening scores what was heard right away.
+    if (hearing && finishActiveListen()) return;
     if (hearing) return;
     setHearing(true);
     setBlock("");
@@ -563,7 +570,7 @@ function LearnCard({ word, bare, hideSentence, showMic, readingMic = false, prom
           <button type="button" className="mx-auto mt-2 grid h-11 w-11 place-items-center rounded-full bg-[#f5a623] text-white" data-sound-control aria-label={text("Nghe chậm")} onClick={() => onSlowLine(line.hanzi)}><Turtle className="h-5 w-5" /></button>
         </div>
       ) : null}
-      {listening || hearing ? <p className="mt-3 font-extrabold text-cinnabar">{text("Đang nghe...")}</p> : null}
+      {listening || hearing ? <p className="mt-3 font-extrabold text-cinnabar">{text(micOpening ? "Đang mở mic" : "Đang nghe...")}</p> : null}
       {block ? <p data-mic-note className={`mt-2 text-sm leading-5 ${block === text(MIC_UNCLEAR) || block === text(MIC_DENIED) ? "font-medium text-soft" : "font-bold text-cinnabar"}`}>{block}{block === text(MIC_DENIED) ? <span className="mt-1 block text-xs">{text(MIC_SETTINGS)}</span> : null}</p> : null}
       {score != null ? <p className="mt-2 text-sm font-extrabold">{text("{score} điểm", { score })} {text(praise)}</p> : null}
       {note ? <p data-mic-note className={`mt-2 text-sm leading-5 ${prominentNext || note === text(MIC_UNCLEAR) || note === text(MIC_DENIED) ? "font-medium text-soft" : "font-bold"}`}>{note}</p> : null}
@@ -571,7 +578,7 @@ function LearnCard({ word, bare, hideSentence, showMic, readingMic = false, prom
       <div className="mt-6 flex items-center justify-between">
         {atStart ? <Link href={backHref} className="grid h-12 w-12 place-items-center rounded-full bg-white shadow-sm" aria-label={text("Quay lại")} onClick={onLeave}><ChevronLeft className="h-6 w-6" /></Link> : <button type="button" className="grid h-12 w-12 place-items-center rounded-full bg-white shadow-sm" aria-label={text("Quay lại")} onClick={onBack}><ChevronLeft className="h-6 w-6" /></button>}
         <button type="button" className="grid h-14 w-14 place-items-center rounded-full bg-white shadow-sm" data-sound-control aria-label={text("Nghe")} onClick={onPlay}><Volume2 className="h-7 w-7" /></button>
-        {showMic || readingMic ? <button type="button" data-learn-mic="true" className={`grid h-14 w-14 place-items-center rounded-full text-white shadow-sm ${hearing || armPulse ? "animate-pulse bg-cinnabar" : "bg-jade"}`} data-sound-control aria-label={text("Mic")} disabled={hearing || armPulse} onClick={() => { if (readingMic) void gradeWord(); else onMic(); }}><Mic className="h-7 w-7" /></button> : null}
+        {showMic || readingMic ? <button type="button" data-learn-mic="true" data-mic-button="true" className={`grid h-14 w-14 place-items-center rounded-full text-white shadow-sm ${hearing || armPulse ? "animate-pulse bg-cinnabar" : "bg-jade"}`} data-sound-control aria-label={text("Mic")} onClick={() => { if (readingMic) void gradeWord(); else onMic(); }}><Mic className="h-7 w-7" /></button> : null}
         {bare ? null : <button type="button" className="grid h-12 w-12 place-items-center rounded-full bg-[#f5a623] text-white shadow-sm" data-sound-control aria-label={text("Nghe chậm")} onClick={onSlow}><Turtle className="h-6 w-6" /></button>}
         <button type="button" data-skip={prominentNext ? "true" : undefined} className={`grid place-items-center rounded-full bg-[#f08a24] text-white shadow-sm ${prominentNext ? "h-16 w-16 ring-4 ring-[#f08a24]/30" : "h-14 w-14"}`} aria-label={text("Tiếp")} onClick={onNext}><ChevronRight className="h-7 w-7" /></button>
       </div>
@@ -601,6 +608,7 @@ function praiseFor(score: number) {
 }
 
 function UsageCard({ word, lines, lexicon, muted, levelMic = false, lessonId, itemId = "", manualNext = false, showPinyin = false, onPlay, onSlow, onWord, onStop, onSpeak, onBack, onNext }: { word: CourseWord; lines: { hanzi: string; pinyin: string; meaning: { vi: string; th: string } }[]; lexicon: string[]; muted: boolean; levelMic?: boolean; lessonId?: string; itemId?: string; manualNext?: boolean; showPinyin?: boolean; onPlay: (value: string) => void; onSlow: (value: string) => void; onWord: (hanzi: string, sentence: string, el: HTMLElement) => void; onStop: () => void; onSpeak: (wordId: string, score: number) => void; onBack?: () => void; onNext: () => void }) {
+  const micOpening = useMicOpening();
   const text = useText();
   const points = useLessonScore();
   const [lineIndex, setLineIndex] = useState(0);
@@ -636,6 +644,8 @@ function UsageCard({ word, lines, lexicon, muted, levelMic = false, lessonId, it
     onNext();
   }
   async function grade() {
+    // v33: tapping the mic again while listening scores what was heard right away.
+    if (listening && finishActiveListen()) return;
     if (listening || !line) return;
     if (wait.current != null) window.clearTimeout(wait.current);
     primeAudio();
@@ -691,8 +701,8 @@ function UsageCard({ word, lines, lexicon, muted, levelMic = false, lessonId, it
         );
       })}
       <p className="mt-4 text-sm font-extrabold text-cinnabar">{text("Đến lượt bạn")}</p>
-      <button type="button" className={`mx-auto mt-2 grid h-14 w-14 place-items-center rounded-full text-white ${listening ? "animate-pulse bg-cinnabar" : "bg-jade"}`} data-sound-control aria-label={text("Mic")} disabled={listening} onClick={() => void grade()}><Mic className="h-7 w-7" /></button>
-      {listening ? <p className="mt-3 font-extrabold text-cinnabar">{text("Đang nghe...")}</p> : null}
+      <button type="button" className={`mx-auto mt-2 grid h-14 w-14 place-items-center rounded-full text-white ${listening ? "animate-pulse bg-cinnabar" : "bg-jade"}`} data-sound-control data-mic-button="true" aria-label={text("Mic")} onClick={() => void grade()}><Mic className="h-7 w-7" /></button>
+      {listening ? <p className="mt-3 font-extrabold text-cinnabar">{text(micOpening ? "Đang mở mic" : "Đang nghe...")}</p> : null}
       {block ? <p data-mic-note className="mt-3 text-sm font-medium leading-5 text-soft">{block}{block === text(MIC_DENIED) ? <span className="mt-1 block text-xs">{text(MIC_SETTINGS)}</span> : null}</p> : null}
       {score != null ? (
         <div className="mt-3">

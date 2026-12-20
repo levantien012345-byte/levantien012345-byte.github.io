@@ -1,11 +1,10 @@
 "use client";
 
 import { Mic, Square, Volume2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { SELF_SCORES, scoreUtterance } from "@/lib/learn";
 import { recognitionSupported, startRecording } from "@/lib/speech";
-import { getCleanMicStream } from "@/lib/mic-constraints";
-import { listenMandarinV2 } from "@/lib/mic-v2";
+import { finishActiveListen, listenMandarinV2, micReadyState, subscribeMicReady } from "@/lib/mic-v2";
 import { speakClip } from "@/lib/vocab-clip";
 import { useText } from "@/i18n/locale";
 import { useLearning } from "./providers";
@@ -48,6 +47,9 @@ export function SpeakBox({
   const [note, setNote] = useState("");
   const stopRef = useRef<null | (() => Promise<Blob>)>(null);
   const audioUrlRef = useRef<string | null>(null);
+  const micReady = useSyncExternalStore(subscribeMicReady, micReadyState, () => "idle" as const);
+  // v33: ignore a second tap that lands in the same moment as the first (double-tap), but a later tap finishes and scores.
+  const listenStartedAt = useRef(0);
 
   useEffect(() => {
     return () => {
@@ -83,12 +85,17 @@ export function SpeakBox({
       setHint("Máy sẽ nghe và chấm câu bạn nói.");
     }
     if (supported && !stopRef.current) {
+      if (phase === "listening") {
+        // v33: tapping again while listening scores what was heard instead of opening a second session.
+        if (Date.now() - listenStartedAt.current > 400) finishActiveListen();
+        return;
+      }
+      listenStartedAt.current = Date.now();
       setPhase("listening");
       setNote("");
-      // Same recognizer as the in-lesson speaking practice: the mic is opened with getUserMedia in parallel (iPhone).
-      const mic = typeof navigator.mediaDevices?.getUserMedia === "function" ? getCleanMicStream(navigator.mediaDevices).catch(() => null) : null;
-      const heard = await listenMandarinV2();
-      if (mic) void mic.then((stream) => stream?.getTracks().forEach((track) => track.stop()));
+      // v33: no parallel getUserMedia here. On iPhone Safari a second mic stream opened next to
+      // SpeechRecognition makes the first read come back empty, so the learner had to read 2–3 times.
+      const heard = await listenMandarinV2({ target, scorer: (expected, line) => scoreUtterance(expected, line) });
       if (!heard.ok) {
         setCanRecognize(false);
         setPhase("idle");
@@ -129,7 +136,7 @@ export function SpeakBox({
         <SpeakButton text={target} label="Nghe mẫu" />
         <Button type="button" variant={phase === "recording" ? "gold" : "jade"} onClick={() => void onMic()}>
           {phase === "recording" ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-          {phase === "listening" ? t("Đang nghe...") : phase === "recording" ? t("Dừng") : canRecognize ? t("Nói") : t("Thu âm")}
+          {phase === "listening" ? (micReady === "opening" ? t("Đang mở mic") : t("Đang nghe...")) : phase === "recording" ? t("Dừng") : canRecognize ? t("Nói") : t("Thu âm")}
         </Button>
       </div>
       {phase === "recording" ? (

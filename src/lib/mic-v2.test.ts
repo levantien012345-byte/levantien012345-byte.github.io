@@ -168,7 +168,7 @@ test("silence after an interim line ends the turn with that line", async () => {
   const heard = await listenMandarinV2();
   assert.equal(heard.ok, true);
   if (heard.ok) assert.deepEqual(heard.alternatives, ["我"]);
-  assert.ok(MIC_V2_SILENCE_MS >= 1000);
+  assert.equal(MIC_V2_SILENCE_MS, 550, "v33: shorter silence after speech");
 });
 test("Build 16: every alternative heard is kept, and the best one scores", async () => {
   installMic();

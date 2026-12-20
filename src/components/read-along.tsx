@@ -4,7 +4,7 @@ import { isLessonDone, markLessonDone } from "@/lib/lesson-run";
 import { EntryChoiceDialog } from "./entry-choice";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLesson, type CourseWord, type CourseLine } from "@/lib/level-store";
 import { PASS_SCORE } from "@/lib/economy";
 import { mockAssessment, mockPercentile, mockWrongIndexes, resultFromAssessment, type CharMark } from "@/lib/pronunciation";
@@ -17,7 +17,8 @@ import { playCue, primeAudio, speechRecognitionAvailable, stopSpeaking, unlockLe
 import { speakClip } from "@/lib/vocab-clip";
 import { XU_UNLOCK } from "@/lib/unlock";
 import { scoreLevel1Reading } from "@/lib/l1-mic";
-import { bindMicWarmup, scoreV2Enabled } from "@/lib/mic-v2";
+import { bindMicWarmup, finishActiveListen, scoreV2Enabled } from "@/lib/mic-v2";
+import { useMicOpening } from "./mic-opening";
 import { HeardLine } from "./heard-line";
 import type { Gloss } from "@/i18n";
 import { useText } from "@/i18n/locale";
@@ -55,6 +56,7 @@ export function ReadAlong() {
   const [note, setNote] = useState("");
   const [coin, setCoin] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   const [missMode, setMissMode] = useState<"none" | "alternate" | "second">("none");
   const ready = order.length ? order : queue.map((_, index) => index);
   useEffect(() => bindMicWarmup(lesson?.id), [lesson?.id]);
@@ -70,6 +72,9 @@ export function ReadAlong() {
   const passedCount = sentences.filter((sentence) => (progress.passed[sentence.id] ?? 0) >= PASS_SCORE).length;
 
   async function grade() {
+    // v33: tapping Mic again while it listens scores what was heard right away.
+    if (busyRef.current && finishActiveListen()) return;
+    busyRef.current = true;
     setBusy(true);
     setNote("");
     try {
@@ -83,6 +88,7 @@ export function ReadAlong() {
     } catch {
       setNote(text("Chưa nghe rõ. Bạn nói lại nhé."));
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   }
@@ -174,7 +180,7 @@ export function ReadAlong() {
         {note ? <p className="mt-3 text-sm leading-6 text-soft">{note}</p> : null}
         <div className="mt-4 grid grid-cols-4 gap-2">
           <button type="button" className="rounded-2xl bg-white py-3 text-sm font-extrabold" onClick={() => speakClip(item.hanzi, progress.muted)}>{text("Nghe")}</button>
-          <button type="button" className="rounded-2xl bg-jade py-3 text-sm font-extrabold text-white" disabled={busy} onClick={() => void grade()}>{busy ? "..." : text("Mic")}</button>
+          <button type="button" className="rounded-2xl bg-jade py-3 text-sm font-extrabold text-white" data-mic-button="true" onClick={() => void grade()}>{busy ? "..." : text("Mic")}</button>
           <Link href={item.kind === "word" ? `/viet/luyen/?c=${code}` : `/viet/?bai=${lesson.id}`} className="rounded-2xl bg-white py-3 text-center text-sm font-extrabold">{text("Viết")}</Link>
           <button type="button" className="rounded-2xl bg-cinnabar py-3 text-sm font-extrabold text-white" onClick={next}>{text("Tiếp")}</button>
         </div>
@@ -248,6 +254,7 @@ function deckPraise(score: number) {
 }
 
 function IntroSentenceDeck({ sentences, lessonId }: { sentences: CourseLine[]; lessonId: string }) {
+  const micOpening = useMicOpening();
   const text = useText();
   const points = useLessonScore();
   const { progress, passSentence, passTopic } = useLearning();
@@ -301,6 +308,8 @@ function IntroSentenceDeck({ sentences, lessonId }: { sentences: CourseLine[]; l
   const slow = [...line.hanzi].filter((char) => /[\u3400-\u9fff]/.test(char)).length > 5;
 
   async function grade() {
+    // v33: tapping the mic again while listening scores what was heard right away.
+    if (listening && finishActiveListen()) return;
     if (listening) return;
     primeAudio();
     stopSpeaking();
@@ -447,7 +456,7 @@ function IntroSentenceDeck({ sentences, lessonId }: { sentences: CourseLine[]; l
           {deckHeard ? <HeardLine transcript={deckHeard.transcript} marks={deckHeard.marks} /> : null}
           <p translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin mt-2 text-sm font-bold text-jade">{line.pinyin}</p>
           <p className="mt-1 text-soft">{text(line.meaning)}</p>
-          {listening ? <p className="mt-3 text-base font-extrabold text-cinnabar">{text("Đang nghe...")}</p> : null}
+          {listening ? <p className="mt-3 text-base font-extrabold text-cinnabar">{text(micOpening ? "Đang mở mic" : "Đang nghe...")}</p> : null}
           {blocked ? <p className="mt-3 text-sm font-bold text-cinnabar">{text(blocked)}</p> : null}
           {deckHint ? <p data-mic-note className="mt-3 text-sm font-medium leading-5 text-soft">{deckHint}{deckHint === text("Bật micro trong Cài đặt rồi thử lại.") ? <span className="mt-1 block text-xs">{text("Cài đặt > Safari > Micro")}</span> : null}</p> : null}
           {read && read.score != null ? (
