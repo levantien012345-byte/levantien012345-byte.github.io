@@ -132,6 +132,8 @@ export function LessonWriteDeck({ lessonId }: { lessonId: string }) {
   const audio = useModelAudio(current?.char ?? null, true);
   const pointHint = usePointHint();
   const charged = useRef<string | null>(null);
+  // v37: after the learner finishes tracing the current character, the bottom button becomes "Tiếp tục" / "Hoàn thành".
+  const [clearedCursor, setClearedCursor] = useState<number | null>(null);
   const { recordChar } = useLearning();
   if (view.status !== "ready") return <p className="px-4 pt-16 text-center font-bold">{text("Đang mở bài...")}</p>;
   if (cursor >= chars.length) {
@@ -170,8 +172,11 @@ export function LessonWriteDeck({ lessonId }: { lessonId: string }) {
     const upcoming = chars[cursor + 1]?.char;
     if (upcoming) speakClip(upcoming);
     else unlockLessonAudio();
+    charged.current = null;
+    setClearedCursor(null);
     setCursor((value) => Math.min(value + 1, chars.length));
   }
+  const cleared = clearedCursor === cursor;
 
   return (
     <div>
@@ -183,13 +188,17 @@ export function LessonWriteDeck({ lessonId }: { lessonId: string }) {
         lessonPill
         backHref={`/bai/hoc/?id=${lessonId}`}
         onStrokeMiss={(count) => { if (count === 3) charge(); }}
-        onClear={(misses) => { recordChar(current.char, misses); removePractice(practiceId); }}
+        onClear={(misses) => { recordChar(current.char, misses); removePractice(practiceId); setClearedCursor(cursor); }}
       />
       <div className="px-4 pb-10 text-center">
         <p className="text-sm font-bold text-soft">{cursor + 1}/{chars.length}</p>
         <button type="button" aria-label={text("Nghe")} className="mx-auto mt-3 grid h-14 w-14 place-items-center rounded-full bg-white shadow-sm" onClick={() => audio.replay()}><Volume2 className="h-7 w-7" /></button>
         {audio.hint ? <button type="button" className="mt-3 h-11 w-full rounded-full bg-[#fff1e4] font-extrabold text-ink" onClick={() => audio.replay()}>{text("Chạm để nghe")}</button> : null}
-        <button type="button" className="mt-4 h-11 w-full rounded-full bg-white font-extrabold text-ink" onClick={() => { charge(); advance(); }}>{text("Bỏ qua")}</button>
+        {cleared ? (
+          <button type="button" data-writing-next="true" className="mt-4 h-14 w-full rounded-full bg-cinnabar text-lg font-extrabold text-white active:scale-[0.98]" onClick={() => advance()}>{cursor + 1 < chars.length ? text("Tiếp tục") : text("Hoàn thành")}</button>
+        ) : (
+          <button type="button" data-writing-skip="true" className="mt-4 h-11 w-full rounded-full bg-white font-extrabold text-ink" onClick={() => { charge(); advance(); }}>{text("Bỏ qua")}</button>
+        )}
         <PointHint show={pointHint.show} />
       </div>
     </div>
