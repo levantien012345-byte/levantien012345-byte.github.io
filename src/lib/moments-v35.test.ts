@@ -101,3 +101,36 @@ test("v35: every new Moments string is translated in all 19 non-Vietnamese langu
   const parts = Object.assign({}, ...[1, 2, 3, 4].map((n) => JSON.parse(readFileSync("src/i18n/en-parts/en-" + n + ".json", "utf8"))));
   for (const key of NEW_KEYS) assert.equal(parts[key], table("en")[key], "en-parts missing " + key);
 });
+
+test("v35 compact toast: queue keeps one bar, newest first, deduped by id", async () => {
+  const { mergeToastQueue, toastMoreCount } = await import("./live/social-logic");
+  const n = (id: string, at: number) => base({ id, at });
+  let q = mergeToastQueue([], [n("a", 10)]);
+  assert.deepEqual(q.map((x) => x.id), ["a"]);
+  assert.equal(toastMoreCount(q), 0); // single: tap opens the post
+  q = mergeToastQueue(q, [n("b", 20), n("c", 30)]);
+  assert.deepEqual(q.map((x) => x.id), ["c", "b", "a"]); // newest first
+  assert.equal(toastMoreCount(q), 2); // badge "+2"
+  q = mergeToastQueue(q, [n("b", 20), n("d", 25)]);
+  assert.deepEqual(q.map((x) => x.id), ["c", "d", "b", "a"]); // duplicate "b" ignored
+  assert.equal(toastMoreCount([]), 0);
+  const ui = readFileSync("src/components/moments-toast.tsx", "utf8");
+  assert.match(ui, /toast-more|data-toast-more/);
+  assert.match(ui, /\+\{count - 1\}/);
+  assert.match(ui, /if \(multi\) setExpanded/);
+  assert.match(ui, /truncate text-\[13px\]/);
+  assert.doesNotMatch(ui, /Chạm để xem bài viết/);
+});
+
+test("v35 compact toast: new short labels are translated in all 19 non-Vietnamese languages", () => {
+  for (const locale of LOCALES.filter((l) => l !== "vi")) {
+    const rows = table(locale);
+    for (const key of ["Xem", "{n} thông báo mới"]) {
+      const value = rows[key];
+      assert.ok(typeof value === "string" && value.trim(), locale + ': missing "' + key + '"');
+      assert.notEqual(value.trim(), key);
+      assert.ok(!VI_STRICT.test(value), locale + ': "' + key + '" still Vietnamese');
+      assert.deepEqual(placeholders(value), placeholders(key));
+    }
+  }
+});

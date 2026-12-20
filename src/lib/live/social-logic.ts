@@ -289,3 +289,17 @@ export function summarizeReactions(map: Record<string, ReactionId>): { total: nu
     .map(([id]) => id);
   return { total, top };
 }
+
+/**
+ * v35 compact toast: add newly arrived notifications to the bar's queue, newest first, one entry per notification id.
+ */
+export function mergeToastQueue(current: AppNotification[], fresh: AppNotification[]): AppNotification[] {
+  const byId = new Map<string, AppNotification>();
+  for (const item of [...fresh, ...current]) if (!byId.has(item.id)) byId.set(item.id, item);
+  return [...byId.values()].sort((a, b) => (b.at - a.at) || (a.id < b.id ? 1 : -1));
+}
+
+/** Extra notifications hidden behind the "+N" badge of the compact toast bar. */
+export function toastMoreCount(queue: readonly unknown[]) {
+  return Math.max(0, queue.length - 1);
+}
