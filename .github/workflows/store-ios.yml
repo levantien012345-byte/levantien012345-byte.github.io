@@ -86,7 +86,7 @@ jobs:
         # the v2 lessons load them from the app (NEXT_PUBLIC_V2_LOCAL_MEDIA=1). Other lessons stream from GitHub Pages.
         run: |
           node scripts/bundle-ios-audio.mjs
-          test "$(ls out/audio/intro/*.mp3 | wc -l)" = "49"
+          test "$(ls out/audio/intro/*.mp3 | wc -l | tr -d ' ')" = "49"
           du -sh out out/audio out/bai-khoa
       - run: npx cap sync ios
       - name: AdMob app id
