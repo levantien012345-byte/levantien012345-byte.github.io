@@ -29,7 +29,7 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     if (request.method !== "GET" && request.method !== "HEAD") return json(405, { error: "method not allowed" });
     const url = new URL(request.url);
-    const text = cleanText(url.searchParams.get("text"));
+    const text = cleanText(url.searchParams.get("text") || url.searchParams.get("name"));
     if (!text) return json(400, { error: "missing text" });
     const lang = pickLang(url.searchParams.get("lang"), text);
 

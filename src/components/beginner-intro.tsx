@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, Play, Square, Volume2 } from "lucide-react";
 import { useLocale, useText } from "@/i18n/locale";
 import { format } from "@/i18n";
 import { BEGINNER_INTRO_TEXT } from "@/lib/beginner-intro-text";
+import { translateNameToChinese } from "@/lib/chinese-name";
 import {
   INTRO_FINALS,
   INTRO_INITIALS,
@@ -90,6 +91,9 @@ export function BeginnerIntro({ userName, onClose }: { userName: string; onClose
   const muted = progress.muted;
   const [step, setStep] = useState(0);
   const name = userName.trim() || "An";
+  const cnName = useMemo(() => translateNameToChinese(name, locale), [name, locale]);
+  const spokenName = cnName.hanzi || name;
+  const spokenLocale = cnName.hanzi ? "zh-CN" : locale;
 
   // Step 3 builder state
   const [placed, setPlaced] = useState<boolean[]>([false, false, false]);
@@ -108,7 +112,7 @@ export function BeginnerIntro({ userName, onClose }: { userName: string; onClose
   function sequenceFor(which: number, greeting = greetingRef.current): KaraokeItem[] {
     if (which === 0) return STEP1_SEQUENCE;
     if (which === 1) return STEP2_SEQUENCE;
-    return step3Sequence(greeting, name, locale);
+    return step3Sequence(greeting, spokenName, spokenLocale);
   }
 
   function playSequence(items: KaraokeItem[]) {
@@ -149,10 +153,10 @@ export function BeginnerIntro({ userName, onClose }: { userName: string; onClose
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
 
-  // Fetch the learner's name MP3 right away so Step 3 plays it instantly from memory.
+  // Fetch the learner's Chinese name MP3 right away so Step 3 plays it instantly from memory.
   useEffect(() => {
-    void preloadNameAudio(name, locale);
-  }, [name, locale]);
+    void preloadNameAudio(spokenName, spokenLocale);
+  }, [spokenName, spokenLocale]);
 
   // Stop sound when the intro unmounts.
   useEffect(() => () => stopIntroAudio(), []);
@@ -373,11 +377,40 @@ export function BeginnerIntro({ userName, onClose }: { userName: string; onClose
               </div>
             ) : null}
 
+            {cnName.hanzi ? (
+              <div
+                className="mt-3 flex items-center justify-between gap-2 rounded-2xl border border-[#f5d6be] bg-[#fff7ee] px-3.5 py-2 shadow-xs"
+                data-chinese-name-banner
+              >
+                <div className="min-w-0">
+                  <p className="text-[11px] font-extrabold uppercase tracking-wide text-soft">{text("Tên tiếng Trung của bạn")}</p>
+                  <p className="truncate text-sm font-extrabold text-ink">
+                    <span translate="no" data-no-translate>{name}</span>
+                    <span className="mx-1.5 text-soft" aria-hidden>→</span>
+                    <Zh className="text-lg font-extrabold text-cinnabar">{cnName.hanzi}</Zh>
+                    {cnName.pinyin ? <Zh className="ml-1.5 text-xs font-bold text-soft">({cnName.pinyin})</Zh> : null}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    unlockIntroAudio();
+                    playOne({ key: "name", speak: spokenName, locale: spokenLocale });
+                  }}
+                  aria-label={cnName.hanzi + " · " + listen}
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-cinnabar shadow-xs transition active:scale-95"
+                  data-chinese-name-speak
+                >
+                  <Volume2 className="h-4 w-4" aria-hidden />
+                </button>
+              </div>
+            ) : null}
+
             <div className="mt-3 grid grid-cols-3 gap-2">
               {[
                 { ...BLOCK_WO },
                 { ...BLOCK_JIAO },
-                { hanzi: name, pinyin: "", meaning: "Tên của bạn" },
+                { hanzi: spokenName, pinyin: cnName.pinyin, meaning: "Tên của bạn" },
               ].map((block, index) => {
                 const key = ["wo", "jiao", "name"][index];
                 return (
@@ -387,7 +420,7 @@ export function BeginnerIntro({ userName, onClose }: { userName: string; onClose
                     onClick={() => {
                       unlockIntroAudio();
                       place(index);
-                      playOne(index < 2 ? { key, clip: key } : { key, speak: name, locale });
+                      playOne(index < 2 ? { key, clip: key } : { key, speak: spokenName, locale: spokenLocale });
                     }}
                     aria-pressed={placed[index]}
                     className={"min-w-0 rounded-3xl border-2 px-2 py-2.5 text-center shadow-sm transition " + (lit(key) ? "scale-105 border-cinnabar bg-[#fff4ea] ring-4 ring-cinnabar/20" : placed[index] ? "border-jade bg-[#eefaf6]" : "border-transparent bg-white")}
@@ -397,12 +430,18 @@ export function BeginnerIntro({ userName, onClose }: { userName: string; onClose
                     {index < 2 ? (
                       <Zh className="block text-3xl font-extrabold leading-tight">{block.hanzi}</Zh>
                     ) : (
-                      <span translate="no" data-no-translate className="block truncate text-xl font-extrabold leading-tight text-cinnabar" data-user-name>
-                        {name}
-                      </span>
+                      <Zh className="block truncate text-2xl font-extrabold leading-tight text-cinnabar"><span data-user-name>{block.hanzi}</span></Zh>
                     )}
-                    {index < 2 ? <Zh className="block text-sm font-bold text-cinnabar"><span data-no-translate>{block.pinyin}</span></Zh> : <span className="block text-sm">&nbsp;</span>}
-                    <span className="block truncate text-xs font-bold text-soft">{text(block.meaning)}</span>
+                    {block.pinyin ? (
+                      <Zh className="block truncate text-sm font-bold text-cinnabar"><span data-no-translate>{block.pinyin}</span></Zh>
+                    ) : (
+                      <span className="block text-sm">&nbsp;</span>
+                    )}
+                    {index < 2 ? (
+                      <span className="block truncate text-xs font-bold text-soft">{text(block.meaning)}</span>
+                    ) : (
+                      <span translate="no" data-no-translate className="block truncate text-xs font-bold text-soft">{name}</span>
+                    )}
                   </button>
                 );
               })}
@@ -421,7 +460,7 @@ export function BeginnerIntro({ userName, onClose }: { userName: string; onClose
                   const next = !withGreeting;
                   setWithGreeting(next);
                   setPlaced([true, true, true]);
-                  playSequence(step3Sequence(next, name, locale));
+                  playSequence(step3Sequence(next, spokenName, spokenLocale));
                 }}
                 data-greeting-toggle
               >
@@ -440,15 +479,14 @@ export function BeginnerIntro({ userName, onClose }: { userName: string; onClose
                       </>
                     ) : null}
                     <Zh className={lit("wo") ? "rounded-lg bg-[#ffe1c7] px-1 text-cinnabar" : ""}>{BLOCK_WO.hanzi}</Zh>
-                    <Zh className={lit("jiao") ? "rounded-lg bg-[#ffe1c7] px-1 text-cinnabar" : ""}>{BLOCK_JIAO.hanzi}</Zh>{" "}
-                    <span translate="no" data-no-translate className={lit("name") ? "rounded-lg bg-[#ffe1c7] px-1" : ""}>{name}</span>
+                    <Zh className={lit("jiao") ? "rounded-lg bg-[#ffe1c7] px-1 text-cinnabar" : ""}>{BLOCK_JIAO.hanzi}</Zh>
+                    <Zh className={"text-cinnabar " + (lit("name") ? "rounded-lg bg-[#ffe1c7] px-1" : "")}>{spokenName}</Zh>
                   </p>
                   <p className="mt-1 text-base font-bold text-cinnabar" data-sentence-pinyin>
                     <Zh>
                       {withGreeting ? GREETING.pinyin + ", " : ""}
-                      {BLOCK_WO.pinyin} {BLOCK_JIAO.pinyin}
-                    </Zh>{" "}
-                    <span translate="no" data-no-translate>{name}</span>
+                      {BLOCK_WO.pinyin} {BLOCK_JIAO.pinyin} {cnName.pinyin || name}
+                    </Zh>
                   </p>
                   <p className="mt-1 text-sm font-bold text-soft" data-sentence-meaning>
                     {withGreeting ? text(GREETING.meaning) + ", " : ""}
@@ -457,6 +495,9 @@ export function BeginnerIntro({ userName, onClose }: { userName: string; onClose
                       // Mid-sentence after the greeting, lower-case the first letter where the script has case ("Hello, my name is …").
                       return withGreeting && locale !== "de" ? mine.charAt(0).toLocaleLowerCase(locale) + mine.slice(1) : mine;
                     })()} <span translate="no" data-no-translate>{name}</span>
+                    {cnName.hanzi && cnName.hanzi !== name ? (
+                      <> (<Zh>{cnName.hanzi}</Zh>)</>
+                    ) : null}
                   </p>
                 </>
               ) : (
@@ -468,7 +509,7 @@ export function BeginnerIntro({ userName, onClose }: { userName: string; onClose
                 onClick={() => {
                   unlockIntroAudio();
                   setPlaced([true, true, true]);
-                  playSequence(step3Sequence(withGreeting, name, locale));
+                  playSequence(step3Sequence(withGreeting, spokenName, spokenLocale));
                 }}
                 data-listen-sentence
               >

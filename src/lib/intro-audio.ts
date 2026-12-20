@@ -437,3 +437,10 @@ export function playIntroSequence(items: KaraokeItem[], handlers: KaraokeHandler
     handlers.onDone?.();
   })();
 }
+
+/** Play a Chinese name (Hanzi) in Mandarin on the shared unlocked <audio> element. */
+export function playChineseName(hanzi: string) {
+  if (!hanzi.trim()) return;
+  unlockIntroAudio();
+  playIntroSequence([{ key: "chinese-name", speak: hanzi, locale: "zh-CN" }], { onItem: () => undefined });
+}

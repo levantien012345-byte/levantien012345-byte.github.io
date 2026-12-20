@@ -847,6 +847,27 @@ export const BEGINNER_INTRO_TEXT: Record<string, Partial<Record<Locale, string>>
     pl: "Zatrzymaj czytanie",
     hi: "पढ़ना रोकें",
   },
+  "Tên tiếng Trung của bạn": {
+    "en": "Your Chinese name",
+    "th": "ชื่อภาษาจีนของคุณ",
+    "ja": "あなたの中国語名",
+    "ko": "나의 중국어 이름",
+    "id": "Nama Mandarin Anda",
+    "ms": "Nama Cina anda",
+    "fil": "Ang iyong pangalang Tsino",
+    "km": "ឈ្មោះភាសាចិនរបស់អ្នក",
+    "lo": "ຊື່ພາສາຈີນຂອງເຈົ້າ",
+    "es": "Tu nombre en chino",
+    "fr": "Votre nom en chinois",
+    "de": "Dein chinesischer Name",
+    "pt": "Seu nome em chinês",
+    "it": "Il tuo nome in cinese",
+    "ru": "Ваше китайское имя",
+    "ar": "اسمك بالصينية",
+    "tr": "Çince adınız",
+    "pl": "Twoje chińskie imię",
+    "hi": "आपका चीनी नाम",
+  },
 };
 
 export const BEGINNER_INTRO_KEYS = Object.keys(BEGINNER_INTRO_TEXT);

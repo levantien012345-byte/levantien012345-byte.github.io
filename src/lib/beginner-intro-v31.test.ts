@@ -158,7 +158,7 @@ test("v31 follow-up: speechSynthesis is primed inside the tap, resumed before sp
   assert.ok(lib.includes("let speechUnlocked = false"), "prime only once");
   assert.ok(lib.includes("synth.resume()"), "resume before speak");
   assert.ok(intro.includes("unlockIntroAudio();\n                      place(index);".replace("\\n", "\n")) || /unlockIntroAudio\(\);\s*place\(index\);/.test(intro), "name tile tap unlocks audio/speech");
-  assert.ok(intro.includes("{ key, speak: name, locale }"), "name tile speaks with the app locale");
+  assert.ok(intro.includes("{ key, speak: spokenName, locale: spokenLocale }"), "name tile speaks the Chinese name in Mandarin");
 });
 
 test("v31 follow-up: the learner's name plays as a real MP3 from the name TTS worker on the shared intro audio element", () => {
@@ -170,7 +170,7 @@ test("v31 follow-up: the learner's name plays as a real MP3 from the name TTS wo
   assert.ok(lib.includes('hasChinese(text) ? "zh-CN"'), "Chinese names use zh-CN");
   assert.match(lib, /export function preloadNameAudio\(name: string, locale\?: string\)/);
   assert.ok(lib.includes("const nameBlobs = new Map"), "name MP3 blob cache");
-  assert.ok(intro.includes("void preloadNameAudio(name, locale);"), "intro preloads the name MP3 on mount");
+  assert.ok(intro.includes("void preloadNameAudio(spokenName, spokenLocale);"), "intro preloads the Chinese name MP3 on mount");
   // speakName tries the MP3 on the shared element before any speechSynthesis fallback.
   const speak = lib.slice(lib.indexOf("async function speakName(name: string, locale: string | undefined, gen: number)"));
   assert.ok(speak.indexOf("playNameMp3(name, locale, gen)") >= 0 && speak.indexOf("playNameMp3(name, locale, gen)") < speak.indexOf("speakNameFallback"), "MP3 first, speech fallback second");

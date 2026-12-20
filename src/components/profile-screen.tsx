@@ -5,7 +5,7 @@ import { useCustomAvatar } from "@/lib/avatar-photo";
 import { systemAvatar } from "@/lib/system-avatars";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Pencil, Volume2, VolumeX } from "lucide-react";
 import { rankFor } from "@/lib/economy";
 import { recentDays, studyMinutesToday, studyMinutesTotal, wordsLearned } from "@/lib/learn";
@@ -27,7 +27,8 @@ import { socialService } from "@/lib/live/client";
 import { faceFor } from "@/lib/live/logic";
 import { roomAvatar } from "@/lib/avatar-photo";
 import { openBeginnerIntro } from "@/lib/beginner-intro";
-import { unlockIntroAudio } from "@/lib/intro-audio";
+import { playChineseName, unlockIntroAudio } from "@/lib/intro-audio";
+import { translateNameToChinese } from "@/lib/chinese-name";
 import { BEGINNER_INTRO_TEXT } from "@/lib/beginner-intro-text";
 
 /**
@@ -48,6 +49,7 @@ export function ProfileScreen() {
   const totalMinutes = studyMinutesTotal(progress);
   const avatar = systemAvatar(progress.avatar);
   const photo = useCustomAvatar();
+  const cnName = useMemo(() => translateNameToChinese(progress.name, locale), [progress.name, locale]);
   const known = Object.values(progress.words).filter((word) => word.known).length;
   const chars = Object.keys(progress.chars).length;
   const speaks = Object.keys(progress.speakingBest).length;
@@ -142,10 +144,33 @@ export function ProfileScreen() {
               </button>
             </form>
           ) : (
-            <button type="button" className="flex max-w-full items-center gap-1.5 text-left" onClick={startEditName} aria-label={text("Sửa tên")}>
-              <span className="truncate text-[2rem] font-extrabold leading-tight" data-no-translate>{progress.name}</span>
-              <Pencil className="h-4 w-4 shrink-0 text-soft" aria-hidden />
-            </button>
+            <>
+              <button type="button" className="flex max-w-full items-center gap-1.5 text-left" onClick={startEditName} aria-label={text("Sửa tên")}>
+                <span className="truncate text-[2rem] font-extrabold leading-tight" data-no-translate>{progress.name}</span>
+                <Pencil className="h-4 w-4 shrink-0 text-soft" aria-hidden />
+              </button>
+              {cnName.hanzi ? (
+                <div
+                  className="mt-1 inline-flex max-w-full items-center gap-1.5 rounded-full bg-[#fff3e6] px-2.5 py-0.5 text-xs font-bold text-ink"
+                  data-profile-chinese-name
+                >
+                  <span className="truncate text-soft">{text("Tên tiếng Trung của bạn")}:</span>
+                  <span lang="zh-Hans" translate="no" data-no-translate className="shrink-0 font-extrabold text-cinnabar">{cnName.hanzi}</span>
+                  {cnName.pinyin ? (
+                    <span lang="zh-Hans" translate="no" data-no-translate className="truncate text-soft">({cnName.pinyin})</span>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => playChineseName(cnName.hanzi)}
+                    aria-label={cnName.hanzi + " · " + text("Nghe")}
+                    className="ml-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-white text-cinnabar shadow-xs"
+                    data-profile-chinese-name-speak
+                  >
+                    <Volume2 className="h-3 w-3" aria-hidden />
+                  </button>
+                </div>
+              ) : null}
+            </>
           )}
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
             <StudyRankPill level={studyLevel} compact />
