@@ -125,7 +125,8 @@ export function LessonWriteDeck({ lessonId }: { lessonId: string }) {
   const chars = useMemo(() => (view.status === "ready" ? lessonChars(view.lesson.parts.flatMap((part) => part.words)) : []), [view]);
   const [cursor, setCursor] = useState(0);
   const current = chars[cursor];
-  const audio = useModelAudio(current?.char ?? null);
+  // clips: studio mp3 first, then the standard neural Chinese voice (never the device voice).
+  const audio = useModelAudio(current?.char ?? null, true);
   const pointHint = usePointHint();
   const charged = useRef<string | null>(null);
   const { recordChar } = useLearning();

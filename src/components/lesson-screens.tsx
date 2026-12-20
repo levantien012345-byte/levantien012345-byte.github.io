@@ -16,7 +16,7 @@ import { useSpeakingLocked } from "./speaking-gate";
 import { EmptyState, ScreenHeader, useLearning } from "./providers";
 import { useText } from "@/i18n/locale";
 import { Button } from "./ui/button";
-import { speakChinese, unlockLessonAudio } from "@/lib/speech";
+import { unlockLessonAudio } from "@/lib/speech";
 import { VOCAB_CLIP_LESSONS } from "@/lib/clip-id";
 import { isStudioLesson } from "@/lib/studio-pack";
 import { ChipBreakdown, ColoredSentence, IntroDialogue, IntroGrammar, KaraokeBar } from "./intro-stage";
@@ -55,19 +55,19 @@ function speakEntry(lesson: CourseLesson, href: string) {
   const han = (value: string) => [...value].find((char) => /\p{Script=Han}/u.test(char));
   if (url.pathname.startsWith("/viet")) {
     const char = han(lesson.parts.flatMap((part) => part.words).map((word) => word.hanzi).join(""));
-    if (char) speakChinese(char);
+    if (char) speakClip(char);
     return;
   }
   if (!url.pathname.startsWith("/doc")) return;
   if (url.searchParams.get("phan") === "cau") {
     const line = lesson.parts.flatMap((part) => part.sentences)[0]?.hanzi;
-    if (line) speakChinese(line);
+    if (line) speakClip(line);
     return;
   }
   if (VOCAB_CLIP_LESSONS.has(lesson.id)) return;
   const index = Math.max(0, (Number(url.searchParams.get("phan")) || 1) - 1);
   const word = lesson.parts[index]?.words[0]?.hanzi;
-  if (word) speakChinese(word);
+  if (word) speakClip(word);
 }
 
 function flat(lesson: CourseLesson) {

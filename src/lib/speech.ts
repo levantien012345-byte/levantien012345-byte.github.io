@@ -1,4 +1,6 @@
 import { getCleanMicStream } from "./mic-constraints";
+import { vocabClipIdSync } from "./clip-id";
+import { loadNeuralChinese } from "./neural-voice";
 type RecognitionEvent = {
   results: ArrayLike<ArrayLike<{ transcript: string }>>;
   error?: string;
@@ -134,7 +136,7 @@ export function speakChinese(text: string, muted = false, rate = 0.86) {
     noteMuted();
     return false;
   }
-  if (muted || !speakSupported() || !text.trim()) return false;
+  if (muted || !text.trim()) return false;
   beginSpeech(text, rate, {});
   return true;
 }
@@ -169,7 +171,74 @@ export function takeLessonAudio() {
  * drop the utterance or play it twice, so a busy queue is cleared and the new
  * line waits a beat. An idle queue speaks immediately, still inside a tap.
  */
+
+/**
+ * Standard voice. Lines without a studio clip are read by the neural Chinese voice
+ * (sayhi-name-tts MP3) on the shared lesson <audio> element. The device speechSynthesis
+ * voice is used only when that audio cannot be fetched or decoded (offline).
+ */
 function beginSpeech(
+  text: string,
+  rate: number,
+  hooks: { onStart?: () => void; onEnd?: () => void; onError?: (error: string) => void; prepare?: (utterance: SpeechSynthesisUtterance) => void },
+) {
+  const mine = ++speakGeneration;
+  spokenText = text;
+  spokenAt = performance.now();
+  window.clearTimeout(speakTimer);
+  const lastResort = () => {
+    if (mine !== speakGeneration) return;
+    speakGeneration -= 1;
+    beginSystemSpeech(text, rate, hooks);
+  };
+  const audio = lessonAudio();
+  if (!audio || !text.trim() || (typeof navigator !== "undefined" && navigator.onLine === false)) {
+    lastResort();
+    return;
+  }
+  void loadNeuralChinese(text).then((url) => {
+    if (mine !== speakGeneration) return;
+    if (!url) {
+      lastResort();
+      return;
+    }
+    audio.pause();
+    audio.src = url;
+    audio.dataset.clipId = vocabClipIdSync(text);
+    audio.dataset.clipSlow = "0";
+    audio.dataset.clipSrc = audio.src;
+    audio.playbackRate = Math.max(0.25, Math.min(4, rate / 0.86));
+    let done = false;
+    const finish = () => {
+      if (done || mine !== speakGeneration) return;
+      done = true;
+      hooks.onEnd?.();
+    };
+    audio.onended = finish;
+    audio.onerror = () => {
+      if (done || mine !== speakGeneration) return;
+      done = true;
+      lastResort();
+    };
+    const pending = audio.play();
+    if (pending) {
+      pending.then(() => {
+        if (mine === speakGeneration) hooks.onStart?.();
+      }).catch((error: unknown) => {
+        if (done || mine !== speakGeneration) return;
+        const name = error && typeof error === "object" && "name" in error ? String((error as { name: unknown }).name) : "";
+        done = true;
+        // Autoplay refused: report it so the card shows its tap hint. Never switch to the device voice.
+        if (name === "NotAllowedError") hooks.onError?.("not-allowed");
+        else lastResort();
+      });
+    } else {
+      hooks.onStart?.();
+    }
+  });
+}
+
+function beginSystemSpeech(
   text: string,
   rate: number,
   hooks: { onStart?: () => void; onEnd?: () => void; onError?: (error: string) => void; prepare?: (utterance: SpeechSynthesisUtterance) => void },
@@ -255,7 +324,7 @@ export function playModel(
     finish("end");
     return cancel;
   }
-  if (!speakSupported()) {
+  if (typeof window === "undefined") {
     finish("blocked");
     return cancel;
   }
@@ -352,7 +421,7 @@ export function speakLine(
     cap = window.setTimeout(finish, per * hanAt.length + 900);
   };
   if (audioMuted && options.notice) noteMuted();
-  if (!audioMuted && !options.muted && speakSupported() && text.trim()) {
+  if (!audioMuted && !options.muted && text.trim()) {
     window.setTimeout(startClock, 400);
     beginSpeech(text, rate, {
       onStart: startClock,
