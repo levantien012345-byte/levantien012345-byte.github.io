@@ -73,7 +73,7 @@ export function PassOffer({ topicTitle, compact = false }: { topicTitle?: string
           </div>
           {sale ? <span className="shrink-0 rounded-full bg-cinnabar px-2.5 py-1 text-[11px] font-extrabold text-white tabular-nums" data-promo-pill>🔥 -5% · {promo.left}</span> : null}
         </div>
-        {topicTitle && !premium ? <p className="mt-1 text-xs font-bold text-[#c98412]">{text("«{title}» nằm từ L1-8 trở đi. Cần có gói học còn hạn để mở tiếp bằng xu theo đúng bậc.", { title: topicTitle })}</p> : null}
+        {topicTitle && !premium ? <p className="mt-1 text-xs font-bold text-[#c98412]">{text("«{title}» nằm từ L1-5 trở đi. Cần có gói học còn hạn để mở tiếp bằng xu theo đúng bậc.", { title: topicTitle })}</p> : null}
         {!premium ? (
           <div className="mt-3">
             <PackageRows selected={selected} onSelect={setSelected} sale={sale} namePrefix />
