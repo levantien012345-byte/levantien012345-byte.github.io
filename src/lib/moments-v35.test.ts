@@ -10,7 +10,8 @@ const base = (extra: Partial<AppNotification>): AppNotification => ({ id: "n1", 
 test("v35: reaction notifications name the exact reaction and photo vs text post", () => {
   const love = notificationLine(base({ reaction: "love", hasPhoto: true }), "banner");
   assert.equal(love.template, "{name} vừa thả {reaction} vào ảnh của bạn");
-  assert.equal(love.vars.reaction, NOTIF_REACTION_LABEL.love);
+  assert.equal(love.vars.reaction, "Yêu thích");
+  assert.equal(love.vars.reactionKey, NOTIF_REACTION_LABEL.love);
   assert.equal(love.reaction?.emoji, "❤️");
   const haha = notificationLine(base({ reaction: "haha", hasPhoto: false }));
   assert.equal(haha.template, "{name} đã thả {reaction} vào bài viết của bạn");
