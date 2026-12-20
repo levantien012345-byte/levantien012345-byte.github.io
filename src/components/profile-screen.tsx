@@ -144,33 +144,10 @@ export function ProfileScreen() {
               </button>
             </form>
           ) : (
-            <>
-              <button type="button" className="flex max-w-full items-center gap-1.5 text-left" onClick={startEditName} aria-label={text("Sửa tên")}>
-                <span className="truncate text-[2rem] font-extrabold leading-tight" data-no-translate>{progress.name}</span>
-                <Pencil className="h-4 w-4 shrink-0 text-soft" aria-hidden />
-              </button>
-              {cnName.hanzi ? (
-                <div
-                  className="mt-1 inline-flex max-w-full items-center gap-1.5 rounded-full bg-[#fff3e6] px-2.5 py-0.5 text-xs font-bold text-ink"
-                  data-profile-chinese-name
-                >
-                  <span className="truncate text-soft">{text("Tên tiếng Trung của bạn")}:</span>
-                  <span lang="zh-Hans" translate="no" data-no-translate className="shrink-0 font-extrabold text-cinnabar">{cnName.hanzi}</span>
-                  {cnName.pinyin ? (
-                    <span lang="zh-Hans" translate="no" data-no-translate className="truncate text-soft">({cnName.pinyin})</span>
-                  ) : null}
-                  <button
-                    type="button"
-                    onClick={() => playChineseName(cnName.hanzi)}
-                    aria-label={cnName.hanzi + " · " + text("Nghe")}
-                    className="ml-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-white text-cinnabar shadow-xs"
-                    data-profile-chinese-name-speak
-                  >
-                    <Volume2 className="h-3 w-3" aria-hidden />
-                  </button>
-                </div>
-              ) : null}
-            </>
+            <button type="button" className="flex max-w-full items-center gap-1.5 text-left" onClick={startEditName} aria-label={text("Sửa tên")}>
+              <span className="truncate text-[2rem] font-extrabold leading-tight" data-no-translate>{progress.name}</span>
+              <Pencil className="h-4 w-4 shrink-0 text-soft" aria-hidden />
+            </button>
           )}
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
             <StudyRankPill level={studyLevel} compact />
@@ -178,6 +155,29 @@ export function ProfileScreen() {
           <p className="mt-1 whitespace-nowrap text-[13px] text-soft">{text("{minutes} phút hôm nay · {total} phút đã học · {words} từ", { minutes, total: totalMinutes, words: learned })}</p>
         </div>
       </div>
+      {cnName.hanzi ? (
+        <div
+          className="mt-3 flex items-center justify-between gap-2 rounded-2xl border border-[#f5d6be] bg-[#fff7ee] px-3.5 py-2 shadow-xs"
+          data-profile-chinese-name
+        >
+          <p className="min-w-0 truncate text-xs font-bold text-ink">
+            <span className="text-soft">{text("Tên tiếng Trung của bạn")}: </span>
+            <span lang="zh-Hans" translate="no" data-no-translate className="text-sm font-extrabold text-cinnabar">{cnName.hanzi}</span>
+            {cnName.pinyin ? (
+              <span lang="zh-Hans" translate="no" data-no-translate className="ml-1 text-soft">({cnName.pinyin})</span>
+            ) : null}
+          </p>
+          <button
+            type="button"
+            onClick={() => playChineseName(cnName.hanzi)}
+            aria-label={cnName.hanzi + " · " + text("Nghe")}
+            className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white text-cinnabar shadow-xs transition active:scale-95"
+            data-profile-chinese-name-speak
+          >
+            <Volume2 className="h-3.5 w-3.5" aria-hidden />
+          </button>
+        </div>
+      ) : null}
       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#f3e0d0]">
         <div className="h-full bg-gold" style={{ width: `${rank.ratio * 100}%` }} />
       </div>
