@@ -8,6 +8,7 @@ import { momentPhotoFromFile } from "@/lib/live/moment-photo";
 import type { SocialService } from "@/lib/live/social";
 import { COMMENT_MAX, POST_TEXT_MAX, REACTIONS, VISIBILITIES, VISIBILITY_LABEL, VISIBILITY_NOTE, ago, buildFeed, reactionDef, summarizeReactions, type Moment, type MomentComment, type ReactionId, type Visibility } from "@/lib/live/social-logic";
 import { ScreenHeader } from "./providers";
+import { FOCUS_POST_EVENT, TempleBell } from "./temple-bell";
 import { useQueryParam } from "@/lib/query";
 import { RoomAvatar } from "./live/room-avatar";
 import { RoomGate } from "./live/room-terms";
@@ -36,6 +37,18 @@ function Feed() {
   // Opened from a notification: scroll to that post and highlight it for a moment.
   const focus = useQueryParam("post");
   const [focused, setFocused] = useState<string | null>(null);
+  // v35: a notification tapped while this page is already open asks to scroll to its post (even the same post again).
+  const [focusRequest, setFocusRequest] = useState<{ pid: string; n: number } | null>(null);
+  useEffect(() => {
+    const onFocus = (event: Event) => {
+      const pid = (event as CustomEvent<string>).detail;
+      if (typeof pid === "string" && pid) setFocusRequest((current) => ({ pid, n: (current?.n ?? 0) + 1 }));
+    };
+    window.addEventListener(FOCUS_POST_EVENT, onFocus);
+    return () => window.removeEventListener(FOCUS_POST_EVENT, onFocus);
+  }, []);
+  const target = focusRequest?.pid ?? focus;
+  const targetKey = focusRequest ? focusRequest.n : 0;
 
   useEffect(() => {
     if (!svc) return;
@@ -46,27 +59,30 @@ function Feed() {
 
   const feedIds = feed.map((post) => post.pid).join(",");
   useEffect(() => {
-    if (!focus || !feedIds.split(",").includes(focus)) return;
-    const show = window.setTimeout(() => setFocused(focus), 0);
-    const el = document.querySelector(`[data-post-id="${CSS.escape(focus)}"]`);
+    if (!target || !feedIds.split(",").includes(target)) return;
+    const show = window.setTimeout(() => setFocused(target), 0);
+    const el = document.querySelector(`[data-post-id="${CSS.escape(target)}"]`);
     el?.scrollIntoView({ block: "center", behavior: "smooth" });
     const id = window.setTimeout(() => setFocused(null), 4000);
     return () => {
       window.clearTimeout(show);
       window.clearTimeout(id);
     };
-  }, [focus, feedIds]);
+  }, [target, targetKey, feedIds]);
 
   if (social.failed) return <Offline />;
 
   return (
     <div className="pb-10">
-      <ScreenHeader title={text("Khoảnh khắc")} back="/tro-chuyen/" />
+      <div className="sticky top-0 z-20 flex items-center bg-paper/90 backdrop-blur" data-moments-header>
+        <div className="min-w-0 flex-1"><ScreenHeader title={text("Khoảnh khắc")} back="/tro-chuyen/" sticky={false} /></div>
+        <div className="shrink-0 pt-[max(0.35rem,env(safe-area-inset-top))] pr-3"><TempleBell compact momentsTitle /></div>
+      </div>
       {svc ? <Composer svc={svc} social={social} onNote={setNote} /> : <p className="mt-6 text-center text-sm font-bold text-soft">{text("Đang kết nối…")}</p>}
       <ul className="mt-4 space-y-3 px-4" data-feed>
         {svc && feed.length === 0 ? <li className="card p-4 text-sm font-bold text-soft">{text("Chưa có bài nào. Hãy đăng khoảnh khắc đầu tiên nhé!")}</li> : null}
         {svc ? feed.map((post) => <PostCard key={post.pid} post={post} svc={svc} social={social} onNote={setNote} highlight={focused === post.pid} />) : null}
-        {svc && focus && feed.length > 0 && !feed.some((post) => post.pid === focus) ? <li className="px-1 text-sm font-bold text-soft" data-post-missing>{text("Bài này không còn hoặc bạn không xem được.")}</li> : null}
+        {svc && target && feed.length > 0 && !feed.some((post) => post.pid === target) ? <li className="px-1 text-sm font-bold text-soft" data-post-missing>{text("Bài này không còn hoặc bạn không xem được.")}</li> : null}
       </ul>
       <Toast note={note} onDone={() => setNote("")} />
     </div>

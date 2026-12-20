@@ -527,3 +527,11 @@ select {
 @media (prefers-reduced-motion: reduce) {
   .avatar-fx-bomb .bomb-burst, .avatar-fx-egg .egg-white { animation-duration: 2.9s; }
 }
+
+/* v35: live Khoảnh khắc notification banner slides down from the top and stays until it is dismissed. */
+.moments-toast-pop { animation: moments-toast-pop 0.35s ease-out both; }
+@keyframes moments-toast-pop {
+  0% { transform: translateY(-120%); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .moments-toast-pop { animation: none; } }

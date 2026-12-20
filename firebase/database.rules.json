@@ -934,6 +934,15 @@
           },
           "$other": {
             ".validate": false
+          },
+          "reaction": {
+            ".validate": "newData.val() === 'like' || newData.val() === 'love' || newData.val() === 'care' || newData.val() === 'haha' || newData.val() === 'wow' || newData.val() === 'sad' || newData.val() === 'angry'"
+          },
+          "hasPhoto": {
+            ".validate": "newData.isBoolean()"
+          },
+          "commentText": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80"
           }
         }
       }

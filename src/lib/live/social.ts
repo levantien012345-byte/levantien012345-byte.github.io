@@ -21,6 +21,7 @@ import { isAvatarPhoto } from "@/lib/avatar-photo";
 import { cleanName, cleanText } from "./moderation";
 import {
   COMMENT_MAX,
+  commentPreview,
   DM_TEXT_MAX,
   MOMENT_IMG_MAX_CHARS,
   MOMENT_IMG_RE,
@@ -312,6 +313,46 @@ export class SocialService {
     return () => stops.forEach((stop) => stop());
   }
 
+  /** v35: every post I wrote, across Tất cả / Bạn bè / Chỉ mình tôi, newest first (live). */
+  watchMyMoments(onPosts: (posts: Moment[]) => void): Unsubscribe {
+    const groups: Record<string, Moment[]> = {};
+    const stops: Unsubscribe[] = [];
+    const emit = () => {
+      const mine = Object.values(groups).flat().filter((post) => post.uid === this.uid);
+      const byId = new Map(mine.map((post) => [post.pid, post]));
+      onPosts([...byId.values()].sort((a, b) => (b.at - a.at) || (a.pid < b.pid ? 1 : -1)));
+    };
+    const listen = (key: string, path: string) => {
+      stops.push(onValue(ref(this.db, path), (snap) => {
+        const list: Moment[] = [];
+        snap.forEach((item) => {
+          const value = item.val() as Omit<Moment, "pid">;
+          if (value && isVisibility(value.vis)) list.push({ ...value, pid: item.key as string, at: Number(value.at) || 0 });
+        });
+        groups[key] = list;
+        emit();
+      }, () => {
+        groups[key] = [];
+        emit();
+      }));
+    };
+    // Public posts live together in moments/all; there is no uid index, so read the public list and keep mine.
+    listen("all", "moments/all");
+    listen("friends", `moments/friends/${this.uid}`);
+    listen("me", `moments/me/${this.uid}`);
+    return () => stops.forEach((stop) => stop());
+  }
+
+  /** v35: read one of my posts again right before changing or deleting it (its visibility may have changed elsewhere). */
+  async freshOwnMoment(post: Moment): Promise<Moment | null> {
+    for (const vis of ["all", "friends", "me"] as Visibility[]) {
+      const snap = await get(ref(this.db, momentPath(vis, this.uid, post.pid))).catch(() => null);
+      const value = snap && snap.exists() ? (snap.val() as Omit<Moment, "pid">) : null;
+      if (value && value.uid === this.uid && isVisibility(value.vis)) return { ...value, pid: post.pid, at: Number(value.at) || 0 };
+    }
+    return null;
+  }
+
   watchMomentExtras(post: Pick<Moment, "uid" | "pid">, onExtras: (reactions: Record<string, ReactionId>, comments: MomentComment[]) => void): Unsubscribe {
     return onValue(ref(this.db, `mx/${post.uid}/${post.pid}`), (snap) => {
       const value = val<{ likes?: Record<string, unknown>; comments?: Record<string, Omit<MomentComment, "id">> }>(snap) ?? {};
@@ -327,9 +368,10 @@ export class SocialService {
     }, () => onExtras({}, []));
   }
 
-  async setMomentReaction(post: Pick<Moment, "uid" | "pid">, reaction: ReactionId | null) {
+  async setMomentReaction(post: Pick<Moment, "uid" | "pid" | "img">, reaction: ReactionId | null) {
     await set(ref(this.db, `mx/${post.uid}/${post.pid}/likes/${this.uid}`), reaction ?? null);
-    if (reaction && post.uid !== this.uid) await this.notify(post.uid, "like", await this.myProfile(), { pid: post.pid });
+    // v35: keep the exact reaction and whether the post is a photo, so the author sees the exact reaction on a photo.
+    if (reaction && post.uid !== this.uid) await this.notify(post.uid, "like", await this.myProfile(), { pid: post.pid, reaction, hasPhoto: Boolean(post.img) });
   }
 
   async setMomentLike(post: Pick<Moment, "uid" | "pid">, on: boolean) {
@@ -341,7 +383,7 @@ export class SocialService {
     if (!text) return;
     const profile = this.clean(me);
     await push(ref(this.db, `mx/${post.uid}/${post.pid}/comments`), { uid: this.uid, name: profile.name, face: profile.face, text, at: serverTimestamp() });
-    if (post.uid !== this.uid) await this.notify(post.uid, "comment", profile, { pid: post.pid });
+    if (post.uid !== this.uid) await this.notify(post.uid, "comment", profile, { pid: post.pid, commentText: commentPreview(text) });
   }
 
   /* Notifications (in-app only). Written after the action, best effort: a refused notification never breaks the action. */
@@ -358,7 +400,7 @@ export class SocialService {
     return Boolean(mine?.exists() || theirs?.exists());
   }
 
-  async notify(to: string, type: NotificationType, me: MyProfile, extra: { pid?: string; vis?: Visibility } = {}) {
+  async notify(to: string, type: NotificationType, me: MyProfile, extra: { pid?: string; vis?: Visibility; reaction?: ReactionId; hasPhoto?: boolean; commentText?: string } = {}) {
     if (to === this.uid) return;
     try {
       if (await this.blockedEitherWay(to)) return;

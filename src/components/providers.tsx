@@ -17,6 +17,7 @@ import { ProfileSetup } from "./onboarding";
 import { BeginnerIntro } from "./beginner-intro";
 import { closeBeginnerIntro, markBeginnerIntroDone, useBeginnerIntroReview, useBeginnerIntroState } from "@/lib/beginner-intro";
 import { PackageSheet, PromoStrip } from "./package-sheet";
+import { MomentsToast } from "./moments-toast";
 import { ReminderClock } from "./reminder-clock";
 import { UNLOCK_ALL, XU_UNLOCK } from "@/lib/unlock";
 import { speakingLocked } from "@/lib/speaking-lock";
@@ -448,6 +449,7 @@ export function Providers({ children }: { children: ReactNode }) {
               {privacy ? null : <PackageSheet />}
               <PresencePing active={Boolean(progress.welcomed)} />
               {children}
+              <MomentsToast />
             </div>
           ) : null}
           {stage === "app" && showTabs(pathname) ? <TabBar pathname={pathname} /> : null}

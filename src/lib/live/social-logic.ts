@@ -156,7 +156,69 @@ export function seenMessageId(messages: DirectMessage[], me: string, theirRead: 
 
 /* In-app notifications: notifications/$to/$nid (only $to reads; senders write one entry per allowed action). */
 export type NotificationType = "friend_request" | "friend_accepted" | "moment" | "like" | "comment" | "message";
-export type AppNotification = { id: string; type: NotificationType; from: string; name: string; face: string; at: number; read?: boolean; pid?: string; vis?: Visibility };
+export type AppNotification = {
+  id: string;
+  type: NotificationType;
+  from: string;
+  name: string;
+  face: string;
+  at: number;
+  read?: boolean;
+  pid?: string;
+  vis?: Visibility;
+  /** v35: which reaction was left (like, love, care, haha, wow, sad, angry). Older like notifications have none: shown as 👍 Thích. */
+  reaction?: ReactionId;
+  /** v35: the post has a photo, so the text says "ảnh của bạn" instead of "bài viết của bạn". */
+  hasPhoto?: boolean;
+  /** v35: short preview of the comment. */
+  commentText?: string;
+};
+
+/** v35: reaction names for notifications (own keys, so every language shows the reaction meaning, not a mistranslated "like"). */
+export const NOTIF_REACTION_LABEL: Record<ReactionId, string> = {
+  like: "Cảm xúc Thích",
+  love: "Cảm xúc Yêu thích",
+  care: "Cảm xúc Thương thương",
+  haha: "Cảm xúc Haha",
+  wow: "Cảm xúc Wow",
+  sad: "Cảm xúc Buồn",
+  angry: "Cảm xúc Phẫn nộ",
+};
+
+/** v35: longest comment preview kept in a notification. */
+export const NOTIF_COMMENT_PREVIEW = 80;
+
+export function commentPreview(text: string, max = NOTIF_COMMENT_PREVIEW) {
+  const chars = [...text.replace(/\s+/g, " ").trim()];
+  return chars.length > max ? chars.slice(0, max - 1).join("").trimEnd() + "…" : chars.join("");
+}
+
+/** v35: Moments notifications (reactions and comments on my posts). */
+export function isMomentInteraction(item: Pick<AppNotification, "type">) {
+  return item.type === "like" || item.type === "comment";
+}
+
+/**
+ * v35: Vietnamese template + variables for a notification line, so every language gets the exact reaction.
+ *   reaction on a photo: "{name} đã thả {reaction} vào ảnh của bạn"   (banner: "vừa thả")
+ *   reaction on a text post: "{name} đã thả {reaction} vào bài viết của bạn"
+ *   comment with preview: "{name} đã bình luận: “{text}”"
+ * Older notifications fall back to the plain notificationText().
+ */
+export function notificationLine(item: AppNotification, style: "list" | "banner" = "list"): { template: string; vars: Record<string, string>; reaction: ReactionDef | null } {
+  if (item.type === "like") {
+    const def = reactionDef(parseReaction(item.reaction) ?? "like") ?? REACTIONS[0];
+    const photo = item.hasPhoto === true;
+    const template = style === "banner"
+      ? photo ? "{name} vừa thả {reaction} vào ảnh của bạn" : "{name} vừa thả {reaction} vào bài viết của bạn"
+      : photo ? "{name} đã thả {reaction} vào ảnh của bạn" : "{name} đã thả {reaction} vào bài viết của bạn";
+    return { template, vars: { name: item.name, reaction: NOTIF_REACTION_LABEL[def.id] }, reaction: { ...def, label: NOTIF_REACTION_LABEL[def.id] } };
+  }
+  if (item.type === "comment" && item.commentText) {
+    return { template: "{name} đã bình luận: “{text}”", vars: { name: item.name, text: item.commentText }, reaction: null };
+  }
+  return { template: notificationText(item.type), vars: { name: item.name }, reaction: null };
+}
 
 export function isNotificationType(value: unknown): value is NotificationType {
   return value === "friend_request" || value === "friend_accepted" || value === "moment" || value === "like" || value === "comment" || value === "message";

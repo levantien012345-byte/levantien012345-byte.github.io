@@ -1,13 +1,31 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useText } from "@/i18n/locale";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
+import { useLocale, useText } from "@/i18n/locale";
+import { NotificationSentence } from "./notification-text";
 import { socialService } from "@/lib/live/client";
 import type { SocialService } from "@/lib/live/social";
-import { ago, notificationHref, notificationText, sortNotifications, unreadCount, type AppNotification } from "@/lib/live/social-logic";
 import { useRoomTermsAccepted } from "./live/room-terms";
 import { RoomAvatar } from "./live/room-avatar";
+import { ago, isMomentInteraction, notificationHref, notificationLine, notificationText, sortNotifications, unreadCount, type AppNotification } from "@/lib/live/social-logic";
+
+const MOMENTS_PATH = "/tro-chuyen/khoanh-khac/";
+/** v35: sent when a notification points at a post while the Moments page is already open, so it scrolls there right away. */
+export const FOCUS_POST_EVENT = "sayhi-focus-post";
+
+/** Tap on a notification: on the Moments page itself, scroll to the post instead of navigating to the same page. */
+export function openNotificationTarget(item: Pick<AppNotification, "type" | "from" | "pid">, navigate: (href: string) => void) {
+  const href = notificationHref(item);
+  const here = typeof window !== "undefined" && window.location.pathname.replace(/\/?$/, "/") === MOMENTS_PATH;
+  if (here && href.startsWith(MOMENTS_PATH) && item.pid) {
+    window.history.replaceState(window.history.state, "", href);
+    window.dispatchEvent(new CustomEvent(FOCUS_POST_EVENT, { detail: item.pid }));
+    return;
+  }
+  navigate(href);
+}
 
 /* ---------------------------------------------------------------- sound: a soft temple-bell "boong" synthesized with WebAudio */
 let ctx: AudioContext | null = null;
@@ -140,9 +158,14 @@ const CSS = `
 `;
 
 /* ---------------------------------------------------------------- bell + list */
-/** Top-left temple bell on the Trò chuyện page: unread badge, rings on new notifications, opens the notification list. */
-export function TempleBell() {
+/**
+ * Temple bell: unread badge, rings on new notifications, opens the notification list.
+ * Top-left of the Trò chuyện page; v35: also top-right of the Khoảnh khắc page (compact).
+ */
+export function TempleBell({ compact = false, momentsTitle = false }: { compact?: boolean; momentsTitle?: boolean }) {
+  const router = useRouter();
   const text = useText();
+  const locale = useLocale();
   const accepted = useRoomTermsAccepted();
   const [svc, setSvc] = useState<SocialService | null>(null);
   const [items, setItems] = useState<AppNotification[]>([]);
@@ -223,22 +246,22 @@ export function TempleBell() {
         data-unread={unread}
         aria-label={label}
         aria-haspopup="dialog"
-        className="relative grid h-16 w-[68px] shrink-0 place-items-center rounded-2xl active:scale-95"
+        className={`relative grid shrink-0 place-items-center rounded-2xl active:scale-95 ${compact ? "h-12 w-[52px]" : "h-16 w-[68px]"}`}
         onClick={() => { audio()?.resume?.().catch(() => undefined); setNow(Date.now()); setOpen(true); }}
       >
-        <TempleBellArt ringing={ringing} />
+        {compact ? <span className="block origin-center scale-[0.72]"><TempleBellArt ringing={ringing} /></span> : <TempleBellArt ringing={ringing} />}
         {unread ? (
-          <span data-bell-badge className="absolute -top-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-[#e23d2b] px-1 text-[11px] font-extrabold text-white shadow">
+          <span data-bell-badge className={`absolute grid h-5 min-w-5 place-items-center ${compact ? "-top-0.5 right-0" : "-top-1.5 -right-1.5"} rounded-full bg-[#e23d2b] px-1 text-[11px] font-extrabold text-white shadow`}>
             {unread > 99 ? "99+" : unread}
           </span>
         ) : null}
       </button>
 
       {open ? (
-        <div className="fixed inset-0 z-50 flex items-start justify-start bg-ink/40 px-3 pt-[max(0.8rem,env(safe-area-inset-top))]" role="dialog" aria-modal="true" aria-label={text("Thông báo")} onClick={() => setOpen(false)}>
+        <div className={`fixed inset-0 z-50 flex items-start ${compact ? "justify-end" : "justify-start"} bg-ink/40 px-3 pt-[max(0.8rem,env(safe-area-inset-top))]`} role="dialog" aria-modal="true" aria-label={text("Thông báo")} onClick={() => setOpen(false)}>
           <div className="max-h-[85dvh] w-full max-w-sm overflow-y-auto rounded-3xl bg-white p-4 shadow-xl" onClick={(event) => event.stopPropagation()} data-notif-list>
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-lg font-extrabold">{text("Thông báo")}</h2>
+              <h2 className="text-lg font-extrabold">{text(momentsTitle ? "Thông báo tương tác" : "Thông báo")}</h2>
               <button type="button" data-mark-all className="text-sm font-extrabold text-cinnabar disabled:opacity-40" disabled={!svc || unread === 0} onClick={() => svc && void svc.markAllNotificationsRead(visible.filter((n) => !n.read).map((n) => n.id)).catch(() => undefined)}>
                 {text("Đánh dấu đã đọc")}
               </button>
@@ -247,21 +270,41 @@ export function TempleBell() {
               {visible.length === 0 ? <li className="py-6 text-center text-sm font-bold text-soft">{text("Chưa có thông báo mới.")}</li> : null}
               {visible.map((item) => {
                 const when = ago(item.at, now);
+                const moment = isMomentInteraction(item);
+                const line = notificationLine(item);
+                const icon = item.type === "comment" ? "💬" : line.reaction?.emoji;
+                const href = notificationHref(item);
+                const onTap = (event: MouseEvent<HTMLAnchorElement>) => {
+                  if (svc && !item.read) void svc.markNotificationRead(item.id).catch(() => undefined);
+                  setOpen(false);
+                  if (moment) {
+                    event.preventDefault();
+                    openNotificationTarget(item, (to) => router.push(to));
+                  }
+                };
                 return (
                   <li key={item.id}>
                     <Link
-                      href={notificationHref(item)}
+                      href={href}
                       data-notif={item.type}
                       data-notif-read={item.read ? "1" : "0"}
-                      className={`flex items-center gap-3 rounded-2xl px-3 py-2 ${item.read ? "bg-[#f8f5ef]" : "bg-[#e8f1ff]"}`}
-                      onClick={() => { if (svc && !item.read) void svc.markNotificationRead(item.id).catch(() => undefined); setOpen(false); }}
+                      data-notif-reaction={item.type === "like" ? (item.reaction ?? "like") : undefined}
+                      className={`flex items-center gap-3 rounded-2xl px-3 py-2 ${item.read ? "bg-[#f8f5ef]" : moment ? "bg-[#fff1e6]" : "bg-[#e8f1ff]"}`}
+                      onClick={onTap}
                     >
-                      <RoomAvatar uid={item.from} face={item.face} size={40} label={item.name} />
+                      <span className="relative shrink-0">
+                        <RoomAvatar uid={item.from} face={item.face} size={40} label={item.name} />
+                        {moment && icon ? (
+                          <span aria-hidden data-notif-emoji className="absolute -right-1.5 -bottom-1 grid h-5 w-5 place-items-center rounded-full bg-white text-[12px] leading-none shadow ring-1 ring-[#f1e0d0]">{icon}</span>
+                        ) : null}
+                      </span>
                       <span className="min-w-0 flex-1">
-                        <span className={`block text-sm leading-5 ${item.read ? "font-bold" : "font-extrabold"}`}>{text(notificationText(item.type), { name: item.name })}</span>
+                        <span className={`block text-sm leading-5 ${item.read ? "font-bold" : "font-extrabold"}`}>
+                          {moment ? <NotificationSentence item={item} locale={locale} /> : text(notificationText(item.type), { name: item.name })}
+                        </span>
                         <span className="block text-xs font-bold text-soft">{when.unit === "vừa xong" ? text("vừa xong") : `${when.n} ${text(when.unit)}`}</span>
                       </span>
-                      {item.read ? null : <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#3b82f6]" aria-hidden />}
+                      {item.read ? null : <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${moment ? "bg-[#e23d2b]" : "bg-[#3b82f6]"}`} aria-hidden />}
                     </Link>
                   </li>
                 );

@@ -14,6 +14,7 @@ import { useLearning } from "./providers";
 import { useLocale, useText } from "@/i18n/locale";
 import { LanguagePicker } from "./language-picker";
 import { AccountBackupCard } from "./account-backup-card";
+import { MyMomentsCard } from "./my-moments";
 import { ProfilePackageCard } from "./profile-package-card";
 import { ReminderCorner } from "./reminder-corner";
 import { countryForLanguage, flagEmoji } from "@/lib/countries";
@@ -189,6 +190,8 @@ export function ProfileScreen() {
       <AccountBackupCard />
 
       <ProfilePackageCard />
+
+      <MyMomentsCard />
 
       <div className="mt-4 grid grid-cols-3 gap-2">
         <Stat label={text("Từ thuộc")} value={String(known)} />
