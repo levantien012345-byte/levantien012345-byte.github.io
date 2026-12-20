@@ -21,7 +21,8 @@ export function usePackagePriceLabels() {
   const currency = useCurrency();
   return (id: PackageId, sale: boolean) => {
     const regular = price(id);
-    if (!sale) return { regular, sale: regular };
+    // App Store builds never show the -5% prices: the regular label is the StoreKit priceString when loaded.
+    if (!sale || REAL_STORE) return { regular, sale: regular };
     if (currency === "VND") return { regular: PROMO5_PRICES[id].regular, sale: PROMO5_PRICES[id].sale };
     return { regular, sale: regular };
   };

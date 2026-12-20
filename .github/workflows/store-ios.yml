@@ -68,6 +68,9 @@ jobs:
           NEXT_PUBLIC_MOCK_ADS: "false"
           # Real App Store in-app purchase (StoreKit 2) for the 3 learning packages: 1 tháng, 1 năm, Trọn đời.
           NEXT_PUBLIC_PURCHASE_PROVIDER: app-store
+          # v2 lessons (l1-01..l2-20): play the bundled v2 audio clips and lesson videos/pictures from the app itself,
+          # because many of them are missing on GitHub Pages.
+          NEXT_PUBLIC_V2_LOCAL_MEDIA: "1"
           NEXT_PUBLIC_AUDIO_ORIGIN: ${{ env.MEDIA_ORIGIN }}
           NEXT_PUBLIC_CLIP_L1: ${{ env.MEDIA_ORIGIN }}
           NEXT_PUBLIC_CLIP_L2: ${{ env.MEDIA_ORIGIN }}
@@ -77,13 +80,14 @@ jobs:
           NEXT_PUBLIC_ROOMS_LEVEL_GATE: ${{ vars.ROOMS_LEVEL_GATE || 'false' }}
           NEXT_PUBLIC_ADMOB_TEST: ${{ vars.ADMOB_TEST || 'true' }}
           NEXT_PUBLIC_ADMOB_REWARDED_IOS: ${{ vars.ADMOB_REWARDED_IOS }}
-      - name: Leave lesson media on the website
-        # Keep the Bài khóa page itself (out/bai-khoa/index.html, index.txt, __next.*); drop only its art folders and media files.
+      - name: Bundle lesson audio inside the app
+        # Keep the 49 intro clips and the 2,010 v2 course clips (normal + slow) in the app, plus the small karaoke
+        # timing files; drop only the packed .bin.gz duplicates. Bài khóa videos/pictures stay bundled too, because
+        # the v2 lessons load them from the app (NEXT_PUBLIC_V2_LOCAL_MEDIA=1). Other lessons stream from GitHub Pages.
         run: |
-          rm -rf out/audio
-          find out/bai-khoa -mindepth 1 -maxdepth 1 \( -type d -o -name '*.webp' -o -name '*.mp4' -o -name '*.png' -o -name '*.jpg' \) -exec rm -rf {} +
-          test -f out/bai-khoa/index.html
-          ls out/bai-khoa
+          node scripts/bundle-ios-audio.mjs
+          test "$(ls out/audio/intro/*.mp3 | wc -l)" = "49"
+          du -sh out out/audio out/bai-khoa
       - run: npx cap sync ios
       - name: AdMob app id
         if: ${{ env.ADMOB_APP_ID_IOS != '' }}
