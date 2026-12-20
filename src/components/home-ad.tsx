@@ -113,11 +113,11 @@ function HomeAdModal({ onClose }: { onClose: () => void }) {
               <p className="mt-1 text-4xl font-extrabold tabular-nums" data-home-ad-countdown>{left}s</p>
             </div>
           ) : phase === "done" ? (
-            <p className="text-3xl font-extrabold text-gold" data-home-ad-reward-done>+{gained || HOME_AD_XU} xu</p>
+            <p className="text-3xl font-extrabold text-gold" data-home-ad-reward-done>+{text("{n} xu", { n: gained || HOME_AD_XU })}</p>
           ) : (
             <span className="grid h-14 w-14 place-items-center rounded-full bg-white/15"><Play className="h-7 w-7 fill-current" aria-hidden /></span>
           )}
-          <span className="absolute right-2 bottom-2 rounded-full bg-gold px-2.5 py-0.5 text-xs font-extrabold text-ink">+{HOME_AD_XU} xu</span>
+          <span className="absolute right-2 bottom-2 rounded-full bg-gold px-2.5 py-0.5 text-xs font-extrabold text-ink">+{text("{n} xu", { n: HOME_AD_XU })}</span>
         </div>
         {phase === "done" ? <p className="mt-2 text-sm font-extrabold text-jade" role="status" data-home-ad-status>{text("Đã cộng +1 xu!")}</p> : null}
         {phase === "limit" ? <p className="mt-2 text-sm font-bold text-cinnabar" role="status" data-home-ad-status>{text("Hôm nay đã hết lượt quảng cáo.")}</p> : null}
