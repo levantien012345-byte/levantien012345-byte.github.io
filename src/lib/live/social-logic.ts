@@ -212,7 +212,7 @@ export function notificationLine(item: AppNotification, style: "list" | "banner"
     const template = style === "banner"
       ? photo ? "{name} vừa thả {reaction} vào ảnh của bạn" : "{name} vừa thả {reaction} vào bài viết của bạn"
       : photo ? "{name} đã thả {reaction} vào ảnh của bạn" : "{name} đã thả {reaction} vào bài viết của bạn";
-    return { template, vars: { name: item.name, reaction: NOTIF_REACTION_LABEL[def.id] }, reaction: { ...def, label: NOTIF_REACTION_LABEL[def.id] } };
+    return { template, vars: { name: item.name, reaction: def.label, reactionKey: NOTIF_REACTION_LABEL[def.id] }, reaction: def };
   }
   if (item.type === "comment" && item.commentText) {
     return { template: "{name} đã bình luận: “{text}”", vars: { name: item.name, text: item.commentText }, reaction: null };

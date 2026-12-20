@@ -10,7 +10,8 @@ import { notificationLine, type AppNotification } from "@/lib/live/social-logic"
 export function NotificationSentence({ item, locale, style = "list" }: { item: AppNotification; locale: Locale; style?: "list" | "banner" }) {
   const line = notificationLine(item, style);
   const template = translate(locale, line.template);
-  const reaction = line.reaction ? translate(locale, line.reaction.label) : "";
+  // Vietnamese shows the plain reaction name ("Yêu thích"); other languages use the notification-specific key.
+  const reaction = line.reaction ? (locale === "vi" ? line.reaction.label : translate(locale, line.vars.reactionKey ?? line.reaction.label)) : "";
   const vars: Record<string, string> = { ...line.vars, ...(line.reaction ? { reaction } : {}) };
   const plain = format(template, vars);
   const pieces = template.split(/({name}|{reaction}|{text})/g);
