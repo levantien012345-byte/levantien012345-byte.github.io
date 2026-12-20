@@ -21,6 +21,7 @@ import { useText } from "@/i18n/locale";
 import { Button } from "./ui/button";
 import { Volume2 } from "lucide-react";
 import { writingPadAudio, writingPill } from "@/lib/writing-pill";
+import { SectionXuPill, useSectionXu } from "./section-xu";
 
 export function WritingHub({ topicSlug }: { topicSlug?: string }) {
   const text = useText();
@@ -125,6 +126,8 @@ export function LessonWriteDeck({ lessonId }: { lessonId: string }) {
   const chars = useMemo(() => (view.status === "ready" ? lessonChars(view.lesson.parts.flatMap((part) => part.words)) : []), [view]);
   const [cursor, setCursor] = useState(0);
   const current = chars[cursor];
+  const finished = view.status === "ready" && chars.length > 0 && cursor >= chars.length;
+  const writingXu = useSectionXu(lessonId, "writing", finished);
   // clips: studio mp3 first, then the standard neural Chinese voice (never the device voice).
   const audio = useModelAudio(current?.char ?? null, true);
   const pointHint = usePointHint();
@@ -137,6 +140,7 @@ export function LessonWriteDeck({ lessonId }: { lessonId: string }) {
         <ScreenHeader title={text("Tập viết")} back={`/bai/hoc/?id=${lessonId}`} />
         <div className="px-4 pt-8 text-center">
           <p className="text-lg font-extrabold">{text("Xong bài")}</p>
+          <SectionXuPill xu={writingXu} />
           <Link href={`/bai/hoc/?id=${lessonId}`} className="mt-4 inline-flex h-12 items-center rounded-full bg-cinnabar px-5 font-extrabold text-white">{text("Về bài học")}</Link>
         </div>
       </div>

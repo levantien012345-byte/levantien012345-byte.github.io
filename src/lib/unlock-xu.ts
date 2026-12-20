@@ -215,9 +215,12 @@ export function payXu(progress: Progress, amount: number): Progress {
 export type VocabXuClaim = { progress: Progress; xu: number; points: number; pointsPerXu: number; alreadyClaimed: boolean };
 
 /**
- * Build 16: finishing a topic's Vocabulary run passes the topic (so the next topic can be bought with xu
- * while Luyen noi is locked) and turns its points into study xu, once per topic. Replaying never pays again.
- * A run worth 0 xu does not use up the topic's claim.
+ * v37: finishing a topic's Vocabulary run passes the topic and turns its points into study xu.
+ * Replaying pays only the improvement: delta = max(0, newEarned - best already claimed for this topic),
+ * so 4 xu then 6 xu pays +2, and 6 xu then 5 xu pays 0.
+ * Older saves only stored vocabXuClaimed[slug] = true without the amount. For those, the study xu still held
+ * is taken as the amount already paid (prevBest = min(studyXu, earned)), so a legacy l1-00 claimed at 4 xu
+ * that replays for 6 xu gets +2 xu right away, and nothing is ever paid twice.
  */
 export function claimVocabXu(progress: Progress, slug: string, points: number): VocabXuClaim {
   const key = passKey(slug);
@@ -225,23 +228,98 @@ export function claimVocabXu(progress: Progress, slug: string, points: number): 
   const passed: Progress = { ...progress, lessons };
   const pointsPerXu = vocabPointsPerXu(slug);
   const safePoints = Math.max(0, Math.floor(points || 0));
-  const alreadyClaimed = Boolean(progress.vocabXuClaimed?.[slug]);
-  if (!isCourseTopic(slug) || !pointsPerXu || alreadyClaimed) return { progress: passed, xu: 0, points: safePoints, pointsPerXu, alreadyClaimed };
-  const xu = Math.floor(safePoints / pointsPerXu);
-  if (xu <= 0) return { progress: passed, xu: 0, points: safePoints, pointsPerXu, alreadyClaimed: false };
+  if (!isCourseTopic(slug) || !pointsPerXu) {
+    return { progress: passed, xu: 0, points: safePoints, pointsPerXu, alreadyClaimed: Boolean(progress.vocabXuClaimed?.[slug]) };
+  }
+  const earned = Math.floor(safePoints / pointsPerXu);
+  const stored = progress.vocabXuBest?.[slug];
+  const claimedBefore = Boolean(progress.vocabXuClaimed?.[slug]);
+  const legacyUnknown = typeof stored !== "number" && claimedBefore;
+  const prevBest = typeof stored === "number" ? Math.max(0, stored) : 0;
+  if (legacyUnknown) {
+    // v37 saves stored only "claimed" without the amount. Study xu still held from Vocabulary is the best
+    // estimate of what was paid; when this is the only claimed topic it is exactly that topic's paid xu
+    // (e.g. l1-00 claimed at 4 xu, studyXu 4). Never assume more than this run earned.
+    const study = studyXuOf(progress);
+    const legacyBest = Math.min(study, earned);
+    const legacyDelta = Math.max(0, earned - legacyBest);
+    if (legacyDelta <= 0) {
+      return {
+        progress: { ...passed, vocabXuBest: { ...progress.vocabXuBest, [slug]: Math.max(legacyBest, earned) } },
+        xu: 0,
+        points: safePoints,
+        pointsPerXu,
+        alreadyClaimed: true,
+      };
+    }
+    return {
+      progress: {
+        ...passed,
+        xu: progress.xu + legacyDelta,
+        xuEarned: progress.xuEarned + legacyDelta,
+        studyXu: study + legacyDelta,
+        vocabXuBest: { ...progress.vocabXuBest, [slug]: earned },
+      },
+      xu: legacyDelta,
+      points: safePoints,
+      pointsPerXu,
+      alreadyClaimed: false,
+    };
+  }
+  const delta = Math.max(0, earned - prevBest);
+  const claimedEver = claimedBefore || prevBest > 0;
+  if (delta <= 0) {
+    // Nothing new to pay. Record a 0 baseline only when nothing was claimed yet, so later runs can still pay.
+    const best = typeof stored === "number" ? stored : claimedBefore ? earned : undefined;
+    return {
+      progress: best === undefined ? passed : { ...passed, vocabXuBest: { ...progress.vocabXuBest, [slug]: best } },
+      xu: 0,
+      points: safePoints,
+      pointsPerXu,
+      alreadyClaimed: claimedEver && earned <= prevBest && prevBest > 0,
+    };
+  }
   const study = studyXuOf(progress);
   return {
     progress: {
       ...passed,
-      xu: progress.xu + xu,
-      xuEarned: progress.xuEarned + xu,
-      studyXu: study + xu,
+      xu: progress.xu + delta,
+      xuEarned: progress.xuEarned + delta,
+      studyXu: study + delta,
       vocabXuClaimed: { ...progress.vocabXuClaimed, [slug]: true },
+      vocabXuBest: { ...progress.vocabXuBest, [slug]: earned },
     },
-    xu,
+    xu: delta,
     points: safePoints,
     pointsPerXu,
     alreadyClaimed: false,
+  };
+}
+
+export type SectionXuKind = "video" | "grammar" | "writing";
+export type SectionXuClaim = { progress: Progress; xu: number };
+
+export function sectionXuKey(slug: string, section: SectionXuKind) {
+  return `${slug}:${section}`;
+}
+
+/** v37: +1 study xu the first time a lesson's Video bài học, Ngữ pháp or Tập viết is completed. */
+export const SECTION_XU = 1;
+
+export function claimSectionXu(progress: Progress, slug: string, section: SectionXuKind): SectionXuClaim {
+  if (!slug) return { progress, xu: 0 };
+  const key = sectionXuKey(slug, section);
+  if (progress.sectionXuClaimed?.[key]) return { progress, xu: 0 };
+  const study = studyXuOf(progress);
+  return {
+    progress: {
+      ...progress,
+      xu: progress.xu + SECTION_XU,
+      xuEarned: progress.xuEarned + SECTION_XU,
+      studyXu: study + SECTION_XU,
+      sectionXuClaimed: { ...progress.sectionXuClaimed, [key]: true },
+    },
+    xu: SECTION_XU,
   };
 }
 

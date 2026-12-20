@@ -70,22 +70,203 @@ export function soundsMuted(muted = false) {
 
 const SILENT_WAV = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
 let sharedAudio: HTMLAudioElement | null = null;
+/** v37: true once a real lesson clip started on the shared element inside this page (the silent unlock played). */
+let lessonAudioUnlocked = false;
+/** Set when the microphone was used (recognition / getUserMedia); iOS can leave the element wedged afterwards. */
+let micUsedSincePlay = false;
+
+function makeLessonAudio() {
+  const audio = document.createElement("audio");
+  audio.setAttribute("playsinline", "true");
+  audio.setAttribute("webkit-playsinline", "true");
+  audio.preload = "auto";
+  audio.setAttribute("data-lesson-audio", "true");
+  audio.style.position = "fixed";
+  audio.style.left = "-9999px";
+  audio.style.width = "0";
+  audio.style.height = "0";
+  document.body.appendChild(audio);
+  return audio;
+}
 
 function lessonAudio() {
   if (typeof window === "undefined") return null;
-  if (!sharedAudio) {
-    sharedAudio = document.createElement("audio");
-    sharedAudio.setAttribute("playsinline", "true");
-    sharedAudio.setAttribute("webkit-playsinline", "true");
-    sharedAudio.preload = "auto";
-    sharedAudio.setAttribute("data-lesson-audio", "true");
-    sharedAudio.style.position = "fixed";
-    sharedAudio.style.left = "-9999px";
-    sharedAudio.style.width = "0";
-    sharedAudio.style.height = "0";
-    document.body.appendChild(sharedAudio);
+  if (!sharedAudio) sharedAudio = makeLessonAudio();
+  return sharedAudio;
+}
+
+/** v37: call when the microphone opens, so the next clip checks the element is still usable. */
+export function noteMicUsed() {
+  micUsedSincePlay = true;
+}
+
+/**
+ * v37: after microphone use iPhone Safari can leave the shared <audio> element unable to play.
+ * Replace it with a fresh element (kept unlocked by the silent clip when the old one had been unlocked).
+ */
+export function recreateLessonAudio() {
+  if (typeof window === "undefined") return null;
+  const old = sharedAudio;
+  if (old) {
+    try {
+      old.pause();
+      old.removeAttribute("src");
+      old.load();
+      old.remove();
+    } catch {
+      // The old element is dropped either way.
+    }
+  }
+  sharedAudio = makeLessonAudio();
+  if (lessonAudioUnlocked) {
+    try {
+      sharedAudio.src = SILENT_WAV;
+      const pending = sharedAudio.play();
+      if (pending) pending.catch(() => undefined);
+    } catch {
+      // Playback is retried by the caller.
+    }
   }
   return sharedAudio;
+}
+
+/** Listeners a clip player attached to the shared element, moved along when the element is replaced. */
+type ClipHooks = { ended: () => void; error: () => void };
+const clipHooks = new WeakMap<HTMLAudioElement, ClipHooks>();
+
+/** v37: attach the ended/error handlers of one clip play, replacing any left from an earlier play. */
+export function setClipHooks(audio: HTMLAudioElement, hooks: ClipHooks) {
+  clearClipHooks(audio);
+  clipHooks.set(audio, hooks);
+  audio.addEventListener("ended", hooks.ended);
+  audio.addEventListener("error", hooks.error);
+}
+
+/** v37: remove this play's ended/error handlers so they never fire on a later play. */
+export function clearClipHooks(audio: HTMLAudioElement | null) {
+  if (!audio) return;
+  const hooks = clipHooks.get(audio);
+  if (!hooks) return;
+  audio.removeEventListener("ended", hooks.ended);
+  audio.removeEventListener("error", hooks.error);
+  clipHooks.delete(audio);
+}
+
+function moveClipHooks(from: HTMLAudioElement, to: HTMLAudioElement) {
+  const hooks = clipHooks.get(from);
+  if (!hooks) return;
+  clearClipHooks(from);
+  setClipHooks(to, hooks);
+}
+
+/**
+ * v37: play a clip on the shared lesson element from its start.
+ * Always rewinds to 0. When play() fails for a reason other than autoplay being refused (a wedged element
+ * after microphone use, an iOS audio-session change), the element is reset and, if that fails too, replaced
+ * by a fresh one, and playback is retried once. Resolves with the element that is actually playing.
+ */
+export function playLessonClip(
+  audio: HTMLAudioElement,
+  src: string,
+  options: { rate?: number; onFail?: (error: unknown) => void } = {},
+): { cancel: () => void; element: () => HTMLAudioElement } {
+  let cancelled = false;
+  let current = audio;
+  const rewind = (element: HTMLAudioElement) => {
+    try {
+      element.currentTime = 0;
+    } catch {
+      // A seek before metadata can be refused; playback then starts at the beginning anyway.
+    }
+  };
+  const attempt = (element: HTMLAudioElement, stage: number) => {
+    if (cancelled) return;
+    try {
+      element.pause();
+    } catch {
+      // ignore
+    }
+    if (element.getAttribute("src") !== src || element.error) {
+      element.src = src;
+      try {
+        element.load();
+      } catch {
+        // ignore
+      }
+    }
+    rewind(element);
+    if (options.rate) element.playbackRate = options.rate;
+    if (element.muted) element.muted = false;
+    let pending: Promise<void> | undefined;
+    try {
+      pending = element.play();
+    } catch (error) {
+      recover(element, stage, error);
+      return;
+    }
+    const started = () => {
+      if (cancelled) return;
+      lessonAudioUnlocked = true;
+      micUsedSincePlay = false;
+    };
+    if (!pending) {
+      started();
+      return;
+    }
+    pending.then(started).catch((error: unknown) => {
+      if (cancelled) return;
+      const name = error instanceof Error ? error.name : "";
+      // A newer play() or a deliberate stop interrupted this one.
+      if (name === "AbortError") return;
+      recover(element, stage, error);
+    });
+  };
+  const recover = (element: HTMLAudioElement, stage: number, error: unknown) => {
+    const name = error instanceof Error ? error.name : "";
+    if (stage >= 2 || name === "NotAllowedError") {
+      options.onFail?.(error);
+      return;
+    }
+    if (stage === 0) {
+      // First retry: reset the same element so it reloads the clip.
+      try {
+        element.removeAttribute("src");
+        element.load();
+      } catch {
+        // ignore
+      }
+      element.src = src;
+      attempt(element, 1);
+      return;
+    }
+    // Second retry: a fresh element, carrying this play's listeners.
+    const fresh = recreateLessonAudio();
+    if (!fresh) {
+      options.onFail?.(error);
+      return;
+    }
+    moveClipHooks(element, fresh);
+    fresh.dataset.clipId = element.dataset.clipId ?? "";
+    fresh.dataset.clipSlow = element.dataset.clipSlow ?? "0";
+    fresh.dataset.clipSrc = src;
+    current = fresh;
+    attempt(fresh, 2);
+  };
+  // After microphone use, an element left in an error state is replaced before the first attempt.
+  if (micUsedSincePlay && (audio.error || audio.muted)) {
+    const fresh = recreateLessonAudio();
+    if (fresh && fresh !== audio) {
+      moveClipHooks(audio, fresh);
+      current = fresh;
+    }
+  }
+  attempt(current, micUsedSincePlay && current !== audio ? 1 : 0);
+  return {
+    cancel: () => {
+      cancelled = true;
+    },
+    element: () => current,
+  };
 }
 
 /**
@@ -100,7 +281,8 @@ export function unlockLessonAudio() {
   if (audio) {
     audio.src = SILENT_WAV;
     const pending = audio.play();
-    if (pending) pending.catch(() => undefined);
+    if (pending) pending.then(() => { lessonAudioUnlocked = true; }).catch(() => undefined);
+    else lessonAudioUnlocked = true;
   }
   if (!speakSupported()) return;
   try {

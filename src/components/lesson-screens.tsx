@@ -27,6 +27,7 @@ import { useLocale } from "@/i18n/locale";
 import { Volume2 } from "lucide-react";
 import { useState } from "react";
 import { LessonScoreProvider } from "./lesson-score";
+import { PendingSectionXuNotice, SectionXuPill, rememberSectionXu, useSectionXu } from "./section-xu";
 
 function useGate(id: string | null) {
   const text = useText();
@@ -179,6 +180,7 @@ export function LessonDetail() {
   return (
     <div className="min-h-dvh bg-[#f4f7ff]">
       <ScreenHeader title={code} back={`/bai/?id=${slug}`} />
+      <PendingSectionXuNotice />
       <div className="px-4 pb-24">
         <div className="flex items-center gap-3 py-2">
           <span className="grid h-16 w-16 place-items-center rounded-2xl bg-white text-3xl shadow-sm">{lesson.icon}</span>
@@ -232,10 +234,10 @@ export function GrammarScreen() {
   const slug = useQueryParam("id");
   const { lesson, node } = useGate(slug);
   const extra = lesson;
-  const { finishQuiz, progress, premium } = useLearning();
+  const { finishQuiz, finishSection, progress, premium } = useLearning();
   if (!lesson || !extra || !slug) return node;
   if (isStudioLesson(slug)) {
-    return <IntroGrammar lessonId={slug} onDone={() => { finishQuiz(`grammar:${slug}`, 100); window.location.assign(`/bai/hoc/?id=${slug}`); }} />;
+    return <IntroGrammar lessonId={slug} onDone={() => { finishQuiz(`grammar:${slug}`, 100); rememberSectionXu(finishSection(slug, "grammar")); window.location.assign(`/bai/hoc/?id=${slug}`); }} />;
   }
   const done = Boolean(progress.lessons[`grammar:${slug}`]);
   const trial = !lessonUnlocked(progress, premium, lesson.level, slug);
@@ -250,6 +252,7 @@ function LevelGrammar({ slug, lesson, extra, done, trial, onDone }: { slug: stri
   const locale = useLocale();
   const { progress } = useLearning();
   const [picked, setPicked] = useState<number | null>(null);
+  const sectionXu = useSectionXu(slug, "grammar", done);
   const chips = patternPieces(extra.grammar.pattern, extra.grammar.title.vi).map((piece, k) => ({
     key: piece.label + "#" + k,
     label: piece.label,
@@ -291,6 +294,7 @@ function LevelGrammar({ slug, lesson, extra, done, trial, onDone }: { slug: stri
         <Button className="mt-4 w-full" variant="jade" disabled={done} onClick={onDone}>
           {done ? text("Đã học điểm này") : text("Học xong")}
         </Button>
+        <SectionXuPill xu={sectionXu} />
       </div>
     </div>
   );
@@ -314,12 +318,17 @@ function GrammarExampleCard({ hanzi, meaning, muted }: { hanzi: string; meaning:
   );
 }
 
+function VideoXu({ slug, done }: { slug: string; done: boolean }) {
+  const xu = useSectionXu(slug, "video", done);
+  return <SectionXuPill xu={xu} />;
+}
+
 export function ReadingScreen() {
   const text = useText();
   const slug = useQueryParam("id");
   const { lesson, node } = useGate(slug);
   const extra = lesson;
-  const { premium, finishQuiz, progress } = useLearning();
+  const { premium, finishQuiz, finishSection, progress } = useLearning();
   const speakLocked = useSpeakingLocked();
   if (!lesson || !extra || !slug) return node;
   const open = lessonUnlocked(progress, premium, lesson.level, slug);
@@ -332,7 +341,7 @@ export function ReadingScreen() {
     );
   }
   if (isStudioLesson(slug)) {
-    return <LessonScoreProvider lessonId={slug}><IntroDialogue lessonId={slug} onDone={() => { finishQuiz(`reading:${slug}`, 100); window.location.assign(`/bai/hoc/?id=${slug}`); }} /></LessonScoreProvider>;
+    return <LessonScoreProvider lessonId={slug}><IntroDialogue lessonId={slug} onDone={() => { finishQuiz(`reading:${slug}`, 100); rememberSectionXu(finishSection(slug, "video")); window.location.assign(`/bai/hoc/?id=${slug}`); }} /></LessonScoreProvider>;
   }
   const done = Boolean(progress.lessons[`reading:${slug}`]);
   return (
@@ -347,6 +356,7 @@ export function ReadingScreen() {
         <Button className="mt-2 w-full" variant="jade" disabled={done} onClick={() => finishQuiz(`reading:${slug}`, 100)}>
           {done ? text("Đã đọc xong") : text("Đọc xong")}
         </Button>
+        <VideoXu slug={slug} done={done} />
       </div>
     </div>
   );

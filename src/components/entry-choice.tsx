@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useText } from "@/i18n/locale";
+import { unlockLessonAudio } from "@/lib/speech";
 
 /**
  * Entry choice shown when opening a lesson that has saved progress ("resume")
@@ -32,12 +33,12 @@ export function EntryChoiceDialog({
         {hint ? <p className="mt-2 text-base font-bold text-ink/75">{hint}</p> : null}
         {kind === "resume" ? (
           <>
-            <button type="button" className={primary} onClick={onContinue}>{text("Học tiếp")}</button>
-            <button type="button" className={secondary} onClick={onRestart}>{text("Học lại từ đầu")}</button>
+            <button type="button" className={primary} onClick={() => { unlockLessonAudio(); onContinue(); }}>{text("Học tiếp")}</button>
+            <button type="button" className={secondary} onClick={() => { unlockLessonAudio(); onRestart(); }}>{text("Học lại từ đầu")}</button>
           </>
         ) : (
           <>
-            <button type="button" className={primary} onClick={onRestart}>{text("Ôn lại từ đầu")}</button>
+            <button type="button" className={primary} onClick={() => { unlockLessonAudio(); onRestart(); }}>{text("Ôn lại từ đầu")}</button>
             <Link href={backHref} className={secondary}>{text("Quay lại")}</Link>
           </>
         )}

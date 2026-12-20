@@ -68,6 +68,10 @@ export type Progress = {
   studyXu?: number;
   /** Build 16: topics whose Vocabulary points were already turned into xu (once per topic). */
   vocabXuClaimed?: Record<string, boolean>;
+  /** v37: highest Vocabulary xu already paid for each topic, so a better replay pays only the difference. */
+  vocabXuBest?: Record<string, number>;
+  /** v37: "<slug>:<video|grammar|writing>" sections that already paid their +1 xu. */
+  sectionXuClaimed?: Record<string, true>;
 };
 
 export function emptyProgress(): Progress {

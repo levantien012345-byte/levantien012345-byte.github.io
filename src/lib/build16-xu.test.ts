@@ -38,11 +38,16 @@ test("Build 16: finishing Vocabulary passes the topic and pays points as study x
   assert.equal(progress.studyXu, 4);
   assert.equal(progress.xuEarned, 4);
   assert.equal(progress.vocabXuClaimed?.["l1-01"], true);
-  // Replaying the same topic never pays again.
+  // v37: replaying the same topic pays only the improvement (20 xu earned - 4 xu already paid).
   const again = rules.claimVocabXu(progress, "l1-01", 100);
-  assert.equal(again.xu, 0);
-  assert.equal(again.alreadyClaimed, true);
-  assert.equal(again.progress.xu, 4);
+  assert.equal(again.xu, 16);
+  assert.equal(again.alreadyClaimed, false);
+  assert.equal(again.progress.xu, 20);
+  // A later replay that is not better than the best paid run pays nothing.
+  const worse = rules.claimVocabXu(again.progress, "l1-01", 30);
+  assert.equal(worse.xu, 0);
+  assert.equal(worse.alreadyClaimed, true);
+  assert.equal(worse.progress.xu, 20);
   // A run worth 0 xu passes the topic but keeps the claim for a better run.
   const weak = rules.claimVocabXu(fresh(), "l1-00", 4);
   assert.equal(weak.xu, 0);

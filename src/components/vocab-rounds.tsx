@@ -6,15 +6,15 @@ import { ChevronLeft, ChevronRight, Mic, Pause, Play, Star, Turtle, Volume2 } fr
 import { useLesson, type CourseWord } from "@/lib/level-store";
 import { useQueryParam } from "@/lib/query";
 import { useText } from "@/i18n/locale";
-import { playCue, playModel, primeAudio, soundsMuted, stopSpeaking, takeLessonAudio, unlockLessonAudio } from "@/lib/speech";
+import { clearClipHooks, noteMicUsed, playCue, playLessonClip, playModel, primeAudio, setClipHooks, soundsMuted, stopSpeaking, takeLessonAudio, unlockLessonAudio } from "@/lib/speech";
 import { vocabClipIdSync, vocabClipUrl, vocabSlowUrl } from "@/lib/clip-id";
 import { SLOW_CLIP_IDS } from "@/lib/slow-clip-ids";
 import { VOCAB_CLIP_IDS } from "@/lib/vocab-clip-ids";
-import { playVocabModel, playVocabSlow, preloadVocabClips } from "@/lib/vocab-clip";
+import { cachedVocabClip, playVocabModel, playVocabSlow, preloadVocabClips } from "@/lib/vocab-clip";
 import { mockPercentile, type CharMark } from "@/lib/pronunciation";
 import { lookupGloss } from "@/lib/intro-lexicon";
 import { scoreLevel1Reading } from "@/lib/l1-mic";
-import { bindMicWarmup, finishActiveListen, micV2Enabled, scoreV2Enabled, usageManualNextEnabled } from "@/lib/mic-v2";
+import { bindMicWarmup, finishActiveListen, micV2Enabled, releaseMicWarmup, scoreV2Enabled, usageManualNextEnabled } from "@/lib/mic-v2";
 import { useMicOpening } from "./mic-opening";
 import { readingCounts } from "@/lib/score-streak";
 import { usagePinyinEnabled, usagePinyinPieces } from "@/lib/usage-pinyin";
@@ -157,19 +157,38 @@ export function VocabRounds() {
 
   const packed = process.env.NEXT_PUBLIC_VOCAB_PACK === "1";
   const playFile = useCallback((url: string, textValue: string, rate: number) => {
-    unlockLessonAudio();
+    // v37: never swap in the silent unlock clip here; that raced with the real clip on iPhone replays.
+    primeAudio();
+    releaseMicWarmup();
     const element = takeLessonAudio();
     if (!element) return playModel(textValue, { rate });
-    element.pause();
-    element.src = url;
+    const slow = url.includes("/audio/slow/");
+    // v37: a clip already in memory plays from its blob, synchronously inside this call.
+    const src = cachedVocabClip(textValue, slow) ?? url;
     element.dataset.clipId = vocabClipIdSync(textValue);
-    element.dataset.clipSlow = url.includes("/audio/slow/") ? "1" : "0";
-    element.dataset.clipSrc = element.src;
-    element.playbackRate = 1;
-    const pending = element.play();
-    if (pending) pending.catch(() => { audio.current = playModel(textValue, { rate }); });
+    element.dataset.clipSlow = slow ? "1" : "0";
+    element.dataset.clipSrc = src;
+    let live: HTMLAudioElement = element;
+    const onEnd = () => {
+      clearClipHooks(live);
+    };
+    const onError = () => {
+      clearClipHooks(live);
+    };
+    setClipHooks(element, { ended: onEnd, error: onError });
+    const playback = playLessonClip(element, src, {
+      rate: 1,
+      onFail: () => {
+        clearClipHooks(live);
+        audio.current = playModel(textValue, { rate });
+      },
+    });
+    live = playback.element();
     return () => {
-      element.pause();
+      playback.cancel();
+      clearClipHooks(live);
+      clearClipHooks(element);
+      playback.element().pause();
       stopSpeaking();
     };
   }, []);
@@ -180,7 +199,6 @@ export function VocabRounds() {
       audio.current = playVocabModel(textValue);
       return;
     }
-    unlockLessonAudio();
     audio.current?.();
     const id = vocabClipIdSync(textValue);
     const fallback = () => { audio.current = playModel(textValue, { rate: 0.86 }); };
@@ -193,7 +211,6 @@ export function VocabRounds() {
 
   const playSlow = useCallback((textValue: string) => {
     primeAudio();
-    unlockLessonAudio();
     audio.current?.();
     const id = vocabClipIdSync(textValue);
     if (shaped && !packed && SLOW_CLIP_IDS.has(id)) {
@@ -386,7 +403,7 @@ export function VocabRounds() {
       return;
     }
     if (!reviewDone) {
-      setSteps((current) => [...current, ...reviewSteps(words, misses, guided)]);
+      setSteps((current) => [...current, ...reviewSteps(words, misses, guided, current[current.length - 1])]);
       setReviewDone(true);
       setCursor((value) => value + 1);
       return;
@@ -397,6 +414,7 @@ export function VocabRounds() {
   async function practiceLevel1(word: CourseWord) {
     // v33: tapping the mic again while listening scores what was heard right away.
     if (listening && finishActiveListen()) return;
+    noteMicUsed();
     // Stop the sample first so the iPhone speaker does not clip the first syllable.
     audio.current?.();
     stopSpeaking();
@@ -423,6 +441,7 @@ export function VocabRounds() {
 
   async function practice(word: CourseWord) {
     if (listening && finishActiveListen()) return;
+    noteMicUsed();
     audio.current?.();
     stopSpeaking();
     primeAudio();
@@ -473,7 +492,7 @@ export function VocabRounds() {
         {done ? <Done lessonId={lesson.id} /> : step?.kind === "learn" ? (
           <LearnCard key={step.id} word={byId(step.wordId)} bare={bare} hideSentence={mini} showMic readingMic={level4} note={micNote} heard={cardHeard} listening={listening} armPulse={micV2Enabled(lesson.id) && listening} muted={progress.muted} atStart={cursor === 0} onPlay={() => play(byId(step.wordId).hanzi)} onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} onSlow={() => playSlow(byId(step.wordId).hanzi)} onSlowLine={(line) => playSlow(line)} onMic={() => { const word = byId(step.wordId); if (shaped || later) void practiceLevel1(word); else void practice(word); }} prominentNext={shaped} onSpeak={(wordId, score) => recordSpeak(wordId, score)} onStop={() => { audio.current?.(); stopSpeaking(); }} onBack={() => { leaveSpeaking(); setCursor((value) => Math.max(0, value - 1)); }} onLeave={leaveSpeaking} onNext={advance} backHref={`/bai/hoc/?id=${lesson.id}`} />
         ) : step?.kind === "usage" ? (
-          <UsageCard key={step.id} word={byId(step.wordId)} lines={step.lines} lexicon={words.map((item) => item.hanzi)} muted={progress.muted} levelMic={shaped} lessonId={lesson.id} itemId={step.id} manualNext={usageManualNextEnabled(lesson.id)} showPinyin={usagePinyinEnabled(lesson.id)} onPlay={play} onSlow={playSlow} onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} onStop={() => { audio.current?.(); stopSpeaking(); }} onSpeak={(wordId, score) => recordSpeak(wordId, score)} onBack={() => { leaveSpeaking(); setCursor((value) => Math.max(0, value - 1)); }} onNext={advance} />
+          <UsageCard hold={holding} key={step.id} word={byId(step.wordId)} lines={step.lines} lexicon={words.map((item) => item.hanzi)} muted={progress.muted} levelMic={shaped} lessonId={lesson.id} itemId={step.id} manualNext={usageManualNextEnabled(lesson.id)} showPinyin={usagePinyinEnabled(lesson.id)} onPlay={play} onSlow={playSlow} onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} onStop={() => { audio.current?.(); stopSpeaking(); }} onSpeak={(wordId, score) => recordSpeak(wordId, score)} onBack={() => { leaveSpeaking(); setCursor((value) => Math.max(0, value - 1)); }} onNext={advance} />
         ) : null}
         {step && step.kind !== "learn" && step.kind !== "usage" && !done ? <QuizBody key={step.id} step={step} words={words} detail={guided} scoreV2={scoreV2} play={play} playSlow={playSlow} onWord={(hanzi, sentence, el) => openWord(hanzi, sentence, el)} onCloseWord={() => setPop(null)} onGrade={finishQuiz} onContinue={(clean = true) => { if (step.kind === "match" || step.kind === "sent-match") { if (clean) { setCombo((value) => value + 1); setBurst((value) => value + 1); } const ids = step.kind === "match" ? step.wordIds : step.items.map((item) => item.wordId); ids.forEach((wordId) => markWord(wordId, true)); } advance(); }} /> : null}
       </div>
@@ -607,7 +626,7 @@ function praiseFor(score: number) {
   return "Gần được rồi";
 }
 
-function UsageCard({ word, lines, lexicon, muted, levelMic = false, lessonId, itemId = "", manualNext = false, showPinyin = false, onPlay, onSlow, onWord, onStop, onSpeak, onBack, onNext }: { word: CourseWord; lines: { hanzi: string; pinyin: string; meaning: { vi: string; th: string } }[]; lexicon: string[]; muted: boolean; levelMic?: boolean; lessonId?: string; itemId?: string; manualNext?: boolean; showPinyin?: boolean; onPlay: (value: string) => void; onSlow: (value: string) => void; onWord: (hanzi: string, sentence: string, el: HTMLElement) => void; onStop: () => void; onSpeak: (wordId: string, score: number) => void; onBack?: () => void; onNext: () => void }) {
+function UsageCard({ word, lines, lexicon, muted, levelMic = false, lessonId, itemId = "", manualNext = false, showPinyin = false, onPlay, onSlow, onWord, onStop, onSpeak, onBack, onNext, hold = false }: { word: CourseWord; lines: { hanzi: string; pinyin: string; meaning: { vi: string; th: string } }[]; lexicon: string[]; muted: boolean; levelMic?: boolean; lessonId?: string; itemId?: string; manualNext?: boolean; showPinyin?: boolean; onPlay: (value: string) => void; onSlow: (value: string) => void; onWord: (hanzi: string, sentence: string, el: HTMLElement) => void; onStop: () => void; onSpeak: (wordId: string, score: number) => void; onBack?: () => void; onNext: () => void; hold?: boolean }) {
   const micOpening = useMicOpening();
   const text = useText();
   const points = useLessonScore();
@@ -624,10 +643,12 @@ function UsageCard({ word, lines, lexicon, muted, levelMic = false, lessonId, it
   const passedLine = useRef(new Set<string>());
   const line = lines[Math.min(lineIndex, lines.length - 1)];
   const spoken = line?.hanzi ?? "";
+  // v37: while "Học tiếp / Ôn lại từ đầu" is asking, the usage card waits; it reads once the learner picks,
+  // so a resumed or replayed run always plays its sentence on run 2, 3, ... N.
   useEffect(() => {
-    if (!spoken || soundsMuted()) return;
+    if (hold || !spoken || soundsMuted()) return;
     onPlay(spoken);
-  }, [onPlay, spoken]);
+  }, [onPlay, spoken, hold]);
   useEffect(() => () => { if (wait.current != null) window.clearTimeout(wait.current); }, []);
   function goOn() {
     if (lineIndex + 1 < lines.length) {
@@ -647,6 +668,7 @@ function UsageCard({ word, lines, lexicon, muted, levelMic = false, lessonId, it
     // v33: tapping the mic again while listening scores what was heard right away.
     if (listening && finishActiveListen()) return;
     if (listening || !line) return;
+    noteMicUsed();
     if (wait.current != null) window.clearTimeout(wait.current);
     primeAudio();
     onStop();

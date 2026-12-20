@@ -21,7 +21,7 @@ import { MomentsToast } from "./moments-toast";
 import { ReminderClock } from "./reminder-clock";
 import { UNLOCK_ALL, XU_UNLOCK } from "@/lib/unlock";
 import { speakingLocked } from "@/lib/speaking-lock";
-import { claimVocabXu, migrateUnlocks, payXu, spendOnLevel, spendOnTopic, type VocabXuClaim } from "@/lib/unlock-xu";
+import { claimSectionXu, claimVocabXu, migrateUnlocks, payXu, spendOnLevel, spendOnTopic, type SectionXuKind, type VocabXuClaim } from "@/lib/unlock-xu";
 import { MOCK_ADS_ENABLED, DAILY_AD_LIMIT, DAILY_SHARE_LIMIT, LIFETIME_AD_REWARDS, LIFETIME_SHARE_REWARDS, AD_XU, SHARE_XU, SHARE_REWARDS_ENABLED, maxFreeXu } from "@/lib/economy";
 import {
   completeDaily,
@@ -85,6 +85,8 @@ type LearningContextValue = {
   passWord: (wordId: string, score: number) => void;
   /** Build 16: a topic's Vocabulary run reached the end. Passes the topic and turns its points into study xu (once per topic). */
   finishVocab: (slug: string, points: number) => Omit<VocabXuClaim, "progress">;
+  /** v37: +1 xu the first time this lesson's Video bài học, Ngữ pháp or Tập viết is completed. Returns the xu paid (0 when already paid). */
+  finishSection: (slug: string, section: SectionXuKind) => number;
   grantXu: (amount: number) => number;
   /** Spend xu on something outside the course (topic chat rooms). False when the balance is short. */
   spendXu: (amount: number) => boolean;
@@ -321,6 +323,11 @@ export function Providers({ children }: { children: ReactNode }) {
         const capped = capXu(claim.progress, maxFreeXu(LEVEL1_SENTENCES), entitlement.premium);
         commitProgress(capped);
         return { xu: claim.xu, points: claim.points, pointsPerXu: claim.pointsPerXu, alreadyClaimed: claim.alreadyClaimed };
+      },
+      finishSection: (slug, section) => {
+        const claim = claimSectionXu(readProgressSnapshot(), slug, section);
+        if (claim.xu > 0) commitProgress(capXu(claim.progress, maxFreeXu(LEVEL1_SENTENCES), entitlement.premium));
+        return claim.xu;
       },
       grantXu: (amount) => {
         if (amount <= 0) return 0;

@@ -364,11 +364,9 @@ export function planUsageRounds(words: RoundWord[]): VocabStep[] {
     if (roundIndex > 0 && seen.length) {
       const review = seen[(roundIndex * 2) % seen.length];
       summary.push(usageQuiz(review, words, round, cardImage(review) ? "judge" : "blank", 1, `rev-${round}-${review.id}`));
-    } else {
-      const word = chunk[0];
-      const line = word ? exampleLines(word).at(-1) : undefined;
-      if (word && line) summary.push(blank(word, line, words, `sum-${round}-${word.id}`, round, true));
     }
+    // v37: round 1 no longer ends with a summary "Chọn từ điền vào chỗ trống" (sum-...): the
+    // "Ôn các từ còn yếu" review right after it opens with the same fill-in for the same word.
     const last = steps.at(-1);
     if (last && summary[0] && last.kind === summary[0].kind && summary[1] && summary[1].kind !== last.kind) {
       [summary[0], summary[1]] = [summary[1], summary[0]];
@@ -441,7 +439,7 @@ export function planVocabRounds(words: RoundWord[]): VocabStep[] {
   return steps;
 }
 
-export function reviewSteps(words: RoundWord[], misses: Record<string, number>, strict = false): VocabStep[] {
+export function reviewSteps(words: RoundWord[], misses: Record<string, number>, strict = false, previous?: VocabStep): VocabStep[] {
   const ranked = [...words].sort((a, b) => (misses[b.id] ?? 0) - (misses[a.id] ?? 0) || words.indexOf(a) - words.indexOf(b));
   const weak = (Object.values(misses).some((count) => count > 0) ? ranked.filter((word) => (misses[word.id] ?? 0) > 0) : ranked.slice(-4)).slice(0, 4);
   const round = chunkWords(words).length + 1;
@@ -452,6 +450,15 @@ export function reviewSteps(words: RoundWord[], misses: Record<string, number>, 
     if (!line || style === "meaning") return meaning(word, words, `review-${word.id}`, round);
     if (strict && style === "blank") return blank(word, line, words, `review-${word.id}`, round, true);
     return sentenceQuiz(word, line, words, `review-${word.id}`, round, style);
+  }).map((step, index) => {
+    // v37: the first review question never repeats the fill-in that came right before it.
+    if (index !== 0 || !previous || previous.kind !== "blank" || step.kind !== "blank") return step;
+    if (previous.wordId !== step.wordId || previous.hanzi !== step.hanzi) return step;
+    const word = words.find((item) => item.id === step.wordId);
+    if (!word) return step;
+    const other = practiceLines(word).find((line) => line.hanzi !== step.hanzi) ?? exampleLines(word).find((line) => line.hanzi !== step.hanzi);
+    if (other) return blank(word, other, words, step.id, step.round, strict);
+    return meaning(word, words, step.id, step.round);
   });
 }
 
