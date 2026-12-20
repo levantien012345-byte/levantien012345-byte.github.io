@@ -19,7 +19,13 @@ import { Button } from "./ui/button";
 import { speakChinese, unlockLessonAudio } from "@/lib/speech";
 import { VOCAB_CLIP_LESSONS } from "@/lib/clip-id";
 import { isStudioLesson } from "@/lib/studio-pack";
-import { IntroDialogue, IntroGrammar } from "./intro-stage";
+import { ChipBreakdown, ColoredSentence, IntroDialogue, IntroGrammar, KaraokeBar } from "./intro-stage";
+import { useGrammarKaraoke } from "./grammar-karaoke";
+import { patternChipInfo, patternPieces, type GrammarChipInfo } from "@/lib/grammar-chip";
+import { speakClip } from "@/lib/vocab-clip";
+import { useLocale } from "@/i18n/locale";
+import { Volume2 } from "lucide-react";
+import { useState } from "react";
 import { LessonScoreProvider } from "./lesson-score";
 
 function useGate(id: string | null) {
@@ -223,7 +229,6 @@ export function LessonDetail() {
 }
 
 export function GrammarScreen() {
-  const text = useText();
   const slug = useQueryParam("id");
   const { lesson, node } = useGate(slug);
   const extra = lesson;
@@ -234,27 +239,77 @@ export function GrammarScreen() {
   }
   const done = Boolean(progress.lessons[`grammar:${slug}`]);
   const trial = !lessonUnlocked(progress, premium, lesson.level, slug);
+  return <LevelGrammar key={slug} slug={slug} lesson={lesson} extra={extra} done={done} trial={trial} onDone={() => finishQuiz(`grammar:${slug}`, 100)} />;
+}
+
+const PATTERN_COLORS = ["#E23D2B", "#C98412", "#0F8F72", "#7C5CBF"];
+
+/** v36: higher-level (L5–L7) grammar gets the same tappable structure chips and karaoke examples as the studio lessons. */
+function LevelGrammar({ slug, lesson, extra, done, trial, onDone }: { slug: string; lesson: CourseLesson; extra: CourseLesson; done: boolean; trial: boolean; onDone: () => void }) {
+  const text = useText();
+  const locale = useLocale();
+  const { progress } = useLearning();
+  const [picked, setPicked] = useState<number | null>(null);
+  const chips = patternPieces(extra.grammar.pattern, extra.grammar.title.vi).map((piece, k) => ({
+    key: piece.label + "#" + k,
+    label: piece.label,
+    hint: piece.hint,
+    color: PATTERN_COLORS[k % PATTERN_COLORS.length],
+    info: patternChipInfo(piece, { id: slug, explain: extra.grammar.explain, examples: extra.grammar.examples }) as GrammarChipInfo,
+  }));
+  const open = picked !== null ? chips[picked] : undefined;
   return (
-    <div>
+    <div className="min-h-dvh bg-[#fff6ea] pb-16">
       <ScreenHeader title={text("Ngữ pháp")} back={`/bai/hoc/?id=${slug}`} />
       <div className="px-4">
         <p className="text-sm font-bold text-[#c98412]">L{lesson.level}-{lesson.index}{trial ? ` · ${text("Học thử")}` : ""}</p>
         <h2 className="mt-1 text-2xl font-extrabold">{text(extra.grammar.title)}</h2>
-        <p lang="zh-Hans" translate="no" data-no-translate className="hanzi mt-3 rounded-2xl bg-white px-4 py-3 text-xl">{extra.grammar.pattern}</p>
-        <p className="mt-3 text-sm leading-6">{text(extra.grammar.explain)}</p>
-        <ul className="mt-4 space-y-2">
-          {extra.grammar.examples.map((example) => (
-            <li key={example.hanzi} className="card p-3">
-              <p lang="zh-Hans" translate="no" data-no-translate className="hanzi text-lg">{example.hanzi}</p>
-              <p translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin text-sm font-bold text-jade">{example.pinyin}</p>
-              <p className="text-sm text-soft">{text(example.meaning)}</p>
-            </li>
+        <p className="mt-4 text-sm font-extrabold text-[#c98412]">{text("Cấu trúc")} <span className="font-bold">· {text("Chạm từng thẻ để xem phân tích")}</span></p>
+        <div className="mt-2 flex flex-wrap gap-2" data-grammar-pattern={extra.grammar.pattern}>
+          {chips.map((chip, k) => (
+            <button
+              key={chip.key}
+              type="button"
+              aria-expanded={picked === k}
+              data-grammar-chip={chip.label}
+              className={`rounded-full px-3 py-2 text-sm font-extrabold text-white transition ${picked === k ? "ring-[3px] ring-[#f5a623] ring-offset-2 ring-offset-[#fff6ea]" : ""}`}
+              style={{ background: chip.color }}
+              onClick={() => setPicked((current) => (current === k ? null : k))}
+            >
+              <span lang="zh-Hans" translate="no" data-no-translate>{chip.label}</span>{chip.hint ? <> · {text(chip.hint)}</> : null}
+            </button>
           ))}
-        </ul>
-        <Button className="mt-4 w-full" variant="jade" disabled={done} onClick={() => finishQuiz(`grammar:${slug}`, 100)}>
+        </div>
+        {open ? <ChipBreakdown info={open.info} locale={locale} muted={progress.muted} onSpeak={() => undefined} /> : null}
+        <p className="mt-4 text-sm leading-6">{text(extra.grammar.explain)}</p>
+        <p className="mt-5 text-sm font-extrabold text-[#c98412]">{text("Ví dụ")}{extra.grammar.examples.length > 1 ? ` · ${extra.grammar.examples.length}` : ""}</p>
+        <div className="mt-2 space-y-3">
+          {extra.grammar.examples.map((example) => (
+            <GrammarExampleCard key={example.hanzi} hanzi={example.hanzi} meaning={example.meaning} muted={progress.muted} />
+          ))}
+        </div>
+        <Button className="mt-4 w-full" variant="jade" disabled={done} onClick={onDone}>
           {done ? text("Đã học điểm này") : text("Học xong")}
         </Button>
       </div>
+    </div>
+  );
+}
+
+function GrammarExampleCard({ hanzi, meaning, muted }: { hanzi: string; meaning: { vi: string; th: string }; muted: boolean }) {
+  const text = useText();
+  const karaoke = useGrammarKaraoke(hanzi);
+  return (
+    <div className="card px-4 py-5 text-center" data-grammar-example={hanzi}>
+      <ColoredSentence hanzi={hanzi} karaoke={karaoke.state} />
+      <KaraokeBar progress={karaoke.state.progress} active={karaoke.state.playing} />
+      <p className="mt-3 text-base">{text(meaning)}</p>
+      <button type="button" aria-label={text("Nghe")} data-grammar-example-speak className={`mx-auto mt-3 grid h-12 w-12 place-items-center rounded-full bg-white shadow-sm ${karaoke.state.playing ? "ring-2 ring-[#f59e0b]" : ""}`} onClick={() => {
+        speakClip(hanzi, muted);
+        if (!muted) karaoke.start();
+      }}>
+        <Volume2 className="h-6 w-6" />
+      </button>
     </div>
   );
 }

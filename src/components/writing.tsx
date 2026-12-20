@@ -20,6 +20,7 @@ import { SpeakButton } from "./speak-box";
 import { useText } from "@/i18n/locale";
 import { Button } from "./ui/button";
 import { Volume2 } from "lucide-react";
+import { writingPadAudio, writingPill } from "@/lib/writing-pill";
 
 export function WritingHub({ topicSlug }: { topicSlug?: string }) {
   const text = useText();
@@ -174,6 +175,7 @@ export function LessonWriteDeck({ lessonId }: { lessonId: string }) {
         item={item}
         thin
         hideNav
+        lessonPill
         backHref={`/bai/hoc/?id=${lessonId}`}
         onStrokeMiss={(count) => { if (count === 3) charge(); }}
         onClear={(misses) => { recordChar(current.char, misses); removePractice(practiceId); }}
@@ -215,7 +217,7 @@ function fadeWrongStroke(root: HTMLElement) {
   window.setTimeout(() => ghost.remove(), 420);
 }
 
-function HanziPad({ item, thin = false, onClear, onStrokeMiss, hideNav = false, backHref }: { item: PracticeChar; thin?: boolean; onClear: (misses: number) => void; onStrokeMiss?: (count: number) => void; hideNav?: boolean; backHref?: string }) {
+function HanziPad({ item, thin = false, onClear, onStrokeMiss, hideNav = false, backHref, lessonPill = false }: { item: PracticeChar; thin?: boolean; onClear: (misses: number) => void; onStrokeMiss?: (count: number) => void; hideNav?: boolean; backHref?: string; lessonPill?: boolean }) {
   const text = useText();
   const host = useRef<HTMLDivElement>(null);
   const writerRef = useRef<{ animateCharacter: () => void; quiz: (options?: object) => void; cancelQuiz: () => void } | null>(null);
@@ -277,9 +279,13 @@ function HanziPad({ item, thin = false, onClear, onStrokeMiss, hideNav = false, 
     <div>
       <ScreenHeader title={item.topicTitle} back={backHref ?? (thin ? introLessonHref() : `/viet/?bai=${item.topicSlug}`)} historyBack={thin && !backHref} />
       <div className="px-4 text-center">
+        {lessonPill ? null : (
+        <>
         <div className="text-sm font-bold text-soft">Trong từ {thin ? <DictSentence text={item.sample} className="inline hanzi" /> : item.sample} · {item.meaning}</div>
         {thin ? <DictSentence text={item.char} className="hanzi mt-1 text-5xl" /> : <p lang="zh-Hans" translate="no" data-no-translate className="hanzi mt-1 text-5xl">{item.char}</p>}
         <p translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin font-extrabold text-jade">{item.pinyin}</p>
+                </>
+        )}
         <div ref={host} className={`hanzi-pad card mx-auto mt-3 aspect-square w-full max-w-[320px] cursor-crosshair overflow-hidden ${thin ? "thin" : ""}`} />
         <p className="mt-2 text-sm font-semibold text-soft">{error || status}{misses ? ` ${text("· sai {n} nét", { n: misses })}` : ""}</p>
         <div className="mt-3 grid grid-cols-2 gap-2">
@@ -309,13 +315,32 @@ function HanziPad({ item, thin = false, onClear, onStrokeMiss, hideNav = false, 
             {text("Tập tô")}
           </Button>
         </div>
-        <div className="mt-3 flex justify-center"><SpeakButton text={item.char} label="Nghe chữ" /></div>
+        {writingPadAudio(lessonPill ? "lesson" : "standalone").infoPill ? <WritingInfoPill item={item} /> : null}
+        {writingPadAudio(lessonPill ? "lesson" : "standalone").topSpeak ? <div className="mt-3 flex justify-center"><SpeakButton text={item.char} label="Nghe chữ" /></div> : null}
         {hideNav ? null : (
           <div className="mt-4 flex justify-between text-sm font-extrabold">
             {previous ? <Link href={`/viet/luyen/?c=${previous.code}`}>← {previous.char}</Link> : <span />}
             {next ? <Link href={`/viet/luyen/?c=${next.code}`}>{next.char} →</Link> : <span />}
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+/** v36: replaces the top "Nghe chữ" button in a lesson writing deck: Chữ Hán · Pinyin + Nghĩa. The round speaker below reads it. */
+function WritingInfoPill({ item }: { item: PracticeChar }) {
+  const text = useText();
+  const pill = writingPill(item);
+  return (
+    <div className="mt-3 flex justify-center" data-writing-pill>
+      <div className="inline-flex max-w-full items-center gap-3 rounded-2xl bg-white px-4 py-2 text-left shadow-sm ring-1 ring-[#f1e4d3]">
+        <span lang="zh-Hans" translate="no" data-no-translate className="hanzi text-[32px] font-bold leading-none text-ink">{pill.char}</span>
+        <span aria-hidden className="h-9 w-px shrink-0 bg-[#eadfce]" />
+        <span className="flex min-w-0 flex-col">
+          <span translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin text-base font-extrabold leading-tight text-jade">{pill.pinyin}</span>
+          <span className="text-sm font-semibold leading-tight text-soft">{text(pill.meaning)}</span>
+        </span>
       </div>
     </div>
   );

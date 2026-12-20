@@ -26,6 +26,8 @@ import { dictPress, dictTone, DictInline, PointHint, SoundToggle, Twemoji, usePo
 import { fillLines } from "@/lib/fill-line";
 import { ScoreHud, ScoreSummary, useLessonScore } from "./lesson-score";
 import { ScreenHeader, useLearning } from "./providers";
+import { grammarChipInfo, hanziOrdinals, toneChipInfo, type GrammarChipInfo } from "@/lib/grammar-chip";
+import { useGrammarKaraoke } from "./grammar-karaoke";
 
 type Speaker = string;
 
@@ -883,41 +885,108 @@ const SELF_CHIPS = [
 
 export function IntroGrammar({ onDone, lessonId = "l1-00" }: { onDone: () => void; lessonId?: string }) {
   const text = useText();
+  const locale = useLocale();
   const { progress } = useLearning();
   const [index, setIndex] = useState(0);
+  const [picked, setPicked] = useState<number | null>(null);
   const pack = studioPack(lessonId);
   const examples = pack?.grammar ?? (lessonId === "l1-01" ? SELF_GRAMMAR : GRAMMAR);
   const example = examples[index];
+  const karaoke = useGrammarKaraoke(example.hanzi);
+  const chipList = pack?.chips ?? (lessonId === "l1-01" ? SELF_CHIPS : null);
+  const chips: { key: string; label: string; hint: string; color: string; info: GrammarChipInfo }[] = chipList
+    ? chipList.map((chip, k) => ({
+        key: chip.label + "#" + k,
+        label: chip.label,
+        hint: chip.hint,
+        color: chip.color,
+        info: grammarChipInfo(chip, { lessonId, lines: pack?.lines ?? [], examples }),
+      }))
+    : TONES.map((chip) => ({
+        key: "tone" + chip.tone,
+        label: chip.label,
+        hint: chip.hint,
+        color: TONE_COLOR[chip.tone],
+        info: toneChipInfo(chip),
+      }));
+  const tones = !chipList;
+  const open = picked !== null ? chips[picked] : undefined;
   return (
     <div className="min-h-dvh bg-[#fff6ea] pb-28">
       <ScreenHeader title={text("Ngữ pháp")} back={`/bai/hoc/?id=${lessonId}`} />
       <div className="px-4">
-        <p className="text-sm font-extrabold text-[#c98412]">{text("Cấu trúc")}</p>
+        <p className="text-sm font-extrabold text-[#c98412]">{text("Cấu trúc")} <span className="font-bold">· {text("Chạm từng thẻ để xem phân tích")}</span></p>
         <div className="mt-2 flex flex-wrap gap-2">
-          {(pack?.chips ?? (lessonId === "l1-01" ? SELF_CHIPS : null)) ? (pack?.chips ?? SELF_CHIPS).map((chip) => (
-            <span key={chip.label} className="rounded-full px-3 py-2 text-sm font-extrabold text-white" style={{ background: chip.color }}>
-              {chip.label} · {text(chip.hint)}
-            </span>
-          )) : TONES.map((chip) => (
-            <span key={chip.tone} className="rounded-full px-3 py-2 text-sm font-extrabold text-white" style={{ background: TONE_COLOR[chip.tone] }}>
-              {text(chip.label)} · {text(chip.hint)}
-            </span>
+          {chips.map((chip, k) => (
+            <button
+              key={chip.key}
+              type="button"
+              aria-expanded={picked === k}
+              data-grammar-chip={chip.info.hanzi}
+              className={`rounded-full px-3 py-2 text-sm font-extrabold text-white transition ${picked === k ? "ring-[3px] ring-[#f5a623] ring-offset-2 ring-offset-[#fff6ea]" : ""}`}
+              style={{ background: chip.color }}
+              onClick={() => setPicked((current) => (current === k ? null : k))}
+            >
+              {tones ? text(chip.label) : <span lang="zh-Hans" translate="no" data-no-translate>{chip.label}</span>} · {text(chip.hint)}
+            </button>
           ))}
         </div>
+        {open ? <ChipBreakdown info={open.info} locale={locale} muted={progress.muted} onSpeak={() => karaoke.stop()} /> : null}
         <p className="mt-5 text-sm font-extrabold text-[#c98412]">{text("Ví dụ")} · {index + 1}/{examples.length}</p>
         <div className="card mt-2 px-4 py-5 text-center">
           <Twemoji code={example.image} className="mx-auto h-16 w-16" />
-          <ColoredSentence hanzi={example.hanzi} />
+          <ColoredSentence hanzi={example.hanzi} karaoke={karaoke.state} />
+          <KaraokeBar progress={karaoke.state.progress} active={karaoke.state.playing} />
           <p className="mt-3 text-base">{text({ vi: example.vi, th: example.th })}</p>
-          <button type="button" aria-label={text("Nghe")} className="mx-auto mt-3 grid h-12 w-12 place-items-center rounded-full bg-white shadow-sm" onClick={() => speakClip(example.hanzi, progress.muted)}>
+          <button type="button" aria-label={text("Nghe")} data-grammar-example-speak className={`mx-auto mt-3 grid h-12 w-12 place-items-center rounded-full bg-white shadow-sm ${karaoke.state.playing ? "ring-2 ring-[#f59e0b]" : ""}`} onClick={() => {
+            speakClip(example.hanzi, progress.muted);
+            if (!progress.muted) karaoke.start();
+          }}>
             <Volume2 className="h-6 w-6" />
           </button>
         </div>
       </div>
       <button type="button" aria-label={text("Tiếp")} className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 grid h-14 w-14 place-items-center rounded-full bg-[#f5a623] text-2xl font-extrabold text-white shadow-md" onClick={() => {
+        karaoke.stop();
         if (index + 1 < examples.length) setIndex(index + 1);
         else onDone();
       }}>›</button>
+    </div>
+  );
+}
+
+export function ChipBreakdown({ info, locale, muted, onSpeak }: { info: GrammarChipInfo; locale: string; muted: boolean; onSpeak: () => void }) {
+  const text = useText();
+  const usage = locale === "th" && info.usageTh ? info.usageTh : info.usage ? text(info.usage) : "";
+  return (
+    <div className="mt-3 rounded-2xl border-2 border-[#f5c77a] bg-white px-4 py-3" data-grammar-breakdown>
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span lang="zh-Hans" translate="no" data-no-translate className="hanzi text-3xl font-extrabold leading-none text-[#d9482b]">{info.hanzi}</span>
+            {info.pinyin ? <span translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin text-lg font-extrabold text-jade">{info.pinyin}</span> : null}
+            {info.pos ? <span className="rounded-full bg-[#fff1d6] px-2 py-0.5 text-xs font-extrabold text-[#b8740c]">{text(info.pos)}</span> : null}
+          </div>
+          <p className="mt-2 text-sm leading-6"><b>{text("Nghĩa")}:</b> {info.meaningParts.map((part) => text(part)).join(", ")}</p>
+          {usage ? <p className="mt-1 text-sm leading-6 text-soft"><b className="text-ink">{text("Cách dùng")}:</b> {usage}</p> : null}
+          {!usage && info.example ? (
+            <p className="mt-1 text-sm leading-6 text-soft">
+              <b className="text-ink">{text("Ví dụ")}:</b> <span lang="zh-Hans" translate="no" data-no-translate className="hanzi">{info.example.hanzi}</span> — {text({ vi: info.example.vi, th: info.example.th ?? "" })}
+            </p>
+          ) : null}
+        </div>
+        <button type="button" aria-label={text("Nghe")} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#fff6ea] shadow-sm" onClick={() => { onSpeak(); speakClip(info.speak, muted); }}>
+          <Volume2 className="h-5 w-5" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function KaraokeBar({ progress, active }: { progress: number; active: boolean }) {
+  return (
+    <div className="mx-auto mt-4 h-2 w-3/5 overflow-hidden rounded-full bg-[#f3e7d3]" data-karaoke-bar aria-hidden>
+      <div className="h-full rounded-full bg-gradient-to-r from-[#0f8f72] via-[#7cc36a] to-[#f5a623] transition-[width] duration-100 ease-linear" style={{ width: `${active ? Math.round(progress * 100) : 0}%` }} />
     </div>
   );
 }
@@ -942,7 +1011,7 @@ function markedSyllable(bare: string, tone: number) {
   return chars.join("");
 }
 
-function ColoredSentence({ hanzi }: { hanzi: string }) {
+export function ColoredSentence({ hanzi, karaoke }: { hanzi: string; karaoke?: { active: number; playing: boolean } }) {
   const cells: { char: string; py: string; tone: number; glossHan: string | null }[] = [];
   for (const part of segmentIntro(hanzi)) {
     const syllables = part.gloss ? splitPinyin(part.gloss.pinyin) : [];
@@ -958,19 +1027,30 @@ function ColoredSentence({ hanzi }: { hanzi: string }) {
       han += 1;
     }
   }
+  const { ordinal } = hanziOrdinals(hanzi);
+  const live = Boolean(karaoke?.playing) && (karaoke?.active ?? -1) >= 0;
   return (
-    <div className="mt-3 flex flex-wrap items-end justify-center gap-x-1">
+    <div className="mt-3 flex flex-wrap items-end justify-center gap-x-1 gap-y-2">
       {cells.map((cell, index) => {
         const color = TONE_COLOR[cell.tone] ?? "#2b2118";
+        const k = ordinal.get(index);
+        const isActive = live && k !== undefined && k === karaoke!.active;
+        const isDone = Boolean(karaoke?.playing) && k !== undefined && (karaoke!.active >= ordinal.size || k < karaoke!.active);
         const body = (
           <>
             <span lang="zh-Hans" translate="no" data-no-translate className="hanzi text-3xl leading-none" style={{ color }}>{cell.char}</span>
             <span translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin mt-1 text-[11px] font-bold leading-none" style={{ color }}>{cell.py}</span>
           </>
         );
+        const state = isActive
+          ? "bg-[#fef3c7] ring-2 ring-[#f59e0b] -translate-y-0.5 scale-105 shadow-sm"
+          : isDone
+            ? "bg-[#ecfdf5]"
+            : "";
+        const motion = "rounded-lg px-1 py-1 transition-all duration-150";
         const entry = cell.glossHan ? lookupGloss(cell.glossHan) : null;
-        if (!entry) return <span key={index} className="inline-flex min-w-4 flex-col items-center">{body}</span>;
-        return <button key={index} type="button" className={`dict-lg inline-flex min-w-4 flex-col items-center rounded px-0.5 ${dictTone(entry.hanzi)}`} {...dictPress(entry)}>{body}</button>;
+        if (!entry) return <span key={index} data-karaoke={isActive ? "active" : isDone ? "done" : undefined} className={`inline-flex min-w-4 flex-col items-center ${motion} ${state}`}>{body}</span>;
+        return <button key={index} type="button" data-karaoke={isActive ? "active" : isDone ? "done" : undefined} className={`dict-lg inline-flex min-w-4 flex-col items-center ${motion} ${state} ${dictTone(entry.hanzi)}`} {...dictPress(entry)}>{body}</button>;
       })}
     </div>
   );
