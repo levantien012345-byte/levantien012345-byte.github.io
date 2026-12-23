@@ -544,3 +544,47 @@ select {
 }
 .half-panel-pulse { animation: half-panel-pulse 0.45s ease-out; }
 @media (prefers-reduced-motion: reduce) { .half-panel-pulse { animation: none; } }
+
+/* v47: 60fps GPU-composited focal-zone reveal for the single focused 3D lesson node */
+[data-depth-node] [data-open-pill] {
+  opacity: 0;
+  transform: translate3d(0, 6px, 0) scale(0.86);
+  pointer-events: none;
+  visibility: hidden;
+  transition:
+    opacity 170ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 210ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0ms linear 170ms;
+}
+[data-depth-node][data-focused="true"] [data-open-pill] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  pointer-events: auto;
+  visibility: visible;
+  transition:
+    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 230ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0ms linear 0ms;
+}
+[data-depth-node] [data-node-icon] {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-depth-node][data-focused="true"] [data-node-icon] {
+  transform: translate3d(0, -4px, 0) scale(1.06);
+}
+[data-depth-node] [data-disc-ring] {
+  opacity: 0;
+  transform: scale(0.92);
+  transition: opacity 220ms ease-out, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-depth-node][data-focused="true"] [data-disc-ring] {
+  opacity: 1;
+  transform: scale(1);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-depth-node] [data-open-pill],
+  [data-depth-node] [data-node-icon],
+  [data-depth-node] [data-disc-ring] {
+    transition: none;
+  }
+}

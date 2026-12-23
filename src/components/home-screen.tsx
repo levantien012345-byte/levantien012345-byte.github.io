@@ -15,6 +15,7 @@ import { displayLevelWords } from "@/lib/level-words";
 import { wordsLearnedInLevel } from "@/lib/learn";
 import { LEVEL_THEMES, nodeIconForTopic, themeForLevel, type LevelTheme } from "@/lib/home-themes";
 import { HomeAdButton } from "./home-ad";
+import { HomeLevelBackdrop } from "./home-level-backdrop";
 import { useLearning } from "./providers";
 import { XU_UNLOCK } from "@/lib/unlock";
 import { lessonHasContent, reviewOpenCount } from "@/lib/review-unlock";
@@ -34,24 +35,19 @@ function readSavedHomeLevel() {
 const RELEASE_LEVELS = 7;
 const LEVEL_LIST = [1, 2, 3, 4, 5, 6, 7] as const;
 
-const DUST = [
-  { x: 14, y: 18, s: 3, o: 0.55 },
-  { x: 82, y: 14, s: 2.5, o: 0.42 },
-  { x: 24, y: 36, s: 2, o: 0.36 },
-  { x: 88, y: 42, s: 3, o: 0.48 },
-  { x: 10, y: 58, s: 2.5, o: 0.40 },
-  { x: 74, y: 64, s: 2, o: 0.36 },
-  { x: 18, y: 78, s: 3, o: 0.46 },
-  { x: 91, y: 82, s: 2.5, o: 0.40 },
-  { x: 64, y: 26, s: 2, o: 0.30 },
-  { x: 42, y: 72, s: 2, o: 0.30 },
-];
+/** Formats localized "MỞ" / "OPEN" as crisp sentence-case ("Mở" / "Open") while preserving non-cased scripts. */
+function formatOpenPillLabel(raw: string): string {
+  const s = raw.trim();
+  if (!s) return "Mở";
+  const chars = Array.from(s);
+  return chars[0].toLocaleUpperCase() + chars.slice(1).join("").toLocaleLowerCase();
+}
 
 export function HomeScreen() {
   const text = useText();
   const locale = useLocale();
   const { progress, premium, dismissWelcome } = useLearning();
-  // v39: start on the standalone level screen the learner was on (e.g. after Back from a topic detail).
+  // Start on the standalone level screen the learner was on (e.g. after Back from a topic detail).
   const [mapLevel, setMapLevel] = useState(readSavedHomeLevel);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [notice, setNotice] = useState("");
@@ -73,7 +69,7 @@ export function HomeScreen() {
     [],
   );
 
-  // Standalone screen: ONLY compute & render the currently selected level's topics.
+  // Standalone screen: ONLY compute & render the currently selected level's topics (never merge L1–L7).
   const nodes = useMemo(() => nodesInLevel(mapLevel), [mapLevel]);
   const theme = themeForLevel(mapLevel);
 
@@ -87,12 +83,12 @@ export function HomeScreen() {
     return idx >= 0 ? idx : 0;
   }, [states]);
 
-  const placed = useMemo(() => placeNodes3D(nodes, currentIdx), [nodes, currentIdx]);
+  const placed = useMemo(() => placeNodes3D(nodes), [nodes]);
   const bottomY = placed.reduce((m, s) => Math.max(m, s.y), 0);
   const topY = placed.reduce((m, s) => Math.min(m, s.y), Number.POSITIVE_INFINITY);
-  // Extra room under the foreground start so it can sit in the bottom focus zone (~70% of the viewport).
-  const mapHeight = bottomY + 420;
-  // v43: the trophy badge + label sit well above the top-most lesson; its 3D icon rises ~80px above the node top.
+  // Extra room under the foreground start so the first node sits comfortably in the lower focal zone (~72%).
+  const mapHeight = bottomY + 410;
+  // The trophy badge + label sit cleanly above the top-most lesson.
   const trophySpot = placed.reduce((acc, cur) => (cur.y < acc.y ? cur : acc), placed[0]);
   const trophyTop = Math.max(6, (Number.isFinite(topY) ? topY : TOP_START_Y) - TROPHY_LIFT);
 
@@ -115,7 +111,7 @@ export function HomeScreen() {
     };
   }, [pickerOpen]);
 
-  // v43: the 3D road runs bottom-to-top, so a fresh page sits at the END (trophy) of the map unless we move it.
+  // The 3D road runs bottom-to-top, so a fresh page sits at the END (trophy) of the map unless we move it.
   // Land on the active/starting topic in the bottom foreground focus zone: instant, before paint, on mount,
   // on level switch, and right after the Beginner Intro overlay (which scrolls to 0) is skipped/finished.
   const introState = useBeginnerIntroState();
@@ -198,7 +194,7 @@ export function HomeScreen() {
     };
   }, [mapLevel, placed, introCovering, nodes]);
 
-  // 60fps GPU depth perspective (gan to / xa nho): passive scroll listener + rAF, direct DOM writes, no React state.
+  // 60fps GPU depth perspective & single-node focal-zone tracking: passive scroll + rAF, direct DOM writes.
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -259,64 +255,13 @@ export function HomeScreen() {
       data-home-3d
       data-active-level={mapLevel}
     >
-      {/* Fixed GPU-composited atmospheric depth backdrop for the current level (zero scroll jank) */}
-      <div
-        className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
-        style={{ transform: "translateZ(0)" }}
-        data-level-bg={mapLevel}
-        aria-hidden
-      >
-        <div className="absolute inset-0" style={{ background: theme.bg }} />
-        {/* Volumetric glowing orbs */}
-        {theme.orbs.map((orb, idx) => (
-          <span
-            key={idx}
-            className="absolute rounded-full"
-            style={{
-              left: orb.x,
-              top: orb.y,
-              width: orb.size,
-              height: orb.size,
-              transform: "translate(-50%, -50%)",
-              background: `radial-gradient(circle, ${orb.color} 0%, rgba(255,255,255,0) 68%)`,
-            }}
-          />
-        ))}
-        {/* Soft diagonal volumetric light rays */}
-        <div
-          className="absolute inset-0 opacity-80"
-          style={{
-            background: `linear-gradient(115deg, rgba(255,255,255,0) 30%, ${theme.ray} 42%, rgba(255,255,255,0) 52%), linear-gradient(115deg, rgba(255,255,255,0) 55%, ${theme.ray} 64%, rgba(255,255,255,0) 74%)`,
-          }}
-        />
-        {/* Soft edge vignette */}
-        <div
-          className="absolute inset-0"
-          style={{
-            background: "radial-gradient(120% 80% at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.28) 100%)",
-          }}
-        />
-        {/* Ambient starlight dust */}
-        {DUST.map((st, idx) => (
-          <span
-            key={idx}
-            className="absolute rounded-full bg-white"
-            style={{
-              left: `${st.x}%`,
-              top: `${st.y}%`,
-              width: st.s,
-              height: st.s,
-              opacity: st.o,
-              boxShadow: "0 0 6px 1px rgba(255,255,255,0.45)",
-            }}
-          />
-        ))}
-      </div>
+      {/* Fixed GPU-composited per-level atmospheric scenic backdrop (L1–L7) */}
+      <HomeLevelBackdrop level={mapLevel} theme={theme} />
 
       {/* Fixed top glossy header */}
       <header
         className="sticky top-0 z-30 px-3 pt-[max(0.55rem,env(safe-area-inset-top))] pb-2.5"
-        style={{ background: "linear-gradient(180deg, rgba(0,0,0,0.24) 0%, rgba(0,0,0,0.06) 72%, rgba(0,0,0,0) 100%)" }}
+        style={{ background: "linear-gradient(180deg, rgba(0,0,0,0.28) 0%, rgba(0,0,0,0.08) 72%, rgba(0,0,0,0) 100%)" }}
       >
         <div className="mx-auto max-w-[430px]">
           <div className="flex items-center justify-between gap-2">
@@ -366,7 +311,7 @@ export function HomeScreen() {
               ) : null}
             </div>
 
-            {/* v38: Home top-center "▶ QC +1 xu" rewarded-ad button */}
+            {/* Home top-center "▶ QC +1 xu" rewarded-ad button */}
             <HomeAdButton />
 
             <Link
@@ -385,7 +330,7 @@ export function HomeScreen() {
 
           {/* Dynamic per-level stats row */}
           <div
-            className="mt-2 flex items-center justify-between px-2 text-[12px] font-extrabold text-white/95 drop-shadow-[0_1px_3px_rgba(0,0,0,0.3)] tabular-nums"
+            className="mt-2 flex items-center justify-between px-2 text-[12px] font-extrabold text-white/95 drop-shadow-[0_1px_3px_rgba(0,0,0,0.35)] tabular-nums"
             data-level-stats
           >
             <span>{text("Hoàn thành {n}%", { n: pct })}</span>
@@ -428,7 +373,7 @@ export function HomeScreen() {
             ))}
             {/* Level trophy at the far (top) end of the selected level's road */}
             <div
-              className={`absolute -translate-x-1/2 text-center ${allDone ? "" : "opacity-80"}`}
+              className={`absolute -translate-x-1/2 text-center ${allDone ? "" : "opacity-85"}`}
               style={{ top: trophyTop, left: trophySpot?.x ?? 120 }}
               data-level-trophy
             >
@@ -439,7 +384,7 @@ export function HomeScreen() {
               >
                 🏆
               </div>
-              <p className="mx-auto mt-1 max-w-[200px] text-[11px] leading-tight font-extrabold text-white/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]">
+              <p className="mx-auto mt-1 max-w-[200px] text-[11px] leading-tight font-extrabold text-white/95 drop-shadow-[0_1px_2px_rgba(0,0,0,0.4)]">
                 {allDone ? text("Cúp cấp {level}", { level: mapLevel }) : text("Hết bài sẽ nhận cúp")}
               </p>
             </div>
@@ -447,7 +392,7 @@ export function HomeScreen() {
         </section>
       </main>
 
-      {/* Right floating glassy buttons: Nhiệm vụ (top-right) & Ôn tập (mid-right, clear of active node & MỞ) */}
+      {/* Right floating glassy buttons: Nhiệm vụ & Ôn tập (clear of active node & Mở pill) */}
       <aside
         data-home-rail
         className="pointer-events-none fixed top-[max(15.6rem,calc(env(safe-area-inset-top)+14.8rem))] right-[max(4px,calc((100vw-430px)/2+4px))] z-20 flex flex-col items-center gap-5 min-[900px]:right-[max(8px,calc((100vw-220px-min(920px,100vw-280px))/2+6px))]"
@@ -483,15 +428,15 @@ function FloatingAction({ href, label, icon }: { href: string; label: string; ic
 
 type Placed3D = { node: MapNode; x: number; y: number; discW: number };
 
-/** Foreground focus zone: the active lesson sits ~70% down the viewport (bottom foreground). */
-const FOCUS_RATIO = 0.7;
-const STEP_Y = 172;
-const STEP_Y_CURRENT = 206;
-/** v43: y of the LAST topic (top of the road); leaves room for the trophy badge + label above it. */
-const TOP_START_Y = 214;
+/** Foreground focal zone: whichever lesson enters ~72% down the viewport (bottom 28%) zooms to 100% and reveals Mở. */
+const FOCUS_RATIO = 0.72;
+const STEP_Y = 188;
+const DISC_BASE_W = 148;
+/** y of the LAST topic (top of the road); leaves generous room for the trophy badge + label above it. */
+const TOP_START_Y = 224;
 /** Distance from the top-most node's top up to the trophy block top. */
-const TROPHY_LIFT = 196;
-/** v43: graceful S-curve rhythm across the 390-wide map (x of island centres). */
+const TROPHY_LIFT = 204;
+/** Graceful S-curve rhythm across the 390-wide map (x of island centres) — kept intact per user's instruction. */
 const CURVE_LEFT = 94;
 const CURVE_RIGHT = 226;
 const CURVE_RHYTHM = [0, 0.3, 0.78, 1, 0.78, 0.3] as const;
@@ -501,26 +446,22 @@ const LABEL_FLIP_X = 160;
 const LABEL_RIGHT_LIMIT = 322;
 
 /**
- * Bottom-to-top 3D journey (approved v39-3d-l1-smooth mockup): the FIRST topic of the level stands at the
- * BOTTOM foreground, later topics wind UPWARD into the distance. Graceful wide S-curve swinging between
- * left-center and center (x ~ 80..172). Generous spacing keeps neighbouring platforms from overlapping.
+ * Bottom-to-top 3D S-curve journey: the FIRST topic of the level stands at the BOTTOM foreground,
+ * later topics wind UPWARD into the distance. Uniform base disc size ensures EVERY lesson scales
+ * smoothly up to full 100% centerpiece size as the user scrolls it into the lower focal zone.
  */
-function placeNodes3D(nodes: MapNode[], currentIdx: number): Placed3D[] {
+function placeNodes3D(nodes: MapNode[]): Placed3D[] {
   const n = nodes.length;
   const ys = new Array<number>(n).fill(0);
-  // Lay out from the far end (last topic, top) downward to the first topic (bottom foreground).
   let y = TOP_START_Y;
   for (let i = n - 1; i >= 0; i--) {
     ys[i] = y;
-    y += i === currentIdx ? STEP_Y_CURRENT : STEP_Y;
+    y += STEP_Y;
   }
   return nodes.map((node, i) => {
-    const isCurrent = i === currentIdx;
-    // v43: wide, graceful S-curve weaving left -> centre-left -> centre-right -> right -> centre-right -> centre-left.
     const t = CURVE_RHYTHM[i % CURVE_RHYTHM.length];
     const x = Math.round(CURVE_LEFT + (CURVE_RIGHT - CURVE_LEFT) * t);
-    const discW = isCurrent ? 154 : 126;
-    return { node, x, y: ys[i], discW };
+    return { node, x, y: ys[i], discW: DISC_BASE_W };
   });
 }
 
@@ -530,45 +471,77 @@ function mapZoom(map: HTMLElement) {
 }
 
 /**
- * v43 depth-perspective scale for a node whose centre is `vy` px down the viewport, focus zone at `focus`.
- * Foreground (>= focus): big 1.15. Above the focus (farther away): clearly shrinking
- * 1.15 -> ~1.0 -> ~0.86 -> ~0.72 -> 0.60 toward the top of the viewport, with a soft opacity falloff.
+ * v47 dramatic 3D forced-perspective scale for a node whose centre is `vy` px down the viewport,
+ * with the focal zone at `focus` (~72% down the viewport).
+ * - In the focal zone: prominent 1.06 (100%+ centerpiece).
+ * - Moving upward (farther away): smoothly shrinks down to 0.38 (~36–40% of full size) for unmistakable 3D depth.
+ * - Moving below the focal zone toward the bottom bar: gently eases down to 0.86 so the focused node dominates.
  */
 export function depthScaleFor(vy: number, focus: number, vh: number) {
-  const NEAR = 1.15;
-  const FAR = 0.6;
-  const d = focus - vy; // > 0 when the node is above the foreground focus zone (farther away)
-  if (d <= 24) {
-    // In (or below) the foreground focus zone: big.
-    if (d >= -40) return { scale: NEAR, opacity: 1, depth: 0 };
-    // Below the focus zone: stay big, easing only a hair as it leaves under the bottom bar.
-    const below = (-d - 40) / Math.max(1, vh - focus);
-    return { scale: NEAR - 0.04 * Math.min(1, below), opacity: 1, depth: 0 };
+  const NEAR = 1.06;
+  const FAR = 0.38;
+  const d = focus - vy; // > 0 when above the focal zone (farther away)
+  if (d <= 18) {
+    if (d >= -36) return { scale: NEAR, opacity: 1, depth: 0 };
+    const below = Math.min(1, (-d - 36) / Math.max(1, vh - focus));
+    return {
+      scale: NEAR - 0.20 * below,
+      opacity: 1 - 0.26 * below,
+      depth: 0,
+    };
   }
-  const t = Math.min(1, (d - 24) / Math.max(1, focus - vh * 0.04 - 24));
-  const eased = Math.pow(t, 0.82);
+  const span = Math.max(1, focus - vh * 0.05 - 18);
+  const t = Math.min(1, (d - 18) / span);
+  const eased = Math.pow(t, 0.84);
   const scale = NEAR - (NEAR - FAR) * eased;
-  const opacity = 1 - 0.22 * eased;
+  const opacity = 1 - 0.30 * eased;
   return { scale, opacity, depth: t };
 }
 
-/** Writes transform/opacity straight to each node element (GPU composited, no React render). */
+/**
+ * Writes GPU-composited transform/opacity and single-node focal state straight to DOM (60fps, zero React re-renders).
+ * Exactly ONE node — the one closest to the lower focal zone — gets `data-focused="true"` and reveals its white Mở pill.
+ */
 function applyDepthPerspective(map: HTMLElement) {
   const vh = window.innerHeight;
   const focus = vh * FOCUS_RATIO;
   const zoom = mapZoom(map);
   const mapTop = map.getBoundingClientRect().top;
-  const els = map.querySelectorAll<HTMLElement>("[data-depth-node]");
-  els.forEach((el) => {
+  const els = Array.from(map.querySelectorAll<HTMLElement>("[data-depth-node]"));
+  if (els.length === 0) return;
+
+  let bestIdx = 0;
+  let bestDist = Number.POSITIVE_INFINITY;
+  const vys = els.map((el, i) => {
     const vy = mapTop + Number(el.dataset.depthY ?? 0) * zoom;
+    const dist = Math.abs(vy - focus);
+    if (dist < bestDist) {
+      bestDist = dist;
+      bestIdx = i;
+    }
+    return vy;
+  });
+
+  els.forEach((el, i) => {
+    const vy = vys[i];
+    const isFocused = i === bestIdx;
     const { scale, opacity } = depthScaleFor(vy, focus, vh);
     el.style.transform = `scale(${scale.toFixed(4)}) translate3d(0, 0, 0)`;
     el.style.opacity = opacity.toFixed(3);
-    el.style.zIndex = String(10 + Math.round(scale * 20));
+    el.style.zIndex = isFocused ? "30" : String(10 + Math.round(scale * 16));
+    const nextFocused = isFocused ? "true" : "false";
+    if (el.dataset.focused !== nextFocused) {
+      el.dataset.focused = nextFocused;
+      const pill = el.querySelector<HTMLElement>("[data-open-pill]");
+      if (pill) {
+        if (isFocused) pill.setAttribute("data-open-current", "");
+        else pill.removeAttribute("data-open-current");
+      }
+    }
   });
 }
 
-/** Catmull-Rom smooth spline sampler matching template.html */
+/** Catmull-Rom smooth spline sampler */
 function catmullRom(pts: Array<[number, number]>, stepsPerSeg: number): Array<[number, number]> {
   if (pts.length < 2) return pts;
   const out: Array<[number, number]> = [];
@@ -613,14 +586,13 @@ function smoothQuadraticPath(pts: Array<[number, number]>): string {
 }
 
 /**
- * Glossy 3D Catmull-Rom S-curve SVG ribbon (matching approved v39 smooth-v2 template.html):
+ * Glossy 3D Catmull-Rom S-curve SVG ribbon:
  * deep cast shadow, extruded 3D side bevel, luminous gradient fill, cross specular sheen,
- * center light streak, crisp lit left/right rims, and soft top fade behind the first node.
+ * center light streak, crisp lit left/right rims, and soft top fade behind the far end.
  */
 function Ribbon3D({ spots, height, theme, levelNo }: { spots: Placed3D[]; height: number; theme: LevelTheme; levelNo: number }) {
   const { poly, leftD, rightD, specD, yTop } = useMemo(() => {
     if (spots.length === 0) return { poly: "", leftD: "", rightD: "", specD: "", yTop: 0 };
-    // Spots are in course order (first topic at the BOTTOM); draw the ribbon from the far top end downward.
     const ordered = [...spots].sort((a, b) => a.y - b.y);
     const first = ordered[0];
     const last = ordered[ordered.length - 1];
@@ -643,62 +615,71 @@ function Ribbon3D({ spots, height, theme, levelNo }: { spots: Placed3D[]; height
       const len = Math.hypot(tx, ty) || 1;
       const nx = -ty / len;
       const ny = tx / len;
-      // Perspective taper: narrow ribbon in the far distance (top), lush wide ribbon in the foreground (bottom)
-      const progressT = i / Math.max(1, center.length - 1);
-      const halfW = 13 + 24 * Math.pow(progressT, 0.9);
-      const k = 1 / Math.max(Math.abs(nx), 0.62);
-      L.push([center[i][0] + nx * halfW * k, center[i][1] + ny * halfW * 0.22]);
-      R.push([center[i][0] - nx * halfW * k, center[i][1] - ny * halfW * 0.22]);
-      Spec.push([center[i][0] + nx * halfW * 0.34, center[i][1] + ny * halfW * 0.08]);
+      const p = i / Math.max(1, center.length - 1);
+      // Graceful forced-perspective widening from far top (~12px) to near bottom (~34px)
+      const hw = 12 + 22 * Math.pow(p, 0.78);
+      L.push([center[i][0] + nx * hw, center[i][1] + ny * hw]);
+      R.push([center[i][0] - nx * hw, center[i][1] - ny * hw]);
+      Spec.push([center[i][0] + nx * hw * 0.14, center[i][1] + ny * hw * 0.14]);
     }
 
-    const sL = smoothQuadraticPath(L);
-    const sR = smoothQuadraticPath(R);
-    const sRRev = smoothQuadraticPath([...R].reverse()).replace(/^M/, "L");
-    const closed = `${sL} ${sRRev} Z`;
-    const sSpec = smoothQuadraticPath(Spec);
-    return { poly: closed, leftD: sL, rightD: sR, specD: sSpec, yTop: ctrl[0][1] };
+    const leftPath = smoothQuadraticPath(L);
+    const rightRev = [...R].reverse();
+    let pStr = leftPath + ` L${rightRev[0][0].toFixed(1)} ${rightRev[0][1].toFixed(1)}`;
+    for (let i = 1; i < rightRev.length - 1; i++) {
+      const mx = (rightRev[i][0] + rightRev[i + 1][0]) / 2;
+      const my = (rightRev[i][1] + rightRev[i + 1][1]) / 2;
+      pStr += ` Q${rightRev[i][0].toFixed(1)} ${rightRev[i][1].toFixed(1)} ${mx.toFixed(1)} ${my.toFixed(1)}`;
+    }
+    const endR = rightRev[rightRev.length - 1];
+    pStr += ` L${endR[0].toFixed(1)} ${endR[1].toFixed(1)} Z`;
+
+    return {
+      poly: pStr,
+      leftD: leftPath,
+      rightD: smoothQuadraticPath(R),
+      specD: smoothQuadraticPath(Spec),
+      yTop: ctrl[0][1],
+    };
   }, [spots, height]);
 
-  if (!poly) return null;
   const uid = `rib-l${levelNo}`;
-
   return (
     <svg
-      className="pointer-events-none absolute inset-x-0 top-0 w-full"
-      style={{ height }}
+      width={390}
+      height={height}
       viewBox={`0 0 390 ${height}`}
-      fill="none"
+      className="pointer-events-none absolute inset-0"
       aria-hidden
     >
       <defs>
-        <linearGradient id={`${uid}-fill`} gradientUnits="userSpaceOnUse" x1="0" y1={yTop} x2="0" y2={height}>
-          <stop offset="0" stopColor={theme.ribbonTop} stopOpacity="0.88" />
-          <stop offset="0.52" stopColor={theme.ribbonMid} stopOpacity="0.90" />
-          <stop offset="1" stopColor={theme.ribbonBottom} stopOpacity="0.95" />
-        </linearGradient>
-        <linearGradient id={`${uid}-side`} gradientUnits="userSpaceOnUse" x1="0" y1={yTop} x2="0" y2={height}>
-          <stop offset="0" stopColor={theme.ribbonSideTop} />
-          <stop offset="1" stopColor={theme.ribbonSideBottom} />
+        <linearGradient id={`${uid}-fill`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={theme.ribbonTop} stopOpacity="0.92" />
+          <stop offset="48%" stopColor={theme.ribbonMid} stopOpacity="0.95" />
+          <stop offset="100%" stopColor={theme.ribbonBottom} stopOpacity="0.98" />
         </linearGradient>
         <linearGradient id={`${uid}-cross`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.50" />
-          <stop offset="0.24" stopColor="#fff" stopOpacity="0.12" />
-          <stop offset="0.56" stopColor="#fff" stopOpacity="0.04" />
-          <stop offset="0.84" stopColor="#000" stopOpacity="0.10" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0.32" />
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.22" />
+          <stop offset="32%" stopColor="#ffffff" stopOpacity="0.48" />
+          <stop offset="66%" stopColor="#ffffff" stopOpacity="0.14" />
+          <stop offset="100%" stopColor="#000000" stopOpacity="0.16" />
         </linearGradient>
-        <linearGradient id={`${uid}-fade`} gradientUnits="userSpaceOnUse" x1="0" y1={yTop + 88} x2="0" y2={yTop}>
-          <stop offset="0" stopColor="#fff" />
-          <stop offset="1" stopColor="#000" />
+        <linearGradient id={`${uid}-side`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={theme.ribbonSideTop} stopOpacity="0.88" />
+          <stop offset="100%" stopColor={theme.ribbonSideBottom} stopOpacity="0.96" />
         </linearGradient>
-        <mask id={`${uid}-mask`} maskUnits="userSpaceOnUse" x="0" y="0" width="390" height={height}>
-          <rect x="0" y="0" width="390" height={height} fill={`url(#${uid}-fade)`} />
+        <linearGradient id={`${uid}-fade`} x1="0" y1={yTop} x2="0" y2={yTop + 180} gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#000000" />
+          <stop offset="100%" stopColor="#ffffff" />
+        </linearGradient>
+        <mask id={`${uid}-mask`}>
+          <rect x="0" y="0" width="390" height={height} fill="#ffffff" />
+          <rect x="0" y="0" width="390" height={yTop + 180} fill={`url(#${uid}-fade)`} />
         </mask>
       </defs>
       <g mask={`url(#${uid}-mask)`}>
-        {/* Soft luminous outer halo (lightweight stroke, no heavy feGaussianBlur for 60fps Safari) */}
-        <path d={poly} fill="none" stroke={theme.ribbonGlow} strokeOpacity="0.22" strokeWidth="18" />
+        {/* Soft luminous outer halo */}
+        <path d={poly} fill="none" stroke={theme.ribbonGlow} strokeOpacity="0.24" strokeWidth="18" />
         {/* Deep cast shadow */}
         <path d={poly} fill={theme.ribbonDeep} opacity="0.48" transform="translate(0 12)" />
         {/* Extruded 3D side bevel */}
@@ -707,11 +688,11 @@ function Ribbon3D({ spots, height, theme, levelNo }: { spots: Placed3D[]; height
         <path d={poly} fill={`url(#${uid}-fill)`} />
         <path d={poly} fill={`url(#${uid}-cross)`} />
         {/* Center specular highlight */}
-        <path d={specD} fill="none" stroke="#fff" strokeOpacity="0.35" strokeWidth="5.5" strokeLinecap="round" />
-        <path d={specD} fill="none" stroke="#fff" strokeOpacity="0.72" strokeWidth="1.8" strokeLinecap="round" />
+        <path d={specD} fill="none" stroke="#fff" strokeOpacity="0.38" strokeWidth="5.5" strokeLinecap="round" />
+        <path d={specD} fill="none" stroke="#fff" strokeOpacity="0.78" strokeWidth="1.8" strokeLinecap="round" />
         {/* Lit bevel rims */}
-        <path d={leftD} fill="none" stroke={theme.ribbonEdge} strokeOpacity="0.92" strokeWidth="2.8" strokeLinecap="round" />
-        <path d={rightD} fill="none" stroke={theme.ribbonEdge} strokeOpacity="0.76" strokeWidth="2.2" strokeLinecap="round" />
+        <path d={leftD} fill="none" stroke={theme.ribbonEdge} strokeOpacity="0.94" strokeWidth="2.8" strokeLinecap="round" />
+        <path d={rightD} fill="none" stroke={theme.ribbonEdge} strokeOpacity="0.78" strokeWidth="2.2" strokeLinecap="round" />
       </g>
     </svg>
   );
@@ -729,7 +710,7 @@ function MapNode3D({
   state: NodeVisual;
   ratio: number;
   theme: LevelTheme;
-  /** The one lesson the learner is on (gets the big platform, the MỞ button and id node-current). */
+  /** The initial active/starting lesson (receives id="node-current" for initial scroll landing). */
   featured: boolean;
   onLocked: () => void;
 }) {
@@ -737,7 +718,6 @@ function MapNode3D({
   const { progress } = useLearning();
   const { node, discW } = spot;
   const title = text(node.topic.titles ?? node.topic.title);
-  // Preview unlock-all marks every open topic "current"; only the featured one is styled as the active lesson.
   const isCurrent = state === "current" && featured;
   const isDone = state === "done";
   const isLocked = state === "locked" || state === "premium" || state === "xu";
@@ -757,55 +737,74 @@ function MapNode3D({
   const label = price ? `${text(node.code)} ${title} · ${text("{n} xu", { n: price })}` : `${text(node.code)} ${title}`;
   const iconSrc = nodeIconForTopic(node.topic.title, node.topic.slug);
   const stepsDone = Math.round(Math.min(1, Math.max(0, ratio)) * 6);
+  const openLabel = formatOpenPillLabel(text("MỞ"));
 
-  const discH = Math.round(discW * 0.30);
-  const sideDepth = Math.round(discH * 0.30);
-  const imgSize = isCurrent ? 124 : 98;
+  const discH = Math.round(discW * 0.31);
+  const sideDepth = Math.round(discH * 0.34);
+  const imgSize = 114;
 
   const discVisual = (
     <div className="relative" style={{ width: discW, height: discH + sideDepth }}>
       {/* Soft cast shadow on road */}
       <span
-        className="pointer-events-none absolute -inset-x-2.5 top-[42%] h-[115%] rounded-full"
+        className="pointer-events-none absolute -inset-x-3 top-[42%] h-[118%] rounded-full"
         style={{ background: `radial-gradient(ellipse, ${theme.discShadow} 0%, rgba(0,0,0,0) 70%)` }}
         aria-hidden
       />
-      {/* 3D extruded ceramic disc side */}
+      {/* Luminous focus halo ring (illuminates smoothly when this node enters the focal zone) */}
+      <span
+        data-disc-ring
+        className="pointer-events-none absolute -inset-x-2 -top-1.5 rounded-full"
+        style={{
+          height: discH + 12,
+          border: `2px solid ${theme.discRim}`,
+          boxShadow: `0 0 24px ${theme.discGlow}, inset 0 0 12px ${theme.discGlow}`,
+        }}
+        aria-hidden
+      />
+      {/* Thick 3D extruded pedestal rim */}
       <span
         className="pointer-events-none absolute inset-x-0 rounded-full"
         style={{
           top: sideDepth,
           height: discH,
           background: `linear-gradient(180deg, ${theme.discSide} 0%, ${theme.discSide2} 100%)`,
-          boxShadow: `0 ${Math.round(sideDepth * 0.6)}px ${Math.round(sideDepth * 1.6)}px ${theme.discShadow}`,
+          boxShadow: `0 ${Math.round(sideDepth * 0.7)}px ${Math.round(sideDepth * 1.8)}px ${theme.discShadow}`,
         }}
         aria-hidden
       />
-      {/* Glossy ceramic disc top face */}
+      {/* Frosted-glass 3D circular stepping-stone top surface */}
       <span
-        className="pointer-events-none absolute inset-x-0 top-0 rounded-full"
+        className="pointer-events-none absolute inset-x-0 top-0 overflow-hidden rounded-full"
         style={{
           height: discH,
-          background: `radial-gradient(75% 65% at 38% 28%, ${theme.discTop} 0%, ${theme.discMid} 54%, ${theme.discBottom} 100%)`,
-          boxShadow: `inset 0 2px 3px ${theme.discRim}, inset 0 -2px 5px rgba(0,0,0,0.22), 0 0 ${isCurrent ? 22 : 12}px ${theme.discGlow}`,
+          background: `radial-gradient(76% 68% at 36% 24%, ${theme.discTop} 0%, ${theme.discMid} 54%, ${theme.discBottom} 100%)`,
+          boxShadow: `inset 0 2.5px 4px ${theme.discRim}, inset 0 -3px 6px rgba(0,0,0,0.24), 0 0 18px ${theme.discGlow}`,
         }}
         aria-hidden
-      />
-      {/* Crisp 3D illustration floating on the ceramic disc */}
+      >
+        {/* Crisp frosted glass specular crescent */}
+        <span
+          className="absolute inset-x-[12%] top-[8%] h-[42%] rounded-full"
+          style={{
+            background: "linear-gradient(180deg, rgba(255,255,255,0.52) 0%, rgba(255,255,255,0.04) 100%)",
+          }}
+        />
+      </span>
+      {/* Crisp 3D illustration floating on the pedestal disc */}
       <img
         src={iconSrc}
         alt=""
         width={imgSize}
         height={imgSize}
         decoding="async"
-        className={`pointer-events-none absolute left-1/2 -translate-x-1/2 object-contain transition-transform duration-200 ${
-          isCurrent ? "scale-105" : isLocked ? "opacity-92" : ""
-        }`}
+        data-node-icon
+        className={`pointer-events-none absolute left-1/2 -translate-x-1/2 object-contain ${isLocked ? "opacity-92" : ""}`}
         style={{
           width: imgSize,
           height: imgSize,
           bottom: Math.round(discH * 0.44),
-          filter: "drop-shadow(0 12px 14px rgba(0,0,0,0.34))",
+          filter: "drop-shadow(0 12px 15px rgba(0,0,0,0.38))",
         }}
       />
     </div>
@@ -813,24 +812,28 @@ function MapNode3D({
 
   const discLeft = Math.round(spot.x - discW / 2);
   const discRight = discLeft + discW;
-  // Label sits beside the platform; if the S-curve swings right, move the label to the left side so it
-  // never runs into the right floating Nhiem vu / On tap buttons (which start around x = 312).
-  // v43: on the S-curve, islands on the right half carry their label on the LEFT so the label never runs
-  // into the right floating Nhiem vu / On tap rail (or off the right edge); left-half islands keep it on the right.
   const labelOnLeft = spot.x >= LABEL_FLIP_X;
   const labelLeft = labelOnLeft ? 4 : discRight + 12;
   const labelWidth = labelOnLeft
-    ? Math.max(90, discLeft - 12 - 4)
-    : Math.max(96, LABEL_RIGHT_LIMIT - labelLeft);
+    ? Math.max(92, discLeft - 12 - 4)
+    : Math.max(98, LABEL_RIGHT_LIMIT - labelLeft);
   const depthY = spot.y + Math.round((discH + sideDepth) * 0.55);
+
+  const pillClass =
+    "mt-2.5 inline-flex h-9 min-w-[104px] items-center justify-center rounded-full bg-white px-6 text-[14px] font-black tracking-[0.01em] active:scale-95";
+  const pillStyle = {
+    color: theme.pillText,
+    boxShadow: "0 8px 20px rgba(0,0,0,0.30), 0 2px 6px rgba(0,0,0,0.16), inset 0 -2px 0 rgba(0,0,0,0.06)",
+  };
 
   return (
     <div
-      id={isCurrent ? "node-current" : undefined}
+      id={featured ? "node-current" : undefined}
       data-node-slug={node.topic.slug}
       data-node-state={state}
       data-depth-node
       data-depth-y={depthY}
+      data-focused={featured ? "true" : "false"}
       className="absolute inset-x-0"
       style={{
         top: spot.y,
@@ -839,7 +842,7 @@ function MapNode3D({
         backfaceVisibility: "hidden",
       }}
     >
-      {/* Left-side 3D ceramic platform + studio 3D object */}
+      {/* 3D frosted-glass pedestal + studio 3D icon */}
       <div className="absolute" style={{ left: discLeft, top: 0 }}>
         {state === "locked" ? (
           <button
@@ -857,17 +860,16 @@ function MapNode3D({
         )}
       </div>
 
-      {/* Right-side topic title, status icon, progress bar & MỞ button */}
+      {/* Topic title, status icon, progress bar & dynamic focused white Mở pill */}
       <div
         className={`absolute ${labelOnLeft ? "text-right" : ""}`}
         data-label-side={labelOnLeft ? "left" : "right"}
         style={{
           left: labelLeft,
-          top: isCurrent ? -28 : -8,
+          top: -22,
           width: labelWidth,
         }}
       >
-        {/* inner wrapper keeps the icon+title row aligned to the platform side */}
         <div className={`flex items-start gap-1.5 ${labelOnLeft ? "flex-row-reverse" : ""}`}>
           {isDone ? (
             <span className="mt-0.5 grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full bg-emerald-400 text-[#053520] shadow-xs">
@@ -878,22 +880,18 @@ function MapNode3D({
               😊
             </span>
           ) : state === "current" ? (
-            <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-white/70" aria-hidden />
+            <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-white/80" aria-hidden />
           ) : (
-            <Lock className="mt-1 h-3.5 w-3.5 shrink-0 text-white/75" strokeWidth={2.5} aria-hidden />
+            <Lock className="mt-1 h-3.5 w-3.5 shrink-0 text-white/80" strokeWidth={2.5} aria-hidden />
           )}
-          <span
-            className={`leading-[1.2] font-black text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.34)] ${
-              isCurrent ? "text-[16px]" : "text-[14px] text-white/95"
-            }`}
-          >
+          <span className="text-[15px] leading-[1.2] font-black text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.42)]">
             {title}
           </span>
         </div>
 
         {/* 6-step progress bar */}
         <div className={`mt-1.5 flex items-center gap-2 ${labelOnLeft ? "justify-end" : ""}`}>
-          <div className="h-[7px] w-[86px] overflow-hidden rounded-full bg-white/22 shadow-[inset_0_1px_2px_rgba(0,0,0,0.28)]">
+          <div className="h-[7px] w-[84px] overflow-hidden rounded-full bg-white/24 shadow-[inset_0_1px_2px_rgba(0,0,0,0.28)]">
             <div
               className="h-full rounded-full transition-[width] duration-300"
               style={{
@@ -902,33 +900,44 @@ function MapNode3D({
               }}
             />
           </div>
-          <span className="shrink-0 text-[11px] font-extrabold text-white/85 tabular-nums">
+          <span className="shrink-0 text-[11px] font-extrabold text-white/90 tabular-nums drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]">
             {isDone ? "6/6" : `${stepsDone}/6`}
           </span>
         </div>
 
         {/* Sub-notes for coming-soon, xu unlock, or premium gate */}
         {soon ? (
-          <p className="mt-1 text-[11px] font-extrabold text-white/75">{text("Sắp có")}</p>
+          <p className="mt-1 text-[11px] font-extrabold text-white/80">{text("Sắp có")}</p>
         ) : price > 0 ? (
           <p className="mt-1 text-[11px] font-extrabold text-[#ffe48a]">{text("Mở bằng {n} xu", { n: price })}</p>
         ) : XU_UNLOCK && state === "premium" && courseOrder(node.topic.slug) === Math.max(FREE_COURSE_TOPICS, reviewOpenCount()) ? (
           <p className="mt-1 text-[11px] font-extrabold text-[#ffe48a]">👑 {text("Mở bằng gói học")}</p>
         ) : null}
 
-        {/* Prominent 3D extruded MỞ button on the active/current node */}
-        {isCurrent && !soon ? (
-          <Link
-            href={href}
-            data-open-current
-            className="mt-2.5 inline-flex h-10 min-w-[120px] items-center justify-center rounded-2xl px-6 text-[14px] font-black tracking-[0.06em] text-white active:translate-y-0.5"
-            style={{
-              background: `linear-gradient(180deg, ${theme.ctaA} 0%, ${theme.ctaB} 100%)`,
-              boxShadow: `0 4px 0 ${theme.ctaSide}, 0 10px 20px rgba(0,0,0,0.34), inset 0 1px 0 rgba(255,255,255,0.45)`,
-            }}
-          >
-            {text("MỞ")}
-          </Link>
+        {/* Solid white pill Mở button — smoothly revealed ONLY on the single node in the focal zone */}
+        {!soon ? (
+          state === "locked" ? (
+            <button
+              type="button"
+              onClick={onLocked}
+              data-open-pill
+              data-open-current={featured ? "" : undefined}
+              className={pillClass}
+              style={pillStyle}
+            >
+              {openLabel}
+            </button>
+          ) : (
+            <Link
+              href={href}
+              data-open-pill
+              data-open-current={featured ? "" : undefined}
+              className={pillClass}
+              style={pillStyle}
+            >
+              {openLabel}
+            </Link>
+          )
         ) : null}
       </div>
     </div>
