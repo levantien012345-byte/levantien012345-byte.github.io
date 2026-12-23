@@ -18,6 +18,7 @@ import { HomeAdButton } from "./home-ad";
 import { useLearning } from "./providers";
 import { XU_UNLOCK } from "@/lib/unlock";
 import { lessonHasContent, reviewOpenCount } from "@/lib/review-unlock";
+import { useBeginnerIntroReview, useBeginnerIntroState } from "@/lib/beginner-intro";
 import { courseOrder, FREE_COURSE_TOPICS, isNextLevel, isNextTopic, levelCost, levelOpen, topicAccess } from "@/lib/unlock-xu";
 
 /** This release ships levels 1–7, each as its own standalone 3D screen. */
@@ -91,6 +92,9 @@ export function HomeScreen() {
   const topY = placed.reduce((m, s) => Math.min(m, s.y), Number.POSITIVE_INFINITY);
   // Extra room under the foreground start so it can sit in the bottom focus zone (~70% of the viewport).
   const mapHeight = bottomY + 420;
+  // v43: the trophy badge + label sit well above the top-most lesson; its 3D icon rises ~80px above the node top.
+  const trophySpot = placed.reduce((acc, cur) => (cur.y < acc.y ? cur : acc), placed[0]);
+  const trophyTop = Math.max(6, (Number.isFinite(topY) ? topY : TOP_START_Y) - TROPHY_LIFT);
 
   // Close level switcher on outside click or Escape.
   useEffect(() => {
@@ -111,22 +115,88 @@ export function HomeScreen() {
     };
   }, [pickerOpen]);
 
-  // Land on the active/starting topic in the bottom foreground focus zone (instant, on mount + level switch).
+  // v43: the 3D road runs bottom-to-top, so a fresh page sits at the END (trophy) of the map unless we move it.
+  // Land on the active/starting topic in the bottom foreground focus zone: instant, before paint, on mount,
+  // on level switch, and right after the Beginner Intro overlay (which scrolls to 0) is skipped/finished.
+  const introState = useBeginnerIntroState();
+  const introReview = useBeginnerIntroReview();
+  const introCovering = introState === "pending" || introReview;
+  const userScrolledRef = useRef(false);
+
   useLayoutEffect(() => {
     const map = mapRef.current;
-    const target = document.getElementById("node-current") ?? map?.querySelector<HTMLElement>("[data-depth-node]") ?? null;
-    if (!map || !target) {
-      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
-      return;
-    }
-    const zoom = mapZoom(map);
-    const centerY = Number(target.dataset.depthY ?? 0) * zoom;
-    const mapTop = map.getBoundingClientRect().top + window.scrollY;
-    const focus = window.innerHeight * FOCUS_RATIO;
-    const top = Math.max(0, Math.round(mapTop + centerY - focus));
-    window.scrollTo({ top, behavior: "instant" as ScrollBehavior });
-    applyDepthPerspective(map);
-  }, [mapLevel, placed]);
+    if (!map) return;
+    userScrolledRef.current = false;
+    let programmaticUntil = 0;
+    let lastSet = -1;
+    const scroller = () => document.scrollingElement ?? document.documentElement;
+    const targetTop = () => {
+      const target =
+        document.getElementById("node-current") ??
+        map.querySelector<HTMLElement>(`[data-node-slug="${nodes[0]?.topic.slug ?? ""}"]`) ??
+        map.querySelector<HTMLElement>("[data-depth-node]");
+      if (!target) return 0;
+      const zoom = mapZoom(map);
+      const centerY = Number(target.dataset.depthY ?? 0) * zoom;
+      const mapTop = map.getBoundingClientRect().top + window.scrollY;
+      const focus = window.innerHeight * FOCUS_RATIO;
+      const maxTop = Math.max(0, scroller().scrollHeight - window.innerHeight);
+      return Math.min(maxTop, Math.max(0, Math.round(mapTop + centerY - focus)));
+    };
+    const apply = () => {
+      if (userScrolledRef.current || introCovering) return;
+      const top = targetTop();
+      programmaticUntil = performance.now() + 120;
+      lastSet = top;
+      window.scrollTo(0, top);
+      const se = scroller();
+      if (Math.abs(se.scrollTop - top) > 1) se.scrollTop = top;
+      applyDepthPerspective(map);
+    };
+    const markUser = () => {
+      userScrolledRef.current = true;
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " ", "Spacebar"].includes(e.key)) markUser();
+    };
+    const onDriftCheck = () => {
+      if (performance.now() < programmaticUntil) return;
+      if (lastSet >= 0 && Math.abs(window.scrollY - lastSet) > 4 && Math.abs(window.scrollY - targetTop()) > 4) markUser();
+    };
+    apply();
+    const raf1 = requestAnimationFrame(() => {
+      apply();
+      requestAnimationFrame(apply);
+    });
+    const timers = [60, 160, 320, 640, 1100, 1800].map((ms) => window.setTimeout(apply, ms));
+    let cancelled = false;
+    document.fonts?.ready.then(() => {
+      if (!cancelled) apply();
+    }).catch(() => {});
+    const onLoad = () => apply();
+    const onResize = () => apply();
+    window.addEventListener("load", onLoad);
+    window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", onResize);
+    window.visualViewport?.addEventListener("resize", onResize);
+    window.addEventListener("wheel", markUser, { passive: true });
+    window.addEventListener("touchmove", markUser, { passive: true });
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", onDriftCheck, { passive: true });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(raf1);
+      timers.forEach((t) => window.clearTimeout(t));
+      window.removeEventListener("load", onLoad);
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("orientationchange", onResize);
+      window.visualViewport?.removeEventListener("resize", onResize);
+      window.removeEventListener("wheel", markUser);
+      window.removeEventListener("touchmove", markUser);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", onDriftCheck);
+    };
+  }, [mapLevel, placed, introCovering, nodes]);
 
   // 60fps GPU depth perspective (gan to / xa nho): passive scroll listener + rAF, direct DOM writes, no React state.
   useEffect(() => {
@@ -148,7 +218,7 @@ export function HomeScreen() {
       window.removeEventListener("resize", schedule);
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [mapLevel, placed]);
+  }, [mapLevel, placed, introCovering]);
 
   function selectLevel(lv: number) {
     setMapLevel(lv);
@@ -181,7 +251,7 @@ export function HomeScreen() {
 
   return (
     <div
-      className="relative min-h-dvh text-white"
+      className="relative min-h-dvh overflow-x-clip text-white"
       style={{
         backgroundColor: theme.solid,
         WebkitOverflowScrolling: "touch",
@@ -359,7 +429,8 @@ export function HomeScreen() {
             {/* Level trophy at the far (top) end of the selected level's road */}
             <div
               className={`absolute -translate-x-1/2 text-center ${allDone ? "" : "opacity-80"}`}
-              style={{ top: Math.max(4, (Number.isFinite(topY) ? topY : 120) - 104), left: placed.reduce((acc, cur) => (cur.y < acc.y ? cur : acc), placed[0])?.x ?? 120 }}
+              style={{ top: trophyTop, left: trophySpot?.x ?? 120 }}
+              data-level-trophy
             >
               <div
                 className={`mx-auto grid h-14 w-14 place-items-center rounded-full text-2xl shadow-lg ${
@@ -368,7 +439,7 @@ export function HomeScreen() {
               >
                 🏆
               </div>
-              <p className="mt-1 text-[11px] font-extrabold text-white/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]">
+              <p className="mx-auto mt-1 max-w-[200px] text-[11px] leading-tight font-extrabold text-white/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]">
                 {allDone ? text("Cúp cấp {level}", { level: mapLevel }) : text("Hết bài sẽ nhận cúp")}
               </p>
             </div>
@@ -377,7 +448,10 @@ export function HomeScreen() {
       </main>
 
       {/* Right floating glassy buttons: Nhiệm vụ (top-right) & Ôn tập (mid-right, clear of active node & MỞ) */}
-      <aside className="pointer-events-none fixed top-[max(8.2rem,calc(env(safe-area-inset-top)+7.2rem))] right-3 z-20 flex flex-col items-center gap-10 min-[900px]:right-[calc(50%-230px)]">
+      <aside
+        data-home-rail
+        className="pointer-events-none fixed top-[max(15.6rem,calc(env(safe-area-inset-top)+14.8rem))] right-[max(4px,calc((100vw-430px)/2+4px))] z-20 flex flex-col items-center gap-5 min-[900px]:right-[max(8px,calc((100vw-220px-min(920px,100vw-280px))/2+6px))]"
+      >
         <FloatingAction href="/nhiem-vu/" label={text("Nhiệm vụ")} icon={<ClipboardList className="h-6 w-6 text-[#ffe7a3]" />} />
         <FloatingAction href="/on-tap/" label={text("Ôn tập")} icon={<RefreshCw className="h-6 w-6 text-[#9ef4ff]" />} />
       </aside>
@@ -396,8 +470,8 @@ export function HomeScreen() {
 
 function FloatingAction({ href, label, icon }: { href: string; label: string; icon: React.ReactNode }) {
   return (
-    <Link href={href} className="pointer-events-auto grid w-16 justify-items-center text-center active:scale-95">
-      <span className="grid h-13 w-13 place-items-center rounded-[18px] border border-white/28 bg-black/26 shadow-[0_10px_22px_rgba(0,0,0,0.30),inset_0_1px_0_rgba(255,255,255,0.35)] backdrop-blur-md">
+    <Link href={href} className="pointer-events-auto grid w-[58px] justify-items-center text-center active:scale-95">
+      <span className="grid h-12 w-12 place-items-center rounded-[16px] border border-white/28 bg-black/26 shadow-[0_10px_22px_rgba(0,0,0,0.30),inset_0_1px_0_rgba(255,255,255,0.35)] backdrop-blur-md">
         {icon}
       </span>
       <span className="mt-1 text-[11px] font-extrabold text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)]">
@@ -413,6 +487,18 @@ type Placed3D = { node: MapNode; x: number; y: number; discW: number };
 const FOCUS_RATIO = 0.7;
 const STEP_Y = 172;
 const STEP_Y_CURRENT = 206;
+/** v43: y of the LAST topic (top of the road); leaves room for the trophy badge + label above it. */
+const TOP_START_Y = 214;
+/** Distance from the top-most node's top up to the trophy block top. */
+const TROPHY_LIFT = 196;
+/** v43: graceful S-curve rhythm across the 390-wide map (x of island centres). */
+const CURVE_LEFT = 94;
+const CURVE_RIGHT = 226;
+const CURVE_RHYTHM = [0, 0.3, 0.78, 1, 0.78, 0.3] as const;
+/** Islands whose centre is at/right of this x carry their topic label on the LEFT side. */
+const LABEL_FLIP_X = 160;
+/** Right edge (map coords) that right-side labels must stay within, clear of the floating rail. */
+const LABEL_RIGHT_LIMIT = 322;
 
 /**
  * Bottom-to-top 3D journey (approved v39-3d-l1-smooth mockup): the FIRST topic of the level stands at the
@@ -423,17 +509,16 @@ function placeNodes3D(nodes: MapNode[], currentIdx: number): Placed3D[] {
   const n = nodes.length;
   const ys = new Array<number>(n).fill(0);
   // Lay out from the far end (last topic, top) downward to the first topic (bottom foreground).
-  let y = 128;
+  let y = TOP_START_Y;
   for (let i = n - 1; i >= 0; i--) {
     ys[i] = y;
     y += i === currentIdx ? STEP_Y_CURRENT : STEP_Y;
   }
   return nodes.map((node, i) => {
     const isCurrent = i === currentIdx;
-    // Wide graceful S-curve, kept left enough that the right-side label stays clear of the floating buttons.
-    const raw = 118 + Math.sin(i * 0.8 - 0.6) * 40;
-    const maxX = isCurrent ? 118 : 128;
-    const x = Math.round(Math.max(74, Math.min(maxX, raw)));
+    // v43: wide, graceful S-curve weaving left -> centre-left -> centre-right -> right -> centre-right -> centre-left.
+    const t = CURVE_RHYTHM[i % CURVE_RHYTHM.length];
+    const x = Math.round(CURVE_LEFT + (CURVE_RIGHT - CURVE_LEFT) * t);
     const discW = isCurrent ? 154 : 126;
     return { node, x, y: ys[i], discW };
   });
@@ -445,22 +530,25 @@ function mapZoom(map: HTMLElement) {
 }
 
 /**
- * Depth-perspective scale for a node whose centre is `vy` px down the viewport, focus zone at `focus`.
- * Foreground (>= focus): 1.08. Above the focus (farther away): smoothly 1.08 -> 0.90 -> 0.78 -> 0.66.
+ * v43 depth-perspective scale for a node whose centre is `vy` px down the viewport, focus zone at `focus`.
+ * Foreground (>= focus): big 1.15. Above the focus (farther away): clearly shrinking
+ * 1.15 -> ~1.0 -> ~0.86 -> ~0.72 -> 0.60 toward the top of the viewport, with a soft opacity falloff.
  */
 export function depthScaleFor(vy: number, focus: number, vh: number) {
+  const NEAR = 1.15;
+  const FAR = 0.6;
   const d = focus - vy; // > 0 when the node is above the foreground focus zone (farther away)
-  if (d <= 36) {
+  if (d <= 24) {
     // In (or below) the foreground focus zone: big.
-    if (d >= -36) return { scale: 1.08, opacity: 1, depth: 0 };
+    if (d >= -40) return { scale: NEAR, opacity: 1, depth: 0 };
     // Below the focus zone: stay big, easing only a hair as it leaves under the bottom bar.
-    const below = (-d - 36) / Math.max(1, vh - focus);
-    return { scale: 1.08 - 0.03 * Math.min(1, below), opacity: 1, depth: 0 };
+    const below = (-d - 40) / Math.max(1, vh - focus);
+    return { scale: NEAR - 0.04 * Math.min(1, below), opacity: 1, depth: 0 };
   }
-  const t = Math.min(1, (d - 36) / Math.max(1, focus - vh * 0.1 - 36));
-  const eased = Math.pow(t, 0.9);
-  const scale = 1.08 - (1.08 - 0.66) * eased;
-  const opacity = 1 - 0.14 * eased;
+  const t = Math.min(1, (d - 24) / Math.max(1, focus - vh * 0.04 - 24));
+  const eased = Math.pow(t, 0.82);
+  const scale = NEAR - (NEAR - FAR) * eased;
+  const opacity = 1 - 0.22 * eased;
   return { scale, opacity, depth: t };
 }
 
@@ -537,7 +625,7 @@ function Ribbon3D({ spots, height, theme, levelNo }: { spots: Placed3D[]; height
     const first = ordered[0];
     const last = ordered[ordered.length - 1];
     const ctrl: Array<[number, number]> = [
-      [first.x + 6, Math.max(8, first.y - 64)],
+      [first.x + 4, Math.max(6, first.y - 118)],
       ...ordered.map((s): [number, number] => [s.x, s.y + Math.round(s.discW * 0.14)]),
       [last.x + 4, Math.min(height - 8, last.y + 150)],
     ];
@@ -727,9 +815,13 @@ function MapNode3D({
   const discRight = discLeft + discW;
   // Label sits beside the platform; if the S-curve swings right, move the label to the left side so it
   // never runs into the right floating Nhiem vu / On tap buttons (which start around x = 312).
-  const labelOnLeft = false;
-  const labelLeft = discRight + 12;
-  const labelWidth = Math.max(96, 306 - labelLeft);
+  // v43: on the S-curve, islands on the right half carry their label on the LEFT so the label never runs
+  // into the right floating Nhiem vu / On tap rail (or off the right edge); left-half islands keep it on the right.
+  const labelOnLeft = spot.x >= LABEL_FLIP_X;
+  const labelLeft = labelOnLeft ? 4 : discRight + 12;
+  const labelWidth = labelOnLeft
+    ? Math.max(90, discLeft - 12 - 4)
+    : Math.max(96, LABEL_RIGHT_LIMIT - labelLeft);
   const depthY = spot.y + Math.round((discH + sideDepth) * 0.55);
 
   return (
@@ -800,7 +892,7 @@ function MapNode3D({
         </div>
 
         {/* 6-step progress bar */}
-        <div className={`mt-1.5 flex items-center gap-2 ${labelOnLeft ? "flex-row-reverse" : ""}`}>
+        <div className={`mt-1.5 flex items-center gap-2 ${labelOnLeft ? "justify-end" : ""}`}>
           <div className="h-[7px] w-[86px] overflow-hidden rounded-full bg-white/22 shadow-[inset_0_1px_2px_rgba(0,0,0,0.28)]">
             <div
               className="h-full rounded-full transition-[width] duration-300"
