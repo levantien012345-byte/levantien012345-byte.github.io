@@ -72,6 +72,10 @@ export type Progress = {
   vocabXuBest?: Record<string, number>;
   /** v37: "<slug>:<video|grammar|writing>" sections that already paid their +1 xu. */
   sectionXuClaimed?: Record<string, true>;
+  /** v39: received flowers kept in the Gift Box (Ô quà tặng) until the learner exchanges them for xu. */
+  flowers?: number;
+  /** v39: recent received flower gifts shown in the Gift Box. */
+  flowerLog?: Array<{ id: string; from: string; count: number; at: number }>;
 };
 
 export function emptyProgress(): Progress {
@@ -107,6 +111,8 @@ export function emptyProgress(): Progress {
     halfXu: 0,
     studyXu: 0,
     vocabXuClaimed: {},
+    flowers: 0,
+    flowerLog: [],
   };
 }
 

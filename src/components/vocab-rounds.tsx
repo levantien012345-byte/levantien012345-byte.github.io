@@ -32,6 +32,7 @@ import { clearLessonRun, isLessonDone, loadLessonRun, markLessonDone, saveLesson
 import { EntryChoiceDialog } from "./entry-choice";
 import { ExitButton } from "./exit-button";
 import { Twemoji } from "./lesson-flow";
+import { vocabPhoto } from "@/lib/vocab-photos";
 import { ScoreHud, ScoreSummary, useLessonScore } from "./lesson-score";
 
 const MIC_HELP = "Chưa bật được mic. Bạn bật quyền micro rồi thử lại, hoặc bấm mũi tên để bỏ qua.";
@@ -537,7 +538,9 @@ function LearnCard({ word, bare, hideSentence, showMic, readingMic = false, prom
   const micOpening = useMicOpening();
   const text = useText();
   const points = useLessonScore();
+  const photo = vocabPhoto(word);
   const image = cardImage(word);
+  const hasVisual = Boolean(photo || image);
   const line = hideSentence ? undefined : cardLine(word);
   // Karaoke (one lesson for review): the word lights up while it is read; the example lights word by word.
   const karaoke = karaokeLesson(word.id.match(/^l\d+-\d+/)?.[0]);
@@ -576,8 +579,11 @@ function LearnCard({ word, bare, hideSentence, showMic, readingMic = false, prom
   }
   return (
     <div className="card px-4 py-6 text-center">
-      {image ? <Twemoji code={image} className="mx-auto h-28 w-28" /> : null}
-      {bare ? <button type="button" data-word-hit={word.hanzi} lang="zh-Hans" translate="no" data-no-translate className="hanzi text-7xl" onClick={(event) => { onPlay(); onWord(word.hanzi, word.hanzi, event.currentTarget); }}>{wordFace}</button> : hideSentence ? <button type="button" data-word-hit={word.hanzi} lang="zh-Hans" translate="no" data-no-translate className={image ? "hanzi mt-3 text-4xl" : "hanzi text-7xl"} onClick={(event) => { onPlay(); onWord(word.hanzi, word.hanzi, event.currentTarget); }}>{wordFace}</button> : !image ? <p lang="zh-Hans" translate="no" data-no-translate className="hanzi text-7xl">{wordFace}</p> : <p lang="zh-Hans" translate="no" data-no-translate className="hanzi mt-3 text-4xl">{wordFace}</p>}
+      {photo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={photo} alt="" width={192} height={192} data-vocab-photo={word.id} className="mx-auto h-48 w-48 rounded-3xl object-cover shadow-md ring-1 ring-black/5" />
+      ) : image ? <Twemoji code={image} className="mx-auto h-28 w-28" /> : null}
+      {bare ? <button type="button" data-word-hit={word.hanzi} lang="zh-Hans" translate="no" data-no-translate className={hasVisual ? "hanzi mt-4 text-5xl" : "hanzi text-7xl"} onClick={(event) => { onPlay(); onWord(word.hanzi, word.hanzi, event.currentTarget); }}>{wordFace}</button> : hideSentence ? <button type="button" data-word-hit={word.hanzi} lang="zh-Hans" translate="no" data-no-translate className={hasVisual ? "hanzi mt-4 text-4xl" : "hanzi text-7xl"} onClick={(event) => { onPlay(); onWord(word.hanzi, word.hanzi, event.currentTarget); }}>{wordFace}</button> : !hasVisual ? <p lang="zh-Hans" translate="no" data-no-translate className="hanzi text-7xl">{wordFace}</p> : <p lang="zh-Hans" translate="no" data-no-translate className="hanzi mt-4 text-4xl">{wordFace}</p>}
       <p translate="no" data-no-translate lang="zh-Latn-pinyin" className="pinyin mt-1 font-bold text-jade"><span className={wordLit ? "karaoke-on" : ""}>{word.pinyin}</span></p>
       {localHeard || heard ? <HeardLine transcript={(localHeard ?? heard)!.transcript} marks={(localHeard ?? heard)!.marks} /> : null}
       <p className="mt-1 text-sm font-extrabold text-[#f08a24]">{text(word.pos)}</p>
@@ -868,13 +874,17 @@ function QuizBody({ step, words, detail, scoreV2 = false, play, playSlow, onWord
         <div className="mt-3 grid grid-cols-2 gap-1.5">
           {step.optionIds.map((id) => {
             const option = word(id);
+            const optionPhoto = vocabPhoto(option);
             const image = cardImage(option);
             const missed = blocked.includes(id);
             const right = solved === id;
             if (!detail) {
               return (
                 <button key={id} type="button" className="min-h-24 rounded-2xl bg-white p-3 text-center shadow-sm" onClick={() => onGrade(id === target.id, target, target.hanzi, `${target.hanzi} · ${text(target.meaning)}`, "listen", target.pinyin, target.meaning)}>
-                  {step.pictures && image ? <Twemoji code={image} className="mx-auto h-14 w-14" /> : <p lang="zh-Hans" translate="no" data-no-translate className="hanzi text-3xl">{option.hanzi}</p>}
+                  {step.pictures && optionPhoto ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={optionPhoto} alt="" width={72} height={72} className="mx-auto h-18 w-18 rounded-2xl object-cover shadow-xs" />
+                  ) : step.pictures && image ? <Twemoji code={image} className="mx-auto h-14 w-14" /> : <p lang="zh-Hans" translate="no" data-no-translate className="hanzi text-3xl">{option.hanzi}</p>}
                 </button>
               );
             }
@@ -891,7 +901,10 @@ function QuizBody({ step, words, detail, scoreV2 = false, play, playSlow, onWord
             }
             return (
               <div key={id} className={`rounded-2xl px-1 py-1 text-center shadow-sm ${right ? "bg-[#0f8f72] text-white" : missed ? "bg-[#ffd5d0]" : "bg-white"}`} onClick={(event) => { if (event.target instanceof Element && event.target.closest("[data-card-control]")) return; choose(); }}>
-                {image ? <Twemoji code={image} className="mx-auto h-6 w-6" /> : null}
+                {optionPhoto ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={optionPhoto} alt="" width={40} height={40} className="mx-auto mb-1 h-10 w-10 rounded-xl object-cover" />
+                ) : image ? <Twemoji code={image} className="mx-auto h-6 w-6" /> : null}
                 <span data-choice-copy lang="zh-Hans" translate="no" data-no-translate className="hanzi block text-lg leading-none font-extrabold" onClick={(event) => { if (choiceControl("hanzi", phase) !== "submit") event.stopPropagation(); }}>{option.hanzi}</span>
                 {listenPinyinVisible(Boolean(solved)) ? <p translate="no" data-no-translate lang="zh-Latn-pinyin" data-choice-copy className={`pinyin text-[10px] font-bold leading-none ${right ? "text-white" : "text-jade"}`}>{option.pinyin}</p> : null}
                 {showMeaning ? <p data-choice-copy className={`line-clamp-2 text-[10px] leading-tight ${right ? "text-white" : "text-soft"}`}>{text(option.meaning)}</p> : null}
@@ -981,6 +994,7 @@ function QuizBody({ step, words, detail, scoreV2 = false, play, playSlow, onWord
   }
   if (step.kind === "judge") {
     const target = word(step.wordId);
+    const judgePhoto = step.image ? vocabPhoto(target) : null;
     const verdict = step.match ? text("Khớp") : text("Không khớp");
     return (
       <section className="text-center">
@@ -989,7 +1003,10 @@ function QuizBody({ step, words, detail, scoreV2 = false, play, playSlow, onWord
           <button type="button" className="grid h-16 w-16 place-items-center rounded-full bg-white shadow-sm" data-sound-control aria-label={text("Nghe")} onClick={() => play(step.audio)}><Volume2 className="h-8 w-8" /></button>
           <button type="button" className="grid h-12 w-12 place-items-center self-center rounded-full bg-[#f5a623] text-white" data-sound-control aria-label={text("Nghe chậm")} onClick={() => playSlow(step.audio)}><Turtle className="h-6 w-6" /></button>
         </div>
-        {step.image ? <Twemoji code={step.image} className="mx-auto mt-4 h-28 w-28" /> : detail ? <HanziSentence sentence={step.shown} lexicon={lexicon} onWord={onWord} className="mt-4 text-2xl leading-9" /> : <p lang="zh-Hans" translate="no" data-no-translate className="hanzi mt-4 text-2xl leading-9">{step.shown}</p>}
+        {judgePhoto ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={judgePhoto} alt="" width={160} height={160} className="mx-auto mt-4 h-40 w-40 rounded-3xl object-cover shadow-md ring-1 ring-black/5" />
+        ) : step.image ? <Twemoji code={step.image} className="mx-auto mt-4 h-28 w-28" /> : detail ? <HanziSentence sentence={step.shown} lexicon={lexicon} onWord={onWord} className="mt-4 text-2xl leading-9" /> : <p lang="zh-Hans" translate="no" data-no-translate className="hanzi mt-4 text-2xl leading-9">{step.shown}</p>}
         <div className="mt-6 grid grid-cols-2 gap-3">
           <button type="button" disabled={blocked.includes("no")} className={`h-16 rounded-2xl bg-white text-3xl font-extrabold text-[#e23d2b] shadow-sm ${blocked.includes("no") ? "opacity-40" : ""}`} aria-label={text("Không khớp")} onClick={() => settle(!step.match, "no", (award) => onGrade(!step.match, target, step.audio, verdict, "judge", step.audioPinyin, target.meaning, award))}>✕</button>
           <button type="button" disabled={blocked.includes("yes")} className={`h-16 rounded-2xl bg-white text-3xl font-extrabold text-[#0f8f72] shadow-sm ${blocked.includes("yes") ? "opacity-40" : ""}`} aria-label={text("Khớp")} onClick={() => settle(step.match, "yes", (award) => onGrade(step.match, target, step.audio, verdict, "judge", step.audioPinyin, target.meaning, award))}>✓</button>

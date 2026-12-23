@@ -61,6 +61,32 @@ export function PackageRows({ selected, onSelect, sale, namePrefix = false }: { 
   );
 }
 
+/** v39: Prominent note shown whenever an unsubscribed learner views a study plan purchase card/sheet. */
+export function UnsubscribedPackageNote({ compact = false }: { compact?: boolean }) {
+  const text = useText();
+  return (
+    <div
+      data-unsubscribed-note
+      className={`rounded-2xl border border-[#f5c84c] bg-[#fff8dc] ${compact ? "mt-2 px-3 py-2" : "mt-2.5 px-3.5 py-2.5"}`}
+    >
+      <p className="flex items-start gap-2 text-left text-[13px] leading-5 font-extrabold text-[#5c3900]">
+        <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#f5b726] text-[11px] text-white" aria-hidden>★</span>
+        <span>{text("Mua gói học để có thể tạo phòng trò chuyện và mở khóa toàn bộ chủ đề học.")}</span>
+      </p>
+      {!compact ? (
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-extrabold text-[#7a4b00] shadow-xs">
+            🎙️ {text("Tạo phòng trò chuyện")}
+          </span>
+          <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-extrabold text-[#7a4b00] shadow-xs">
+            📚 {text("Mở khóa toàn bộ chủ đề")}
+          </span>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function isPurchaseOk(message: string) {
   const lower = message.toLowerCase();
   return Boolean(message) && !lower.includes("chưa") && !lower.includes("hủy") && !lower.includes("lỗi");
@@ -143,6 +169,7 @@ function PackageSheetBody({ initial, premium, sale, left, restore, buyPackage, o
                 <X className="h-4 w-4" />
               </button>
             </div>
+            {!premium ? <UnsubscribedPackageNote /> : null}
             {sale ? (
               <div className="mt-2 flex justify-center">
                 <span className="rounded-full bg-cinnabar px-3 py-1 text-[13px] font-extrabold text-white tabular-nums" data-promo-pill>🔥 {text("Ưu đãi giảm 5%")} · {text("Còn")} {left}</span>

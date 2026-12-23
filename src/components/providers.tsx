@@ -22,6 +22,7 @@ import { ReminderClock } from "./reminder-clock";
 import { UNLOCK_ALL, XU_UNLOCK } from "@/lib/unlock";
 import { speakingLocked } from "@/lib/speaking-lock";
 import { claimHomeAdXu } from "@/lib/home-ad-xu";
+import { exchangeFlowers as exchangeFlowersState, receiveFlower as receiveFlowerState } from "@/lib/flowers";
 import { claimSectionXu, claimVocabXu, migrateUnlocks, payXu, spendOnLevel, spendOnTopic, type SectionXuKind, type VocabXuClaim } from "@/lib/unlock-xu";
 import { MOCK_ADS_ENABLED, DAILY_AD_LIMIT, DAILY_SHARE_LIMIT, LIFETIME_AD_REWARDS, LIFETIME_SHARE_REWARDS, AD_XU, SHARE_XU, SHARE_REWARDS_ENABLED, maxFreeXu } from "@/lib/economy";
 import {
@@ -89,6 +90,10 @@ type LearningContextValue = {
   /** v37: +1 xu the first time this lesson's Video bài học, Ngữ pháp or Tập viết is completed. Returns the xu paid (0 when already paid). */
   finishSection: (slug: string, section: SectionXuKind) => number;
   grantXu: (amount: number) => number;
+  /** v39: store received flowers in Ô quà tặng instead of auto-converting in group chat. */
+  receiveFlower: (gift: { id: string; from: string; count?: number; at?: number }) => number;
+  /** v39: exchange flowers in Ô quà tặng into xu (1 flower = +4 xu). */
+  exchangeFlowers: (count: number) => { exchanged: number; gainedXu: number };
   /** v38: +1 xu after one completed rewarded ad from the Home "QC +1 xu" button (daily limit). Returns the xu paid, or "limit". */
   rewardAdXu: () => number | "limit";
   /** Spend xu on something outside the course (topic chat rooms). False when the balance is short. */
@@ -149,6 +154,8 @@ function parseProgress(raw: string): Progress {
       halfXu: parsed.halfXu ?? 0,
       studyXu: Math.min(Math.max(0, parsed.xu ?? 0), Math.max(0, Number(parsed.studyXu) || 0)),
       vocabXuClaimed: parsed.vocabXuClaimed ?? {},
+      flowers: Math.max(0, Math.floor(Number(parsed.flowers) || 0)),
+      flowerLog: Array.isArray(parsed.flowerLog) ? parsed.flowerLog.slice(0, 30) : [],
     };
     return XU_UNLOCK ? migrateUnlocks(loaded) : loaded;
   } catch {
@@ -347,6 +354,18 @@ export function Providers({ children }: { children: ReactNode }) {
         );
         commitProgress(next);
         return next.xu - current.xu;
+      },
+      receiveFlower: (gift) => {
+        const res = receiveFlowerState(readProgressSnapshot(), gift);
+        if (res.added > 0) commitProgress(res.progress);
+        return res.added;
+      },
+      exchangeFlowers: (count) => {
+        const res = exchangeFlowersState(readProgressSnapshot(), count);
+        if (res.exchanged > 0) {
+          commitProgress(capXu(res.progress, maxFreeXu(LEVEL1_SENTENCES), entitlement.premium));
+        }
+        return { exchanged: res.exchanged, gainedXu: res.gainedXu };
       },
       spendXu: (amount) => {
         const current = readProgressSnapshot();

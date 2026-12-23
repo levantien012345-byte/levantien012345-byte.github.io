@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, ChevronDown, Cloud, LogOut, RefreshCw, ShieldAlert, Trash2, X } from "lucide-react";
+import { Check, Cloud, Lock, LogOut, Mail, RefreshCw, ShieldAlert, Trash2, X } from "lucide-react";
 import { useText } from "@/i18n/locale";
 import {
   backupToCloud,
@@ -19,13 +19,12 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dial
 export function AccountBackupCard() {
   const text = useText();
   const [status, setStatus] = useState<AccountStatus>({ ready: false, uid: null, email: null, isAnonymous: true, lastSyncedAt: null });
-  const [mode, setMode] = useState<"idle" | "link" | "signin">("idle");
+  const [mode, setMode] = useState<"link" | "signin">("link");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [expanded, setExpanded] = useState(false);
 
   async function refresh() {
     setStatus(await getAccountStatus());
@@ -45,7 +44,6 @@ export function AccountBackupCard() {
     if (res.ok) {
       setEmail("");
       setPassword("");
-      setMode("idle");
       setNote({ kind: "ok", text: text("Đã liên kết tài khoản và sao lưu tiến độ lên đám mây.") });
       await refresh();
     } else {
@@ -63,7 +61,6 @@ export function AccountBackupCard() {
     if (res.ok) {
       setEmail("");
       setPassword("");
-      setMode("idle");
       setNote({
         kind: "ok",
         text: res.restored
@@ -172,86 +169,107 @@ export function AccountBackupCard() {
 
   if (linked) {
     return (
-      <div className="mt-4" data-account-backup data-account-linked>
-        <button
-          type="button"
-          className="flex w-full items-center gap-2.5 rounded-3xl bg-white px-4 py-3.5 text-left shadow-sm"
-          aria-expanded={expanded}
-          aria-controls="account-backup-drawer"
-          onClick={() => setExpanded((open) => !open)}
-        >
-          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#22a55b] text-white" aria-hidden>
+      <section className="mt-4 rounded-3xl bg-white p-4 shadow-sm" data-account-backup data-account-linked>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-lg font-extrabold">{text("Tài khoản & Sao lưu")}</h2>
+          <span className="rounded-full bg-[#e6f7ee] px-2.5 py-0.5 text-[11px] font-extrabold text-[#16874a]">
+            {text("Đã sao lưu")}
+          </span>
+        </div>
+        <div className="mt-3 flex items-center gap-2.5 rounded-2xl border border-[#ccebd9] bg-[#f2fbf6] px-3.5 py-3">
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#22a55b] text-white" aria-hidden>
             <Check className="h-4 w-4" strokeWidth={3} />
           </span>
-          <span className="shrink-0 text-base font-extrabold">{text("Đã sao lưu")}</span>
-          <span className="ml-auto min-w-0 truncate text-sm font-bold text-soft" data-no-translate title={status.email ?? ""}>{status.email}</span>
-          <ChevronDown className={`h-4 w-4 shrink-0 text-soft transition-transform ${expanded ? "rotate-180" : ""}`} aria-hidden />
-        </button>
-        {expanded ? (
-          <div id="account-backup-drawer" className="mt-2 space-y-2 rounded-3xl bg-white p-3 shadow-sm">
-            <p className="px-1 text-[11px] font-bold text-soft">{text("Đồng bộ gần nhất: {time}", { time: syncLabel })}</p>
-            <div className="grid grid-cols-2 gap-2">
-              <Button type="button" size="sm" disabled={busy} onClick={() => void onSyncNow()}>
-                <RefreshCw className="mr-1.5 h-4 w-4" aria-hidden />
-                {text("Đồng bộ ngay")}
-              </Button>
-              <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void onRestoreNow()}>
-                {text("Khôi phục dữ liệu")}
-              </Button>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void onSignOut()}>
-                <LogOut className="mr-1.5 h-4 w-4" aria-hidden />
-                {text("Đăng xuất")}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={busy}
-                onClick={() => setConfirmDelete(true)}
-                className="border-[#fecaca] text-[#dc2626] hover:bg-[#fef2f2]"
-              >
-                <Trash2 className="mr-1.5 h-4 w-4" aria-hidden />
-                {text("Xóa tài khoản")}
-              </Button>
-            </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-extrabold text-ink" data-no-translate title={status.email ?? ""}>
+              {status.email}
+            </p>
+            <p className="text-[11px] font-bold text-[#1d7a47]">{text("Đã sao lưu · Đã liên kết")}</p>
           </div>
-        ) : null}
+        </div>
+        <p className="mt-2.5 flex items-center gap-1.5 px-1 text-[11px] font-bold text-soft">
+          <Cloud className="h-3.5 w-3.5 text-jade" aria-hidden />
+          <span>{text("Đồng bộ gần nhất: {time}", { time: syncLabel })}</span>
+        </p>
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void onSyncNow()}
+            className="inline-flex h-10 items-center justify-center gap-1 rounded-full bg-cinnabar px-2.5 text-xs font-extrabold text-white shadow-xs disabled:opacity-60"
+          >
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden />
+            <span>{text("Đồng bộ")}</span>
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void onRestoreNow()}
+            className="inline-flex h-10 items-center justify-center rounded-full border border-[#e6dcd0] bg-white px-2.5 text-xs font-extrabold text-ink disabled:opacity-60"
+          >
+            {text("Khôi phục")}
+          </button>
+          <button
+            type="button"
+            data-account-signout
+            disabled={busy}
+            onClick={() => void onSignOut()}
+            className="inline-flex h-10 items-center justify-center gap-1 rounded-full border border-[#f5c2b8] bg-[#fff5f2] px-2.5 text-xs font-extrabold text-cinnabar disabled:opacity-60"
+          >
+            <LogOut className="h-3.5 w-3.5" aria-hidden />
+            <span>{text("Đăng xuất")}</span>
+          </button>
+        </div>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => setConfirmDelete(true)}
+          className="mt-2.5 inline-flex w-full items-center justify-center gap-1 text-[11px] font-bold text-[#dc2626]/80 hover:text-[#dc2626]"
+        >
+          <Trash2 className="h-3.5 w-3.5" aria-hidden />
+          <span>{text("Xóa tài khoản")}</span>
+        </button>
         {noteLine}
         {deleteDialog}
-      </div>
+      </section>
     );
   }
 
   return (
     <section className="mt-4 rounded-3xl bg-white p-4 shadow-sm" data-account-backup>
       <h2 className="text-lg font-extrabold">{text("Tài khoản & Sao lưu")}</h2>
-      {mode === "idle" ? (
-        <>
-          <p className="mt-1 text-sm leading-6 text-soft">{text("Liên kết email để lưu tiến độ & gói học")}</p>
-          <div className="mt-3 grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => { setMode("link"); setNote(null); }}
-              className="inline-flex h-11 items-center justify-center rounded-full bg-cinnabar px-4 text-sm font-extrabold text-white shadow-sm"
-            >
-              {text("Liên kết Email")}
-            </button>
-            <button
-              type="button"
-              onClick={() => { setMode("signin"); setNote(null); }}
-              className="inline-flex h-11 items-center justify-center rounded-full border border-[#eadfd3] bg-white px-4 text-sm font-extrabold text-ink"
-            >
-              {text("Đăng nhập")}
-            </button>
-          </div>
-        </>
-      ) : (
-        <form onSubmit={(e) => void (mode === "link" ? onLink(e) : onSignIn(e))} className="mt-3 space-y-2 rounded-2xl bg-[#fff8f3] p-3">
-          <p className="text-xs font-extrabold text-ink">
-            {mode === "link" ? text("Liên kết Email & Mật khẩu để sao lưu") : text("Đăng nhập để khôi phục trên máy này")}
-          </p>
+      <p className="mt-0.5 text-xs font-bold leading-5 text-soft">{text("Liên kết email để lưu tiến độ & gói học")}</p>
+
+      {/* Direct 2-tab switcher: Đăng ký / Liên kết | Đăng nhập */}
+      <div className="mt-3 grid grid-cols-2 gap-1 rounded-full bg-[#f4efe7] p-1" role="tablist" data-account-tabs>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === "link"}
+          data-account-tab="link"
+          onClick={() => { setMode("link"); setNote(null); }}
+          className={`h-10 rounded-full px-2 text-xs font-extrabold transition-colors ${mode === "link" ? "bg-cinnabar text-white shadow-xs" : "text-ink"}`}
+        >
+          {text("Đăng ký / Liên kết")}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === "signin"}
+          data-account-tab="signin"
+          onClick={() => { setMode("signin"); setNote(null); }}
+          className={`h-10 rounded-full px-2 text-xs font-extrabold transition-colors ${mode === "signin" ? "bg-cinnabar text-white shadow-xs" : "text-ink"}`}
+        >
+          {text("Đăng nhập")}
+        </button>
+      </div>
+
+      <form onSubmit={(e) => void (mode === "link" ? onLink(e) : onSignIn(e))} className="mt-3 space-y-2.5 rounded-2xl bg-[#fff8f3] p-3">
+        <p className="text-xs font-extrabold text-ink">
+          {mode === "link" ? text("Liên kết Email & Mật khẩu để sao lưu") : text("Đăng nhập để khôi phục trên máy này")}
+        </p>
+        <div className="relative">
+          <Mail className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-soft" aria-hidden />
           <input
             type="email"
             required
@@ -259,8 +277,11 @@ export function AccountBackupCard() {
             placeholder={text("Email của bạn")}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="h-11 w-full rounded-xl border border-line bg-white px-3 text-sm"
+            className="h-11 w-full rounded-xl border border-line bg-white pr-3 pl-9 text-sm"
           />
+        </div>
+        <div className="relative">
+          <Lock className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-soft" aria-hidden />
           <input
             type="password"
             required
@@ -269,18 +290,13 @@ export function AccountBackupCard() {
             placeholder={text("Mật khẩu (tối thiểu 6 ký tự)")}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="h-11 w-full rounded-xl border border-line bg-white px-3 text-sm"
+            className="h-11 w-full rounded-xl border border-line bg-white pr-3 pl-9 text-sm"
           />
-          <div className="flex gap-2">
-            <Button type="submit" size="sm" className="flex-1" disabled={busy}>
-              {busy ? text("Đang xử lý...") : mode === "link" ? text("Lưu & Liên kết") : text("Đăng nhập & Khôi phục")}
-            </Button>
-            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => setMode("idle")}>
-              {text("Hủy")}
-            </Button>
-          </div>
-        </form>
-      )}
+        </div>
+        <Button type="submit" className="h-11 w-full rounded-full text-sm font-extrabold" disabled={busy}>
+          {busy ? text("Đang xử lý...") : mode === "link" ? text("Đăng ký & Liên kết") : text("Đăng nhập & Khôi phục")}
+        </Button>
+      </form>
       {noteLine}
       {deleteDialog}
     </section>

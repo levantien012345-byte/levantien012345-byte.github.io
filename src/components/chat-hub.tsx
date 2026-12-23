@@ -13,6 +13,7 @@ import { ChatFace } from "./chat-face";
 import { ExitButton } from "./exit-button";
 import { TempleBell } from "./temple-bell";
 import { GiftInbox } from "./live/gift-inbox";
+import { GiftBoxSheet } from "./live/gift-box-sheet";
 import { RewardedAdButton } from "./live/rewarded-ad";
 
 const HISTORY_KEY = "tieulong.chat-history.v2";
@@ -151,7 +152,20 @@ export function ChatHub() {
         </div>
         <div className="flex shrink-0 gap-2">
           <HubIcon label={text("Lịch sử phòng")} onClick={() => { setHistory(readHistory()); setPanel(panel === "history" ? null : "history"); }}><ClipboardList className="h-5 w-5" /></HubIcon>
-          <HubIcon label={text("Quà")} onClick={() => setPanel(panel === "gift" ? null : "gift")}><Gift className="h-5 w-5" /></HubIcon>
+          <button
+            type="button"
+            className="relative grid h-11 w-11 place-items-center rounded-full bg-white shadow-sm"
+            aria-label={text("Ô quà tặng")}
+            data-gift-box-btn
+            onClick={() => setPanel(panel === "gift" ? null : "gift")}
+          >
+            <Gift className="h-5 w-5 text-cinnabar" />
+            {(progress.flowers ?? 0) > 0 ? (
+              <span className="absolute -top-1 -right-1 grid min-w-5 h-5 place-items-center rounded-full bg-[#e11d48] px-1 text-[10px] font-extrabold text-white shadow-xs tabular-nums">
+                {progress.flowers}
+              </span>
+            ) : null}
+          </button>
         </div>
       </header>
       <div className="mt-1 min-w-0" data-hub-greeting>
@@ -165,11 +179,7 @@ export function ChatHub() {
           )) : <li className="font-bold text-soft">{text("Chưa vào phòng nào.")}</li>}
         </ul>
       ) : null}
-      {panel === "gift" ? (
-        <p className="mt-3 rounded-2xl bg-white px-3 py-3 text-sm leading-6 shadow-sm">
-          {text("Trong phòng, bấm vào một người để tặng hoa ({price}). Người nhận được {n} xu.", { price: price("flower"), n: FLOWER_XU })}
-        </p>
-      ) : null}
+      <GiftBoxSheet open={panel === "gift"} onClose={() => setPanel(null)} />
       <OrbitGlobe />
       <div className="mt-2 grid grid-cols-2 gap-3">
         {CARDS.map((card) => (

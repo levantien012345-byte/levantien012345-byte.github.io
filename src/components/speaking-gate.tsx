@@ -10,7 +10,7 @@ import { REAL_STORE } from "@/lib/purchase";
 import type { PackageId } from "@/lib/economy";
 import { useText } from "@/i18n/locale";
 import { useLearning } from "./providers";
-import { PackageRows, isPurchaseOk, useBuyPackage, usePackagePriceLabels } from "./package-sheet";
+import { PackageRows, UnsubscribedPackageNote, isPurchaseOk, useBuyPackage, usePackagePriceLabels } from "./package-sheet";
 import { PostPurchaseBackupPrompt } from "./account-backup-card";
 
 const noop = () => () => undefined;
@@ -133,6 +133,7 @@ function HalfPackagePanel({ kind, pulse, panelRef }: { kind: "noi" | "discover";
           <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#ffe1d6]"><Lock className="h-3.5 w-3.5 text-cinnabar" aria-hidden /></span>
           <h2 className="text-lg font-extrabold text-ink">{text(title)}</h2>
         </div>
+        {!premium ? <UnsubscribedPackageNote compact /> : null}
         {sale ? (
           <div className="mt-1.5 flex justify-center">
             <span className="rounded-full bg-cinnabar px-3 py-0.5 text-[12px] font-extrabold text-white tabular-nums" data-promo-pill>🔥 {text("Ưu đãi giảm 5%")} · {text("Còn")} {promo.left}</span>

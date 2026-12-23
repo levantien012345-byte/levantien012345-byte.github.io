@@ -39,11 +39,11 @@ test("v22: Hạng học tập & VIP grid is collapsed by default and privacy swi
   assert.ok(profile.includes("Ẩn thời gian học"));
 });
 
-test("v22: linked account collapses to one row with an expandable drawer", () => {
+test("v22/v39: linked account shows backup status, sync/restore/sign-out controls, and direct 2-tab sign-up/sign-in", () => {
   assert.ok(account.includes("data-account-linked"));
-  assert.ok(account.includes("const [expanded, setExpanded] = useState(false)"));
+  assert.ok(account.includes("data-account-tabs"));
   assert.ok(account.includes("Đã sao lưu"));
-  for (const label of ["Đồng bộ ngay", "Khôi phục dữ liệu", "Đăng xuất", "Xóa tài khoản", "Liên kết Email", "Đăng nhập", "Xóa vĩnh viễn"]) {
+  for (const label of ["Đồng bộ", "Khôi phục", "Đăng xuất", "Xóa tài khoản", "Đăng ký / Liên kết", "Đăng nhập", "Xóa vĩnh viễn"]) {
     assert.ok(account.includes(label), label);
   }
   for (const fn of ["linkEmailPassword", "signInEmailPassword", "backupToCloud", "restoreFromCloud", "signOutEmailAccount", "deleteAccountAndCloudData"]) {

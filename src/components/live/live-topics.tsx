@@ -15,6 +15,7 @@ import { cleanText } from "@/lib/live/moderation";
 import { loadPrices } from "@/lib/live/store";
 import { ExitButton } from "../exit-button";
 import { PassOffer } from "../pass-offer";
+import { UnsubscribedPackageNote } from "../package-sheet";
 import { useLearning } from "../providers";
 import { rememberRoom } from "../chat-hub";
 import { Button } from "../ui/button";
@@ -264,10 +265,13 @@ function LiveTopicsInner() {
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <PassOffer
-              compact
-              blurb={text("Tạo phòng tự ghi chủ đề (tối đa {n} người) và quyền chủ phòng đi theo đúng thời hạn gói học bạn chọn.", { n: OWNER_ROOM_SIZE })}
-            />
+            <UnsubscribedPackageNote compact />
+            <div className="mt-2">
+              <PassOffer
+                compact
+                blurb={text("Tạo phòng tự ghi chủ đề (tối đa {n} người) và quyền chủ phòng đi theo đúng thời hạn gói học bạn chọn.", { n: OWNER_ROOM_SIZE })}
+              />
+            </div>
           </div>
         </div>
       ) : null}

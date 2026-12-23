@@ -1213,7 +1213,7 @@ function GiftBurstView({ burst, index, onDone }: { burst: GiftBurst; index: numb
       : ["🥚", "🍳", "💧", "💦", "🥚", "🍳", "💧", "🥚", "💦", "🍳", "💧", "🥚"];
   const text = useText();
   const title = kind === "rose" ? text("Hoa hồng") : kind === "bomb" ? "BÙM!" : text("Bẹp!");
-  const sub = kind === "rose" ? "+4 xu" : kind === "bomb" ? text("💣 Quả bom") : text("🥚 Trứng gà");
+  const sub = kind === "rose" ? text("🌹 Tặng hoa") : kind === "bomb" ? text("💣 Quả bom") : text("🥚 Trứng gà");
   const who = burst.toMe ? text("cho bạn") : burst.toName ? text("cho {name}", { name: burst.toName }) : "";
   return (
     <div className={`gift-burst gift-burst-${kind}`} data-gift-burst={kind} style={{ top: `${44 + index * 4}%` }}>

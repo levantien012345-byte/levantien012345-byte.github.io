@@ -7,7 +7,7 @@ import type { PackageId } from "@/lib/economy";
 import { usePromoV24 } from "@/lib/use-promo-v24";
 import { useText } from "@/i18n/locale";
 import { useLearning } from "./providers";
-import { PackageRows, isPurchaseOk, useBuyPackage } from "./package-sheet";
+import { PackageRows, UnsubscribedPackageNote, isPurchaseOk, useBuyPackage } from "./package-sheet";
 import { PostPurchaseBackupPrompt } from "./account-backup-card";
 
 /**
@@ -63,6 +63,7 @@ export function ProfilePackageCard() {
         {sale ? <span className="rounded-full bg-cinnabar px-2.5 py-1 text-[11px] font-extrabold text-white tabular-nums" data-promo-pill>🔥 -5% · {promo.left}</span> : null}
       </div>
       <p className="mt-0.5 text-[13px] leading-5 text-soft">{sale ? text("Ưu đãi giảm 5% trong 24 giờ cho cả 3 gói.") : text("Bạn đang học các bài miễn phí.")}</p>
+      <UnsubscribedPackageNote />
       <div className="mt-2.5">
         <PackageRows selected={selected} onSelect={setSelected} sale={sale} />
       </div>

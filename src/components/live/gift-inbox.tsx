@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useText } from "@/i18n/locale";
-import { FLOWER_XU, LIVE_ROOMS_READY } from "@/lib/live/config";
+import { LIVE_ROOMS_READY } from "@/lib/live/config";
 import { roomService } from "@/lib/live/client";
 import { useLearning } from "../providers";
 import { useRoomTermsAccepted } from "./room-terms";
@@ -18,12 +18,15 @@ function claimed(): string[] {
   }
 }
 
-/** Credits flowers people sent (FLOWER_XU xu each), once per gift, then clears them from the inbox. */
+/**
+ * v39: Saves received flowers into the learner's Gift Box (Ô quà tặng) once per gift,
+ * without displaying coin rewards in group chat.
+ */
 export function GiftInbox() {
   const text = useText();
-  const { grantXu } = useLearning();
+  const { receiveFlower } = useLearning();
   const accepted = useRoomTermsAccepted();
-  const [note, setNote] = useState("");
+  const [sender, setSender] = useState("");
 
   useEffect(() => {
     if (!LIVE_ROOMS_READY || !accepted) return;
@@ -34,9 +37,9 @@ export function GiftInbox() {
       stop = svc.watchInbox((gift) => {
         const done = claimed();
         if (!done.includes(gift.id)) {
-          grantXu(FLOWER_XU);
+          receiveFlower({ id: gift.id, from: gift.name, count: 1, at: Date.now() });
           localStorage.setItem(CLAIMED_KEY, JSON.stringify([...done, gift.id].slice(-200)));
-          setNote(text("{name} tặng bạn một bông hoa 🌸 +{xu} xu", { name: gift.name, xu: FLOWER_XU }));
+          setSender(gift.name);
         }
         void svc.claimGift(gift.id).catch(() => undefined);
       });
@@ -49,12 +52,25 @@ export function GiftInbox() {
   }, [accepted]);
 
   useEffect(() => {
-    if (!note) return;
-    const timer = window.setTimeout(() => setNote(""), 4000);
+    if (!sender) return;
+    const timer = window.setTimeout(() => setSender(""), 4200);
     return () => window.clearTimeout(timer);
-  }, [note]);
+  }, [sender]);
 
-  return note ? (
-    <p className="fixed inset-x-4 top-[max(4.5rem,calc(env(safe-area-inset-top)+3.5rem))] z-50 mx-auto max-w-sm rounded-2xl bg-white px-4 py-3 text-center text-sm font-extrabold shadow-lg" role="status">{note}</p>
-  ) : null;
+  if (!sender) return null;
+
+  return (
+    <div
+      className="fixed inset-x-4 top-[max(4.5rem,calc(env(safe-area-inset-top)+3.5rem))] z-50 mx-auto max-w-sm rounded-3xl border border-[#f8c6d8] bg-gradient-to-r from-[#fff0f6] to-[#ffe6ef] px-4 py-3 text-center shadow-lg"
+      role="status"
+      data-flower-toast
+    >
+      <p className="text-sm font-extrabold text-[#4a1828]">
+        {text("{name} đã tặng 1 bông hoa 🌹 cho bạn", { name: sender })}
+      </p>
+      <p className="mt-1 inline-block rounded-full bg-white/90 px-3 py-0.5 text-[11px] font-extrabold text-[#c83e2b]">
+        🎁 {text("Đã lưu vào Ô quà tặng")}
+      </p>
+    </div>
+  );
 }
