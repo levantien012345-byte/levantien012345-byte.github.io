@@ -2,7 +2,7 @@
 
 import { Check, ChevronDown, ClipboardList, Crown, Lock, RefreshCw } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   nodesInLevel,
   topicProgress,
@@ -45,6 +45,7 @@ export function HomeScreen() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const pickerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<HTMLDivElement | null>(null);
 
   // Precompute level metadata for the L1–L7 switcher (titles + topic counts).
   const levelSummaries = useMemo(
@@ -76,7 +77,10 @@ export function HomeScreen() {
   }, [states]);
 
   const placed = useMemo(() => placeNodes3D(nodes, currentIdx), [nodes, currentIdx]);
-  const mapHeight = (placed.at(-1)?.y ?? 240) + 185;
+  const bottomY = placed.reduce((m, s) => Math.max(m, s.y), 0);
+  const topY = placed.reduce((m, s) => Math.min(m, s.y), Number.POSITIVE_INFINITY);
+  // Extra room under the foreground start so it can sit in the bottom focus zone (~70% of the viewport).
+  const mapHeight = bottomY + 420;
 
   // Close level switcher on outside click or Escape.
   useEffect(() => {
@@ -97,18 +101,44 @@ export function HomeScreen() {
     };
   }, [pickerOpen]);
 
-  // Reset scroll cleanly to the active/starting topic when switching levels.
+  // Land on the active/starting topic in the bottom foreground focus zone (instant, on mount + level switch).
+  useLayoutEffect(() => {
+    const map = mapRef.current;
+    const target = document.getElementById("node-current") ?? map?.querySelector<HTMLElement>("[data-depth-node]") ?? null;
+    if (!map || !target) {
+      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+      return;
+    }
+    const zoom = mapZoom(map);
+    const centerY = Number(target.dataset.depthY ?? 0) * zoom;
+    const mapTop = map.getBoundingClientRect().top + window.scrollY;
+    const focus = window.innerHeight * FOCUS_RATIO;
+    const top = Math.max(0, Math.round(mapTop + centerY - focus));
+    window.scrollTo({ top, behavior: "instant" as ScrollBehavior });
+    applyDepthPerspective(map);
+  }, [mapLevel, placed]);
+
+  // 60fps GPU depth perspective (gan to / xa nho): passive scroll listener + rAF, direct DOM writes, no React state.
   useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      const target = document.getElementById("node-current");
-      if (target) {
-        target.scrollIntoView({ block: "center", behavior: "instant" as ScrollBehavior });
-      } else {
-        window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
-      }
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [mapLevel]);
+    const map = mapRef.current;
+    if (!map) return;
+    let raf = 0;
+    const tick = () => {
+      raf = 0;
+      applyDepthPerspective(map);
+    };
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(tick);
+    };
+    applyDepthPerspective(map);
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [mapLevel, placed]);
 
   function selectLevel(lv: number) {
     setMapLevel(lv);
@@ -298,7 +328,7 @@ export function HomeScreen() {
           data-level-section={mapLevel}
           className="relative mx-auto w-[390px] max-w-full pt-1"
         >
-          <div className="lesson-map relative mx-auto w-[390px] max-w-full" style={{ height: mapHeight }}>
+          <div ref={mapRef} className="lesson-map relative mx-auto w-[390px] max-w-full" style={{ height: mapHeight }}>
             <Ribbon3D spots={placed} height={mapHeight} theme={theme} levelNo={mapLevel} />
             {placed.map((spot, idx) => (
               <MapNode3D
@@ -307,13 +337,14 @@ export function HomeScreen() {
                 state={states[idx]}
                 ratio={topicProgress(progress, spot.node.topic)}
                 theme={theme}
+                featured={idx === currentIdx}
                 onLocked={() => setNotice(text("Học xong bài trước để mở"))}
               />
             ))}
-            {/* Level trophy at the end of the selected level */}
+            {/* Level trophy at the far (top) end of the selected level's road */}
             <div
-              className={`absolute left-[110px] -translate-x-1/2 text-center ${allDone ? "" : "opacity-80"}`}
-              style={{ top: (placed.at(-1)?.y ?? 0) + 74 }}
+              className={`absolute -translate-x-1/2 text-center ${allDone ? "" : "opacity-80"}`}
+              style={{ top: Math.max(4, (Number.isFinite(topY) ? topY : 120) - 104), left: placed.reduce((acc, cur) => (cur.y < acc.y ? cur : acc), placed[0])?.x ?? 120 }}
             >
               <div
                 className={`mx-auto grid h-14 w-14 place-items-center rounded-full text-2xl shadow-lg ${
@@ -363,22 +394,75 @@ function FloatingAction({ href, label, icon }: { href: string; label: string; ic
 
 type Placed3D = { node: MapNode; x: number; y: number; discW: number };
 
+/** Foreground focus zone: the active lesson sits ~70% down the viewport (bottom foreground). */
+const FOCUS_RATIO = 0.7;
+const STEP_Y = 172;
+const STEP_Y_CURRENT = 206;
+
 /**
- * Smooth S-curve along the left-center column matching the approved v39 smooth-v2 mockups.
- * Generous vertical spacing (164px step + extra cushion after the larger active node) guarantees zero overlap.
+ * Bottom-to-top 3D journey (approved v39-3d-l1-smooth mockup): the FIRST topic of the level stands at the
+ * BOTTOM foreground, later topics wind UPWARD into the distance. Graceful wide S-curve swinging between
+ * left-center and center (x ~ 80..172). Generous spacing keeps neighbouring platforms from overlapping.
  */
 function placeNodes3D(nodes: MapNode[], currentIdx: number): Placed3D[] {
-  const out: Placed3D[] = [];
-  let y = 96;
-  for (let i = 0; i < nodes.length; i++) {
-    const isCurrent = i === currentIdx;
-    // Gentle organic S-curve oscillating between x=76 and x=132 (matching template.html / build.py)
-    const x = Math.round(104 + Math.sin(i * 0.85 - 0.55) * 28);
-    const discW = isCurrent ? 154 : 126;
-    out.push({ node: nodes[i], x, y, discW });
-    y += isCurrent ? 202 : 164;
+  const n = nodes.length;
+  const ys = new Array<number>(n).fill(0);
+  // Lay out from the far end (last topic, top) downward to the first topic (bottom foreground).
+  let y = 128;
+  for (let i = n - 1; i >= 0; i--) {
+    ys[i] = y;
+    y += i === currentIdx ? STEP_Y_CURRENT : STEP_Y;
   }
-  return out;
+  return nodes.map((node, i) => {
+    const isCurrent = i === currentIdx;
+    // Wide graceful S-curve, kept left enough that the right-side label stays clear of the floating buttons.
+    const raw = 118 + Math.sin(i * 0.8 - 0.6) * 40;
+    const maxX = isCurrent ? 118 : 128;
+    const x = Math.round(Math.max(74, Math.min(maxX, raw)));
+    const discW = isCurrent ? 154 : 126;
+    return { node, x, y: ys[i], discW };
+  });
+}
+
+function mapZoom(map: HTMLElement) {
+  const z = Number.parseFloat(getComputedStyle(map).zoom || "1");
+  return Number.isFinite(z) && z > 0 ? z : 1;
+}
+
+/**
+ * Depth-perspective scale for a node whose centre is `vy` px down the viewport, focus zone at `focus`.
+ * Foreground (>= focus): 1.08. Above the focus (farther away): smoothly 1.08 -> 0.90 -> 0.78 -> 0.66.
+ */
+export function depthScaleFor(vy: number, focus: number, vh: number) {
+  const d = focus - vy; // > 0 when the node is above the foreground focus zone (farther away)
+  if (d <= 36) {
+    // In (or below) the foreground focus zone: big.
+    if (d >= -36) return { scale: 1.08, opacity: 1, depth: 0 };
+    // Below the focus zone: stay big, easing only a hair as it leaves under the bottom bar.
+    const below = (-d - 36) / Math.max(1, vh - focus);
+    return { scale: 1.08 - 0.03 * Math.min(1, below), opacity: 1, depth: 0 };
+  }
+  const t = Math.min(1, (d - 36) / Math.max(1, focus - vh * 0.1 - 36));
+  const eased = Math.pow(t, 0.9);
+  const scale = 1.08 - (1.08 - 0.66) * eased;
+  const opacity = 1 - 0.14 * eased;
+  return { scale, opacity, depth: t };
+}
+
+/** Writes transform/opacity straight to each node element (GPU composited, no React render). */
+function applyDepthPerspective(map: HTMLElement) {
+  const vh = window.innerHeight;
+  const focus = vh * FOCUS_RATIO;
+  const zoom = mapZoom(map);
+  const mapTop = map.getBoundingClientRect().top;
+  const els = map.querySelectorAll<HTMLElement>("[data-depth-node]");
+  els.forEach((el) => {
+    const vy = mapTop + Number(el.dataset.depthY ?? 0) * zoom;
+    const { scale, opacity } = depthScaleFor(vy, focus, vh);
+    el.style.transform = `scale(${scale.toFixed(4)}) translate3d(0, 0, 0)`;
+    el.style.opacity = opacity.toFixed(3);
+    el.style.zIndex = String(10 + Math.round(scale * 20));
+  });
 }
 
 /** Catmull-Rom smooth spline sampler matching template.html */
@@ -433,12 +517,14 @@ function smoothQuadraticPath(pts: Array<[number, number]>): string {
 function Ribbon3D({ spots, height, theme, levelNo }: { spots: Placed3D[]; height: number; theme: LevelTheme; levelNo: number }) {
   const { poly, leftD, rightD, specD, yTop } = useMemo(() => {
     if (spots.length === 0) return { poly: "", leftD: "", rightD: "", specD: "", yTop: 0 };
-    const first = spots[0];
-    const last = spots[spots.length - 1];
+    // Spots are in course order (first topic at the BOTTOM); draw the ribbon from the far top end downward.
+    const ordered = [...spots].sort((a, b) => a.y - b.y);
+    const first = ordered[0];
+    const last = ordered[ordered.length - 1];
     const ctrl: Array<[number, number]> = [
-      [first.x + 12, Math.max(12, first.y - 62)],
-      ...spots.map((s): [number, number] => [s.x, s.y + Math.round(s.discW * 0.14)]),
-      [last.x + 8, Math.min(height - 24, last.y + 84)],
+      [first.x + 6, Math.max(8, first.y - 64)],
+      ...ordered.map((s): [number, number] => [s.x, s.y + Math.round(s.discW * 0.14)]),
+      [last.x + 4, Math.min(height - 8, last.y + 150)],
     ];
 
     const center = catmullRom(ctrl, 14);
@@ -454,9 +540,9 @@ function Ribbon3D({ spots, height, theme, levelNo }: { spots: Placed3D[]; height
       const len = Math.hypot(tx, ty) || 1;
       const nx = -ty / len;
       const ny = tx / len;
-      // Gentle perspective taper near top of path, lush wide ribbon through the journey
-      const progressT = Math.min(1, i / Math.max(1, Math.min(center.length - 1, 24)));
-      const halfW = 18 + 15 * progressT;
+      // Perspective taper: narrow ribbon in the far distance (top), lush wide ribbon in the foreground (bottom)
+      const progressT = i / Math.max(1, center.length - 1);
+      const halfW = 13 + 24 * Math.pow(progressT, 0.9);
       const k = 1 / Math.max(Math.abs(nx), 0.62);
       L.push([center[i][0] + nx * halfW * k, center[i][1] + ny * halfW * 0.22]);
       R.push([center[i][0] - nx * halfW * k, center[i][1] - ny * halfW * 0.22]);
@@ -533,19 +619,23 @@ function MapNode3D({
   state,
   ratio,
   theme,
+  featured,
   onLocked,
 }: {
   spot: Placed3D;
   state: NodeVisual;
   ratio: number;
   theme: LevelTheme;
+  /** The one lesson the learner is on (gets the big platform, the MỞ button and id node-current). */
+  featured: boolean;
   onLocked: () => void;
 }) {
   const text = useText();
   const { progress } = useLearning();
   const { node, discW } = spot;
   const title = text(node.topic.titles ?? node.topic.title);
-  const isCurrent = state === "current";
+  // Preview unlock-all marks every open topic "current"; only the featured one is styled as the active lesson.
+  const isCurrent = state === "current" && featured;
   const isDone = state === "done";
   const isLocked = state === "locked" || state === "premium" || state === "xu";
   const soon = !lessonHasContent(node.topic.slug);
@@ -619,16 +709,28 @@ function MapNode3D({
   );
 
   const discLeft = Math.round(spot.x - discW / 2);
-  const labelLeft = Math.min(208, discLeft + discW + 14);
-  const labelWidth = Math.max(124, 308 - labelLeft);
+  const discRight = discLeft + discW;
+  // Label sits beside the platform; if the S-curve swings right, move the label to the left side so it
+  // never runs into the right floating Nhiem vu / On tap buttons (which start around x = 312).
+  const labelOnLeft = false;
+  const labelLeft = discRight + 12;
+  const labelWidth = Math.max(96, 306 - labelLeft);
+  const depthY = spot.y + Math.round((discH + sideDepth) * 0.55);
 
   return (
     <div
       id={isCurrent ? "node-current" : undefined}
       data-node-slug={node.topic.slug}
       data-node-state={state}
+      data-depth-node
+      data-depth-y={depthY}
       className="absolute inset-x-0"
-      style={{ top: spot.y }}
+      style={{
+        top: spot.y,
+        transformOrigin: `${spot.x}px ${depthY - spot.y}px`,
+        willChange: "transform, opacity",
+        backfaceVisibility: "hidden",
+      }}
     >
       {/* Left-side 3D ceramic platform + studio 3D object */}
       <div className="absolute" style={{ left: discLeft, top: 0 }}>
@@ -650,14 +752,16 @@ function MapNode3D({
 
       {/* Right-side topic title, status icon, progress bar & MỞ button */}
       <div
-        className="absolute"
+        className={`absolute ${labelOnLeft ? "text-right" : ""}`}
+        data-label-side={labelOnLeft ? "left" : "right"}
         style={{
           left: labelLeft,
           top: isCurrent ? -28 : -8,
           width: labelWidth,
         }}
       >
-        <div className="flex items-start gap-1.5">
+        {/* inner wrapper keeps the icon+title row aligned to the platform side */}
+        <div className={`flex items-start gap-1.5 ${labelOnLeft ? "flex-row-reverse" : ""}`}>
           {isDone ? (
             <span className="mt-0.5 grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full bg-emerald-400 text-[#053520] shadow-xs">
               <Check className="h-3 w-3" strokeWidth={3.2} />
@@ -666,6 +770,8 @@ function MapNode3D({
             <span className="mt-0.5 grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full bg-[#f6c53a] text-[11px] leading-none shadow-xs" aria-hidden>
               😊
             </span>
+          ) : state === "current" ? (
+            <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-white/70" aria-hidden />
           ) : (
             <Lock className="mt-1 h-3.5 w-3.5 shrink-0 text-white/75" strokeWidth={2.5} aria-hidden />
           )}
@@ -679,7 +785,7 @@ function MapNode3D({
         </div>
 
         {/* 6-step progress bar */}
-        <div className="mt-1.5 flex items-center gap-2">
+        <div className={`mt-1.5 flex items-center gap-2 ${labelOnLeft ? "flex-row-reverse" : ""}`}>
           <div className="h-[7px] w-[86px] overflow-hidden rounded-full bg-white/22 shadow-[inset_0_1px_2px_rgba(0,0,0,0.28)]">
             <div
               className="h-full rounded-full transition-[width] duration-300"

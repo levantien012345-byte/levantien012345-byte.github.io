@@ -7,7 +7,11 @@ import indexJson from "@/data/course-index.json";
  * Only turn it on in a preview branch. next.config.ts refuses to build main or a store build while it is true
  * (scripts/review-unlock-guard.mjs). To go back to normal, change `true` to `false` on the next line.
  */
-export const REVIEW_UNLOCK_ALL = false;
+/**
+ * v39 preview review: NEXT_PUBLIC_UNLOCK_ALL=1 at build time opens every lesson with content (preview only).
+ * Unset (production / App Store / Google Play builds) keeps the normal locks. Never hardcode `true` here.
+ */
+export const REVIEW_UNLOCK_ALL: boolean = process.env.NEXT_PUBLIC_UNLOCK_ALL === "1";
 
 /**
  * Older REVIEW BUILD SWITCH (Build 12, turned off again in Build 15). While this is true, the first REVIEW_UNLOCK_COUNT topics of the course
