@@ -104,6 +104,10 @@ export function BeginnerIntro({ userName, onClose }: { userName: string; onClose
   const [active, setActive] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
   const greetingRef = useRef(withGreeting);
+  // v46: where the guided (auto) reading of the current step got to. Tapping a single letter/tile to hear it
+  // does not change it, so "Nghe lại" continues from the last auto-read item. Back to 0 when the step changes
+  // or when the guided reading reaches the end of the step.
+  const resumeIndexRef = useRef(0);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -115,28 +119,53 @@ export function BeginnerIntro({ userName, onClose }: { userName: string; onClose
     return step3Sequence(greeting, spokenName, spokenLocale);
   }
 
-  function playSequence(items: KaraokeItem[]) {
+  /** Guided reading of the step from startIndex (v46: "Nghe lại" resumes at the saved auto-read item). */
+  function playSequence(items: KaraokeItem[], startIndex = 0) {
+    const from = startIndex > 0 && startIndex < items.length ? startIndex : 0;
+    resumeIndexRef.current = from;
     // Deferred so the step effect can start the karaoke without a synchronous setState.
     queueMicrotask(() => setRunning(true));
+    let localIndex = -1;
     playIntroSequence(
-      items,
+      items.slice(from),
       {
-        onItem: (key) => setActive(key),
-        onDone: () => setRunning(false),
+        onItem: (key) => {
+          setActive(key);
+          if (key === null) return;
+          localIndex += 1;
+          resumeIndexRef.current = from + localIndex;
+        },
+        // onDone only fires when the sequence reaches its end naturally (not when stopped or replaced).
+        onDone: () => {
+          resumeIndexRef.current = 0;
+          setRunning(false);
+        },
       },
       muted,
     );
   }
 
+  /** Stop reading but remember the auto-read position, so "Nghe lại" continues from there. */
   function stopSequence() {
     stopIntroAudio();
     setRunning(false);
     setActive(null);
   }
 
-  /** Play one item right away (tap on a card, pill or tile); stops any running sequence. */
+  /**
+   * Play one item right away (tap on a card, pill or tile); stops any running guided sequence.
+   * v46: does not touch the saved auto-read position, and the button stays "Nghe lại".
+   */
   function playOne(item: KaraokeItem) {
-    playSequence([item]);
+    setRunning(false);
+    playIntroSequence(
+      [item],
+      {
+        onItem: (key) => setActive(key),
+        onDone: () => setRunning(false),
+      },
+      muted,
+    );
   }
 
   useEffect(() => {
@@ -146,6 +175,7 @@ export function BeginnerIntro({ userName, onClose }: { userName: string; onClose
   // Auto-read the current step karaoke-style whenever the step changes (and on first open).
   useEffect(() => {
     preloadIntroAudio();
+    resumeIndexRef.current = 0;
     playSequence(sequenceFor(step));
     return () => {
       stopIntroAudio();
@@ -189,10 +219,11 @@ export function BeginnerIntro({ userName, onClose }: { userName: string; onClose
       onClick={() => {
         unlockIntroAudio();
         if (running) stopSequence();
-        else playSequence(sequenceFor(step));
+        else playSequence(sequenceFor(step), resumeIndexRef.current);
       }}
       data-karaoke-toggle
       data-karaoke-running={running ? "1" : "0"}
+      data-karaoke-resume={resumeIndexRef.current}
     >
       {running ? <Square className="h-3.5 w-3.5 fill-current" aria-hidden /> : <Play className="h-3.5 w-3.5 fill-current" aria-hidden />}
       {text(running ? "Dừng đọc" : "Nghe lại")}

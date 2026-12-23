@@ -14,7 +14,9 @@ import {
   faceFor,
   formatClock,
   giftSpecFor,
+  isOwnerUnlimited,
   isRoomOver,
+  ownerLeftUnlimited,
   rememberParticipants,
   remainingMs,
   seatedCount,
@@ -252,6 +254,9 @@ function LiveRoomInner({ id }: { id: string }) {
   const seated = seatedCount(room.seats);
   const meta = room.meta;
   const left = meta ? remainingMs(meta, now) : null;
+  // v46: a paid host's room has no time limit while the host is inside; the 10-minute countdown starts when the host leaves.
+  const unlimited = isOwnerUnlimited(meta);
+  const ownerLeftCounting = Boolean(meta && meta.kind === "owner" && meta.startAt > 0);
   const timeUp = Boolean(meta && isRoomOver(meta, now));
   const me = svc?.uid ?? "";
   const iAmOwner = Boolean(meta && meta.kind === "owner" && meta.owner === me);
@@ -354,6 +359,22 @@ function LiveRoomInner({ id }: { id: string }) {
   useEffect(() => {
     if (status === "in" && role === "speaker" && svc && meta && meta.status === "waiting") void svc.maybeStart(id, meta, seated);
   }, [status, role, svc, meta, seated, id]);
+
+  // v46 fallback: unlimited owner room whose host is gone (closed the app / lost network without the server noticing)
+  // -> a remaining person starts the 10-minute countdown. Waits a moment so a host who is only reconnecting is not cut off.
+  const hostGone = unlimited && ownerLeftUnlimited(meta, room.members, room.listeners, room.seats);
+  useEffect(() => {
+    if (status !== "in" || !svc || !hostGone) return;
+    const timer = window.setTimeout(() => void svc.startOwnerCountdown(id), 2500);
+    return () => window.clearTimeout(timer);
+  }, [status, svc, hostGone, id]);
+
+  // v46: once the host has left, keep the lobby hint (startAt) in step so the lobby shows the countdown.
+  const lobbyStart = meta?.startAt ?? 0;
+  useEffect(() => {
+    if (status !== "in" || !svc || !ownerLeftCounting || !lobbyStart) return;
+    void svc.syncLobby(id);
+  }, [status, svc, ownerLeftCounting, lobbyStart, id]);
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
@@ -661,8 +682,13 @@ function LiveRoomInner({ id }: { id: string }) {
           <div className="mt-0.5 flex items-center justify-center gap-1.5 text-[11px] font-extrabold text-soft">
             <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 shadow-xs">
               <Clock className="h-3 w-3 text-cinnabar" aria-hidden />
-              {left === null ? formatClock(ROOM_MS) : formatClock(left)}
+              {unlimited ? text("Không giới hạn") : left === null ? formatClock(ROOM_MS) : formatClock(left)}
             </span>
+            {ownerLeftCounting && !timeUp ? (
+              <span data-owner-left-note className="inline-flex items-center rounded-full bg-[#fff1cc] px-2 py-0.5 text-[#a16207]">
+                {text("Chủ phòng đã thoát · đếm ngược 10 phút")}
+              </span>
+            ) : null}
             <button
               type="button"
               data-listeners-pill
@@ -1036,7 +1062,12 @@ function LiveRoomInner({ id }: { id: string }) {
               )}
             </div>
 
-            {/* +10 phút moved inside Quà */}
+            {/* +10 phút moved inside Quà. v46: hidden while a host room is unlimited (nothing to add yet). */}
+            {unlimited ? (
+              <p data-unlimited-note className="border-t border-line pt-3 text-center text-xs font-bold text-soft">
+                {text("Phòng không giới hạn thời gian khi chủ phòng còn trong phòng. Khi chủ phòng thoát, phòng đếm ngược 10 phút.")}
+              </p>
+            ) : (
             <div className="border-t border-line pt-3">
               <button
                 type="button"
@@ -1049,6 +1080,7 @@ function LiveRoomInner({ id }: { id: string }) {
                 <span>{text("+10 phút")} · {price("extend")}</span>
               </button>
             </div>
+            )}
           </div>
         </Sheet>
       ) : null}

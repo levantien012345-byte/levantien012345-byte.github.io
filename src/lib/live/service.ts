@@ -24,7 +24,7 @@ import {
 import { MATCH_SIZE, OWNER_ROOM_SIZE, TOPIC_ROOM_SIZE } from "./config";
 import { cleanName, cleanText } from "./moderation";
 import { isAvatarPhoto } from "@/lib/avatar-photo";
-import { endsAt, freeSeats, lobbyRooms, rankMatchRooms, seatedCount, shouldStart, type ChatMessage, type GiftKind, type JoinRequest, type Listener, type LobbyEntry, type Member, type RoomKind, type RoomMeta } from "./logic";
+import { endsAt, freeSeats, lobbyRooms, OWNER_UNLIMITED_LOBBY_MS, ownerLeftUnlimited, rankMatchRooms, seatedCount, shouldStart, type ChatMessage, type GiftKind, type JoinRequest, type Listener, type LobbyEntry, type Member, type RoomKind, type RoomMeta } from "./logic";
 
 export type Profile = { name: string; face: string; photo?: string | null; level?: number; studyMin?: number; vip?: number; hideLevel?: boolean; hideStudy?: boolean };
 export type JoinResult = { ok: true; rid: string; seat: string } | { ok: false; reason: "full" | "banned" | "ended" | "missing" | "need-approval" | "error" };
@@ -192,6 +192,85 @@ export class RoomService {
   private async holdSeat(rid: string, seat: string) {
     await onDisconnect(ref(this.db, `rooms/${rid}/members/${this.uid}`)).remove();
     await onDisconnect(ref(this.db, `rooms/${rid}/seats/${seat}`)).remove();
+    await this.armOwnerCountdownOnDisconnect(rid);
+  }
+
+  /**
+   * v46: in an unlimited owner room, the host's disconnect (closing the app, losing the network) starts the
+   * 10-minute countdown on the server, together with freeing the host's seat.
+   */
+  private async armOwnerCountdownOnDisconnect(rid: string) {
+    try {
+      const meta = val<RoomMeta>(await get(ref(this.db, `rooms/${rid}/meta`)));
+      if (!meta || meta.kind !== "owner" || meta.owner !== this.uid) return;
+      const startRef = ref(this.db, `rooms/${rid}/meta/startAt`);
+      if (!meta.startAt) await onDisconnect(startRef).set(serverTimestamp());
+      else await onDisconnect(startRef).cancel();
+    } catch {
+      // remaining members start the countdown instead (startOwnerCountdown)
+    }
+  }
+
+  /** v46: the host of an unlimited owner room steps down to listener: still inside, so arm the countdown on the listener entry. */
+  private async armOwnerListenerDisconnect(rid: string) {
+    const listenerRef = ref(this.db, `rooms/${rid}/listeners/${this.uid}`);
+    try {
+      const meta = val<RoomMeta>(await get(ref(this.db, `rooms/${rid}/meta`)));
+      if (meta && meta.kind === "owner" && meta.owner === this.uid && !meta.startAt) {
+        await onDisconnect(listenerRef).set(null);
+        await onDisconnect(ref(this.db, `rooms/${rid}/meta/startAt`)).set(serverTimestamp());
+        return;
+      }
+    } catch {
+      // fall through to the plain cleanup
+    }
+    await onDisconnect(listenerRef).remove();
+  }
+
+  /** v46: the host of an owner room leaves: start the 10-minute countdown (once) before freeing the seat. */
+  private async startCountdownOnOwnerLeave(rid: string) {
+    try {
+      const meta = val<RoomMeta>(await get(ref(this.db, `rooms/${rid}/meta`)));
+      if (!meta || meta.kind !== "owner" || meta.owner !== this.uid) return;
+      const startRef = ref(this.db, `rooms/${rid}/meta/startAt`);
+      if (!meta.startAt) {
+        await set(startRef, serverTimestamp());
+        if (meta.status === "waiting") await set(ref(this.db, `rooms/${rid}/meta/status`), "live").catch(() => undefined);
+        // Still seated here, so the lobby hint can be updated before the seat is freed.
+        await this.refreshLobby(rid);
+      }
+      await onDisconnect(startRef).cancel().catch(() => undefined);
+    } catch {
+      // remaining members start the countdown instead (startOwnerCountdown)
+    }
+  }
+
+  /**
+   * v46: fallback for an unlimited owner room whose host is gone (for example the host's disconnect handler did not
+   * run): a remaining member or listener starts the 10-minute countdown. Does nothing while the host is inside.
+   */
+  async startOwnerCountdown(rid: string) {
+    try {
+      const [metaSnap, membersSnap, listenersSnap, seatsSnap] = await Promise.all([
+        get(ref(this.db, `rooms/${rid}/meta`)),
+        get(ref(this.db, `rooms/${rid}/members`)),
+        get(ref(this.db, `rooms/${rid}/listeners`)).catch(() => null),
+        get(ref(this.db, `rooms/${rid}/seats`)),
+      ]);
+      const meta = val<RoomMeta>(metaSnap);
+      if (!ownerLeftUnlimited(meta, val(membersSnap), listenersSnap ? val(listenersSnap) : {}, val(seatsSnap))) return false;
+      await set(ref(this.db, `rooms/${rid}/meta/startAt`), serverTimestamp());
+      if (meta?.status === "waiting") await set(ref(this.db, `rooms/${rid}/meta/status`), "live").catch(() => undefined);
+      await this.refreshLobby(rid);
+      return true;
+    } catch {
+      return false; // someone else started it, or not allowed
+    }
+  }
+
+  /** Refresh the lobby hint of a room (remaining people call it when the room clock changes). */
+  async syncLobby(rid: string) {
+    await this.refreshLobby(rid);
   }
 
   private async refreshLobby(rid: string) {
@@ -205,6 +284,7 @@ export class RoomService {
   }
 
   async leaveRoom(rid: string, seat: string | null) {
+    await this.startCountdownOnOwnerLeave(rid);
     try {
       const updates: Record<string, null> = { [`rooms/${rid}/members/${this.uid}`]: null, [`rooms/${rid}/listeners/${this.uid}`]: null };
       if (seat) updates[`rooms/${rid}/seats/${seat}`] = null;
@@ -292,6 +372,9 @@ export class RoomService {
     const meta = val<RoomMeta>(await get(ref(this.db, `rooms/${rid}/meta`)));
     if (!meta) throw new Error("room-missing");
     if (meta.startAt > 0) return;
+    // v46: an unlimited owner room never starts its clock because of +10; buying +10 is only for the countdown
+    // after the host has left.
+    if (meta.kind === "owner") throw new Error("room-unlimited");
     await this.maybeStart(rid, meta, 1);
     for (let i = 0; i < 10; i += 1) {
       const again = val<RoomMeta>(await get(ref(this.db, `rooms/${rid}/meta`)));
@@ -405,7 +488,7 @@ export class RoomService {
   async stepDownToListener(rid: string, seat: string | null, profile: Profile) {
     const me = this.profile(profile);
     await set(ref(this.db, `rooms/${rid}/listeners/${this.uid}`), this.listenerRecord(me));
-    await onDisconnect(ref(this.db, `rooms/${rid}/listeners/${this.uid}`)).remove();
+    await this.armOwnerListenerDisconnect(rid);
     const updates: Record<string, null> = { [`rooms/${rid}/members/${this.uid}`]: null };
     if (seat) updates[`rooms/${rid}/seats/${seat}`] = null;
     await update(ref(this.db), updates);
@@ -557,7 +640,8 @@ export class RoomService {
 
   /** Every open room (random match, xu topic rooms and owner rooms) for the lobby, with its topic and time left. */
   watchLobby(onRooms: (rooms: [string, LobbyEntry][]) => void) {
-    const since = this.now() - 3 * 60 * 60_000;
+    // v46: unlimited owner rooms can stay open up to 24 h; lobbyRooms hides the other older rooms.
+    const since = this.now() - OWNER_UNLIMITED_LOBBY_MS;
     return onValue(query(ref(this.db, "lobby"), orderByChild("createdAt"), startAt(since), limitToLast(100)), (snap) => {
       onRooms(lobbyRooms(val<Record<string, LobbyEntry>>(snap) ?? {}, this.now()));
     }, () => onRooms([]));

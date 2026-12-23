@@ -75,7 +75,7 @@
             ".validate": "newData.val() === 'waiting' || (newData.val() === 'live' && newData.parent().child('startAt').val() > 0)"
           },
           "startAt": {
-            ".write": "root.child('rooms').child($rid).child('members').child(auth.uid).exists() && data.val() === 0",
+            ".write": "data.val() === 0 && ((root.child('rooms').child($rid).child('members').child(auth.uid).exists() && (data.parent().child('kind').val() !== 'owner' || (!root.child('rooms').child($rid).child('members').child(data.parent().child('owner').val()).exists() && !root.child('rooms').child($rid).child('listeners').child(data.parent().child('owner').val()).exists()))) || (data.parent().child('kind').val() === 'owner' && data.parent().child('owner').val() === auth.uid) || (data.parent().child('kind').val() === 'owner' && root.child('rooms').child($rid).child('listeners').child(auth.uid).exists() && !root.child('rooms').child($rid).child('members').child(data.parent().child('owner').val()).exists() && !root.child('rooms').child($rid).child('listeners').child(data.parent().child('owner').val()).exists()))",
             ".validate": "newData.isNumber() && (newData.val() === 0 || newData.val() === now)"
           },
           "ext": {

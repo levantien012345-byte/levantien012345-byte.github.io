@@ -17,7 +17,7 @@ test("1.3: every room starts its 10:00 clock as soon as 1 person is in it", () =
   assert.equal(shouldStart(base, 0), false);
   assert.equal(shouldStart(base, 1), true);
   assert.equal(shouldStart({ ...base, kind: "topic" }, 1), true);
-  assert.equal(shouldStart({ ...base, kind: "owner", cap: 10 }, 1), true);
+  assert.equal(shouldStart({ ...base, kind: "owner", cap: 10 }, 1), false, "v46: owner rooms are unlimited while the host is inside");
   assert.equal(shouldStart({ ...base, status: "live" }, 4), false);
 });
 

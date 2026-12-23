@@ -94,11 +94,42 @@ export function seatedCount(seats: Record<string, string> | null | undefined) {
 
 /**
  * Should this waiting room start now? 1.3: the 10-minute clock starts as soon as one person is in the room
- * (every kind of room), so whoever arrives later sees the real time left.
+ * (match and topic rooms), so whoever arrives later sees the real time left.
+ * v46: a room opened by a paid host (kind "owner") has no time limit while the host is in it. Its 10-minute
+ * countdown starts only when the host leaves (see ownerLeftUnlimited / RoomService).
  */
 export function shouldStart(meta: RoomMeta, seated: number) {
+  if (meta.kind === "owner") return false;
   return meta.status === "waiting" && seated >= 1;
 }
+
+/** v46: true for a paid host's room that is still unlimited (the host has not left yet). */
+export function isOwnerUnlimited(meta: { kind: RoomKind; startAt?: number } | null | undefined) {
+  return Boolean(meta && meta.kind === "owner" && !meta.startAt);
+}
+
+/**
+ * v46: the host of an unlimited owner room is gone (not seated and not listening) while someone else is still inside,
+ * so a remaining person should start the 10-minute countdown.
+ */
+export function ownerLeftUnlimited(
+  meta: Pick<RoomMeta, "kind" | "startAt" | "owner"> | null | undefined,
+  members: Record<string, unknown> | null | undefined,
+  listeners: Record<string, unknown> | null | undefined,
+  seats: Record<string, string> | null | undefined,
+) {
+  if (!isOwnerUnlimited(meta) || !meta?.owner) return false;
+  const seatedOwner = Object.values(seats ?? {}).includes(meta.owner);
+  if (members?.[meta.owner] || listeners?.[meta.owner] || seatedOwner) return false;
+  const others = Object.keys(members ?? {}).filter((uid) => uid !== meta.owner).length
+    + Object.keys(listeners ?? {}).filter((uid) => uid !== meta.owner).length
+    + Object.values(seats ?? {}).filter((uid) => uid && uid !== meta.owner).length;
+  return others > 0;
+}
+
+/** v46: unlimited owner rooms stay in the lobby up to 24 h while someone is inside (other rooms: 3 h). */
+export const OWNER_UNLIMITED_LOBBY_MS = 24 * 60 * 60_000;
+export const LOBBY_MAX_AGE_MS = 3 * 60 * 60_000;
 
 /** True once a started room has used all its time (10 minutes plus every +10). The room then closes for everyone. */
 export function isRoomOver(meta: Pick<RoomMeta, "startAt" | "ext">, now: number) {
@@ -109,7 +140,7 @@ export function isRoomOver(meta: Pick<RoomMeta, "startAt" | "ext">, now: number)
 /** Every open room for the lobby: someone inside and time left. Rooms with free seats first, then the newest. */
 export function lobbyRooms(entries: Record<string, LobbyEntry> | null | undefined, now: number) {
   return Object.entries(entries ?? {})
-    .filter(([, entry]) => entry && entry.n > 0 && now - entry.createdAt < 3 * 60 * 60_000)
+    .filter(([, entry]) => entry && entry.n > 0 && now - entry.createdAt < (isOwnerUnlimited(entry) ? OWNER_UNLIMITED_LOBBY_MS : LOBBY_MAX_AGE_MS))
     .filter(([, entry]) => !entry.startAt || endsAt({ startAt: entry.startAt, ext: entry.ext ?? 0 }) > now)
     .sort(([, a], [, b]) => Number(a.n >= a.cap) - Number(b.n >= b.cap) || b.createdAt - a.createdAt);
 }

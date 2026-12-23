@@ -10,7 +10,7 @@ import { useLocale, useText } from "@/i18n/locale";
 import { CHAT_TOPICS } from "@/lib/chat-script";
 import { OWNER_ROOM_SIZE } from "@/lib/live/config";
 import { roomService } from "@/lib/live/client";
-import { faceFor, formatClock, hasRoomOwnerPerks, lobbyTimeLeft, pickTopic, type LobbyEntry } from "@/lib/live/logic";
+import { faceFor, formatClock, hasRoomOwnerPerks, isOwnerUnlimited, lobbyTimeLeft, pickTopic, type LobbyEntry } from "@/lib/live/logic";
 import { cleanText } from "@/lib/live/moderation";
 import { loadPrices } from "@/lib/live/store";
 import { ExitButton } from "../exit-button";
@@ -157,7 +157,11 @@ function LiveTopicsInner() {
               {base && !entry.title ? <p lang="zh-Hans" translate="no" data-no-translate className="hanzi mt-1 truncate text-lg">{base.hanzi}</p> : null}
               <div className="mt-2 flex items-center gap-3 text-xs font-extrabold text-soft">
                 <span className="flex items-center gap-1"><Users className="h-4 w-4" aria-hidden />{entry.n}/{entry.cap}</span>
-                <span className={`flex items-center gap-1 ${left < 60_000 ? "text-cinnabar" : ""}`} aria-label={text("Thời gian còn lại")}><Clock className="h-4 w-4" aria-hidden />{formatClock(left)}</span>
+                {isOwnerUnlimited(entry) ? (
+                  <span data-lobby-unlimited className="flex items-center gap-1" aria-label={text("Thời gian còn lại")}><Clock className="h-4 w-4" aria-hidden />{text("Không giới hạn")}</span>
+                ) : (
+                  <span className={`flex items-center gap-1 ${left < 60_000 ? "text-cinnabar" : ""}`} aria-label={text("Thời gian còn lại")}><Clock className="h-4 w-4" aria-hidden />{formatClock(left)}</span>
+                )}
                 {full ? <span className="ml-auto rounded-full bg-[#efe4d6] px-2 py-0.5">{text("Đủ người")}</span> : <span className="ml-auto text-cinnabar">{text("Vào phòng")}</span>}
               </div>
             </>
@@ -202,7 +206,8 @@ function LiveTopicsInner() {
               </button>
             </div>
             <p className="mt-1 text-xs font-bold text-soft">
-              {text("Phòng chủ phòng tối đa {n} người, tự đặt chủ đề, duyệt người vào và kích người khỏi phòng.", { n: OWNER_ROOM_SIZE })}
+              {text("Phòng chủ phòng tối đa {n} người, tự đặt chủ đề, duyệt người vào và kích người khỏi phòng.", { n: OWNER_ROOM_SIZE })}{" "}
+              {text("Phòng không giới hạn thời gian khi chủ phòng còn trong phòng. Khi chủ phòng thoát, phòng đếm ngược 10 phút.")}
             </p>
             <form
               className="mt-4 space-y-3"
@@ -269,7 +274,7 @@ function LiveTopicsInner() {
             <div className="mt-2">
               <PassOffer
                 compact
-                blurb={text("Tạo phòng tự ghi chủ đề (tối đa {n} người) và quyền chủ phòng đi theo đúng thời hạn gói học bạn chọn.", { n: OWNER_ROOM_SIZE })}
+                blurb={text("Tạo phòng tự ghi chủ đề (tối đa {n} người) và quyền chủ phòng đi theo đúng thời hạn gói học bạn chọn.", { n: OWNER_ROOM_SIZE }) + " " + text("Phòng không giới hạn thời gian khi chủ phòng còn trong phòng. Khi chủ phòng thoát, phòng đếm ngược 10 phút.")}
               />
             </div>
           </div>
