@@ -21,6 +21,15 @@ import { lessonHasContent, reviewOpenCount } from "@/lib/review-unlock";
 import { courseOrder, FREE_COURSE_TOPICS, isNextLevel, isNextTopic, levelCost, levelOpen, topicAccess } from "@/lib/unlock-xu";
 
 /** This release ships levels 1–7, each as its own standalone 3D screen. */
+function readSavedHomeLevel() {
+  if (typeof window === "undefined") return 1;
+  try {
+    const saved = Number(sessionStorage.getItem("sayhi.homeLevel"));
+    return Number.isInteger(saved) && saved >= 1 && saved <= 7 ? saved : 1;
+  } catch {
+    return 1;
+  }
+}
 const RELEASE_LEVELS = 7;
 const LEVEL_LIST = [1, 2, 3, 4, 5, 6, 7] as const;
 
@@ -41,7 +50,8 @@ export function HomeScreen() {
   const text = useText();
   const locale = useLocale();
   const { progress, premium, dismissWelcome } = useLearning();
-  const [mapLevel, setMapLevel] = useState(1);
+  // v39: start on the standalone level screen the learner was on (e.g. after Back from a topic detail).
+  const [mapLevel, setMapLevel] = useState(readSavedHomeLevel);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const pickerRef = useRef<HTMLDivElement | null>(null);
@@ -142,6 +152,11 @@ export function HomeScreen() {
 
   function selectLevel(lv: number) {
     setMapLevel(lv);
+    try {
+      sessionStorage.setItem("sayhi.homeLevel", String(lv));
+    } catch {
+      // ignore
+    }
     setPickerOpen(false);
     setNotice("");
   }
