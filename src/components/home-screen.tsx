@@ -620,7 +620,7 @@ function MapNode3D({
 
   const discLeft = Math.round(spot.x - discW / 2);
   const labelLeft = Math.min(208, discLeft + discW + 14);
-  const labelWidth = Math.max(150, 368 - labelLeft);
+  const labelWidth = Math.max(124, 308 - labelLeft);
 
   return (
     <div
