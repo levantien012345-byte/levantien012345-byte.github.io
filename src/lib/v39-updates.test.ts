@@ -54,15 +54,18 @@ test("v39: Home screen has 7 distinct per-level backgrounds (L1–L7), standalon
   }
 });
 
-test("v39: All 4 words in l1-00 have 1-to-1 photo illustrations on disk and wired in vocab-rounds", () => {
-  const ids = ["l1-00-w1", "l1-00-w2", "l1-00-w3", "l1-00-w4"];
-  assert.deepEqual(Object.keys(VOCAB_PHOTOS).sort(), ids);
+test("v42: All 172 words in L1 (l1-00..l1-24) have 1-to-1 photo illustrations on disk and wired in vocab-rounds", () => {
+  const level1 = JSON.parse(read("public/course/level-1.json")) as { lessons: { id: string; parts: { words?: { id: string }[] }[] }[] };
+  const ids = level1.lessons.flatMap((l) => l.parts.flatMap((p) => (p.words ?? []).map((w) => w.id)));
+  assert.equal(ids.length, 172);
+  assert.deepEqual(Object.keys(VOCAB_PHOTOS).sort(), [...ids].sort());
+  for (const id of ids) assert.equal(vocabPhoto(id), "/images/vocab/" + id.split("-w")[0] + "/" + id + ".webp");
   for (const id of ids) {
     const p = vocabPhoto(id);
     assert.ok(p, "Missing photo for " + id);
     assert.ok(existsSync("public" + p), "Missing file public" + p);
   }
-  assert.equal(vocabPhoto("l1-01-w1"), null, "Only l1-00 has photo illustrations in v39");
+  assert.equal(vocabPhoto("l2-01-w1"), null, "L2+ photos are not made yet in v42");
   const vocab = read("src/components/vocab-rounds.tsx");
   assert.ok(vocab.includes("vocabPhoto(word)"));
   assert.ok(vocab.includes("data-vocab-photo"));
