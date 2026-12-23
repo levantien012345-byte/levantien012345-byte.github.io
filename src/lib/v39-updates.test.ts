@@ -54,18 +54,45 @@ test("v39: Home screen has 7 distinct per-level backgrounds (L1–L7), standalon
   }
 });
 
-test("v42: All 172 words in L1 (l1-00..l1-24) have 1-to-1 photo illustrations on disk and wired in vocab-rounds", () => {
-  const level1 = JSON.parse(read("public/course/level-1.json")) as { lessons: { id: string; parts: { words?: { id: string }[] }[] }[] };
-  const ids = level1.lessons.flatMap((l) => l.parts.flatMap((p) => (p.words ?? []).map((w) => w.id)));
-  assert.equal(ids.length, 172);
+// Minimal WebP header reader: returns [width, height, isRGB] for VP8 / VP8L / VP8X.
+function webpInfo(file: string): { width: number; height: number; rgb: boolean } {
+  const b = readFileSync(file);
+  const chunk = b.toString("ascii", 12, 16);
+  if (chunk === "VP8 ") return { width: b.readUInt16LE(26) & 0x3fff, height: b.readUInt16LE(28) & 0x3fff, rgb: true };
+  if (chunk === "VP8L") {
+    const bits = b.readUInt32LE(21);
+    return { width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1, rgb: true };
+  }
+  if (chunk === "VP8X") return { width: b.readUIntLE(24, 3) + 1, height: b.readUIntLE(27, 3) + 1, rgb: true };
+  return { width: 0, height: 0, rgb: false };
+}
+
+test("v45: All 172 L1 words (l1-00..l1-24) and all 208 L2 words (l2-01..l2-24) have 1-to-1 512x512 photo illustrations; L3+ has none yet", () => {
+  type Level = { lessons: { id: string; parts: { words?: { id: string }[] }[] }[] };
+  const idsOf = (lv: number) => (JSON.parse(read("public/course/level-" + lv + ".json")) as Level).lessons.flatMap((l) => l.parts.flatMap((p) => (p.words ?? []).map((w) => w.id)));
+  const l1 = idsOf(1);
+  const l2 = idsOf(2);
+  assert.equal(l1.length, 172);
+  assert.equal(l2.length, 208);
+  const ids = [...l1, ...l2];
   assert.deepEqual(Object.keys(VOCAB_PHOTOS).sort(), [...ids].sort());
+  assert.equal(Object.keys(VOCAB_PHOTOS).length, 380);
   for (const id of ids) assert.equal(vocabPhoto(id), "/images/vocab/" + id.split("-w")[0] + "/" + id + ".webp");
   for (const id of ids) {
     const p = vocabPhoto(id);
     assert.ok(p, "Missing photo for " + id);
     assert.ok(existsSync("public" + p), "Missing file public" + p);
+    const b = readFileSync("public" + p);
+    assert.equal(b.toString("ascii", 0, 4), "RIFF", id + " is not RIFF");
+    assert.equal(b.toString("ascii", 8, 12), "WEBP", id + " is not WEBP");
+    const info = webpInfo("public" + p);
+    assert.equal(info.width, 512, id + " width");
+    assert.equal(info.height, 512, id + " height");
+    assert.ok(info.rgb, id + " must be RGB WebP");
   }
-  assert.equal(vocabPhoto("l2-01-w1"), null, "L2+ photos are not made yet in v42");
+  const l3 = idsOf(3);
+  assert.equal(vocabPhoto("l3-01-w1"), null, "L3+ photos are not made yet in v45");
+  for (const id of l3) assert.equal(vocabPhoto(id), null, "L3+ word " + id + " must have no photo yet");
   const vocab = read("src/components/vocab-rounds.tsx");
   assert.ok(vocab.includes("vocabPhoto(word)"));
   assert.ok(vocab.includes("data-vocab-photo"));
