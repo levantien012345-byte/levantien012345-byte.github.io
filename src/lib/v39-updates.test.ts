@@ -1,19 +1,21 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
+import { nodesInLevel } from "./course";
 import { emptyProgress } from "./learn";
 import { exchangeFlowers, FLOWER_EXCHANGE_XU, receiveFlower } from "./flowers";
-import { LEVEL_THEMES, nodeIconForTopic } from "./home-themes";
+import { ALL_NODE_ICONS, LEVEL_THEMES, nodeIconForTopic } from "./home-themes";
 import { VOCAB_PHOTOS, vocabPhoto } from "./vocab-photos";
 
 const read = (file: string) => readFileSync(file, "utf8");
 
-test("v39: Home screen has 7 completely distinct per-level backgrounds (L1–L7) and 3D S-curve ribbon", () => {
+test("v39: Home screen has 7 distinct per-level backgrounds (L1–L7), standalone split-level view, 3D S-curve ribbon, and 18 crisp 3D .webp topic icons", () => {
   const bgs = new Set<string>();
   const solids = new Set<string>();
   for (let lv = 1; lv <= 7; lv++) {
     const theme = LEVEL_THEMES[lv];
     assert.ok(theme, "Missing theme for L" + lv);
+    assert.ok(theme.orbs.length >= 4, "L" + lv + " must have volumetric orbs");
     bgs.add(theme.bg);
     solids.add(theme.solid);
   }
@@ -22,13 +24,34 @@ test("v39: Home screen has 7 completely distinct per-level backgrounds (L1–L7)
 
   const home = read("src/components/home-screen.tsx");
   assert.ok(home.includes("data-home-3d"));
+  assert.ok(home.includes("nodesInLevel(mapLevel)"), "Must render ONLY the currently selected level");
+  assert.ok(!home.includes("levelData.map"), "Must NOT concatenate all 7 levels in one scroll container");
+  assert.ok(!home.includes("onScroll"), "Must NOT use onScroll React setState");
+  assert.ok(home.includes("data-level-pill") && home.includes("data-level-option"), "Must have L1–L7 level switcher");
   assert.ok(home.includes("data-level-section="));
-  assert.ok(home.includes("IntersectionObserver"));
   assert.ok(home.includes("<HomeAdButton />"));
   assert.ok(home.includes("data-xu-pill"));
   assert.ok(home.includes("Ribbon3D"));
   assert.ok(home.includes("data-open-current"));
-  assert.ok(nodeIconForTopic("Chào hỏi", "l1-00")?.endsWith("chaohoi.webp"));
+
+  assert.equal(ALL_NODE_ICONS.length, 18);
+  for (const src of ALL_NODE_ICONS) {
+    assert.ok(existsSync("public" + src), "Missing 3D node icon file public" + src);
+  }
+  assert.equal(nodeIconForTopic("Tổng quan về tiếng Trung", "l1-00"), "/images/nodes/l1-00-modau.webp");
+  assert.equal(nodeIconForTopic("Giới thiệu bản thân", "l1-01"), "/images/nodes/l1-01-gioi-thieu-ban-than.webp");
+  assert.equal(nodeIconForTopic("Hỏi về nghề nghiệp", "l1-02"), "/images/nodes/l1-02-hoi-ve-nghe-nghiep.webp");
+  assert.equal(nodeIconForTopic("Quốc tịch", "l1-03"), "/images/nodes/l1-03-quoc-tich.webp");
+  assert.equal(nodeIconForTopic("Bạn mới", "l2-01"), "/images/nodes/l2-01-ban-moi.webp");
+  assert.equal(nodeIconForTopic("Ăn trưa", "l2-02"), "/images/nodes/l2-02-an-trua.webp");
+  assert.equal(nodeIconForTopic("So sánh", "l2-03"), "/images/nodes/l2-03-so-sanh.webp");
+  assert.equal(nodeIconForTopic("Bắt kịp chuyến bay", "l2-04"), "/images/nodes/l2-04-bat-kip-chuyen-bay.webp");
+  for (let lv = 1; lv <= 7; lv++) {
+    for (const n of nodesInLevel(lv)) {
+      const icon = nodeIconForTopic(n.topic.title, n.topic.slug);
+      assert.ok(icon.startsWith("/images/nodes/") && icon.endsWith(".webp"), "Every topic must map to a crisp 3D .webp");
+    }
+  }
 });
 
 test("v39: All 4 words in l1-00 have 1-to-1 photo illustrations on disk and wired in vocab-rounds", () => {
