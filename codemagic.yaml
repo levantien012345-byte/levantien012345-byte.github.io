@@ -1,0 +1,171 @@
+# Codemagic build for Chinese SayHi 48.0 (build 18), iOS. Do NOT put real secrets in this file.
+# Same setup as French SayHi (levantien012345-byte/french-sayhi-ios) and Family Guard:
+#   - instance mac_mini_m2, Xcode latest, App Store Connect integration "codemagic-asc".
+#   - Signing: automatic through that integration + CERTIFICATE_PRIVATE_KEY from the Codemagic group "ios_signing".
+#   - submit_to_testflight false: upload only; internal testers get the build automatically.
+#     (true sends it to external beta review and made builds fail before.) Nothing goes to App Store review.
+# Web build env = exactly .github/workflows/store-ios.yml at commit 85d8ef37 (v48).
+workflows:
+  ios-48:
+    name: "Chinese SayHi 48.0 (18) -> TestFlight"
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    environment:
+      groups:
+        - ios_signing   # Secure var CERTIFICATE_PRIVATE_KEY (set in Codemagic UI)
+      vars:
+        BUNDLE_ID: "com.levantien.chinesesayhi"
+        XCODE_PROJECT: "ios/App/App.xcodeproj"
+        XCODE_SCHEME: "App"
+        MARKETING_VERSION: "48.0"
+        IOS_BUILD_NUMBER: "18"
+        ADMOB_APP_ID_IOS: "ca-app-pub-8536017937609591~6977951125"
+        NEXT_PUBLIC_HANZI_GZ: "1"
+        NEXT_PUBLIC_UNLOCK_MODE: "xu"
+        NEXT_PUBLIC_REWARD_SHARES: "false"
+        NEXT_PUBLIC_MOCK_ADS: "false"
+        NEXT_PUBLIC_PURCHASE_PROVIDER: "app-store"
+        NEXT_PUBLIC_V2_LOCAL_MEDIA: "1"
+        NEXT_PUBLIC_AUDIO_ORIGIN: "https://levantien012345-byte.github.io"
+        NEXT_PUBLIC_CLIP_L1: "https://levantien012345-byte.github.io"
+        NEXT_PUBLIC_CLIP_L2: "https://levantien012345-byte.github.io"
+        NEXT_PUBLIC_CLIP_L3: "https://levantien012345-byte.github.io"
+        NEXT_PUBLIC_CLIP_L4: "https://levantien012345-byte.github.io"
+        # Public Firebase web config (repo variable FIREBASE_WEB_CONFIG). Not a secret.
+        NEXT_PUBLIC_FIREBASE_CONFIG: '{"apiKey":"AIzaSyAh2skDtMjOgTTuvpbA5JqibWv8Ih0Bmz0","authDomain":"chinese-sayhi.firebaseapp.com","databaseURL":"https://chinese-sayhi-default-rtdb.firebaseio.com","projectId":"chinese-sayhi","storageBucket":"chinese-sayhi.firebasestorage.app","messagingSenderId":"32879051717","appId":"1:32879051717:web:6da7a0d7758be0a5fcc1ac"}'
+        NEXT_PUBLIC_ROOMS_LEVEL_GATE: "false"
+        NEXT_PUBLIC_ADMOB_TEST: "false"
+        NEXT_PUBLIC_ADMOB_REWARDED_IOS: "ca-app-pub-8536017937609591/1494845101"
+      xcode: latest
+      node: 24
+    integrations:
+      app_store_connect: codemagic-asc
+    triggering:
+      events: []
+    scripts:
+      - name: "Check Xcode 26+, Node 24, release flags"
+        script: |
+          xcodebuild -version
+          XV=$(xcodebuild -version | awk '/^Xcode/ {print $2}' | cut -d. -f1)
+          if [ "${XV:-0}" -lt 26 ]; then echo "LOI: Xcode $XV < 26 (App Store Connect needs the iOS 26 SDK)"; exit 1; fi
+          if [ "$(node -v | sed 's/^v//' | cut -d. -f1)" -lt 24 ]; then
+            echo "Node $(node -v) is too old, switching to Node 24 via nvm"
+            export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+            if [ -s "$NVM_DIR/nvm.sh" ]; then . "$NVM_DIR/nvm.sh"; nvm install 24 && nvm alias default 24 && nvm use 24; fi
+          fi
+          node -v
+          if [ -n "${NEXT_PUBLIC_UNLOCK_ALL:-}" ]; then echo "LOI: NEXT_PUBLIC_UNLOCK_ALL is set"; exit 1; fi
+          env | grep '^NEXT_PUBLIC_' | grep -v FIREBASE | sort
+      - name: "Install web dependencies (npm ci)"
+        script: |
+          if [ "$(node -v | sed 's/^v//' | cut -d. -f1)" -lt 24 ]; then
+            echo "Node $(node -v) is too old, switching to Node 24 via nvm"
+            export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+            if [ -s "$NVM_DIR/nvm.sh" ]; then . "$NVM_DIR/nvm.sh"; nvm install 24 && nvm alias default 24 && nvm use 24; fi
+          fi
+          node -v
+          npm ci --no-audit --no-fund
+      - name: "Static web build (npx next build + fix-shipstatic)"
+        script: |
+          if [ "$(node -v | sed 's/^v//' | cut -d. -f1)" -lt 24 ]; then
+            echo "Node $(node -v) is too old, switching to Node 24 via nvm"
+            export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+            if [ -s "$NVM_DIR/nvm.sh" ]; then . "$NVM_DIR/nvm.sh"; nvm install 24 && nvm alias default 24 && nvm use 24; fi
+          fi
+          node -v
+          # Same as store-ios.yml: npx next build only (npm run build would re-run prebuild and change lesson text).
+          npx next build
+          node scripts/fix-shipstatic.mjs
+          test -f out/index.html
+          grep -rl "chinese-sayhi-default-rtdb" out/_next | head -1 >/dev/null && echo "Firebase config baked in"
+      - name: "Bundle lesson audio inside the app"
+        script: |
+          if [ "$(node -v | sed 's/^v//' | cut -d. -f1)" -lt 24 ]; then
+            echo "Node $(node -v) is too old, switching to Node 24 via nvm"
+            export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+            if [ -s "$NVM_DIR/nvm.sh" ]; then . "$NVM_DIR/nvm.sh"; nvm install 24 && nvm alias default 24 && nvm use 24; fi
+          fi
+          node -v
+          node scripts/bundle-ios-audio.mjs
+          test "$(ls out/audio/intro/*.mp3 | wc -l | tr -d ' ')" = "49"
+          du -sh out out/audio out/bai-khoa
+      - name: "Capacitor sync iOS (Swift Package Manager) + shared App scheme"
+        script: |
+          if [ "$(node -v | sed 's/^v//' | cut -d. -f1)" -lt 24 ]; then
+            echo "Node $(node -v) is too old, switching to Node 24 via nvm"
+            export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+            if [ -s "$NVM_DIR/nvm.sh" ]; then . "$NVM_DIR/nvm.sh"; nvm install 24 && nvm alias default 24 && nvm use 24; fi
+          fi
+          node -v
+          npx cap sync ios
+          test -f ios/App/App/public/index.html
+          # The repo has no committed shared scheme; Codemagic needs one. Same scheme French SayHi committed (build-time only).
+          SCH=ios/App/App.xcodeproj/xcshareddata/xcschemes
+          mkdir -p "$SCH"
+          if [ ! -f "$SCH/App.xcscheme" ]; then
+            cat > "$SCH/App.xcscheme" << 'EOF'
+            <?xml version="1.0" encoding="UTF-8"?>
+            <Scheme LastUpgradeVersion = "1500" version = "1.3">
+               <BuildAction parallelizeBuildables = "YES" buildImplicitDependencies = "YES">
+                  <BuildActionEntries>
+                     <BuildActionEntry buildForTesting = "YES" buildForRunning = "YES" buildForProfiling = "YES" buildForArchiving = "YES" buildForAnalyzing = "YES">
+                        <BuildableReference
+                           BuildableIdentifier = "primary"
+                           BlueprintIdentifier = "504EC3031FED79650016851F"
+                           BuildableName = "App.app"
+                           BlueprintName = "App"
+                           ReferencedContainer = "container:App.xcodeproj">
+                        </BuildableReference>
+                     </BuildActionEntry>
+                  </BuildActionEntries>
+               </BuildAction>
+               <ArchiveAction buildConfiguration = "Release" revealArchiveInOrganizer = "YES">
+               </ArchiveAction>
+            </Scheme>
+          EOF
+          fi
+          ls "$SCH"
+      - name: "AdMob app id + version 48.0 (18)"
+        script: |
+          PL=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :GADApplicationIdentifier $ADMOB_APP_ID_IOS" "$PL"
+          /usr/libexec/PlistBuddy -c "Print :GADApplicationIdentifier" "$PL"
+          PBX=ios/App/App.xcodeproj/project.pbxproj
+          sed -i '' "s/MARKETING_VERSION = [^;]*;/MARKETING_VERSION = $MARKETING_VERSION;/g" "$PBX"
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [^;]*;/CURRENT_PROJECT_VERSION = $IOS_BUILD_NUMBER;/g" "$PBX"
+          grep -E "MARKETING_VERSION|CURRENT_PROJECT_VERSION|PRODUCT_BUNDLE_IDENTIFIER" "$PBX"
+          grep -q "PRODUCT_BUNDLE_IDENTIFIER = $BUNDLE_ID;" "$PBX" || { echo "LOI: bundle id"; exit 1; }
+          if grep -q "3940256099942544" "$PL"; then echo "LOI: ID quang cao THU cua Google"; exit 1; fi
+      - name: "Sign + build IPA"
+        script: |
+          if [ -n "${CERTIFICATE_PRIVATE_KEY:-}" ]; then KEY_ARG="--certificate-key=@env:CERTIFICATE_PRIVATE_KEY"; KEY_ARG_LOG="@env:CERTIFICATE_PRIVATE_KEY"
+          elif [ -f "$CM_BUILD_DIR/signing/ios_dist_cert_key.pem" ]; then KEY_ARG="--certificate-key=@file:$CM_BUILD_DIR/signing/ios_dist_cert_key.pem"; KEY_ARG_LOG="@file"
+          else KEY_ARG=""; KEY_ARG_LOG="(none: CERTIFICATE_PRIVATE_KEY not set)"; fi
+          echo "certificate key: $KEY_ARG_LOG"
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create $KEY_ARG
+          keychain add-certificates
+          xcode-project use-profiles
+          xcode-project build-ipa --project "$XCODE_PROJECT" --scheme "$XCODE_SCHEME" \
+            --archive-flags="MARKETING_VERSION=$MARKETING_VERSION CURRENT_PROJECT_VERSION=$IOS_BUILD_NUMBER"
+          ls -la build/ios/ipa/
+          IPA=$(ls build/ios/ipa/*.ipa | head -1)
+          rm -rf /tmp/ipa-check && mkdir -p /tmp/ipa-check && unzip -q "$IPA" -d /tmp/ipa-check
+          APP=$(ls -d /tmp/ipa-check/Payload/*.app | head -1)
+          echo "CFBundleShortVersionString=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")"
+          echo "CFBundleVersion=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist")"
+          echo "CFBundleIdentifier=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")"
+          echo "GADApplicationIdentifier=$(/usr/libexec/PlistBuddy -c 'Print :GADApplicationIdentifier' "$APP/Info.plist")"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist" | grep -qx "$MARKETING_VERSION"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist" | grep -qx "$IOS_BUILD_NUMBER"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false   # upload only; internal testers get it automatically
+        submit_to_app_store: false    # never submit for review automatically
+      email:
+        recipients:
+          - levantien012345@icloud.com
