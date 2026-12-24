@@ -103,27 +103,34 @@ workflows:
           SCH=ios/App/App.xcodeproj/xcshareddata/xcschemes
           mkdir -p "$SCH"
           if [ ! -f "$SCH/App.xcscheme" ]; then
-            cat > "$SCH/App.xcscheme" << 'EOF'
-            <?xml version="1.0" encoding="UTF-8"?>
-            <Scheme LastUpgradeVersion = "1500" version = "1.3">
-               <BuildAction parallelizeBuildables = "YES" buildImplicitDependencies = "YES">
-                  <BuildActionEntries>
-                     <BuildActionEntry buildForTesting = "YES" buildForRunning = "YES" buildForProfiling = "YES" buildForArchiving = "YES" buildForAnalyzing = "YES">
-                        <BuildableReference
-                           BuildableIdentifier = "primary"
-                           BlueprintIdentifier = "504EC3031FED79650016851F"
-                           BuildableName = "App.app"
-                           BlueprintName = "App"
-                           ReferencedContainer = "container:App.xcodeproj">
-                        </BuildableReference>
-                     </BuildActionEntry>
-                  </BuildActionEntries>
-               </BuildAction>
-               <ArchiveAction buildConfiguration = "Release" revealArchiveInOrganizer = "YES">
-               </ArchiveAction>
-            </Scheme>
-          EOF
+            python3 - "$SCH/App.xcscheme" << 'PYEOF'
+          import sys, pathlib, xml.etree.ElementTree as ET
+          xml_str = '''<?xml version="1.0" encoding="UTF-8"?>
+          <Scheme LastUpgradeVersion = "1500" version = "1.3">
+             <BuildAction parallelizeBuildables = "YES" buildImplicitDependencies = "YES">
+                <BuildActionEntries>
+                   <BuildActionEntry buildForTesting = "YES" buildForRunning = "YES" buildForProfiling = "YES" buildForArchiving = "YES" buildForAnalyzing = "YES">
+                      <BuildableReference
+                         BuildableIdentifier = "primary"
+                         BlueprintIdentifier = "504EC3031FED79650016851F"
+                         BuildableName = "App.app"
+                         BlueprintName = "App"
+                         ReferencedContainer = "container:App.xcodeproj">
+                      </BuildableReference>
+                   </BuildActionEntry>
+                </BuildActionEntries>
+             </BuildAction>
+             <ArchiveAction buildConfiguration = "Release" revealArchiveInOrganizer = "YES">
+             </ArchiveAction>
+          </Scheme>
+          '''
+          cleaned = "\n".join(line[10:] if line.startswith("          ") else line for line in xml_str.splitlines()) + "\n"
+          ET.fromstring(cleaned)
+          pathlib.Path(sys.argv[1]).write_text(cleaned, encoding="utf-8")
+          PYEOF
           fi
+          head -n 3 "$SCH/App.xcscheme"
+          xmllint --noout "$SCH/App.xcscheme" 
           ls "$SCH"
       - name: "AdMob app id + version 48.0 (18)"
         script: |
