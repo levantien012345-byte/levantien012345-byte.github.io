@@ -138,6 +138,7 @@ workflows:
           if grep -q "3940256099942544" "$PL"; then echo "LOI: ID quang cao THU cua Google"; exit 1; fi
       - name: "Sign + build IPA"
         script: |
+          set -eo pipefail
           if [ -n "${CERTIFICATE_PRIVATE_KEY:-}" ]; then KEY_ARG="--certificate-key=@env:CERTIFICATE_PRIVATE_KEY"; KEY_ARG_LOG="@env:CERTIFICATE_PRIVATE_KEY"
           elif [ -f "$CM_BUILD_DIR/signing/ios_dist_cert_key.pem" ]; then KEY_ARG="--certificate-key=@file:$CM_BUILD_DIR/signing/ios_dist_cert_key.pem"; KEY_ARG_LOG="@file"
           else KEY_ARG=""; KEY_ARG_LOG="(none: CERTIFICATE_PRIVATE_KEY not set)"; fi
@@ -146,8 +147,18 @@ workflows:
           app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create $KEY_ARG
           keychain add-certificates
           xcode-project use-profiles
-          xcode-project build-ipa --project "$XCODE_PROJECT" --scheme "$XCODE_SCHEME" \
-            --archive-flags="MARKETING_VERSION=$MARKETING_VERSION CURRENT_PROJECT_VERSION=$IOS_BUILD_NUMBER"
+          mkdir -p "$CM_BUILD_DIR/build/ios/ipa"
+          (
+            cd ios/App
+            xcodebuild -version
+            xcodebuild -project App.xcodeproj -scheme "$XCODE_SCHEME" -configuration Release -destination "generic/platform=iOS" \
+              -archivePath "$CM_BUILD_DIR/build/SayHi.xcarchive" archive \
+              CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="Z7342LMPPH" CODE_SIGN_IDENTITY="Apple Distribution" \
+              CURRENT_PROJECT_VERSION="$IOS_BUILD_NUMBER" MARKETING_VERSION="$MARKETING_VERSION"
+            xcodebuild -exportArchive -archivePath "$CM_BUILD_DIR/build/SayHi.xcarchive" \
+              -exportOptionsPlist /Users/builder/export_options.plist \
+              -exportPath "$CM_BUILD_DIR/build/ios/ipa"
+          )
           ls -la build/ios/ipa/
           IPA=$(ls build/ios/ipa/*.ipa | head -1)
           rm -rf /tmp/ipa-check && mkdir -p /tmp/ipa-check && unzip -q "$IPA" -d /tmp/ipa-check
