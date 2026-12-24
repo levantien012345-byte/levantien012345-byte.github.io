@@ -1,4 +1,4 @@
-# Codemagic build for Chinese SayHi 48.0 (build 18), iOS. Do NOT put real secrets in this file.
+# Codemagic build for Chinese SayHi 48.0 (build 19), iOS. Do NOT put real secrets in this file.
 # Same setup as French SayHi (levantien012345-byte/french-sayhi-ios) and Family Guard:
 #   - instance mac_mini_m2, Xcode latest, App Store Connect integration "codemagic-asc".
 #   - Signing: automatic through that integration + CERTIFICATE_PRIVATE_KEY from the Codemagic group "ios_signing".
@@ -7,7 +7,7 @@
 # Web build env = exactly .github/workflows/store-ios.yml at commit 85d8ef37 (v48).
 workflows:
   ios-48:
-    name: "Chinese SayHi 48.0 (18) -> TestFlight"
+    name: "Chinese SayHi 48.0 (19) -> TestFlight"
     instance_type: mac_mini_m2
     max_build_duration: 90
     environment:
@@ -18,7 +18,7 @@ workflows:
         XCODE_PROJECT: "ios/App/App.xcodeproj"
         XCODE_SCHEME: "App"
         MARKETING_VERSION: "48.0"
-        IOS_BUILD_NUMBER: "18"
+        IOS_BUILD_NUMBER: "19"
         ADMOB_APP_ID_IOS: "ca-app-pub-8536017937609591~6977951125"
         NEXT_PUBLIC_HANZI_GZ: "1"
         NEXT_PUBLIC_UNLOCK_MODE: "xu"
@@ -132,7 +132,7 @@ workflows:
           head -n 3 "$SCH/App.xcscheme"
           xmllint --noout "$SCH/App.xcscheme" 
           ls "$SCH"
-      - name: "AdMob app id + version 48.0 (18)"
+      - name: "AdMob app id + version 48.0 (19)"
         script: |
           PL=ios/App/App/Info.plist
           /usr/libexec/PlistBuddy -c "Set :GADApplicationIdentifier $ADMOB_APP_ID_IOS" "$PL"
