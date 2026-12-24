@@ -7749,5 +7749,8 @@
   "Phòng không giới hạn thời gian khi chủ phòng còn trong phòng. Khi chủ phòng thoát, phòng đếm ngược 10 phút.": "The room has no time limit while the host is in it. When the host leaves, a 10-minute countdown starts.",
   "Mua trong app: gói học, hoa và thêm 10 phút được thanh toán qua App Store. Hoa và thêm giờ dùng một lần. Gói học 1 tháng hoặc 1 năm không tự gia hạn, gói trọn đời mua một lần; gói học còn hạn có quyền chủ phòng và khôi phục được bằng nút Khôi phục giao dịch. Người có gói học tạo được phòng chủ phòng: phòng không giới hạn thời gian khi chủ phòng còn trong phòng; khi chủ phòng thoát, phòng đếm ngược 10 phút.": "In-app purchases: learning packages, flowers and +10 minutes are paid through the App Store. Flowers and extra time are used once. The 1-month and 1-year packages do not renew automatically and the lifetime package is bought once; an active package includes room owner perks and can be restored with Restore Purchases. With a learning package you can open a host room: it has no time limit while the host is in it; when the host leaves, a 10-minute countdown starts.",
   "Tham gia": "Join",
-  "Người nghe": "Listener"
+  "Người nghe": "Listener",
+  "Quả bom": "Bomb",
+  "+4 xu cho người nhận": "+4 coins for the recipient",
+  "Ném vui · không nhận xu": "Throw for fun · no coins received"
 }
